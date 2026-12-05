@@ -512,4 +512,165 @@ def bootstrap():
     extras = {}
     if os.path.exists(EXTRA_PATH):
         extras = store.read_keyed(EXTRA_PATH, HEADER, KEY)
-        
+        overlap = [k for k in extras if k in api_rows]
+        clash = 0
+        for k in overlap:
+            for c in VALUE_COLS:
+                if not same(c, extras[k][c], api_rows[k][c]):
+                    clash += 1
+        print("extra rows from %s: %d (also in the API: %d; differing values on those: %d)" % (EXTRA_PATH, len(extras), len(overlap), clash))
+    else:
+        print("no %s (optional: rows the API lacks)" % EXTRA_PATH)
+    combined = dict(extras)
+    combined.update(api_rows)
+
+    cnt = Counter("%s|%s" % (r["Product_Type"], r["Term_At_Auction"]) for r in combined.values())
+    short_total = 0
+    differing = []
+    for ck in sorted(census):
+        n_w = census[ck]["n"]
+        n_m = cnt.get(ck, 0)
+        short_total += max(0, n_w - n_m)
+        if n_w != n_m:
+            differing.append((ck, n_w, n_m))
+    print("product/term groups: %d of %d hold exactly the PF.xlsx number of auctions" % (len(census) - len(differing), len(census)))
+    shown = differing[:40]
+    for ck, n_w, n_m in shown:
+        flag = "   <-- fewer than PF.xlsx" if n_m < n_w else "   (more than PF.xlsx)"
+        print("  %-16s PF.xlsx %5d  master %5d  difference %+d%s" % (ck, n_w, n_m, n_m - n_w, flag))
+    not_in_census = sorted(set(cnt) - set(census))
+    if not_in_census:
+        print("groups in the master but not in PF.xlsx: %s" % not_in_census)
+    yr = defaultdict(Counter)
+    for key, r in combined.items():
+        yr[r["Product_Type"]][key[0][:4]] += 1
+    gaps = []
+    for p in by_year:
+        for y, n_w in by_year[p].items():
+            if yr[p].get(y, 0) < n_w:
+                gaps.append((p, y, n_w, yr[p].get(y, 0)))
+    if gaps:
+        print("years with fewer auctions than PF.xlsx (product, year, PF.xlsx, master):")
+        shown_gaps = gaps[:60]
+        for p, y, n_w, n_m in shown_gaps:
+            print("  %s %s: %d vs %d" % (p, y, n_w, n_m))
+    missing_ref = [k for k in ref if k not in combined]
+    problems = []
+    if missing_ref:
+        problems.append("%d reference auctions would be missing from the master (e.g. %s)" % (len(missing_ref), sorted(missing_ref)[:3]))
+    if short_total > SHORT_MAX * census_total:
+        problems.append("the master would hold %d fewer auctions than PF.xlsx (limit %d)" % (short_total, int(SHORT_MAX * census_total)))
+    newest_priced = max((k[0] for k in api_rows), default="")
+    if not newest_priced or datetime.strptime(newest_priced, "%Y-%m-%d").date() < date.today() - timedelta(days=STALE_DAYS):
+        problems.append("newest priced auction is %s, older than %d days" % (newest_priced or "none", STALE_DAYS))
+    print("newest priced auction in the API: %s" % (newest_priced or "none"))
+    print("master would hold %s auctions; reference auctions present: %d of %d" % (
+        format(len(combined), ","), len(ref) - len(missing_ref), len(ref)))
+    d, clash = derived_rows(combined)
+    print("derived series would hold %s auction dates (same-day clashes: %d)" % (format(len(d), ","), clash))
+
+    if problems:
+        print("BOOTSTRAP CHECK FAILED: " + "; ".join(problems))
+        if WRITE:
+            raise JobError("bootstrap refused (see above); nothing written")
+        print("DRY RUN finished: a WRITE would be refused until this is fixed (see above).")
+        return
+    if not WRITE:
+        print("DRY RUN finished: all checks passed, nothing written. Run again with 'write' ticked.")
+        return
+    if extras:
+        store.merge_keyed(OUT_DIR, MASTER, HEADER, KEY, extras, CORR_FILE)
+    s = store.merge_keyed(OUT_DIR, MASTER, HEADER, KEY, api_rows, CORR_FILE)
+    n_corr = s["corrected"]
+    print("OK   %s SEEDED: %s rows, oldest %s, newest %s; corrected %d" % (MASTER, format(s["total"], ","), s["oldest"], s["newest"], n_corr))
+    if n_corr:
+        print("     NOTE %d extra-file value(s) were replaced by MAS's value; see %s" % (n_corr, CORR_FILE))
+    write_derived(os.path.join(OUT_DIR, MASTER))
+
+
+# ---------------------------------------------------------------- daily mode (master exists)
+def daily(path):
+    master = store.read_keyed(path, HEADER, KEY)
+    master_max = max(k[0] for k in master)
+    print("mode: %s; master %s rows, newest auction %s" % ("WRITE" if WRITE else "DRY RUN (nothing written)", format(len(master), ","), master_max))
+    records = fetch_records()
+    by_key, all_keys = priced_index(records)
+    included, term_field, lines = learn(by_key, len(records), master, "master", MIN_JOINED)
+    print("\n".join(lines))
+    print("term field used: %s" % term_field)
+    cmp_lines, diffs = compare(by_key, included, term_field, master, "master")
+    print("\n".join(cmp_lines))
+
+    cutoff = (datetime.strptime(master_max, "%Y-%m-%d").date() - timedelta(days=LOOKBACK_DAYS)).isoformat()
+    to_add = {}
+    old_missing = []
+    for k, rec in by_key.items():
+        if k in master or triple(rec) not in included:
+            continue
+        if k[0] >= cutoff:
+            to_add[k] = to_row(rec, included[triple(rec)], term_field)
+        else:
+            old_missing.append(k)
+    newest_priced = max((k[0] for k, r in by_key.items() if triple(r) in included), default="")
+    if not newest_priced or datetime.strptime(newest_priced, "%Y-%m-%d").date() < date.today() - timedelta(days=STALE_DAYS):
+        raise JobError("newest priced auction in the API is %s, older than %d days" % (newest_priced or "none", STALE_DAYS))
+    print("newest priced auction in the API: %s" % newest_priced)
+
+    changes = {}
+    for k, lst in diffs.items():
+        api = to_row(by_key[k], included[triple(by_key[k])], term_field)
+        changes[k] = {c: api[c] for (c, a, b) in lst}
+    print("joined rows with a differing value (API will win, each logged): %d" % len(diffs))
+    first_diffs = list(diffs.items())[:10]
+    for k, lst in first_diffs:
+        print("  " + k[0] + " " + k[1] + ": " + "; ".join("%s %r -> %r" % (c, a, b) for c, a, b in lst))
+    print("API auctions older than %s that are not in the master (listed, NOT added): %d" % (cutoff, len(old_missing)))
+    listed = sorted(old_missing, reverse=True)[:25]
+    for k in listed:
+        print("  %s %s %s" % (k[0], k[1], triple(by_key[k])))
+    print("new auctions to add: %d" % len(to_add))
+    newest_added = sorted(to_add, reverse=True)[:20]
+    for k in newest_added:
+        r = to_add[k]
+        print("  %s %s %s term %s cut-off %s" % (k[0], k[1], r["Product_Type"], r["Term_At_Auction"], r["Cutoff_Yield_Pct"]))
+    not_in_api = sum(1 for k in master if k not in by_key)
+    print("master rows not in the API (kept): %s" % format(not_in_api, ","))
+
+    updates = dict(to_add)
+    for k, vals in changes.items():
+        updates[k] = vals
+    if not WRITE:
+        preview = dict(master)
+        for k, v in to_add.items():
+            preview[k] = {c: v.get(c, "") for c in VALUE_COLS}
+        d, clash = derived_rows(preview)
+        print("derived series would hold %s auction dates (same-day clashes: %d)" % (format(len(d), ","), clash))
+        print("DRY RUN finished: all checks passed, nothing written. Run again with 'write' ticked.")
+        return
+    s = store.merge_keyed(OUT_DIR, MASTER, HEADER, KEY, updates, CORR_FILE)
+    n_corr = s["corrected"]
+    print("OK   %s: %s rows, oldest %s, newest %s; added %d, filled %d, corrected %d" % (
+        MASTER, format(s["total"], ","), s["oldest"], s["newest"], s["added"], s["filled"], n_corr))
+    if n_corr:
+        print("     NOTE %d stored value(s) were changed to MAS's value; see %s" % (n_corr, CORR_FILE))
+    write_derived(path)
+
+
+def run():
+    path = os.path.join(OUT_DIR, MASTER)
+    if os.path.exists(path):
+        daily(path)
+    else:
+        bootstrap()
+
+
+def main():
+    try:
+        run()
+    except (JobError, store.StoreError, OSError) as e:
+        print("FAIL %s  (nothing written)" % e)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
