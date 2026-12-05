@@ -1,0 +1,56 @@
+name: Fetch MAS SGS auctions
+
+on:
+  schedule:
+    - cron: "30 11 * * 1-5"   # weekdays 11:30 UTC (19:30 SGT); picks up results published after each auction
+  workflow_dispatch:           # manual run; default is a DRY RUN (report only)
+    inputs:
+      write:
+        description: "Tick to WRITE. Leave unticked for a DRY RUN (checks and report, nothing written)."
+        type: boolean
+        default: false
+
+permissions:
+  contents: write              # needed to commit the CSV files back to the repo
+
+concurrency:
+  group: mas-auctions-group
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Fetch MAS SGS auctions
+        env:
+          WRITE: ${{ github.event_name == 'schedule' || inputs.write }}
+          SCHEDULED: ${{ github.event_name == 'schedule' }}
+        run: python scripts/fetch_mas_auctions.py
+
+      - name: Commit updated CSVs
+        if: ${{ (github.event_name == 'schedule' || inputs.write) && !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in data/history/sg_auctions.csv data/history/sg_auction_yields.csv data/history/_corrections_mas_auctions.csv; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update MAS SGS auction data"
+            git pull --rebase
+            git push
+          fi
