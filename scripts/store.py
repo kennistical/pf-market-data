@@ -122,7 +122,8 @@ def merge_master(out_dir, filename, header, new_rows, corrections_file):
 
 
 # ---------------------------------------------------------------------------- keyed (date + code)
-def read_keyed(path, header, key_cols{key_tuple: {column: value}} for a master keyed by key_cols (first key = ISO date)."""
+def read_keyed(path, header, key_cols):
+    # Return {(date, code): {column: value}} for a keyed master file (empty if the file does not exist).
     if not os.path.exists(path):
         return {}
     with open(path, newline="", encoding="utf-8") as f:
