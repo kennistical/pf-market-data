@@ -1,0 +1,48 @@
+name: Fetch MAS and SingStat series
+
+on:
+  schedule:
+    - cron: "0 11 * * 1-5"   # weekdays 11:00 UTC (19:00 SGT)
+  workflow_dispatch:          # enables the manual "Run workflow" button
+
+permissions:
+  contents: write             # needed to commit the CSV files back to the repo
+
+concurrency:
+  group: mas-singstat-group
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Fetch MAS and SingStat series
+        run: python scripts/fetch_mas_singstat.py
+
+      - name: Commit updated CSVs
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in data/history/sgs_yields.csv data/history/sg_cpi.csv; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update MAS and SingStat data"
+            git pull --rebase
+            git push
+          fi
