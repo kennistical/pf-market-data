@@ -157,37 +157,116 @@ def series_name(product, term):
 
 
 # ---------------------------------------------------------------- fetching
-def fetch_records():
+def get_result(params):
+    # One request to the MAS API, with retries. Returns the records and the total count.
     last_err = None
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
-            r = requests.get(API_URL, headers=HEADERS, timeout=TIMEOUT_SECONDS)
+            r = requests.get(API_URL, params=params, headers=HEADERS, timeout=TIMEOUT_SECONDS)
             if r.status_code in (401, 403):
-                raise JobError(f"MAS API refused the request (HTTP {r.status_code}); it may block "
-                               f"GitHub's servers or now need a key", fatal=True)
+                raise JobError("MAS API refused the request (HTTP %d); it may block GitHub or now need a key" % r.status_code, fatal=True)
             if r.status_code != 200:
-                raise JobError(f"HTTP {r.status_code}",
-                               fatal=400 <= r.status_code < 500 and r.status_code != 429)
-            payload = json.loads(r.text, parse_float=str)   # keep decimals exactly as MAS wrote them
+                client_error = 400 <= r.status_code < 500 and r.status_code != 429
+                raise JobError("HTTP %d" % r.status_code, fatal=client_error)
+            payload = json.loads(r.text, parse_float=str)
             result = payload.get("result") if isinstance(payload, dict) else None
-            if not isinstance(payload, dict) or not payload.get("success") or not isinstance(result, dict):
-                raise JobError("response is not {'success': true, 'result': {...}}", fatal=True)
+            if not isinstance(result, dict) or not payload.get("success"):
+                raise JobError("response is not the expected success/result shape", fatal=True)
             records = [x for x in (result.get("records") or []) if isinstance(x, dict)]
-            total = result.get("total")
-            if isinstance(total, int) and len(records) < total:
-                raise JobError(f"response holds {len(records)} of {total} records; the API probably "
-                               f"pages its results and the paging parameters are not known yet",
-                               fatal=True)
-            if not records:
-                raise JobError("no records returned", fatal=True)
-            return records
+            return {"records": records, "total": result.get("total")}
         except (requests.RequestException, ValueError, JobError) as e:
-            last_err = f"{type(e).__name__}: {e}"
+            last_err = "%s: %s" % (type(e).__name__, e)
             if getattr(e, "fatal", False):
                 break
             if attempt < MAX_ATTEMPTS:
                 time.sleep(5 * attempt)
-    raise JobError(f"MAS API request failed ({last_err})")
+    raise JobError("MAS API request failed (%s)" % last_err)
+
+
+def page_params(name, index, page_size, sort_text):
+    # Build the query for page number 'index' (0 = first page).
+    params = {"rows": page_size}
+    if name == "page":
+        params["page"] = index + 1
+    else:
+        params[name] = index * page_size
+    if sort_text:
+        params["sort"] = sort_text
+    return params
+
+
+def fetch_records():
+    # The MAS API sends only 10 records unless told how many rows to send.
+    # Step 1: ask for everything in one call. Step 2: if the API caps the answer, page through it.
+    sort_choices = ["auction_date desc,issue_code asc", "auction_date desc", ""]
+    first = None
+    used_sort = ""
+    asked = 0
+    last_problem = ""
+    for asked_rows in (20000, 2000):
+        for sort_text in sort_choices:
+            params = {"rows": asked_rows}
+            if sort_text:
+                params["sort"] = sort_text
+            try:
+                first = get_result(params)
+            except JobError as err:
+                last_problem = str(err)
+                if "refused" in last_problem:
+                    raise
+                continue
+            used_sort = sort_text
+            asked = asked_rows
+            break
+        if first is not None:
+            break
+    if first is None:
+        raise JobError(last_problem)
+
+    records = list(first["records"])
+    total = first["total"] if isinstance(first["total"], int) else len(records)
+    print("API: asked for rows=%d (sort '%s') and received %d of %d records" % (asked, used_sort, len(records), total))
+    if len(records) == 0:
+        raise JobError("no records returned", fatal=True)
+    tolerance = max(2, int(total * 0.005))
+    if total - len(records) <= tolerance:
+        if len(records) < total:
+            print("API: %d records fewer than the stated total (within tolerance)" % (total - len(records)))
+        return records
+
+    page_size = len(records)
+    seen = set(json.dumps(x, sort_keys=True) for x in records)
+    print("API: the answer is capped at %d records; paging for the rest" % page_size)
+    working = ""
+    for name in ("start", "offset", "page"):
+        res = get_result(page_params(name, 1, page_size, used_sort))
+        fresh = [x for x in res["records"] if json.dumps(x, sort_keys=True) not in seen]
+        print("  paging test with '%s': %d records returned, %d new" % (name, len(res["records"]), len(fresh)))
+        if fresh:
+            working = name
+            for x in fresh:
+                seen.add(json.dumps(x, sort_keys=True))
+                records.append(x)
+            break
+    if not working:
+        raise JobError("the API did not page with start, offset or page; paging parameters still unknown", fatal=True)
+
+    index = 2
+    while len(records) < total and index < 1000:
+        res = get_result(page_params(working, index, page_size, used_sort))
+        fresh = [x for x in res["records"] if json.dumps(x, sort_keys=True) not in seen]
+        if not fresh:
+            break
+        for x in fresh:
+            seen.add(json.dumps(x, sort_keys=True))
+            records.append(x)
+        index += 1
+        time.sleep(0.2)
+    missing = total - len(records)
+    print("API: paging with '%s' collected %d of %d records in %d calls" % (working, len(records), total, index))
+    if missing > tolerance:
+        raise JobError("collected only %d of %d records after paging" % (len(records), total), fatal=True)
+    return records
 
 
 # ---------------------------------------------------------------- the self-check
