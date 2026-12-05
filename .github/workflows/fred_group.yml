@@ -38,7 +38,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/history/ust_yields.csv data/history/fed_target_rate.csv data/history/crude_oil.csv data/history/us_cpi.csv
+          for f in data/history/ust_yields.csv data/history/fed_target_rate.csv data/history/crude_oil.csv data/history/us_cpi.csv data/history/us_core_pce.csv data/history/_corrections_fred.csv; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
