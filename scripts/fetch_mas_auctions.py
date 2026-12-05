@@ -77,6 +77,11 @@ COMPARE = ["Term_At_Auction"] + [c for c in FIELDS if c != "ISIN_Code"]
 
 DERIVED_HEADER = ["Date", "TBILL_6M", "TBILL_1Y", "SGS_2Y", "SGS_5Y", "SGS_7Y", "SGS_10Y",
                   "SGS_15Y", "SGS_20Y", "SGS_30Y"]
+# The workbook stores the amount applied rounded to 1 decimal for most auctions (3381.6), MAS gives 3 (3381.613).
+TOLERANCE = {"Amount_Applied_SGDm": Decimal("0.05")}
+# A record type is trusted as a whole only with this many reference auctions (or half of its API auctions).
+MIN_TYPE_EVIDENCE = 3
+WEAK_TYPES = {}
 MIN_JOINED = 200
 MIN_REF_JOINED = 30
 MATCH_MIN = 0.99
@@ -305,6 +310,7 @@ def learn(by_key, n_records, ref, ref_name, min_joined):
     for k in joined:
         tally[triple(by_key[k])][ref[k]["Product_Type"]] += 1
     included = {}
+    weak = {}
     impure = []
     lines.append("record types (bill_bond_ind, product_type, sgs_type):")
     ordered = sorted(api_count, key=api_count.get, reverse=True)
@@ -315,20 +321,28 @@ def learn(by_key, n_records, ref, ref_name, min_joined):
             verdict = "excluded (none of its auctions are in the %s)" % ref_name
         else:
             top, cnt = prods.most_common(1)[0]
+            n_api = api_count[t]
+            enough = n >= MIN_TYPE_EVIDENCE or n >= 0.5 * n_api
             if top in PRODUCTS and cnt >= PURITY_MIN * n:
-                included[t] = top
-                verdict = "INCLUDED as %s" % top
+                if enough:
+                    included[t] = top
+                    verdict = "INCLUDED as %s" % top
+                else:
+                    weak[t] = top
+                    verdict = "PARTLY TRACKED as %s (only %d of its priced auctions are in the %s; just those are kept)" % (top, n, ref_name)
             else:
                 verdict = "AMBIGUOUS %s" % dict(prods)
                 impure.append(t)
         lines.append("  %s: %s priced in the API, %d in the %s -> %s" % (str(t), format(api_count[t], ","), n, ref_name, verdict))
-        if t in impure:
+        if t in impure or t in weak:
             examples = [(k[0], k[1], ref[k]["Product_Type"]) for k in joined if triple(by_key[k]) == t][:8]
-            lines.append("    examples (date, code, product in the %s): %s" % (ref_name, examples))
+            lines.append("    auctions of this type that are in the %s (date, code, product): %s" % (ref_name, examples))
     if impure:
         fail("a record type maps to more than one product in the %s; cannot classify" % ref_name)
     if set(included.values()) != set(PRODUCTS):
         fail("could not learn both products from the join (found %s)" % sorted(set(included.values())))
+    WEAK_TYPES.clear()
+    WEAK_TYPES.update(weak)
 
     term_field = {}
     for product in PRODUCTS:
@@ -375,9 +389,10 @@ def same(col, a, b):
     if a == b:
         return True
     try:
-        return Decimal(a) == Decimal(b)
+        gap = abs(Decimal(a) - Decimal(b))
     except InvalidOperation:
         return False
+    return gap <= TOLERANCE.get(col, Decimal(0))
 
 
 def compare(by_key, included, term_field, ref, ref_name):
@@ -487,18 +502,26 @@ def bootstrap():
     included, term_field, lines = learn(by_key, len(records), ref, "reference", MIN_REF_JOINED)
     print("\n".join(lines))
     print("term field used: %s" % term_field)
-    cmp_lines, unused = compare(by_key, included, term_field, ref, "reference")
+    known = dict(included)
+    known.update(WEAK_TYPES)
+    cmp_lines, unused = compare(by_key, known, term_field, ref, "reference")
     print("\n".join(cmp_lines))
 
     api_rows = {}
     off_census = Counter()
     excluded_types = 0
+    pinned = 0
     for k, rec in by_key.items():
         t = triple(rec)
-        if t not in included:
+        if t in included:
+            product = included[t]
+        elif t in WEAK_TYPES and k in ref:
+            product = WEAK_TYPES[t]
+            pinned += 1
+        else:
             excluded_types += 1
             continue
-        row = to_row(rec, included[t], term_field)
+        row = to_row(rec, product, term_field)
         ck = "%s|%s" % (row["Product_Type"], row["Term_At_Auction"])
         if ck not in census:
             off_census[ck] += 1
@@ -506,6 +529,7 @@ def bootstrap():
         api_rows[k] = row
     print("API auctions kept: %s; excluded by record type: %s; excluded because the product/term is not in PF.xlsx: %d" % (
         format(len(api_rows), ","), format(excluded_types, ","), sum(off_census.values())))
+    print("  of the kept auctions, %d belong to partly tracked record types (only auctions listed in the reference)" % pinned)
     for ck, n in off_census.most_common(12):
         print("  not in PF.xlsx: %s: %d" % (ck, n))
 
@@ -598,7 +622,9 @@ def daily(path):
     included, term_field, lines = learn(by_key, len(records), master, "master", MIN_JOINED)
     print("\n".join(lines))
     print("term field used: %s" % term_field)
-    cmp_lines, diffs = compare(by_key, included, term_field, master, "master")
+    known = dict(included)
+    known.update(WEAK_TYPES)
+    cmp_lines, diffs = compare(by_key, known, term_field, master, "master")
     print("\n".join(cmp_lines))
 
     cutoff = (datetime.strptime(master_max, "%Y-%m-%d").date() - timedelta(days=LOOKBACK_DAYS)).isoformat()
@@ -618,7 +644,7 @@ def daily(path):
 
     changes = {}
     for k, lst in diffs.items():
-        api = to_row(by_key[k], included[triple(by_key[k])], term_field)
+        api = to_row(by_key[k], known[triple(by_key[k])], term_field)
         changes[k] = {c: api[c] for (c, a, b) in lst}
     print("joined rows with a differing value (API will win, each logged): %d" % len(diffs))
     first_diffs = list(diffs.items())[:10]
@@ -635,6 +661,9 @@ def daily(path):
         print("  %s %s %s term %s cut-off %s" % (k[0], k[1], r["Product_Type"], r["Term_At_Auction"], r["Cutoff_Yield_Pct"]))
     not_in_api = sum(1 for k in master if k not in by_key)
     print("master rows not in the API (kept): %s" % format(not_in_api, ","))
+    skipped_weak = [k for k, rec in by_key.items() if triple(rec) in WEAK_TYPES and k not in master and k[0] >= cutoff]
+    if skipped_weak:
+        print("NOTE: %d recent auction(s) of partly tracked record types were NOT added: %s" % (len(skipped_weak), sorted(skipped_weak, reverse=True)[:10]))
 
     updates = dict(to_add)
     for k, vals in changes.items():
