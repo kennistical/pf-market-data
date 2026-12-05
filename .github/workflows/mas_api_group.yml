@@ -1,0 +1,51 @@
+name: Fetch MAS API series
+
+on:
+  schedule:
+    - cron: "23 11 * * 1-5"   # weekdays 11:23 UTC (about 7:23 PM SGT)
+  workflow_dispatch:           # enables the manual "Run workflow" button
+
+permissions:
+  contents: write              # needed to commit the CSV files back to the repo
+
+concurrency:
+  group: mas-api-group
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Fetch SORA and FX from MAS API
+        env:
+          MAS_SORA_API_KEY: ${{ secrets.MAS_SORA_API_KEY }}
+          MAS_API_KEY: ${{ secrets.MAS_API_KEY }}
+        run: python scripts/fetch_mas_api.py
+
+      - name: Commit updated CSVs
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in data/history/sora_history.csv data/history/fx_sgd_history.csv data/history/_corrections_mas_api.csv; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update MAS API data"
+            git pull --rebase
+            git push
+          fi
