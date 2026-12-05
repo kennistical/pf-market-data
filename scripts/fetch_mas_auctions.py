@@ -233,7 +233,7 @@ def learn(by_key, n_records, ref, ref_name, min_joined):
             else:
                 verdict = f"AMBIGUOUS {dict(prods)}"
                 ambiguous = True
-        lines.append(f"  {t}: {api_count,} priced, {n:,} in {ref_name} -> {verdict}")
+        lines.append(f" {t}: {api_count,} priced, {n:,} in {ref_name} -> {verdict}")
     if ambiguous:
         raise JobError(f"a record type maps to more than one product in the {ref_name}; cannot classify")
     if set(included.values()) != set(PRODUCTS):
@@ -319,7 +319,9 @@ def derived_rows(master_rows):
         s = series_name(r["Product_Type"], r["Term_At_Auction"])
         y = r["Cutoff_Yield_Pct"]
         if s and y != "":
-            if s in outclash += 1
+            seen = out[d]
+            if s in seen:
+                clash += 1
                 continue
             out[d][s] = y
     return dict(out), clash
