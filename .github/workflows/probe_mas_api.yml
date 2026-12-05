@@ -1,0 +1,29 @@
+name: Probe MAS API
+
+on:
+  workflow_dispatch:   # manual only: Actions > Probe MAS API > Run workflow
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Probe MAS API datasets
+        env:
+          MAS_SORA_API_KEY: ${{ secrets.MAS_SORA_API_KEY }}
+          MAS_API_KEY: ${{ secrets.MAS_API_KEY }}
+        run: python scripts/probe_mas_api.py
