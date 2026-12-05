@@ -1,38 +1,32 @@
 #!/usr/bin/env python3
-"""Keep the Singapore T-bill and SGS (Market Development) bond AUCTION history up to date.
+# Keep the Singapore T-bill and SGS (Market Development) bond AUCTION history up to date.
+#
+# Source:   MAS statistics API (public, no key)
+#           https://eservices.mas.gov.sg/statistics/api/v1/bondsandbills/m/listauctionbondsandbills
+# Master:   data/history/sg_auctions.csv  one row per auction, key = (Auction_Date, Issue_Code).
+#           Columns follow the "SG Govt. Sec. Historical Yields" tab of PF.xlsx. Term_At_Auction is
+#           in DAYS for T-bills (182 = 6M, 364 = 1Y) and in YEARS for SGS (MD) bonds (2, 5, 7 ...).
+# Derived:  data/history/sg_auction_yields.csv  one row per auction date with the cut-off yield of
+#           TBILL_6M, TBILL_1Y, SGS_2Y, SGS_5Y, SGS_7Y, SGS_10Y, SGS_15Y, SGS_20Y, SGS_30Y
+#           (same rules as the workbook chart names).
+# Log:      data/history/_corrections_mas_auctions.csv (only if MAS changes a stored value)
+# Schedule: weekdays 11:30 UTC (19:30 SGT), see .github/workflows/mas_auctions_group.yml
+#
+# TWO MODES
+#   A. BOOTSTRAP (master file does not exist yet; manual run only, never scheduled)
+#      Builds the whole master from the MAS API. The API result is checked against
+#      data/reference/sg_auctions_reference.json (118 auctions copied from PF.xlsx plus a census of
+#      how many auctions PF.xlsx holds per product, term and year). If the API lacks old history,
+#      the missing rows can be supplied in data/reference/sg_auctions_extra.csv.
+#      A WRITE is refused unless every reference auction is present and the master would hold at
+#      least 99.5% of the auctions in PF.xlsx.
+#   B. DAILY (master exists)
+#      Joins the API to the stored master on (Auction_Date, Issue_Code), re-validates, and appends
+#      new priced auctions (newer than newest stored auction minus 14 days). Older API auctions
+#      missing from the master are LISTED, never added automatically.
+#
+# Environment: WRITE=true writes, anything else is a dry run. SCHEDULED=true forbids bootstrap.
 
-Source:   MAS statistics API (public, no key)
-            https://eservices.mas.gov.sg/statistics/api/v1/bondsandbills/m/listauctionbondsandbills
-Master:   data/history/sg_auctions.csv       one row per auction, key = (Auction_Date, Issue_Code)
-          Columns follow the "SG Govt. Sec. Historical Yields" tab of PF.xlsx. Term_At_Auction is
-          in DAYS for T-bills (182 = 6M, 364 = 1Y) and in YEARS for SGS (MD) bonds (2,5,7,...).
-Derived:  data/history/sg_auction_yields.csv one row per auction date with the cut-off yield of
-          TBILL_6M, TBILL_1Y, SGS_2Y, SGS_5Y, SGS_7Y, SGS_10Y, SGS_15Y, SGS_20Y, SGS_30Y
-          (same rules as the workbook chart names: bills by term in days 179-186 / 363-367,
-          bonds by term in years, Product Type "SGS (MD)").
-Log:      data/history/_corrections_mas_auctions.csv (only if MAS changes a stored value)
-Schedule: weekdays 11:30 UTC (19:30 SGT), see .github/workflows/mas_auctions_group.yml
-
-TWO MODES
-  A. BOOTSTRAP (master file does not exist yet; manual run only, never scheduled)
-       Builds the whole master from the MAS API. Nothing needs to be uploaded: the API result is
-       checked against data/reference/sg_auctions_reference.json (118 auctions copied from
-       PF.xlsx plus a census of how many auctions PF.xlsx holds per product, term and year).
-       The reference file proves that (1) the record types, (2) the tenor field and (3) every
-       value column of the API mean what the workbook says, and that the result is COMPLETE.
-       If the API lacks old history, the missing rows can be supplied in
-       data/reference/sg_auctions_extra.csv (same columns as the master); they are merged first.
-       A WRITE is refused unless every reference auction is present and the master would hold at
-       least 99.5% of the workbook's auctions.
-  B. DAILY (master exists)
-       Joins the API to the stored master on (Auction_Date, Issue_Code), re-validates the same
-       three things against it, and appends new priced auctions
-       (newer than newest stored auction - 14 days). Older API auctions missing from the master
-       are LISTED, never added automatically.
-
-Modes (environment variable WRITE): false = dry run (report only), true = write.
-SCHEDULED=true (set by the scheduled workflow) forbids bootstrap.
-"""
 import json
 import os
 import sys
@@ -68,7 +62,7 @@ HEADER = ["Auction_Date", "Issue_Code", "ISIN_Code", "Product_Type", "Term_At_Au
           "Average_Yield_Pct", "Average_Price"]
 VALUE_COLS = [c for c in HEADER if c not in KEY]
 PRODUCTS = ("T-bills", "SGS (MD)")
-# master column -> API field (Term is decided at run time from TERM_FIELDS)
+# master column -> API field (the term field is decided at run time from TERM_FIELDS)
 FIELDS = {
     "ISIN_Code": "isin_code", "Auction_Amount_SGDm": "auction_amt", "Issue_Date": "issue_date",
     "Maturity_Date": "maturity_date", "Amount_Applied_SGDm": "total_bids",
@@ -77,17 +71,17 @@ FIELDS = {
     "Median_Price": "median_price", "Average_Yield_Pct": "avg_yield", "Average_Price": "avg_price",
 }
 DATE_COLS = {"Issue_Date", "Maturity_Date"}
-ZERO_IS_BLANK = {"Median_Yield_Pct", "Median_Price"}      # older auctions store 0 = not published
+ZERO_IS_BLANK = {"Median_Yield_Pct", "Median_Price"}
 TERM_FIELDS = ["raw_tenor", "auction_tenor"]
-COMPARE = ["Term_At_Auction"] + [c for c in FIELDS if c not in ("ISIN_Code",)]
+COMPARE = ["Term_At_Auction"] + [c for c in FIELDS if c != "ISIN_Code"]
 
 DERIVED_HEADER = ["Date", "TBILL_6M", "TBILL_1Y", "SGS_2Y", "SGS_5Y", "SGS_7Y", "SGS_10Y",
                   "SGS_15Y", "SGS_20Y", "SGS_30Y"]
-MIN_JOINED = 200          # daily mode: API auctions that must match the stored master
-MIN_REF_JOINED = 30       # bootstrap: reference auctions that must be found in the API
+MIN_JOINED = 200
+MIN_REF_JOINED = 30
 MATCH_MIN = 0.99
 PURITY_MIN = 0.98
-SHORT_MAX = 0.005         # bootstrap: master may hold at most 0.5% fewer auctions than PF.xlsx
+SHORT_MAX = 0.005
 LOOKBACK_DAYS = 14
 STALE_DAYS = 35
 
@@ -100,18 +94,20 @@ class JobError(Exception):
 
 # ---------------------------------------------------------------- helpers
 def num(v):
-    """Plain decimal text without trailing zeros ('' for empty)."""
+    # Plain decimal text without trailing zeros (empty text for empty values).
     s = "" if v is None else str(v).strip()
     if s.lower() in ("", "none", "null", "n/a"):
         return ""
     try:
         d = Decimal(s)
     except InvalidOperation:
-        raise JobError(f"non-numeric value {v!r}")
+        raise JobError("non-numeric value %r" % (v,))
     if not d.is_finite():
-        raise JobError(f"non-finite value {v!r}")
+        raise JobError("non-finite value %r" % (v,))
     out = format(d.normalize(), "f")
-    return "0" if out == "-0" else out
+    if out == "-0":
+        return "0"
+    return out
 
 
 def day(v):
@@ -121,12 +117,14 @@ def day(v):
     try:
         datetime.strptime(s, "%Y-%m-%d")
     except ValueError:
-        raise JobError(f"bad date {v!r}")
+        raise JobError("bad date %r" % (v,))
     return s
 
 
 def text(v):
-    return "" if v is None else str(v).strip()
+    if v is None:
+        return ""
+    return str(v).strip()
 
 
 def triple(rec):
@@ -135,13 +133,14 @@ def triple(rec):
 
 def is_priced(rec):
     try:
-        return Decimal(text(rec.get("total_bids")) or "0") > 0 and text(rec.get("cutoff_yield")) != ""
+        bids = Decimal(text(rec.get("total_bids")) or "0")
     except InvalidOperation:
         return False
+    return bids > 0 and text(rec.get("cutoff_yield")) != ""
 
 
 def series_name(product, term):
-    """Workbook chart rules (defined names TBill_Yield_6M/1Y and SGS_Yield_nY)."""
+    # Workbook chart rules (defined names TBill_Yield_6M, TBill_Yield_1Y and SGS_Yield_nY).
     try:
         t = Decimal(term)
     except InvalidOperation:
@@ -151,8 +150,9 @@ def series_name(product, term):
             return "TBILL_6M"
         if 363 <= t <= 367:
             return "TBILL_1Y"
-    elif product == "SGS (MD)" and t == t.to_integral_value() and int(t) in (2, 5, 7, 10, 15, 20, 30):
-        return f"SGS_{int(t)}Y"
+    elif product == "SGS (MD)":
+        if t == t.to_integral_value() and int(t) in (2, 5, 7, 10, 15, 20, 30):
+            return "SGS_%dY" % int(t)
     return None
 
 
@@ -271,8 +271,9 @@ def fetch_records():
 
 # ---------------------------------------------------------------- the self-check
 def priced_index(records):
-    """Return ({key: record} for priced auctions, set of ALL keys in the API)."""
-    by_key, all_keys = {}, set()
+    # Return a dict of priced auctions by (date, issue code), and the set of ALL keys in the API.
+    by_key = {}
+    all_keys = set()
     for rec in records:
         try:
             k = (day(rec.get("auction_date")), text(rec.get("issue_code")))
@@ -285,43 +286,55 @@ def priced_index(records):
 
 
 def learn(by_key, n_records, ref, ref_name, min_joined):
-    """Learn from the rows that exist in both the API and `ref` (the stored master or the
-    reference file): which record types are T-bills / SGS (MD), and which API field is the term."""
+    # Learn from the auctions found in both the API and 'ref' (the reference file or the stored master):
+    # which API record types are T-bills or SGS (MD) bonds, and which API field holds the term.
     lines = []
+
+    def fail(message):
+        # Print the table built so far, so the log shows what was found, then stop.
+        print("\n".join(lines))
+        raise JobError(message)
+
     joined = [k for k in by_key if k in ref]
-    lines.append(f"API: {n_records:,} records, {len(by_key):,} priced; {ref_name}: {len(ref):,} rows; "
-                 f"joined on (date, issue code): {len(joined):,}")
+    lines.append("API: %s records, %s priced; %s: %s rows; joined on (date, issue code): %s" % (
+        format(n_records, ","), format(len(by_key), ","), ref_name, format(len(ref), ","), format(len(joined), ",")))
     if len(joined) < min_joined:
-        raise JobError(f"only {len(joined)} API auctions match the {ref_name} (need {min_joined}); "
-                       f"cannot validate the mapping")
+        fail("only %d API auctions match the %s (need %d); cannot validate the mapping" % (len(joined), ref_name, min_joined))
     tally = defaultdict(Counter)
     api_count = Counter(triple(rec) for rec in by_key.values())
     for k in joined:
         tally[triple(by_key[k])][ref[k]["Product_Type"]] += 1
-    included, ambiguous = {}, False
+    included = {}
+    impure = []
     lines.append("record types (bill_bond_ind, product_type, sgs_type):")
-    for t in sorted(api_count, key=lambda x: -api_count[x]):
+    ordered = sorted(api_count, key=api_count.get, reverse=True)
+    for t in ordered:
         prods = tally.get(t, Counter())
         n = sum(prods.values())
-        verdict = "excluded"
-        if n:
+        if n == 0:
+            verdict = "excluded (none of its auctions are in the %s)" % ref_name
+        else:
             top, cnt = prods.most_common(1)[0]
-            if cnt / n >= PURITY_MIN and top in PRODUCTS and n >= 3:
+            if top in PRODUCTS and cnt >= PURITY_MIN * n:
                 included[t] = top
-                verdict = f"INCLUDED as {top}"
+                verdict = "INCLUDED as %s" % top
             else:
-                verdict = f"AMBIGUOUS {dict(prods)}"
-                ambiguous = True
-        lines.append(f" {t}: {api_count,} priced, {n:,} in {ref_name} -> {verdict}")
-    if ambiguous:
-        raise JobError(f"a record type maps to more than one product in the {ref_name}; cannot classify")
+                verdict = "AMBIGUOUS %s" % dict(prods)
+                impure.append(t)
+        lines.append("  %s: %s priced in the API, %d in the %s -> %s" % (str(t), format(api_count[t], ","), n, ref_name, verdict))
+        if t in impure:
+            examples = [(k[0], k[1], ref[k]["Product_Type"]) for k in joined if triple(by_key[k]) == t][:8]
+            lines.append("    examples (date, code, product in the %s): %s" % (ref_name, examples))
+    if impure:
+        fail("a record type maps to more than one product in the %s; cannot classify" % ref_name)
     if set(included.values()) != set(PRODUCTS):
-        raise JobError(f"could not learn both products from the join (found {sorted(set(included.values()))})")
+        fail("could not learn both products from the join (found %s)" % sorted(set(included.values())))
 
     term_field = {}
     for product in PRODUCTS:
         ks = [k for k in joined if included.get(triple(by_key[k])) == product]
-        best, best_n = None, -1
+        best = None
+        best_n = -1
         for fld in TERM_FIELDS:
             n = 0
             for k in ks:
@@ -330,13 +343,13 @@ def learn(by_key, n_records, ref, ref_name, min_joined):
                         n += 1
                 except JobError:
                     pass
-            lines.append(f"  term check {product}: API field '{fld}' equals {ref_name} term on {n:,} of {len(ks):,}")
+            lines.append("  term check %s: API field '%s' equals %s term on %d of %d" % (product, fld, ref_name, n, len(ks)))
             if n > best_n:
-                best, best_n = fld, n
-        if not ks or best_n / len(ks) < PURITY_MIN:
-            ex = [(k[1], ref[k]["Term_At_Auction"], {f: by_key[k].get(f) for f in TERM_FIELDS}) for k in ks[:5]]
-            raise JobError(f"no API tenor field reproduces the {ref_name} term for {product}; examples "
-                           f"(code, {ref_name}, api): {ex}")
+                best = fld
+                best_n = n
+        if not ks or best_n < PURITY_MIN * len(ks):
+            examples = [(k[1], ref[k]["Term_At_Auction"], {f: by_key[k].get(f) for f in TERM_FIELDS}) for k in ks[:5]]
+            fail("no API tenor field reproduces the %s term for %s; examples (code, %s, api): %s" % (ref_name, product, ref_name, examples))
         term_field[product] = best
     return included, term_field, lines
 
@@ -344,9 +357,14 @@ def learn(by_key, n_records, ref, ref_name, min_joined):
 def to_row(rec, product, term_field):
     row = {"Product_Type": product, "Term_At_Auction": num(rec.get(term_field[product]))}
     for col, fld in FIELDS.items():
-        row[col] = day(rec.get(fld)) if col in DATE_COLS else (text(rec.get(fld)) if col == "ISIN_Code" else num(rec.get(fld)))
+        if col in DATE_COLS:
+            row[col] = day(rec.get(fld))
+        elif col == "ISIN_Code":
+            row[col] = text(rec.get(fld))
+        else:
+            row[col] = num(rec.get(fld))
     if product == "T-bills":
-        row["Coupon_Pct"] = ""            # bills pay no coupon (the workbook shows N/A)
+        row["Coupon_Pct"] = ""
     return row
 
 
@@ -363,7 +381,8 @@ def same(col, a, b):
 
 
 def compare(by_key, included, term_field, ref, ref_name):
-    lines, diffs = [], {}
+    lines = []
+    diffs = {}
     stats = {c: [0, 0] for c in COMPARE}
     for k, rec in by_key.items():
         if k not in ref or triple(rec) not in included:
@@ -375,34 +394,40 @@ def compare(by_key, included, term_field, ref, ref_name):
                 stats[c][0] += 1
             else:
                 diffs.setdefault(k, []).append((c, ref[k].get(c, ""), api.get(c, "")))
-    lines.append(f"column agreement (API vs {ref_name}, joined rows):")
+    lines.append("column agreement (API vs %s, joined rows):" % ref_name)
     bad = []
     for c in COMPARE:
         ok, n = stats[c]
         pct = ok / n if n else 0
-        lines.append(f"  {c:22s} {ok:5,} / {n:5,}  {pct:6.1%}")
+        lines.append("  %-22s %5d / %5d  %6.1f%%" % (c, ok, n, pct * 100))
         if pct < MATCH_MIN:
             bad.append(c)
     if bad:
-        ex = [f"{k[0]} {k[1]} {c}: {ref_name} {a!r} vs api {b!r}"
-              for k, lst in list(diffs.items())[:40] for (c, a, b) in lst if c in bad][:12]
-        raise JobError("these columns disagree on more than 1% of joined rows (mapping suspect): "
-                       f"{bad}. Examples: {ex}")
+        print("\n".join(lines))
+        examples = []
+        sample = list(diffs.items())[:40]
+        for k, lst in sample:
+            for (c, a, b) in lst:
+                if c in bad:
+                    examples.append("%s %s %s: %s %r vs api %r" % (k[0], k[1], c, ref_name, a, b))
+        raise JobError("these columns disagree on more than 1%% of joined rows (mapping suspect): %s. Examples: %s" % (bad, examples[:12]))
     return lines, diffs
 
 
 # ---------------------------------------------------------------- derived series
 def derived_rows(master_rows):
-    out, clash = defaultdict(dict), 0
-    for (d, code), r in sorted(master_rows.items(), key=lambda kv: kv[0][1]):
+    out = defaultdict(dict)
+    clash = 0
+    for key, r in sorted(master_rows.items(), key=lambda kv: kv[0][1]):
+        d = key[0]
         s = series_name(r["Product_Type"], r["Term_At_Auction"])
         y = r["Cutoff_Yield_Pct"]
         if s and y != "":
-            seen = out[d]
-            if s in seen:
+            taken = out[d]
+            if s in taken:
                 clash += 1
                 continue
-            out[d][s] = y
+            taken[s] = y
     return dict(out), clash
 
 
@@ -410,225 +435,81 @@ def write_derived(master_path):
     full = store.read_keyed(master_path, HEADER, KEY)
     d, clash = derived_rows(full)
     s2 = store.merge_master(OUT_DIR, DERIVED, DERIVED_HEADER, d, CORR_FILE)
-    print(f"OK   {DERIVED}: {s2['total']:,} dates, oldest {s2['oldest']}, newest {s2['newest']}; "
-          f"added {s2['added']}, filled {s2['filled']}, corrected {s2['corrected']}"
-          + (f"; same-day clashes skipped {clash}" if clash else ""))
+    note = ""
+    if clash:
+        note = "; same-day clashes skipped %d" % clash
+    print("OK   %s: %d dates, oldest %s, newest %s; added %d, filled %d, corrected %d%s" % (
+        DERIVED, s2["total"], s2["oldest"], s2["newest"], s2["added"], s2["filled"], s2["corrected"], note))
 
 
 # ---------------------------------------------------------------- bootstrap (no master yet)
 def load_reference():
     if not os.path.exists(REF_PATH):
-        raise JobError(f"{REF_PATH} not found; create it first (it validates the API result)")
+        raise JobError("%s not found; create it first (it validates the API result)" % REF_PATH)
     try:
         with open(REF_PATH, encoding="utf-8") as f:
             data = json.load(f)
     except ValueError as e:
-        raise JobError(f"{REF_PATH} is not valid JSON ({e}); re-copy it from the instructions")
+        raise JobError("%s is not valid JSON (%s); re-copy it from the instructions" % (REF_PATH, e))
     if data.get("header") != HEADER:
-        raise JobError(f"{REF_PATH}: 'header' does not match the master columns")
+        raise JobError("%s: 'header' does not match the master columns" % REF_PATH)
     ref = {}
     for arr in data.get("rows", []):
         if len(arr) != len(HEADER):
-            raise JobError(f"{REF_PATH}: a row has {len(arr)} values, expected {len(HEADER)}")
+            raise JobError("%s: a row has %d values, expected %d" % (REF_PATH, len(arr), len(HEADER)))
         d = dict(zip(HEADER, ["" if v is None else str(v) for v in arr]))
         ref[(d["Auction_Date"], d["Issue_Code"])] = {c: d[c] for c in VALUE_COLS}
-    census, by_year = data.get("census") or {}, data.get("by_year") or {}
+    census = data.get("census") or {}
+    by_year = data.get("by_year") or {}
     if len(ref) < MIN_REF_JOINED or not census or not by_year:
-        raise JobError(f"{REF_PATH} looks incomplete ({len(ref)} rows, {len(census)} census groups)")
+        raise JobError("%s looks incomplete (%d rows, %d census groups)" % (REF_PATH, len(ref), len(census)))
     return ref, census, by_year
 
 
 def bootstrap():
     if SCHEDULED:
-        raise JobError(f"{os.path.join(OUT_DIR, MASTER)} does not exist; the first build must be run "
-                       f"manually (Actions > Run workflow)")
-    print(f"mode: {'WRITE' if WRITE else 'DRY RUN (nothing written)'}; BOOTSTRAP (no master file yet)")
+        raise JobError("%s does not exist; the first build must be run manually (Actions > Run workflow)" % os.path.join(OUT_DIR, MASTER))
+    print("mode: %s; BOOTSTRAP (no master file yet)" % ("WRITE" if WRITE else "DRY RUN (nothing written)"))
     ref, census, by_year = load_reference()
     census_total = sum(v["n"] for v in census.values())
-    print(f"reference: {len(ref)} auctions; census: {census_total:,} auctions in {len(census)} product/term groups")
+    print("reference: %d auctions; census: %s auctions in %d product/term groups" % (len(ref), format(census_total, ","), len(census)))
     records = fetch_records()
     by_key, all_keys = priced_index(records)
 
     absent = [k for k in ref if k not in all_keys]
     unpriced = [k for k in ref if k in all_keys and k not in by_key]
-    print(f"reference auctions in the API: priced {len(ref) - len(absent) - len(unpriced)}, "
-          f"present but NOT priced {len(unpriced)}, absent {len(absent)}")
+    print("reference auctions in the API: priced %d, present but NOT priced %d, absent %d" % (
+        len(ref) - len(absent) - len(unpriced), len(unpriced), len(absent)))
     if absent or unpriced:
         yrs = Counter(k[0][:4] for k in absent + unpriced)
-        print("  missing / unpriced reference auctions by year: "
-              + ", ".join(f"{y}:{n}" for y, n in sorted(yrs.items())))
+        print("  missing / unpriced reference auctions by year: " + ", ".join("%s:%d" % (y, n) for y, n in sorted(yrs.items())))
 
     included, term_field, lines = learn(by_key, len(records), ref, "reference", MIN_REF_JOINED)
     print("\n".join(lines))
-    print(f"term field used: {term_field}")
-    cmp_lines, _ = compare(by_key, included, term_field, ref, "reference")
+    print("term field used: %s" % term_field)
+    cmp_lines, unused = compare(by_key, included, term_field, ref, "reference")
     print("\n".join(cmp_lines))
 
-    api_rows, off_census, excluded_types = {}, Counter(), 0
+    api_rows = {}
+    off_census = Counter()
+    excluded_types = 0
     for k, rec in by_key.items():
         t = triple(rec)
         if t not in included:
             excluded_types += 1
             continue
         row = to_row(rec, included[t], term_field)
-        ck = f"{row['Product_Type']}|{row['Term_At_Auction']}"
+        ck = "%s|%s" % (row["Product_Type"], row["Term_At_Auction"])
         if ck not in census:
             off_census[ck] += 1
             continue
         api_rows[k] = row
-    print(f"API auctions kept: {len(api_rows):,}; excluded by record type: {excluded_types:,}; "
-          f"excluded because the product/term is not in PF.xlsx: {sum(off_census.values()):,}")
+    print("API auctions kept: %s; excluded by record type: %s; excluded because the product/term is not in PF.xlsx: %d" % (
+        format(len(api_rows), ","), format(excluded_types, ","), sum(off_census.values())))
     for ck, n in off_census.most_common(12):
-        print(f"  not in PF.xlsx: {ck}: {n}")
+        print("  not in PF.xlsx: %s: %d" % (ck, n))
 
     extras = {}
     if os.path.exists(EXTRA_PATH):
         extras = store.read_keyed(EXTRA_PATH, HEADER, KEY)
-        overlap = [k for k in extras if k in api_rows]
-        clash = sum(1 for k in overlap for c in VALUE_COLS if not same(c, extras[k][c], api_rows[k][c]))
-        print(f"extra rows from {EXTRA_PATH}: {len(extras):,} (also in the API: {len(overlap):,}; "
-              f"differing values on those: {clash})")
-    else:
-        print(f"no {EXTRA_PATH} (optional: rows the API lacks)")
-    combined = {**extras, **api_rows}
-
-    cnt = Counter(f"{r['Product_Type']}|{r['Term_At_Auction']}" for r in combined.values())
-    short_total, differing = 0, []
-    for ck in sorted(census):
-        n_w, n_m = census[ck]["n"], cnt.get(ck, 0)
-        short_total += max(0, n_w - n_m)
-        if n_w != n_m:
-            differing.append((ck, n_w, n_m))
-    extra_groups = sorted(set(cnt) - set(census))
-    print(f"product/term groups: {len(census) - len(differing)} of {len(census)} hold exactly the PF.xlsx "
-          f"number of auctions")
-    for ck, n_w, n_m in differing[:40]:
-        print(f"  {ck:16s} PF.xlsx {n_w:5,}  master {n_m:5,}  difference {n_m - n_w:+,}"
-              + ("   <-- fewer than PF.xlsx" if n_m < n_w else "   (more than PF.xlsx)"))
-    yr = defaultdict(Counter)
-    for (d, _c), r in combined.items():
-        yr[r["Product_Type"]][d[:4]] += 1
-    gaps = [(p, y, n_w, yr[p].get(y, 0)) for p in by_year for y, n_w in by_year[p].items()
-            if yr[p].get(y, 0) < n_w]
-    if gaps:
-        print("years with fewer auctions than PF.xlsx (product, year, PF.xlsx, master):")
-        for p, y, n_w, n_m in gaps[:60]:
-            print(f"  {p} {y}: {n_w} vs {n_m}")
-    missing_ref = [k for k in ref if k not in combined]
-    problems = []
-    if missing_ref:
-        problems.append(f"{len(missing_ref)} reference auctions would be missing from the master "
-                        f"(e.g. {sorted(missing_ref)[:3]})")
-    if short_total > SHORT_MAX * census_total:
-        problems.append(f"the master would hold {short_total:,} fewer auctions than PF.xlsx "
-                        f"(limit {int(SHORT_MAX * census_total)})")
-    newest_priced = max((k[0] for k in api_rows), default="")
-    if not newest_priced or datetime.strptime(newest_priced, "%Y-%m-%d").date() < date.today() - timedelta(days=STALE_DAYS):
-        problems.append(f"newest priced auction is {newest_priced or 'none'}, older than {STALE_DAYS} days")
-    print(f"newest priced auction in the API: {newest_priced or 'none'}")
-    print(f"master would hold {len(combined):,} auctions; reference auctions present: "
-          f"{len(ref) - len(missing_ref)} of {len(ref)}")
-    d, clash = derived_rows(combined)
-    print(f"derived series would hold {len(d):,} auction dates (same-day clashes: {clash})")
-
-    if problems:
-        print("BOOTSTRAP CHECK FAILED: " + "; ".join(problems))
-        if WRITE:
-            raise JobError("bootstrap refused (see above); nothing written")
-        print("DRY RUN finished: a WRITE would be refused until this is fixed (see above).")
-        return
-    if not WRITE:
-        print("DRY RUN finished: all checks passed, nothing written. Run again with 'write' ticked.")
-        return
-    if extras:
-        store.merge_keyed(OUT_DIR, MASTER, HEADER, KEY, extras, CORR_FILE)
-    s = store.merge_keyed(OUT_DIR, MASTER, HEADER, KEY, api_rows, CORR_FILE)
-    print(f"OK   {MASTER} SEEDED: {s['total']:,} rows, oldest {s['oldest']}, newest {s['newest']}; "
-          f"corrected {s['corrected']}")
-    if s["corrected"]:
-        print(f"     NOTE {s['corrected']} extra-file value(s) were replaced by MAS's value; see {CORR_FILE}")
-    write_derived(os.path.join(OUT_DIR, MASTER))
-
-
-# ---------------------------------------------------------------- daily mode (master exists)
-def daily(path):
-    master = store.read_keyed(path, HEADER, KEY)
-    master_max = max(k[0] for k in master)
-    print(f"mode: {'WRITE' if WRITE else 'DRY RUN (nothing written)'}; master {len(master):,} rows, "
-          f"newest auction {master_max}")
-    records = fetch_records()
-    by_key, _all = priced_index(records)
-    included, term_field, lines = learn(by_key, len(records), master, "master", MIN_JOINED)
-    print("\n".join(lines))
-    print(f"term field used: {term_field}")
-    cmp_lines, diffs = compare(by_key, included, term_field, master, "master")
-    print("\n".join(cmp_lines))
-
-    cutoff = (datetime.strptime(master_max, "%Y-%m-%d").date() - timedelta(days=LOOKBACK_DAYS)).isoformat()
-    to_add, old_missing = {}, []
-    for k, rec in by_key.items():
-        if k in master or triple(rec) not in included:
-            continue
-        if k[0] >= cutoff:
-            to_add[k] = to_row(rec, included[triple(rec)], term_field)
-        else:
-            old_missing.append(k)
-    newest_priced = max((k[0] for k, r in by_key.items() if triple(r) in included), default="")
-    if not newest_priced or datetime.strptime(newest_priced, "%Y-%m-%d").date() < date.today() - timedelta(days=STALE_DAYS):
-        raise JobError(f"newest priced auction in the API is {newest_priced or 'none'}, older than {STALE_DAYS} days")
-    print(f"newest priced auction in the API: {newest_priced}")
-
-    changes = {}
-    for k, lst in diffs.items():
-        api = to_row(by_key[k], included[triple(by_key[k])], term_field)
-        changes[k] = {c: api[c] for (c, _a, _b) in lst}
-    print(f"joined rows with a differing value (API will win, each logged): {len(diffs)}")
-    for k, lst in list(diffs.items())[:10]:
-        print("  " + k[0] + " " + k[1] + ": " + "; ".join(f"{c} {a!r} -> {b!r}" for c, a, b in lst))
-    print(f"API auctions older than {cutoff} that are not in the master (listed, NOT added): {len(old_missing)}")
-    for k in sorted(old_missing, reverse=True)[:25]:
-        print(f"  {k[0]} {k[1]} {triple(by_key[k])}")
-    print(f"new auctions to add: {len(to_add)}")
-    for k in sorted(to_add, reverse=True)[:20]:
-        r = to_add[k]
-        print(f"  {k[0]} {k[1]} {r['Product_Type']} term {r['Term_At_Auction']} cut-off {r['Cutoff_Yield_Pct']}")
-    not_in_api = sum(1 for k in master if k not in by_key)
-    print(f"master rows not in the API (kept): {not_in_api:,}")
-
-    updates = dict(to_add)
-    for k, vals in changes.items():
-        updates[k] = vals
-    if not WRITE:
-        merged_preview = {**master}
-        for k, v in to_add.items():
-            merged_preview[k] = {c: v.get(c, "") for c in VALUE_COLS}
-        d, clash = derived_rows(merged_preview)
-        print(f"derived series would hold {len(d):,} auction dates (same-day clashes: {clash})")
-        print("DRY RUN finished: all checks passed, nothing written. Run again with 'write' ticked.")
-        return
-    s = store.merge_keyed(OUT_DIR, MASTER, HEADER, KEY, updates, CORR_FILE)
-    print(f"OK   {MASTER}: {s['total']:,} rows, oldest {s['oldest']}, newest {s['newest']}; "
-          f"added {s['added']}, filled {s['filled']}, corrected {s['corrected']}")
-    if s["corrected"]:
-        print(f"     NOTE {s['corrected']} stored value(s) were changed to MAS's value; see {CORR_FILE}")
-    write_derived(path)
-
-
-def run():
-    path = os.path.join(OUT_DIR, MASTER)
-    if os.path.exists(path):
-        daily(path)
-    else:
-        bootstrap()
-
-
-def main():
-    try:
-        run()
-    except (JobError, store.StoreError, OSError) as e:
-        print(f"FAIL {e}  (nothing written)")
-        sys.exit(1)
-
-
-if __name__ == "__main__":
-    main()
+        
