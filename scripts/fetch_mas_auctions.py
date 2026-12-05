@@ -368,6 +368,31 @@ def learn(by_key, n_records, ref, ref_name, min_joined):
     return included, term_field, lines
 
 
+import re
+
+
+def kept_types_of(included):
+    # Market development bonds and T-bills only: any infrastructure record type is dropped, however it was learned.
+    kept = {}
+    for t, product in included.items():
+        if "infra" in text(t[2]).lower():
+            continue
+        kept[t] = product
+    return kept
+
+
+def relabel(lines):
+    # Make the record-type table say plainly what is kept and what is not.
+    out = []
+    for ln in lines:
+        ln = re.sub(r"PARTLY TRACKED as .*?\(only (\d+) of its priced auctions are in the (\w+); just those are kept\)",
+                    r"NOT KEPT (not a market development bond; only \1 of its auctions are in the \2)", ln)
+        if "infra" in ln.lower() and "INCLUDED as" in ln:
+            ln = ln.replace("INCLUDED as", "NOT KEPT (infrastructure bond); looks like")
+        out.append(ln)
+    return out
+
+
 def to_row(rec, product, term_field):
     row = {"Product_Type": product, "Term_At_Auction": num(rec.get(term_field[product]))}
     for col, fld in FIELDS.items():
@@ -500,28 +525,21 @@ def bootstrap():
         print("  missing / unpriced reference auctions by year: " + ", ".join("%s:%d" % (y, n) for y, n in sorted(yrs.items())))
 
     included, term_field, lines = learn(by_key, len(records), ref, "reference", MIN_REF_JOINED)
-    print("\n".join(lines))
+    print("\n".join(relabel(lines)))
     print("term field used: %s" % term_field)
-    known = dict(included)
-    known.update(WEAK_TYPES)
-    cmp_lines, unused = compare(by_key, known, term_field, ref, "reference")
+    kept = kept_types_of(included)
+    cmp_lines, unused = compare(by_key, kept, term_field, ref, "reference")
     print("\n".join(cmp_lines))
 
     api_rows = {}
     off_census = Counter()
     excluded_types = 0
-    pinned = 0
     for k, rec in by_key.items():
         t = triple(rec)
-        if t in included:
-            product = included[t]
-        elif t in WEAK_TYPES and k in ref:
-            product = WEAK_TYPES[t]
-            pinned += 1
-        else:
+        if t not in kept:
             excluded_types += 1
             continue
-        row = to_row(rec, product, term_field)
+        row = to_row(rec, kept[t], term_field)
         ck = "%s|%s" % (row["Product_Type"], row["Term_At_Auction"])
         if ck not in census:
             off_census[ck] += 1
@@ -529,7 +547,9 @@ def bootstrap():
         api_rows[k] = row
     print("API auctions kept: %s; excluded by record type: %s; excluded because the product/term is not in PF.xlsx: %d" % (
         format(len(api_rows), ","), format(excluded_types, ","), sum(off_census.values())))
-    print("  of the kept auctions, %d belong to partly tracked record types (only auctions listed in the reference)" % pinned)
+    left_out = [k for k in ref if k in by_key and triple(by_key[k]) not in kept]
+    if left_out:
+        print("workbook auctions left out because their record type is not a market development bond: %d %s" % (len(left_out), sorted(left_out)))
     for ck, n in off_census.most_common(12):
         print("  not in PF.xlsx: %s: %d" % (ck, n))
 
@@ -578,7 +598,7 @@ def bootstrap():
         shown_gaps = gaps[:60]
         for p, y, n_w, n_m in shown_gaps:
             print("  %s %s: %d vs %d" % (p, y, n_w, n_m))
-    missing_ref = [k for k in ref if k not in combined]
+    missing_ref = [k for k in ref if k not in combined and k not in left_out]
     problems = []
     if missing_ref:
         problems.append("%d reference auctions would be missing from the master (e.g. %s)" % (len(missing_ref), sorted(missing_ref)[:3]))
@@ -588,8 +608,8 @@ def bootstrap():
     if not newest_priced or datetime.strptime(newest_priced, "%Y-%m-%d").date() < date.today() - timedelta(days=STALE_DAYS):
         problems.append("newest priced auction is %s, older than %d days" % (newest_priced or "none", STALE_DAYS))
     print("newest priced auction in the API: %s" % (newest_priced or "none"))
-    print("master would hold %s auctions; reference auctions present: %d of %d" % (
-        format(len(combined), ","), len(ref) - len(missing_ref), len(ref)))
+    print("master would hold %s auctions; reference auctions present: %d of %d (%d left out by the market development rule)" % (
+        format(len(combined), ","), len(ref) - len(missing_ref) - len(left_out), len(ref), len(left_out)))
     d, clash = derived_rows(combined)
     print("derived series would hold %s auction dates (same-day clashes: %d)" % (format(len(d), ","), clash))
 
@@ -620,31 +640,30 @@ def daily(path):
     records = fetch_records()
     by_key, all_keys = priced_index(records)
     included, term_field, lines = learn(by_key, len(records), master, "master", MIN_JOINED)
-    print("\n".join(lines))
+    print("\n".join(relabel(lines)))
     print("term field used: %s" % term_field)
-    known = dict(included)
-    known.update(WEAK_TYPES)
-    cmp_lines, diffs = compare(by_key, known, term_field, master, "master")
+    kept = kept_types_of(included)
+    cmp_lines, diffs = compare(by_key, kept, term_field, master, "master")
     print("\n".join(cmp_lines))
 
     cutoff = (datetime.strptime(master_max, "%Y-%m-%d").date() - timedelta(days=LOOKBACK_DAYS)).isoformat()
     to_add = {}
     old_missing = []
     for k, rec in by_key.items():
-        if k in master or triple(rec) not in included:
+        if k in master or triple(rec) not in kept:
             continue
         if k[0] >= cutoff:
-            to_add[k] = to_row(rec, included[triple(rec)], term_field)
+            to_add[k] = to_row(rec, kept[triple(rec)], term_field)
         else:
             old_missing.append(k)
-    newest_priced = max((k[0] for k, r in by_key.items() if triple(r) in included), default="")
+    newest_priced = max((k[0] for k, r in by_key.items() if triple(r) in kept), default="")
     if not newest_priced or datetime.strptime(newest_priced, "%Y-%m-%d").date() < date.today() - timedelta(days=STALE_DAYS):
         raise JobError("newest priced auction in the API is %s, older than %d days" % (newest_priced or "none", STALE_DAYS))
     print("newest priced auction in the API: %s" % newest_priced)
 
     changes = {}
     for k, lst in diffs.items():
-        api = to_row(by_key[k], known[triple(by_key[k])], term_field)
+        api = to_row(by_key[k], kept[triple(by_key[k])], term_field)
         changes[k] = {c: api[c] for (c, a, b) in lst}
     print("joined rows with a differing value (API will win, each logged): %d" % len(diffs))
     first_diffs = list(diffs.items())[:10]
@@ -661,9 +680,9 @@ def daily(path):
         print("  %s %s %s term %s cut-off %s" % (k[0], k[1], r["Product_Type"], r["Term_At_Auction"], r["Cutoff_Yield_Pct"]))
     not_in_api = sum(1 for k in master if k not in by_key)
     print("master rows not in the API (kept): %s" % format(not_in_api, ","))
-    skipped_weak = [k for k, rec in by_key.items() if triple(rec) in WEAK_TYPES and k not in master and k[0] >= cutoff]
-    if skipped_weak:
-        print("NOTE: %d recent auction(s) of partly tracked record types were NOT added: %s" % (len(skipped_weak), sorted(skipped_weak, reverse=True)[:10]))
+    skipped_infra = [k for k, rec in by_key.items() if "infra" in text(triple(rec)[2]).lower() and k not in master and k[0] >= cutoff]
+    if skipped_infra:
+        print("NOTE: %d recent infrastructure bond auction(s) skipped (market development bonds only): %s" % (len(skipped_infra), sorted(skipped_infra, reverse=True)[:10]))
 
     updates = dict(to_add)
     for k, vals in changes.items():
