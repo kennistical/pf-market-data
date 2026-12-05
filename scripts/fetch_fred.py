@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Fetch public US series from FRED (no API key) and write four CSV files.
+"""Fetch public US series from the official FRED API and write four CSV files.
 
-Source:   https://fred.stlouisfed.org/graph/fredgraph.csv?id=<SERIES_ID>  (one call per series)
+Source:   https://api.stlouisfed.org/fred/series/observations  (one call per series)
+Key:      free FRED API key, read from the environment variable FRED_API_KEY
+          (GitHub: repo Settings > Secrets and variables > Actions > FRED_API_KEY)
 Outputs:  data/history/ust_yields.csv, fed_target_rate.csv, crude_oil.csv, us_cpi.csv
 Schedule: weekdays 22:13 UTC (about 6:13 AM SGT next day), see .github/workflows/fred_group.yml
 
@@ -9,7 +11,6 @@ Rules: newest row first; blank where FRED has no value; each file is checked bef
 written; a failed file is left untouched, the other files still update, and the run ends red.
 """
 import csv
-import io
 import os
 import sys
 import time
@@ -18,8 +19,12 @@ from decimal import Decimal, InvalidOperation
 
 import requests
 
-FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
+FRED_URL = "https://api.stlouisfed.org/fred/series/observations"
 OUT_DIR = os.environ.get("OUT_DIR", "data/history")
+API_KEY = os.environ.get("FRED_API_KEY", "").strip()
+
+TIMEOUT_SECONDS = 30
+MAX_ATTEMPTS = 3
 
 # kind "wide":    one row per date, one column per series
 # kind "changes": only dates on which the Fed target range changed (FOMC decisions)
@@ -53,35 +58,53 @@ class JobError(Exception):
     pass
 
 
-def fetch_series(session, sid):
+def redact(text):
+    """Never let the API key appear in logs."""
+    return str(text).replace(API_KEY, "***") if API_KEY else str(text)
+
+
+def fetch_series(session, sid, start):
     """Return {date: value_string} for one FRED series. Empty or '.' values are skipped."""
+    params = {
+        "series_id": sid,
+        "api_key": API_KEY,
+        "file_type": "json",
+        "observation_start": start.isoformat(),
+        "sort_order": "asc",
+    }
     last_err = None
-    for attempt in range(1, 4):
+    for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
-            r = session.get(FRED_URL, params={"id": sid}, timeout=60,
-                            headers={"User-Agent": "Mozilla/5.0 (pf-market-data)"})
+            r = session.get(FRED_URL, params=params, timeout=TIMEOUT_SECONDS)
             if r.status_code != 200:
-                raise JobError(f"{sid}: HTTP {r.status_code}")
-            reader = csv.reader(io.StringIO(r.text))
-            header = next(reader, None)
-            if not header or len(header) < 2 or header[1].strip() != sid:
-                raise JobError(f"{sid}: unexpected header {header!r}")
+                msg = ""
+                try:
+                    msg = r.json().get("error_message", "")
+                except ValueError:
+                    pass
+                err = JobError(f"{sid}: HTTP {r.status_code} {msg}".strip())
+                # 4xx other than 429 (bad key, bad series ID, bad request) will not fix itself
+                err.fatal = 400 <= r.status_code < 500 and r.status_code != 429
+                raise err
+            payload = r.json()
+            obs = payload.get("observations")
+            if obs is None:
+                raise JobError(f"{sid}: no 'observations' in response")
             out = {}
-            for row in reader:
-                if len(row) < 2:
-                    continue
-                v = row[1].strip()
+            for o in obs:
+                v = str(o.get("value", "")).strip()
                 if v in ("", "."):
                     continue
-                out[datetime.strptime(row[0].strip(), "%Y-%m-%d").date()] = v
+                out[datetime.strptime(o["date"], "%Y-%m-%d").date()] = v
             if not out:
                 raise JobError(f"{sid}: no observations")
             return out
-        except (requests.RequestException, ValueError, JobError) as e:
-            last_err = f"{type(e).__name__}: {e}"
-            if isinstance(e, JobError) and "HTTP 404" in str(e):
-                break  # a wrong series ID will not fix itself
-            time.sleep(5 * attempt)
+        except (requests.RequestException, ValueError, KeyError, JobError) as e:
+            last_err = redact(f"{type(e).__name__}: {e}")
+            if getattr(e, "fatal", False):
+                break
+            if attempt < MAX_ATTEMPTS:
+                time.sleep(5 * attempt)
     raise JobError(f"{sid} failed after retries ({last_err})")
 
 
@@ -127,7 +150,7 @@ def build_changes(job, got):
 def run_job(session, job):
     got = {}
     for sid, _ in job["series"]:
-        got[sid] = fetch_series(session, sid)
+        got[sid] = fetch_series(session, sid, job["start"])
         check_values(job, sid, got[sid])
     newest = max(max(s) for s in got.values())
     if newest < date.today() - timedelta(days=job["stale_days"]):
@@ -147,14 +170,18 @@ def run_job(session, job):
 
 
 def main():
+    if len(API_KEY) != 32:
+        sys.exit("FRED_API_KEY is missing or not 32 characters. Check the repo secret "
+                 "FRED_API_KEY and the 'env:' block in the workflow file.")
     session = requests.Session()
+    session.headers.update({"User-Agent": "pf-market-data"})
     failed = []
     for job in JOBS:
         try:
             run_job(session, job)
         except JobError as e:
             failed.append(job["file"])
-            print(f"FAIL {job['file']}: {e}  (file left unchanged)")
+            print(f"FAIL {job['file']}: {redact(e)}  (file left unchanged)")
     if failed:
         sys.exit(f"{len(failed)} file(s) failed: {', '.join(failed)}")
 
