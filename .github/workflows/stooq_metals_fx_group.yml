@@ -1,4 +1,4 @@
-name: Test Stooq Gold HTML access
+name: Probe XAUS Gold and Silver API
 
 on:
   workflow_dispatch:
@@ -7,9 +7,9 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
 
     steps:
       - name: Check out repository
@@ -20,20 +20,5 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Playwright
-        run: pip install playwright
-
-      - name: Install Chromium
-        run: python -m playwright install --with-deps chromium
-
-      - name: Test Stooq Gold historical HTML
+      - name: Probe XAUS API
         run: python scripts/fetch_stooq_metals_fx.py
-
-      - name: Upload Stooq HTML diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: stooq-gold-html-test
-          path: /tmp/stooq-html-test/
-          if-no-files-found: ignore
-          retention-days: 7
