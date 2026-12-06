@@ -32,11 +32,11 @@ jobs:
       - name: Install Chromium
         run: python -m playwright install --with-deps chromium
 
-      - name: Fetch MAS SNEER series
+      - name: Fetch complete MAS SNEER series
         run: python scripts/fetch_sneer.py
 
-      - name: Upload SNEER diagnostics
-        if: always()
+      - name: Upload diagnostics on failure
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: sneer-fetch-diagnostics
@@ -57,7 +57,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to SNEER data."
           else
-            git commit -m "Update MAS SNEER data"
+            git commit -m "Update complete MAS SNEER history"
             git pull --rebase
             git push
           fi
