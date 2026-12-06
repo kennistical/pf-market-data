@@ -1,22 +1,15 @@
-name: Fetch Stooq metals and dollar index
+name: Bootstrap metals and dollar index histories
 
 on:
   workflow_dispatch:
-  schedule:
-    # 23:00 UTC Monday-Friday = 07:00 SGT Tuesday-Saturday
-    - cron: "0 23 * * 1-5"
 
 permissions:
   contents: write
 
-concurrency:
-  group: stooq-metals-fx-group
-  cancel-in-progress: false
-
 jobs:
-  fetch:
+  bootstrap:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
 
     steps:
       - name: Check out repository
@@ -27,44 +20,23 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Playwright
-        run: pip install playwright
-
-      - name: Install Chromium
-        run: python -m playwright install --with-deps chromium
-
-      - name: Fetch Stooq metals and dollar index
+      - name: Create permanent history files
         run: python scripts/fetch_stooq_metals_fx.py
 
-      - name: Upload diagnostics on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: stooq-metals-fx-diagnostics
-          path: /tmp/stooq-diagnostics/
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Commit updated history files
+      - name: Commit permanent history files
         if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          for f in \
-            data/history/gold_usd.csv \
-            data/history/silver_usd.csv \
-            data/history/dollar_index.csv
-          do
-            if [ -f "$f" ]; then
-              git add "$f"
-            fi
-          done
+          git add data/history/gold_usd.csv
+          git add data/history/silver_usd.csv
+          git add data/history/dollar_index.csv
 
           if git diff --cached --quiet; then
-            echo "No changes to Stooq metals or dollar-index data."
+            echo "No bootstrap history changes to commit."
           else
-            git commit -m "Update Stooq metals and dollar index data"
+            git commit -m "Bootstrap Gold Silver and Dollar Index histories"
             git pull --rebase
             git push
           fi
