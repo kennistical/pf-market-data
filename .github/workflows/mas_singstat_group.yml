@@ -27,13 +27,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install requests beautifulsoup4
+        run: pip install requests
 
       - name: Fetch MAS and SingStat series
         run: python scripts/fetch_mas_singstat.py
-
-      - name: Fetch S$NEER series
-        run: python scripts/fetch_sneer.py
 
       - name: Commit updated CSVs
         if: ${{ !cancelled() }}
@@ -44,7 +41,6 @@ jobs:
           for f in \
             data/history/sgs_yields.csv \
             data/history/sg_cpi.csv \
-            data/history/sneer.csv \
             data/history/_corrections_singstat.csv
           do
             if [ -f "$f" ]; then
@@ -55,7 +51,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "Update MAS, SingStat and S$NEER data"
+            git commit -m "Update MAS and SingStat data"
             git pull --rebase
             git push
           fi
