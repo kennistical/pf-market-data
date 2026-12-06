@@ -1,5 +1,5 @@
-import os
 import re
+import shutil
 import tempfile
 import time
 import zipfile
@@ -10,51 +10,38 @@ from urllib.request import Request, urlopen
 
 ARCHIVE_URL = "https://stooq.com/db/h/d_world_txt.zip"
 
-TARGET_PATTERNS = {
-    "XAUUSD": (
-        "xauusd",
-        "xauusd.txt",
-        "xauusd.csv",
-    ),
-    "XAGUSD": (
-        "xagusd",
-        "xagusd.txt",
-        "xagusd.csv",
-    ),
-    "DX.F": (
-        "dx.f",
-        "dx_f",
-        "dxf",
-    ),
-}
-
 DIAGNOSTIC_DIR = Path("/tmp/stooq-diagnostics")
-REPORT_PATH = DIAGNOSTIC_DIR / "stooq_archive_matches.txt"
+REPORT_PATH = (
+    DIAGNOSTIC_DIR
+    / "stooq_archive_matches.txt"
+)
 
 MAX_ATTEMPTS = 2
-REQUEST_TIMEOUT_SECONDS = 180
+TIMEOUT_SECONDS = 180
 RETRY_SECONDS = 10
-
 CHUNK_SIZE = 1024 * 1024
+
+TARGETS = {
+    "XAUUSD": ["xauusd"],
+    "XAGUSD": ["xagusd"],
+    "DX.F": ["dx.f", "dx_f", "dxf"],
+}
 
 
 def download_archive(
     destination: Path,
 ) -> None:
-    """Download the Stooq World daily ASCII archive."""
     request = Request(
         ARCHIVE_URL,
         headers={
             "User-Agent": (
                 "Mozilla/5.0 "
-                "(Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 "
-                "(KHTML, like Gecko) "
-                "Chrome/124.0.0.0 Safari/537.36"
+                "Chrome/124.0.0.0"
             ),
             "Accept": (
                 "application/zip,"
-                "application/octet-stream,*/*"
+                "application/octet-stream,"
+                "*/*"
             ),
         },
     )
@@ -66,46 +53,20 @@ def download_archive(
         MAX_ATTEMPTS + 1,
     ):
         try:
-            print(
-                f"Downloading Stooq archive from "
-                f"{ARCHIVE_URL}"
-            )
-
             with urlopen(
                 request,
-                timeout=REQUEST_TIMEOUT_SECONDS,
+                timeout=TIMEOUT_SECONDS,
             ) as response:
-                content_type = (
-                    response.headers.get(
-                        "Content-Type",
-                        "",
-                    )
-                )
-
-                content_length = (
-                    response.headers.get(
-                        "Content-Length",
-                        "unknown",
-                    )
-                )
-
                 print(
-                    f"HTTP status: {response.status}"
-                )
-                print(
-                    f"Content-Type: {content_type}"
-                )
-                print(
-                    f"Reported Content-Length: "
-                    f"{content_length}"
+                    f"HTTP status: "
+                    f"{response.status}"
                 )
 
                 downloaded_bytes = 0
-                next_progress_mark = (
-                    25 * 1024 * 1024
-                )
 
-                with destination.open("wb") as handle:
+                with destination.open(
+                    "wb"
+                ) as handle:
                     while True:
                         chunk = response.read(
                             CHUNK_SIZE
@@ -115,43 +76,43 @@ def download_archive(
                             break
 
                         handle.write(chunk)
-                        downloaded_bytes += len(chunk)
 
-                        if (
-                            downloaded_bytes
-                            >= next_progress_mark
-                        ):
-                            print(
-                                "Downloaded approximately "
-                                f"{downloaded_bytes / (1024 * 1024):.1f} MB"
-                            )
+                        downloaded_bytes += (
+                            len(chunk)
+                        )
 
-                            next_progress_mark += (
-                                25 * 1024 * 1024
-                            )
+            downloaded_mb = (
+                downloaded_bytes / 1048576
+            )
 
             print(
-                "Completed archive download: "
-                f"{downloaded_bytes / (1024 * 1024):.1f} MB""
+                f"Downloaded archive: "
+                f"{downloaded_mb:.1f} MB"
             )
 
             if downloaded_bytes < 1_000_000:
-                preview = destination.read_bytes()[
-                    :500
-                ]
-
-                raise RuntimeError(
-                    "Downloaded file is unexpectedly "
-                    f"small. First bytes: {preview!r}"
+                preview = (
+                    destination.read_bytes()[
+                        :300
+                    ]
                 )
 
-            if not zipfile.is_zipfile(destination):
-                preview = destination.read_bytes()[
-                    :500
-                ]
+                raise RuntimeError(
+                    "Downloaded file is too small. "
+                    f"First bytes: {preview!r}"
+                )
+
+            if not zipfile.is_zipfile(
+                destination
+            ):
+                preview = (
+                    destination.read_bytes()[
+                        :300
+                    ]
+                )
 
                 raise RuntimeError(
-                    "Downloaded file is not a valid ZIP. "
+                    "Downloaded file is not a ZIP. "
                     f"First bytes: {preview!r}"
                 )
 
@@ -170,105 +131,75 @@ def download_archive(
 
             if attempt < MAX_ATTEMPTS:
                 print(
-                    f"Archive attempt "
-                    f"{attempt}/{MAX_ATTEMPTS} "
-                    f"failed: {exc}"
+                    f"Attempt {attempt} failed: "
+                    f"{exc}"
                 )
-                print(
-                    f"Retrying after "
-                    f"{RETRY_SECONDS} seconds."
-                )
+
                 time.sleep(RETRY_SECONDS)
 
     raise RuntimeError(
-        "Unable to download a valid Stooq "
-        f"archive after {MAX_ATTEMPTS} attempts."
+        "Could not download a valid "
+        "Stooq archive."
     ) from last_error
 
 
-def normalize_name(
-    member_name: str,
+def normalized(
+    value: str,
 ) -> str:
-    """Normalize a ZIP member name for matching."""
     return re.sub(
-        r"[^a-z0-9]+",
+        r"[^a-z0-9]",
         "",
-        member_name.lower(),
+        value.lower(),
     )
 
 
-def find_target_members(
+def find_matches(
     archive_path: Path,
-) -> tuple[
-    dict[str, list[str]],
-    list[str],
-]:
-    """
-    Find likely archive members for XAUUSD, XAGUSD
-    and DX.F.
-    """
+):
     matches = {
         ticker: []
-        for ticker in TARGET_PATTERNS
+        for ticker in TARGETS
     }
 
-    all_members: list[str] = []
+    members = []
 
     with zipfile.ZipFile(
         archive_path,
         "r",
     ) as archive:
-        members = archive.namelist()
-
-        print(
-            f"Archive contains "
-            f"{len(members):,} members."
-        )
-
-        for member_name in members:
-            if member_name.endswith("/"):
+        for member in archive.namelist():
+            if member.endswith("/"):
                 continue
 
-            all_members.append(member_name)
+            members.append(member)
 
-            lower_name = member_name.lower()
-            normalized_name = normalize_name(
-                member_name
+            lower_member = member.lower()
+            compact_member = normalized(
+                member
             )
 
             for (
                 ticker,
                 patterns,
-            ) in TARGET_PATTERNS.items():
-                normalized_patterns = {
-                    normalize_name(pattern)
-                    for pattern in patterns
-                }
+            ) in TARGETS.items():
+                for pattern in patterns:
+                    if (
+                        pattern in lower_member
+                        or normalized(pattern)
+                        in compact_member
+                    ):
+                        matches[ticker].append(
+                            member
+                        )
+                        break
 
-                if (
-                    any(
-                        pattern in lower_name
-                        for pattern in patterns
-                    )
-                    or any(
-                        normalized_pattern
-                        in normalized_name
-                        for normalized_pattern
-                        in normalized_patterns
-                    )
-                ):
-                    matches[ticker].append(
-                        member_name
-                    )
-
-    return matches, all_members
+    return matches, members
 
 
 def write_report(
-    matches: dict[str, list[str]],
-    all_members: list[str],
+    matches,
+    members,
 ) -> None:
-    """Write a concise GitHub Actions diagnostic report."""
     DIAGNOSTIC_DIR.mkdir(
         parents=True,
         exist_ok=True,
@@ -277,63 +208,52 @@ def write_report(
     lines = [
         "STOOQ WORLD DAILY ARCHIVE PROBE",
         "=" * 72,
-        "",
         f"Archive URL: {ARCHIVE_URL}",
-        f"Non-folder members: {len(all_members):,}",
+        (
+            "Files inspected: "
+            f"{len(members):,}"
+        ),
         "",
     ]
 
-    for ticker in TARGET_PATTERNS:
+    for ticker in TARGETS:
+        lines.append(ticker)
+        lines.append(
+            "-" * len(ticker)
+        )
+
         ticker_matches = matches[ticker]
 
-        lines.append(ticker)
-        lines.append("-" * len(ticker))
-
         if ticker_matches:
-            for member_name in ticker_matches:
-                lines.append(member_name)
+            lines.extend(ticker_matches)
         else:
-            lines.append("NO FILENAME MATCH FOUND")
+            lines.append(
+                "NO FILENAME MATCH FOUND"
+            )
 
         lines.append("")
 
-    lines.extend(
-        [
-            "SAMPLE ARCHIVE MEMBERS",
-            "-" * 72,
-        ]
+    lines.append(
+        "FIRST 200 ARCHIVE FILES"
     )
-
-    for member_name in all_members[:200]:
-        lines.append(member_name)
+    lines.append("-" * 72)
+    lines.extend(members[:200])
 
     REPORT_PATH.write_text(
         "\n".join(lines),
         encoding="utf-8",
     )
 
-    print("")
-    print("=" * 72)
-    print("MATCH RESULTS")
-    print("=" * 72)
-
-    for ticker in TARGET_PATTERNS:
-        ticker_matches = matches[ticker]
-
+    for ticker in TARGETS:
         print(
             f"{ticker}: "
-            f"{len(ticker_matches)} filename "
+            f"{len(matches[ticker])} "
             "match(es)"
         )
 
-        for member_name in ticker_matches:
-            print(f"  {member_name}")
+        for member in matchesprint(f"  {member}")
 
-    print("")
-    print(
-        f"Diagnostic report written to "
-        f"{REPORT_PATH}"
-    )
+    print(f"Report: {REPORT_PATH}")
 
 
 def main() -> None:
@@ -342,54 +262,50 @@ def main() -> None:
         exist_ok=True,
     )
 
-    temporary_directory = Path(
+    work_directory = Path(
         tempfile.mkdtemp(
-            prefix="stooq-archive-",
+            prefix="stooq-probe-",
         )
     )
 
     archive_path = (
-        temporary_directory
+        work_directory
         / "d_world_txt.zip"
     )
 
     try:
-        download_archive(archive_path)
+        download_archive(
+            archive_path
+        )
 
         (
             matches,
-            all_members,
-        ) = find_target_members(
+            members,
+        ) = find_matches(
             archive_path
         )
 
         write_report(
             matches,
-            all_members,
+            members,
         )
 
-        if not any(
-            matches.values()
-        ):
+        if not any(matches.values()):
             raise RuntimeError(
-                "No target filenames were found. "
-                "Use the uploaded diagnostic report "
-                "to inspect the archive structure."
+                "No target filenames found. "
+                "Inspect the diagnostic report."
             )
 
-        print("")
         print(
-            "Stooq archive probe completed."
+            "Stooq archive probe "
+            "completed successfully."
         )
 
     finally:
-        if archive_path.exists():
-            archive_path.unlink()
-
-        try:
-            os.rmdir(temporary_directory)
-        except OSError:
-            pass
+        shutil.rmtree(
+            work_directory,
+            ignore_errors=True,
+        )
 
 
 if __name__ == "__main__":
