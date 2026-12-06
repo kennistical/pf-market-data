@@ -1,260 +1,122 @@
-import re
-import shutil
-import tempfile
-import time
-import zipfile
 from pathlib import Path
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.parse import urljoin
+
+from playwright.sync_api import sync_playwright
 
 
-ARCHIVE_URL = "https://stooq.com/db/h/d_world_txt.zip"
+PAGE_URL = "https://stooq.com/db/h/"
 
-DIAGNOSTIC_DIR = Path("/tmp/stooq-diagnostics")
-REPORT_PATH = DIAGNOSTIC_DIR / "stooq_archive_matches.txt"
-
-MAX_ATTEMPTS = 2
-TIMEOUT_SECONDS = 180
-RETRY_SECONDS = 10
-CHUNK_SIZE = 1024 * 1024
-
-TARGETS = {
-    "XAUUSD": ["xauusd"],
-    "XAGUSD": ["xagusd"],
-    "DX.F": ["dx.f", "dx_f", "dxf"],
-}
+OUTPUT_DIR = Path("/tmp/stooq-diagnostics")
+OUTPUT_FILE = OUTPUT_DIR / "stooq_links.txt"
 
 
-def download_archive(destination: Path) -> None:
-    request = Request(
-        ARCHIVE_URL,
-        headers={
-            "User-Agent": "Mozilla/5.0 Chrome/124.0.0.0",
-            "Accept": (
-                "application/zip,"
-                "application/octet-stream,*/*"
-            ),
-        },
-    )
-
-    last_error = None
-
-    for attempt in range(1, MAX_ATTEMPTS + 1):
-        try:
-            with urlopen(
-                request,
-                timeout=TIMEOUT_SECONDS,
-            ) as response:
-                print(f"HTTP status: {response.status}")
-
-                downloaded_bytes = 0
-
-                with destination.open("wb") as handle:
-                    while True:
-                        chunk = response.read(CHUNK_SIZE)
-
-                        if not chunk:
-                            break
-
-                        handle.write(chunk)
-                        downloaded_bytes += len(chunk)
-
-            downloaded_mb = downloaded_bytes / 1048576
-
-            print(
-                f"Downloaded archive: "
-                f"{downloaded_mb:.1f} MB"
-            )
-
-            if downloaded_bytes < 1_000_000:
-                preview = destination.read_bytes()[:300]
-
-                raise RuntimeError(
-                    "Downloaded file is too small. "
-                    f"First bytes: {preview!r}"
-                )
-
-            if not zipfile.is_zipfile(destination):
-                preview = destination.read_bytes()[:300]
-
-                raise RuntimeError(
-                    "Downloaded file is not a ZIP. "
-                    f"First bytes: {preview!r}"
-                )
-
-            return
-
-        except (
-            HTTPError,
-            URLError,
-            TimeoutError,
-            RuntimeError,
-        ) as exc:
-            last_error = exc
-
-            if destination.exists():
-                destination.unlink()
-
-            if attempt < MAX_ATTEMPTS:
-                print(
-                    f"Attempt {attempt} failed: {exc}"
-                )
-                print(
-                    f"Retrying after "
-                    f"{RETRY_SECONDS} seconds."
-                )
-                time.sleep(RETRY_SECONDS)
-
-    raise RuntimeError(
-        "Could not download a valid Stooq archive."
-    ) from last_error
-
-
-def normalized(value: str) -> str:
-    return re.sub(
-        r"[^a-z0-9]",
-        "",
-        value.lower(),
-    )
-
-
-def find_matches(archive_path: Path):
-    matches = {
-        ticker: []
-        for ticker in TARGETS
-    }
-
-    members = []
-
-    with zipfile.ZipFile(
-        archive_path,
-        "r",
-    ) as archive:
-        for member in archive.namelist():
-            if member.endswith("/"):
-                continue
-
-            members.append(member)
-
-            lower_member = member.lower()
-            compact_member = normalized(member)
-
-            for ticker, patterns in TARGETS.items():
-                for pattern in patterns:
-                    if (
-                        pattern in lower_member
-                        or normalized(pattern)
-                        in compact_member
-                    ):
-                        matches[ticker].append(member)
-                        break
-
-    return matches, members
-
-
-def write_report(matches, members) -> None:
-    DIAGNOSTIC_DIR.mkdir(
+def main():
+    OUTPUT_DIR.mkdir(
         parents=True,
         exist_ok=True,
     )
 
-    lines = [
-        "STOOQ WORLD DAILY ARCHIVE PROBE",
-        "=" * 72,
-        f"Archive URL: {ARCHIVE_URL}",
-        f"Files inspected: {len(members):,}",
-        "",
-    ]
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            headless=True
+        )
 
-    for ticker in TARGETS:
-        lines.append(ticker)
-        lines.append("-" * len(ticker))
+        page = browser.new_page()
 
-        ticker_matches = matches[ticker]
+        response = page.goto(
+            PAGE_URL,
+            wait_until="networkidle",
+            timeout=60000,
+        )
 
-        if ticker_matches:
-            lines.extend(ticker_matches)
-        else:
-            lines.append(
-                "NO FILENAME MATCH FOUND"
+        if response is None:
+            raise RuntimeError(
+                "No response from Stooq."
             )
-
-        lines.append("")
-
-    lines.append("FIRST 200 ARCHIVE FILES")
-    lines.append("-" * 72)
-    lines.extend(members[:200])
-
-    REPORT_PATH.write_text(
-        "\n".join(lines),
-        encoding="utf-8",
-    )
-
-    print("")
-    print("=" * 72)
-    print("MATCH RESULTS")
-    print("=" * 72)
-
-    for ticker in TARGETS:
-        ticker_matches = matches[ticker]
 
         print(
-            f"{ticker}: "
-            f"{len(ticker_matches)} match(es)"
+            f"Stooq page HTTP status: "
+            f"{response.status}"
         )
 
-        for member in ticker_matches:
-            print(f"  {member}")
+        links = page.locator("a")
 
-    print("")
-    print(f"Report: {REPORT_PATH}")
+        results = []
 
+        for index in range(links.count()):
+            link = links.nth(index)
 
-def main() -> None:
-    DIAGNOSTIC_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+            text = link.inner_text().strip()
+            href = link.get_attribute("href")
 
-    work_directory = Path(
-        tempfile.mkdtemp(
-            prefix="stooq-probe-",
-        )
-    )
+            if not href:
+                continue
 
-    archive_path = (
-        work_directory / "d_world_txt.zip"
-    )
-
-    try:
-        download_archive(archive_path)
-
-        matches, members = find_matches(
-            archive_path
-        )
-
-        write_report(
-            matches,
-            members,
-        )
-
-        if not any(matches.values()):
-            raise RuntimeError(
-                "No target filenames found. "
-                "Inspect the diagnostic report."
+            full_url = urljoin(
+                PAGE_URL,
+                href,
             )
+
+            results.append(
+                (
+                    text,
+                    href,
+                    full_url,
+                )
+            )
+
+        lines = []
+
+        for text, href, full_url in results:
+            lines.append(
+                f"TEXT: {text}"
+            )
+            lines.append(
+                f"HREF: {href}"
+            )
+            lines.append(
+                f"FULL: {full_url}"
+            )
+            lines.append("")
+
+        OUTPUT_FILE.write_text(
+            "\n".join(lines),
+            encoding="utf-8",
+        )
+
+        print(
+            f"Found {len(results)} links."
+        )
 
         print("")
         print(
-            "Stooq archive probe "
-            "completed successfully."
+            "Possible World/archive links:"
         )
 
-    finally:
-        shutil.rmtree(
-            work_directory,
-            ignore_errors=True,
-        )
+        for text, href, full_url in results:
+            combined = (
+                f"{text} {href}"
+            ).lower()
+
+            if (
+                "world" in combined
+                or ".zip" in combined
+                or "185" in combined
+            ):
+                print(
+                    f"TEXT={text!r} "
+                    f"HREF={href!r}"
+                )
+                print(
+                    f"FULL={full_url}"
+                )
+
+        browser.close()
+
+    print(
+        f"Full link inventory saved to "
+        f"{OUTPUT_FILE}"
+    )
 
 
 if __name__ == "__main__":
