@@ -1,0 +1,67 @@
+name: Fetch MAS S$NEER series
+
+on:
+  schedule:
+    # Run at 11:00 UTC (19:00 SGT) on days 1 to 7 of every month.
+    # This provides several automated attempts during the expected
+    # monthly MAS publication window.
+    - cron: "0 11 1-7 * *"
+
+  workflow_dispatch:  *       # enables the manual "Run w*rkflow" button
+
+permissions:
+  con*ents: write
+
+concurrency:
+  group:*sneer-group
+  cancel-in-progress: *alse
+
+jobs:
+  fetch:
+    runs-on: *buntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependency
+        run: pip install playwright
+
+      - name: Install Chromium
+        run: playwright install --with-deps chromium
+
+      - name: Fetch MAS S$NEER series
+        run: python scripts/fetch_sneer.py
+
+      - name: Upload diagnostics if S$NEER fetch failed
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: sneer-fetch-diagnostics
+          path: /tmp/sneer-debug/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Commit updated S$NEER CSV
+        if: ${{ success() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -f "data/history/sneer.csv" ]; then
+            git add "data/history/sneer.csv"
+          fi
+
+          if git diff --cached --quiet; then
+            echo "No changes to S$NEER data."
+          else
+            git commit -m "Update MAS S$NEER data"
+            git pull --rebase
+            git push
+          fi
