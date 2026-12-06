@@ -1,15 +1,22 @@
-name: Discover Stooq historical archive link
+name: Fetch Stooq metals and dollar index
 
 on:
   workflow_dispatch:
+  schedule:
+    # 23:00 UTC Monday-Friday = 07:00 SGT Tuesday-Saturday
+    - cron: "0 23 * * 1-5"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: stooq-metals-fx-group
+  cancel-in-progress: false
 
 jobs:
-  discover:
+  fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
 
     steps:
       - name: Check out repository
@@ -26,14 +33,38 @@ jobs:
       - name: Install Chromium
         run: python -m playwright install --with-deps chromium
 
-      - name: Discover Stooq links
+      - name: Fetch Stooq metals and dollar index
         run: python scripts/fetch_stooq_metals_fx.py
 
-      - name: Upload Stooq link inventory
-        if: always()
+      - name: Upload diagnostics on failure
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: stooq-link-inventory
+          name: stooq-metals-fx-diagnostics
           path: /tmp/stooq-diagnostics/
-          if-no-files-found: warn
+          if-no-files-found: ignore
           retention-days: 7
+
+      - name: Commit updated history files
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for f in \
+            data/history/gold_usd.csv \
+            data/history/silver_usd.csv \
+            data/history/dollar_index.csv
+          do
+            if [ -f "$f" ]; then
+              git add "$f"
+            fi
+          done
+
+          if git diff --cached --quiet; then
+            echo "No changes to Stooq metals or dollar-index data."
+          else
+            git commit -m "Update Stooq metals and dollar index data"
+            git pull --rebase
+            git push
+          fi
