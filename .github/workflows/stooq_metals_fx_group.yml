@@ -1,23 +1,19 @@
-name: Fetch Stooq metals and dollar index
+name: Probe Stooq metals and dollar index archive
 
 on:
   workflow_dispatch:
-  schedule:
-    # 23:00 UTC Monday-Friday
-    # = 07:00 SGT Tuesday-Saturday
-    - cron: "0 23 * * 1-5"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: stooq-metals-fx-group
+  group: stooq-metals-fx-probe
   cancel-in-progress: false
 
 jobs:
-  fetch:
+  probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Check out repository
@@ -28,29 +24,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Fetch Stooq metals and dollar index
+      - name: Download and inspect Stooq archive
         run: python scripts/fetch_stooq_metals_fx.py
 
-      - name: Commit updated Stooq CSVs
-        if: success()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          for f in \
-            data/history/gold_usd.csv \
-            data/history/silver_usd.csv \
-            data/history/dollar_index.csv
-          do
-            if [ -f "$f" ]; then
-              git add "$f"
-            fi
-          done
-
-          if git diff --cached --quiet; then
-            echo "No changes to Stooq metals or dollar-index data."
-          else
-            git commit -m "Update Stooq metals and dollar index data"
-            git pull --rebase
-            git push
-          fi
+      - name: Upload Stooq archive report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stooq-archive-diagnostics
+          path: /tmp/stooq-diagnostics/
+          if-no-files-found: warn
+          retention-days: 7
