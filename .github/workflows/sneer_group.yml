@@ -15,7 +15,7 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Check out repository
@@ -35,8 +35,8 @@ jobs:
       - name: Fetch MAS SNEER series
         run: python scripts/fetch_sneer.py
 
-      - name: Upload diagnostics on failure
-        if: failure()
+      - name: Upload SNEER diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sneer-fetch-diagnostics
