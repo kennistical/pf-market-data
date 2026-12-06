@@ -1,15 +1,15 @@
-name: Bootstrap metals and dollar index histories
+name: Test Stooq Gold HTML access
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  bootstrap:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
       - name: Check out repository
@@ -20,23 +20,20 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Create permanent history files
+      - name: Install Playwright
+        run: pip install playwright
+
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+
+      - name: Test Stooq Gold historical HTML
         run: python scripts/fetch_stooq_metals_fx.py
 
-      - name: Commit permanent history files
-        if: success()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add data/history/gold_usd.csv
-          git add data/history/silver_usd.csv
-          git add data/history/dollar_index.csv
-
-          if git diff --cached --quiet; then
-            echo "No bootstrap history changes to commit."
-          else
-            git commit -m "Bootstrap Gold Silver and Dollar Index histories"
-            git pull --rebase
-            git push
-          fi
+      - name: Upload Stooq HTML diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stooq-gold-html-test
+          path: /tmp/stooq-html-test/
+          if-no-files-found: ignore
+          retention-days: 7
