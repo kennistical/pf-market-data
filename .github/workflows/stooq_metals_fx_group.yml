@@ -1,0 +1,56 @@
+name: Fetch Stooq metals and dollar index
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 23:00 UTC Monday-Friday
+    # = 07:00 SGT Tuesday-Saturday
+    - cron: "0 23 * * 1-5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stooq-metals-fx-group
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch Stooq metals and dollar index
+        run: python scripts/fetch_stooq_metals_fx.py
+
+      - name: Commit updated Stooq CSVs
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for f in \
+            data/history/gold_usd.csv \
+            data/history/silver_usd.csv \
+            data/history/dollar_index.csv
+          do
+            if [ -f "$f" ]; then
+              git add "$f"
+            fi
+          done
+
+          if git diff --cached --quiet; then
+            echo "No changes to Stooq metals or dollar-index data."
+          else
+            git commit -m "Update Stooq metals and dollar index data"
+            git pull --rebase
+            git push
+          fi
