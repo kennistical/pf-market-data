@@ -7,7 +7,7 @@ on:
     # monthly MAS publication window.
     - cron: "0 11 1-7 * *"
 
-  workflow_dispatch:  *       # enables the manual "Run w*rkflow" button
+  workflow_dispatch:          # enables the manual "Run workflow" button
 
 permissions:
   con*ents: write
