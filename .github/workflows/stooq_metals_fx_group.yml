@@ -1,4 +1,4 @@
-name: Probe Stooq metals and dollar index archive
+name: Discover Stooq historical archive link
 
 on:
   workflow_dispatch:
@@ -6,14 +6,10 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: stooq-metals-fx-probe
-  cancel-in-progress: false
-
 jobs:
-  probe:
+  discover:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
 
     steps:
       - name: Check out repository
@@ -24,14 +20,20 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Download and inspect Stooq archive
+      - name: Install Playwright
+        run: pip install playwright
+
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+
+      - name: Discover Stooq links
         run: python scripts/fetch_stooq_metals_fx.py
 
-      - name: Upload Stooq archive report
+      - name: Upload Stooq link inventory
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: stooq-archive-diagnostics
+          name: stooq-link-inventory
           path: /tmp/stooq-diagnostics/
           if-no-files-found: warn
           retention-days: 7
