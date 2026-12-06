@@ -6,7 +6,7 @@ on:
   workflow_dispatch:          # enables the manual "Run workflow" button
 
 permissions:
-  contents: write             # needed to commit the CSV files back to the repo
+  contents: write             # needed to commit CSV files back to the repo
 
 concurrency:
   group: mas-singstat-group
@@ -16,6 +16,7 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
     steps:
       - name: Check out repo
         uses: actions/checkout@v4
@@ -26,23 +27,35 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install requests
+        run: pip install requests beautifulsoup4
 
       - name: Fetch MAS and SingStat series
         run: python scripts/fetch_mas_singstat.py
+
+      - name: Fetch S$NEER series
+        run: python scripts/fetch_sneer.py
 
       - name: Commit updated CSVs
         if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in data/history/sgs_yields.csv data/history/sg_cpi.csv data/history/_corrections_singstat.csv; do
-            if [ -f "$f" ]; then git add "$f"; fi
+
+          for f in \
+            data/history/sgs_yields.csv \
+            data/history/sg_cpi.csv \
+            data/history/sneer.csv \
+            data/history/_corrections_singstat.csv
+          do
+            if [ -f "$f" ]; then
+              git add "$f"
+            fi
           done
+
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "Update MAS and SingStat data"
+            git commit -m "Update MAS, SingStat and S$NEER data"
             git pull --rebase
             git push
           fi
