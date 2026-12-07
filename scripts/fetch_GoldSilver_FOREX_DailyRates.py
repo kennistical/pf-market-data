@@ -8,11 +8,20 @@ import io
 import sys
 import time
 import asyncio
-import requests
-import pandas as pd
+import subprocess
 from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
+
+# Auto-install required third-party libraries (eliminates need for requirements.txt)
+subprocess.run(
+    [sys.executable, "-m", "pip", "install", "-q",
+     "beautifulsoup4", "lxml", "playwright", "curl_cffi", "requests", "pandas"],
+    check=True,
+)
+
+import requests
+import pandas as pd
 from bs4 import BeautifulSoup
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -595,13 +604,3 @@ if latest_path.exists():
 
 latest_df.to_csv(latest_path, index=False)
 print(f"\nOverwrote {latest_path} ({ok}/17 rows fresh)")
-```[cite: 1]
-
----
-
-### 3. Commit Messages
-
-**For `.github/workflows/fetch_GoldSilver_FOREX_DailyRates.yml`**
-* **Commit message:**
-```text
-Point workflow to fetch_GoldSilver_FOREX_DailyRates.py
