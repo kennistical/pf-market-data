@@ -1,6 +1,6 @@
 # fetch_GoldSilver_FOREX_DailyRates.py - GitHub Actions Edition (Spot Valuation Only)
 # Refactored from v9.1: 9 sources -> 17 rows (Excel rows 9-25)
-# Output: data/latest_forex_metals.csv (overwritten each run; preserves prior valid
+# Output: data/current/latest_forex_metals.csv (overwritten each run; preserves prior valid
 #         values and timestamps on individual rows if a source fails)
 
 import re
@@ -36,7 +36,7 @@ XHDR = {"Accept-Language": "en-SG,en;q=0.9",
 UA = {"User-Agent": UA_STR, **XHDR}
 OZ_PER_KG = 32.1507466
 
-ROWS, LOG, DIAG, ERR, DEBUG = [], [], [], [], {}
+ROWS, LOG, DIAG, ERR, DEBUG = [], [], [], {}, []
 
 def now_sgt():
     return datetime.now(SGT)
@@ -580,8 +580,8 @@ if DIAG:
     print(pd.DataFrame(DIAG).to_string(index=False, max_colwidth=90))
 
 # ============================================================== SAVE CSV ===
-data_dir = Path("data")
-data_dir.mkdir(exist_ok=True)
+data_dir = Path("data") / "current"
+data_dir.mkdir(parents=True, exist_ok=True)
 latest_path = data_dir / "latest_forex_metals.csv"
 
 # Column order places bank_sell & bank_buy side-by-side (Cols C & D -> Excel D9:E25)
