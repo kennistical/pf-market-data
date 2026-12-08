@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SORA Trend Monitor (ON, 1M, 3M, 6M)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .card-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .card-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    button.active {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .chart-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      height: 460px;
+    }
+    .error {
+      color: #fca5a5;
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>MAS SORA Rates Trend</h1>
+      <div class="meta" id="meta-info">Loading data/history/sora_history.csv...</div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-label">SORA Overnight (ON)</div>
+        <div class="card-value" id="val-on">--</div>
+      </div>
+      <div class="card">
+        <div class="card-label">SORA 1M Compounded</div>
+        <div class="card-value" id="val-1m">--</div>
+      </div>
+      <div class="card">
+        <div class="card-label">SORA 3M Compounded</div>
+        <div class="card-value" id="val-3m">--</div>
+      </div>
+      <div class="card">
+        <div class="card-label">SORA 6M Compounded</div>
+        <div class="card-value" id="val-6m">--</div>
+      </div>
+    </div>
+
+    <div class="toolbar" id="range-buttons">
+      <button data-days="30">1M</button>
+      <button data-days="90">3M</button>
+      <button data-days="180">6M</button>
+      <button data-days="365" class="active">1Y</button>
+      <button data-days="all">All</button>
+    </div>
+
+    <div class="chart-box">
+      <canvas id="soraChart"></canvas>
+    </div>
+    <div class="error" id="error-msg"></div>
+  </div>
+
+  <script>
+    const CSV_URL = "../data/history/sora_history.csv";
+    let allRows = [];
+    let chartInstance = null;
+    let activeDays = 365;
+
+    function parseNum(v) {
+      if (v === undefined || v === null) return null;
+      const clean = String(v).trim();
+      if (!clean || clean.toLowerCase() === "nan" || clean.toLowerCase() === "null") return null;
+      const n = Number(clean);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function parseCsv(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = lines[0].split(",").map(h => h.trim());
+      const idxDate = headers.indexOf("Date");
+      const idxOn   = headers.indexOf("SORA_Overnight");
+      const idx1m   = headers.indexOf("SORA_1M_Compounded");
+      const idx3m   = headers.indexOf("SORA_3M_Compounded");
+      const idx6m   = headers.indexOf("SORA_6M_Compounded");
+
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(",");
+        const dt = (cols[idxDate] || "").trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) continue;
+        rows.push({
+          date: dt,
+          on: idxOn >= 0 ? parseNum(cols[idxOn]) : null,
+          m1: idx1m >= 0 ? parseNum(cols[idx1m]) : null,
+          m3: idx3m >= 0 ? parseNum(cols[idx3m]) : null,
+          m6: idx6m >= 0 ? parseNum(cols[idx6m]) : null,
+        });
+      }
+
+      // Ensure ascending chronological order for plotting
+      rows.sort((a, b) => a.date.localeCompare(b.date));
+      return rows;
+    }
+
+    function latestNonNull(rows, key) {
+      for (let i = rows.length - 1; i >= 0; i--) {
+        if (rows[i][key] !== null) {
+          return { val: rows[i][key], date: rows[i].date };
+        }
+      }
+      return { val: null, date: "--" };
+    }
+
+    function renderSummary(rows) {
+      if (!rows.length) return;
+      const latest = rows[rows.length - 1];
+      const on = latestNonNull(rows, "on");
+      const m1 = latestNonNull(rows, "m1");
+      const m3 = latestNonNull(rows, "m3");
+      const m6 = latestNonNull(rows, "m6");
+
+      document.getElementById("val-on").textContent = on.val !== null ? `${on.val.toFixed(4)}%` : "--";
+      document.getElementById("val-1m").textContent = m1.val !== null ? `${m1.val.toFixed(4)}%` : "--";
+      document.getElementById("val-3m").textContent = m3.val !== null ? `${m3.val.toFixed(4)}%` : "--";
+      document.getElementById("val-6m").textContent = m6.val !== null ? `${m6.val.toFixed(4)}%` : "--";
+      document.getElementById("meta-info").textContent =
+        `Latest row: ${latest.date} | ${rows.length} business-day observations (${rows[0].date} to ${latest.date})`;
+    }
+
+    function filterByDays(rows, days) {
+      if (days === "all" || !rows.length) return rows;
+      const latestDate = new Date(`${rows[rows.length - 1].date}T00:00:00Z`);
+      const cutoff = new Date(latestDate.getTime() - Number(days) * 24 * 60 * 60 * 1000);
+      const cutoffStr = cutoff.toISOString().slice(0, 10);
+      return rows.filter(r => r.date >= cutoffStr);
+    }
+
+    function renderChart(rows) {
+      const sliced = filterByDays(rows, activeDays);
+      const labels = sliced.map(r => r.date);
+
+      const datasets = [
+        {
+          label: "SORA Overnight (ON)",
+          data: sliced.map(r => r.on),
+          borderColor: "#38bdf8",
+          backgroundColor: "#38bdf8",
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.1,
+          spanGaps: false,
+        },
+        {
+          label: "1M Compounded",
+          data: sliced.map(r => r.m1),
+          borderColor: "#34d399",
+          backgroundColor: "#34d399",
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.1,
+          spanGaps: false,
+        },
+        {
+          label: "3M Compounded",
+          data: sliced.map(r => r.m3),
+          borderColor: "#fbbf24",
+          backgroundColor: "#fbbf24",
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.1,
+          spanGaps: false,
+        },
+        {
+          label: "6M Compounded",
+          data: sliced.map(r => r.m6),
+          borderColor: "#f472b6",
+          backgroundColor: "#f472b6",
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.1,
+          spanGaps: false,
+        },
+      ];
+
+      const ctx = document.getElementById("soraChart").getContext("2d");
+      if (chartInstance) {
+        chartInstance.data.labels = labels;
+        chartInstance.data.datasets = datasets;
+        chartInstance.update();
+        return;
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: "#e2e8f0" },
+            },
+            tooltip: {
+              callbacks: {
+                label: (item) => {
+                  const val = item.parsed.y;
+                  return val === null || val === undefined
+                    ? `${item.dataset.label}: N/A`
+                    : `${item.dataset.label}: ${Number(val).toFixed(4)}%`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: { color: "#94a3b8", maxTicksLimit: 12 },
+              grid: { color: "rgba(148, 163, 184, 0.12)" },
+            },
+            y: {
+              ticks: {
+                color: "#94a3b8",
+                callback: (v) => `${Number(v).toFixed(2)}%`,
+              },
+              grid: { color: "rgba(148, 163, 184, 0.12)" },
+            },
+          },
+        },
+      });
+    }
+
+    document.querySelectorAll("#range-buttons button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#range-buttons button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const raw = btn.getAttribute("data-days");
+        activeDays = raw === "all" ? "all" : Number(raw);
+        renderChart(allRows);
+      });
+    });
+
+    async function init() {
+      try {
+        const cacheBuster = `v=${Date.now()}`;
+        const res = await fetch(`${CSV_URL}?${cacheBuster}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${CSV_URL}`);
+        const text = await res.text();
+        allRows = parseCsv(text);
+        if (!allRows.length) throw new Error("No valid SORA rows found in CSV.");
+        renderSummary(allRows);
+        renderChart(allRows);
+      } catch (err) {
+        document.getElementById("error-msg").textContent = `Failed to load SORA data: ${err.message}`;
+        document.getElementById("meta-info").textContent = "Error loading SORA history";
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
