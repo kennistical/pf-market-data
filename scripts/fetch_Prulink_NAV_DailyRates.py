@@ -280,4 +280,5 @@ pd.set_option("display.max_colwidth", 90)
 print(latest_df[["cell", "fund_name", "bid_nav", "nav_date", "source", "status"]].to_string(index=False))
 
 if DIAG:
-    print("\
+    print("\n===== DIAGNOSTICS =====")
+    print(pd.DataFrame(DIAG).to_string(index=False, max_colwidth=110))
