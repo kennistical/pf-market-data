@@ -30,7 +30,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 START_DATE   = "2026-10-29"   # Default earliest date if no prior history exists (YYYY-MM-DD)
 END_DATE     = ""             # "" = latest available NAV date across funds
 STRICT_CHECK = True           # True = reject column if anchor-date NAV mismatches sheet
-CHECK_TOL    = 1e-3           # Tolerance for 3-dp / 4-dp vs 6-dp source rounding
+CHECK_TOL    = 1e-3           # Tolerance to accommodate 3-dp / 4-dp vs 6-dp source rounding
 TIMEOUT      = 30
 
 # Sheet header : (Target Excel Col, ISIN, (anchor_date, anchor_nav))
@@ -64,10 +64,9 @@ def around(txt, pat, n=200):
 
 def num(v):
     """Parse decimal SGD cash/money-market NAVs strictly within [0.90, 2.50]."""
-    if v is None:
+    if v is None or isinstance(v, bool):
         return None
     t = re.sub(r"[^\d.-]", "", str(v).replace(",", "").strip())
-    # Require a decimal point so share-class tokens like 'A1' never parse as 1.0
     if "." not in t:
         return None
     try:
@@ -76,11 +75,47 @@ def num(v):
     except Exception:
         return None
 
-def parse_day(s):
-    if not s:
+def epoch_to_day(ts):
+    ts = float(ts)
+    if ts > 1e14:
+        unit = "us"
+    elif ts > 1e11:
+        unit = "ms"
+    elif ts > 1e9:
+        unit = "s"
+    else:
         return None
-    d = pd.to_datetime(str(s).strip(), dayfirst=True, errors="coerce")
-    return d.normalize() if pd.notna(d) else None
+    return pd.to_datetime(int(ts), unit=unit, utc=True).tz_convert("Asia/Singapore").tz_localize(None).normalize()
+
+def parse_day(s):
+    if s is None or isinstance(s, bool):
+        return None
+    if isinstance(s, (int, float)):
+        if s > 1e9:
+            return epoch_to_day(s)
+        s_str = str(int(s))
+        if len(s_str) == 8 and s_str.startswith(("19", "20")):
+            d = pd.to_datetime(s_str, format="%Y%m%d", errors="coerce")
+            return d.normalize() if pd.notna(d) else None
+        return None
+    txt = str(s).strip()
+    if not txt:
+        return None
+    m_asp = re.search(r"/Date\((\d{10,13})", txt)
+    if m_asp:
+        return epoch_to_day(int(m_asp.group(1)))
+    if re.fullmatch(r"20\d{6}", txt):
+        d = pd.to_datetime(txt, format="%Y%m%d", errors="coerce")
+        return d.normalize() if pd.notna(d) else None
+    if re.match(r"^\d{4}-\d{2}-\d{2}", txt):
+        d = pd.to_datetime(txt, errors="coerce")
+    else:
+        d = pd.to_datetime(txt, dayfirst=True, errors="coerce")
+    if pd.isna(d):
+        return None
+    if getattr(d, "tzinfo", None) is not None:
+        d = d.tz_convert("Asia/Singapore").tz_localize(None)
+    return d.normalize()
 
 def http_get(url, note=""):
     """Fetch HTML via Chrome TLS fingerprint with standard requests fallback."""
@@ -139,10 +174,7 @@ async def browser_fetch(url, note="", wait_for=None, sniff_json=False, actions=N
         if wait_for:
             try:
                 await page.wait_for_function(
-                    """t => {
-                        const main = document.body && document.body.innerText.toLowerCase().includes(t.toLowerCase());
-                        return !!main;
-                    }""",
+                    "t => document.body && document.body.innerText.toLowerCase().includes(t.toLowerCase())",
                     arg=wait_for, timeout=25_000
                 )
             except Exception:
@@ -157,42 +189,56 @@ async def browser_fetch(url, note="", wait_for=None, sniff_json=False, actions=N
     DIAG.append(dict(src=note, how="browser", code=code, bytes=len(html), sample=txt[:80]))
     return html, txt, captured
 
-def walk_json_series(obj):
-    """Extract (date, nav) pairs from nested JSON APIs and TradingView UDF parallel arrays."""
-    out = {}
-    def _epoch_to_day(ts):
-        unit = "ms" if ts > 1e11 else "s"
-        return pd.to_datetime(int(ts), unit=unit, utc=True).tz_convert("Asia/Singapore").tz_localize(None).normalize()
+DATE_KEYS = {
+    "date", "navdate", "pricedate", "valuationdate", "asofdate", "showdate",
+    "x", "timestamp", "time", "datetime", "tradedate", "tradingdate", "t",
+    "nav_date", "price_date", "asof", "ason"
+}
+PRICE_KEYS = {
+    "nav", "navprice", "bidprice", "bid", "price", "unitprice", "value",
+    "y", "close", "closeprice", "last", "lastprice", "c", "nav_price",
+    "latestnav", "adjclose"
+}
 
+def walk_json_series(obj):
+    """Extract (date, nav) pairs from nested JSON APIs, OHLCV arrays, and TradingView UDF payloads."""
+    out = {}
     def _walk(x):
         if isinstance(x, list):
-            if len(x) == 2 and isinstance(x[0], (int, float)) and x[0] > 1e9 and num(x[1]) is not None:
-                out[_epoch_to_day(x[0])] = num(x[1])
-                return
+            if len(x) >= 2 and isinstance(x[0], (int, float)) and x[0] > 1e9:
+                day = epoch_to_day(x[0])
+                if day is not None:
+                    candidates = [x[4], x[1]] if len(x) >= 5 else [x[1]]
+                    for cand in candidates:
+                        val = num(cand)
+                        if val is not None:
+                            out[day] = val
+                            return
             for i in x:
                 _walk(i)
         elif isinstance(x, dict):
-            # TradingView UDF parallel arrays: {"t": [...], "c": [...]}
-            if isinstance(x.get("t"), list) and isinstance(x.get("c"), list) and len(x["t"]) == len(x["c"]):
-                for ts, cl in zip(x["t"], x["c"]):
-                    if isinstance(ts, (int, float)) and ts > 1e9 and num(cl) is not None:
-                        out[_epoch_to_day(ts)] = num(cl)
+            lk = {str(k).lower(): v for k, v in x.items()}
+            t_arr = next((lk[k] for k in ("t", "time", "timestamp", "date", "dates") if isinstance(lk.get(k), list)), None)
+            c_arr = next((lk[k] for k in ("c", "close", "nav", "price", "value", "y") if isinstance(lk.get(k), list)), None)
+            if t_arr is not None and c_arr is not None and len(t_arr) == len(c_arr):
+                for ts, cl in zip(t_arr, c_arr):
+                    d = parse_day(ts)
+                    v = num(cl)
+                    if d is not None and v is not None:
+                        out[d] = v
 
             dt = None
-            for k in ("date", "navDate", "priceDate", "valuationDate", "asOfDate", "showDate", "x", "timestamp", "nav_date", "price_date"):
-                if k in x and x[k] is not None:
-                    v = x[k]
-                    if isinstance(v, (int, float)) and v > 1e9:
-                        dt = _epoch_to_day(v)
-                    else:
-                        dt = parse_day(v)
+            for k in DATE_KEYS:
+                if k in lk and lk[k] is not None and not isinstance(lk[k], (list, dict)):
+                    dt = parse_day(lk[k])
                     if dt is not None:
                         break
             pr = None
-            for k in ("nav", "navPrice", "bidPrice", "bid", "price", "unitPrice", "value", "y", "close", "nav_price", "lastPrice"):
-                if k in x and num(x[k]) is not None:
-                    pr = num(x[k])
-                    break
+            for k in PRICE_KEYS:
+                if k in lk and not isinstance(lk[k], (list, dict)):
+                    pr = num(lk[k])
+                    if pr is not None:
+                        break
             if dt is not None and pr is not None:
                 out[dt] = pr
             for v in x.values():
@@ -211,7 +257,6 @@ def parse_html_date_nav_tables(html, row_filter=None):
         row_str = " | ".join(cells)
         if row_filter and not re.search(row_filter, row_str, re.I):
             continue
-        # When matching a named fund row, skip column 0 (the fund title) when scanning for NAV/date
         scan_cells = cells[1:] if row_filter else cells
         day, val = None, None
         for c in scan_cells:
@@ -250,7 +295,6 @@ def fetch_fullerton():
     return s, "Fullerton SG (browser)"
 
 def fetch_eastspring():
-    # Primary: main funds table (5-decimal precision)
     url = "https://www.eastspring.com/sg/funds"
     html, txt, captured = asyncio.run(browser_fetch(url, "Eastspring SG", wait_for="Cash Fund", sniff_json=True))
     s = parse_html_date_nav_tables(
@@ -278,7 +322,6 @@ def fetch_eastspring():
     if not s.empty:
         return s, "Eastspring SG"
 
-    # Fallback: fund details page (sg9999003511)
     detail_url = "https://www.eastspring.com/sg/funddetails/eastspring-sgd-cash-fund-a/sg9999003511"
     _, txt_d, _ = asyncio.run(browser_fetch(detail_url, "Eastspring Detail", wait_for="NAV as of"))
     m_d = re.search(
@@ -293,7 +336,6 @@ def fetch_eastspring():
     return pd.Series(dtype=float), "Eastspring SG"
 
 def fetch_uobam():
-    # Official all-funds price list: 'United SGD Money Market Fund - A1 SGD Acc | SGD | 1.1273 (07 Dec 26)'
     url = "https://www.uobam.com.sg/our-funds/allfunds.page"
     html, txt, _ = asyncio.run(browser_fetch(url, "UOBAM SG", wait_for="United SGD Money Market"))
     DIAG.append(dict(src="UOBAM snippet", how="text", code="-", bytes=len(txt),
@@ -319,14 +361,18 @@ def fetch_uobam():
 def fetch_phillip():
     # POEMS Fund Finder (Phillip Securities retail portal) updates daily for ISIN SG9999005987 (symbol 534010)
     url = "https://www.poems.com.sg/fund-finder/phillip-money-market-fund-534010/"
-    _, txt, captured = asyncio.run(
+    _, _, captured = asyncio.run(
         browser_fetch(url, "POEMS SG9999005987", wait_for="Close", sniff_json=True)
     )
 
     combined = pd.Series(dtype=float)
     xhr_urls = []
     for u, body in captured:
-        xhr_urls.append(u.split("?")[0].split("/")[-1] or u[:60])
+        ep = u.split("?")[0].split("/")[-1] or u[:60]
+        xhr_urls.append(ep)
+        if "ohlcv" in u.lower():
+            DIAG.append(dict(src="POEMS Ohlcv payload", how="json", code=200,
+                             bytes=len(body), sample=clean(body)[:120]))
         try:
             js = walk_json_series(json.loads(body))
             if not js.empty:
@@ -340,31 +386,9 @@ def fetch_phillip():
     if not combined.empty:
         return combined.sort_index(), "POEMS (SG9999005987)"
 
-    # Secondary check: phillipfunds.com inline chart data arrays [timestamp_ms, nav]
-    fund_url = "https://phillipfunds.com/phillip-sgd-money-market-fund/"
-    html_f, _, cap_f = asyncio.run(
-        browser_fetch(fund_url, "Phillip Fund Page", wait_for="NAV", sniff_json=True)
-    )
-    for _, body in cap_f:
-        try:
-            js = walk_json_series(json.loads(body))
-            if not js.empty:
-                combined = js.combine_first(combined)
-        except Exception:
-            pass
-    for m in re.finditer(r"\[\s*(1[678]\d{11})\s*,\s*(1\.\d{3,6})\s*\]", html_f):
-        day = pd.to_datetime(int(m.group(1)), unit="ms", utc=True).tz_convert("Asia/Singapore").tz_localize(None).normalize()
-        val = num(m.group(2))
-        if val is not None:
-            combined.loc[day] = val
-
-    if not combined.empty:
-        return combined.sort_index(), "Phillip Chart (SG9999005987)"
-
     return pd.Series(dtype=float), "POEMS (SG9999005987)"
 
 def fetch_lionglobal():
-    # Primary: direct official NAV page (?officialNav=SGMM)
     url = "https://www.lionglobalinvestors.com/en/fund.html?officialNav=SGMM"
     html, txt, _ = asyncio.run(browser_fetch(url, "LionGlobal SG", wait_for="LATEST NAV"))
     DIAG.append(dict(src="LionGlobal snippet", how="text", code="-", bytes=len(txt),
@@ -383,7 +407,6 @@ def fetch_lionglobal():
     if not s.empty:
         return s, "LionGlobal SG"
 
-    # Fallback: Fund Centre search URL (?&search=money)
     search_url = "https://www.lionglobalinvestors.com/en/fund-centre.html?&search=money"
     _, txt_s, _ = asyncio.run(browser_fetch(search_url, "LionGlobal Search", wait_for="Money Market"))
     m_s = re.search(
