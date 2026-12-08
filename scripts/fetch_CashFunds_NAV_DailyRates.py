@@ -30,7 +30,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 START_DATE   = "2026-10-29"   # Default earliest date if no prior history exists (YYYY-MM-DD)
 END_DATE     = ""             # "" = latest available NAV date across funds
 STRICT_CHECK = True           # True = reject column if anchor-date NAV mismatches sheet
-CHECK_TOL    = 1e-3           # Tolerance to accommodate 3-dp / 4-dp vs 6-dp source rounding
+CHECK_TOL    = 1e-3           # Tolerance for 3-dp / 4-dp vs 6-dp source rounding
 TIMEOUT      = 30
 
 # Sheet header : (Target Excel Col, ISIN, (anchor_date, anchor_nav))
@@ -63,10 +63,13 @@ def around(txt, pat, n=200):
     return clean(txt[max(0, m.start() - 30): m.start() + n]) if m else clean(txt)[:n]
 
 def num(v):
-    """Parse SGD cash/money-market NAVs strictly within [0.90, 2.50]."""
+    """Parse decimal SGD cash/money-market NAVs strictly within [0.90, 2.50]."""
     if v is None:
         return None
     t = re.sub(r"[^\d.-]", "", str(v).replace(",", "").strip())
+    # Require a decimal point so share-class tokens like 'A1' never parse as 1.0
+    if "." not in t:
+        return None
     try:
         val = float(t)
         return val if 0.90 <= val <= 2.50 else None
@@ -130,18 +133,21 @@ async def browser_fetch(url, note="", wait_for=None, sniff_json=False, actions=N
 
         resp = await page.goto(url, wait_until="domcontentloaded", timeout=60_000)
         code = resp.status if resp else "NO_RESP"
+        for _ in range(4):
+            await page.mouse.wheel(0, 1000)
+            await page.wait_for_timeout(350)
         if wait_for:
             try:
                 await page.wait_for_function(
-                    "t => document.body && document.body.innerText.toLowerCase().includes(t.toLowerCase())",
+                    """t => {
+                        const main = document.body && document.body.innerText.toLowerCase().includes(t.toLowerCase());
+                        return !!main;
+                    }""",
                     arg=wait_for, timeout=25_000
                 )
             except Exception:
                 pass
-        await page.wait_for_timeout(3500)
-        for _ in range(4):
-            await page.mouse.wheel(0, 1200)
-            await page.wait_for_timeout(350)
+        await page.wait_for_timeout(4000)
         if actions:
             await actions(page)
         html = await page.content()
@@ -173,7 +179,7 @@ def walk_json_series(obj):
                         out[_epoch_to_day(ts)] = num(cl)
 
             dt = None
-            for k in ("date", "navDate", "priceDate", "valuationDate", "asOfDate", "showDate", "x", "timestamp"):
+            for k in ("date", "navDate", "priceDate", "valuationDate", "asOfDate", "showDate", "x", "timestamp", "nav_date", "price_date"):
                 if k in x and x[k] is not None:
                     v = x[k]
                     if isinstance(v, (int, float)) and v > 1e9:
@@ -183,7 +189,7 @@ def walk_json_series(obj):
                     if dt is not None:
                         break
             pr = None
-            for k in ("nav", "navPrice", "bidPrice", "bid", "price", "unitPrice", "value", "y", "close"):
+            for k in ("nav", "navPrice", "bidPrice", "bid", "price", "unitPrice", "value", "y", "close", "nav_price", "lastPrice"):
                 if k in x and num(x[k]) is not None:
                     pr = num(x[k])
                     break
@@ -205,8 +211,10 @@ def parse_html_date_nav_tables(html, row_filter=None):
         row_str = " | ".join(cells)
         if row_filter and not re.search(row_filter, row_str, re.I):
             continue
+        # When matching a named fund row, skip column 0 (the fund title) when scanning for NAV/date
+        scan_cells = cells[1:] if row_filter else cells
         day, val = None, None
-        for c in cells:
+        for c in scan_cells:
             m_dt = re.search(r"\d{1,2}[-/\s](?:[A-Za-z]{3,9}|\d{1,2})[-/\s]\d{2,4}|\d{4}-\d{2}-\d{2}", c)
             if day is None and m_dt:
                 day = parse_day(m_dt.group(0))
@@ -311,14 +319,14 @@ def fetch_uobam():
 def fetch_phillip():
     # POEMS Fund Finder (Phillip Securities retail portal) updates daily for ISIN SG9999005987 (symbol 534010)
     url = "https://www.poems.com.sg/fund-finder/phillip-money-market-fund-534010/"
-    html, txt, captured = asyncio.run(
-        browser_fetch(url, "POEMS SG9999005987", wait_for="534010", sniff_json=True)
+    _, txt, captured = asyncio.run(
+        browser_fetch(url, "POEMS SG9999005987", wait_for="Close", sniff_json=True)
     )
-    DIAG.append(dict(src="POEMS snippet", how="text", code="-", bytes=len(txt),
-                     sample=around(txt, r"534010|Close\s+n/a|as\s+on\s+\d{2}-\d{2}-\d{4}", 180)))
 
     combined = pd.Series(dtype=float)
-    for _, body in captured:
+    xhr_urls = []
+    for u, body in captured:
+        xhr_urls.append(u.split("?")[0].split("/")[-1] or u[:60])
         try:
             js = walk_json_series(json.loads(body))
             if not js.empty:
@@ -326,16 +334,32 @@ def fetch_phillip():
         except Exception:
             pass
 
+    DIAG.append(dict(src="POEMS XHRs", how="sniff", code="-", bytes=len(captured),
+                     sample=" | ".join(dict.fromkeys(xhr_urls))[:110]))
+
     if not combined.empty:
         return combined.sort_index(), "POEMS (SG9999005987)"
 
-    # Fallback: parse rendered TradingView Close readout + 'as on DD-MM-YYYY' date on POEMS
-    m_dt = re.search(r"as\s+on\s+(\d{2}-\d{2}-\d{4})", txt, re.I)
-    m_cl = re.search(r"Close\s+(?:n/a\s+)*?(1\.\d{3,6})", txt, re.I)
-    if m_dt and m_cl:
-        day, val = parse_day(m_dt.group(1)), num(m_cl.group(1))
-        if day and val:
-            return pd.Series({day: val}, dtype=float), "POEMS Chart (SG9999005987)"
+    # Secondary check: phillipfunds.com inline chart data arrays [timestamp_ms, nav]
+    fund_url = "https://phillipfunds.com/phillip-sgd-money-market-fund/"
+    html_f, _, cap_f = asyncio.run(
+        browser_fetch(fund_url, "Phillip Fund Page", wait_for="NAV", sniff_json=True)
+    )
+    for _, body in cap_f:
+        try:
+            js = walk_json_series(json.loads(body))
+            if not js.empty:
+                combined = js.combine_first(combined)
+        except Exception:
+            pass
+    for m in re.finditer(r"\[\s*(1[678]\d{11})\s*,\s*(1\.\d{3,6})\s*\]", html_f):
+        day = pd.to_datetime(int(m.group(1)), unit="ms", utc=True).tz_convert("Asia/Singapore").tz_localize(None).normalize()
+        val = num(m.group(2))
+        if val is not None:
+            combined.loc[day] = val
+
+    if not combined.empty:
+        return combined.sort_index(), "Phillip Chart (SG9999005987)"
 
     return pd.Series(dtype=float), "POEMS (SG9999005987)"
 
