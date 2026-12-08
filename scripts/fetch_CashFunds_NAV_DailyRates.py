@@ -84,23 +84,23 @@ def around(txt, pat, n=200):
 
 
 def num(v):
-    """Parse decimal SGD cash/money-market NAVs strictly within [0.90, 2.50]."""
+    """Parse numeric SGD cash/money-market NAVs within [0.50, 10.00]."""
     if v is None or isinstance(v, bool):
         return None
     if isinstance(v, (int, float)):
         if pd.isna(v):
             return None
         val = float(v)
-        return val if 0.90 <= val <= 2.50 else None
+        return val if 0.50 <= val <= 10.00 else None
     s = str(v).strip()
-    if not s or s.lower() in {"nan", "none", "null", "na", "n/a", "#n/a", "-"}:
+    if not s or s.lower() in {"nan", "none", "null", "na", "n/a", "#n/a", "#na", "#value!", "#ref!", "-", "—"}:
         return None
     t = re.sub(r"[^\d.-]", "", s.replace(",", ""))
-    if "." not in t:
+    if not t or t in {".", "-", "-."}:
         return None
     try:
         val = float(t)
-        return val if 0.90 <= val <= 2.50 else None
+        return val if 0.50 <= val <= 10.00 else None
     except Exception:
         return None
 
@@ -151,6 +151,15 @@ def parse_day(s):
     return d.normalize()
 
 
+def _match_column_name(raw_columns, target_col: str):
+    """Find matching column in CSV ignoring surrounding whitespace and case."""
+    norm_target = re.sub(r"\s+", " ", target_col).strip().lower()
+    for c in raw_columns:
+        if re.sub(r"\s+", " ", str(c)).strip().lower() == norm_target:
+            return c
+    return None
+
+
 def load_nav_table(csv_path: Path, label: str) -> pd.DataFrame:
     """Load a NAV CSV into a date-indexed DataFrame with exact 6-column schema, deduplicated."""
     empty = pd.DataFrame(columns=FUND_COLS, dtype=float)
@@ -159,23 +168,27 @@ def load_nav_table(csv_path: Path, label: str) -> pd.DataFrame:
         print(f"[INFO] {label} not found at {csv_path}")
         return empty
 
-    raw = pd.read_csv(csv_path, dtype=str)
+    raw = pd.read_csv(csv_path, dtype=str, encoding="utf-8-sig")
     if raw.empty:
         print(f"[INFO] {label} at {csv_path} is empty")
         return empty
 
-    date_col = "NAV date" if "NAV date" in raw.columns else raw.columns[0]
+    date_col = _match_column_name(raw.columns, "NAV date") or raw.columns[0]
     parsed_days = raw[date_col].apply(parse_day)
-    valid_mask = parsed_days.notna()
+    valid_mask = parsed_days.notna().to_numpy()
     dropped = int((~valid_mask).sum())
     if dropped:
         print(f"[WARN] {label}: dropped {dropped} rows with invalid/missing NAV date")
 
-    work = pd.DataFrame(index=pd.DatetimeIndex(parsed_days[valid_mask], name="NAV date"))
+    clean_index = pd.DatetimeIndex(parsed_days.to_numpy()[valid_mask], name="NAV date")
+    work = pd.DataFrame(index=clean_index, columns=FUND_COLS, dtype=float)
+
     for col in FUND_COLS:
-        if col in raw.columns:
-            vals = raw.loc[valid_mask, col].apply(num)
-            work[col] = pd.to_numeric(vals, errors="coerce")
+        matched_col = _match_column_name(raw.columns, col)
+        if matched_col is not None:
+            sub_vals = raw[matched_col].to_numpy()[valid_mask]
+            parsed_nums = [num(v) for v in sub_vals]
+            work[col] = pd.to_numeric(pd.Series(parsed_nums, index=clean_index), errors="coerce")
         else:
             work[col] = float("nan")
 
@@ -183,13 +196,23 @@ def load_nav_table(csv_path: Path, label: str) -> pd.DataFrame:
     if work.index.duplicated().any():
         dup_cnt = int(work.index.duplicated().sum())
         print(f"[INFO] {label}: consolidating {dup_cnt} duplicate NAV date rows")
-        work = work.groupby(level=0).apply(lambda g: g.ffill().bfill().iloc[0])
-        work.index.name = "NAV date"
+        dedup_rows = {}
+        for dt_val, grp in work.groupby(level=0, sort=True):
+            consolidated = {}
+            for col in FUND_COLS:
+                s_vals = grp[col].dropna()
+                consolidated[col] = float(s_vals.iloc[-1]) if not s_vals.empty else float("nan")
+            dedup_rows[dt_val] = consolidated
+        work = pd.DataFrame.from_dict(dedup_rows, orient="index")[FUND_COLS]
+        work.index = pd.DatetimeIndex(work.index, name="NAV date")
 
     work = work.sort_index()
     non_null_counts = {c: int(work[c].notna().sum()) for c in FUND_COLS}
     print(f"[OK] Loaded {label} ({csv_path}): {len(work)} rows ({work.index.min().date()} .. {work.index.max().date()})")
+    print(f"     Columns found: {list(raw.columns)}")
     print(f"     Non-null counts: {non_null_counts}")
+    if sum(non_null_counts.values()) == 0 and len(raw) > 0:
+        print(f"     [DEBUG] Sample row 0 raw values: {raw.iloc[0].to_dict()}")
     return work
 
 
