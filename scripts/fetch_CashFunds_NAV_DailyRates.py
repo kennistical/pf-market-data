@@ -1,8 +1,9 @@
 # fetch_CashFunds_NAV_DailyRates.py
-# Collects daily NAVs for 5 SGD cash & money market funds and maintains two outputs:
+# Collects daily NAVs for 5 SGD cash & money market funds and maintains:
 #   1. data/current/Cash_Funds_Historical_NAV.csv : Latest spot NAV snapshot (C:G order)
-#   2. data/history/Cash_Funds_NAV.csv            : Continuous daily price history (newest first,
-#                                                   weekends/holidays forward-filled from prior quote)
+#   2. data/history/Cash_Funds_NAV.csv            : Merged bootstrap + live history (newest first)
+# Reads (never modifies or deletes) audited bootstrap at:
+#   data/bootstrap/Cash_Funds_NAV.csv
 
 import re
 import sys
@@ -27,11 +28,23 @@ from bs4 import BeautifulSoup
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 # >>>>>>>>>>>>>>>>>>>>>>>>  CONFIGURATION  <<<<<<<<<<<<<<<<<<<<<<<<
-START_DATE   = "2026-10-29"   # Default earliest date if no prior history exists (YYYY-MM-DD)
-END_DATE     = ""             # "" = latest available NAV date across funds
-STRICT_CHECK = True           # True = reject column if anchor-date NAV mismatches sheet
-CHECK_TOL    = 1e-3           # Tolerance to accommodate 3-dp / 4-dp vs 6-dp source rounding
-TIMEOUT      = 30
+BOOTSTRAP_START_DATE = "2022-01-01"
+BOOTSTRAP_END_DATE   = "2026-12-08"
+END_DATE             = ""             # "" = latest available date (at least BOOTSTRAP_END_DATE)
+STRICT_CHECK         = True           # True = reject column if anchor-date NAV mismatches sheet
+CHECK_TOL            = 1e-3           # Tolerance for 3-dp / 4-dp vs 6-dp source rounding
+TIMEOUT              = 30
+
+HISTORY_COLUMNS = [
+    "NAV date",
+    "Fullerton SGD Cash Fund A",
+    "Eastspring Cash A Fund",
+    "United SGD Money Market A1",
+    "Philip Money Market SGD",
+    "LionGlobal SGD Money Market A",
+]
+
+FUND_COLS = HISTORY_COLUMNS[1:]
 
 # Sheet header : (Target Excel Col, ISIN, (anchor_date, anchor_nav))
 FUNDS = {
@@ -40,6 +53,10 @@ FUNDS = {
     "United SGD Money Market A1":    ("E", "SGXZ56370984", ("2026-10-29", 1.1258)),
     "Philip Money Market SGD":       ("F", "SG9999005987", ("2026-10-30", 1.357)),
     "LionGlobal SGD Money Market A": ("G", "SG9999002760", ("2026-10-29", 1.5052)),
+}
+
+KNOWN_CORRECTIONS = {
+    ("2025-09-01", "LionGlobal SGD Money Market A"): 1.480700,
 }
 # >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
@@ -52,21 +69,33 @@ UA     = {"User-Agent": UA_STR, **XHDR}
 
 DIAG = []
 
+
 def now_sgt():
     return datetime.now(SGT)
 
+
 def clean(s):
     return re.sub(r"\s+", " ", s or "").strip()
+
 
 def around(txt, pat, n=200):
     m = re.search(pat, txt, re.I)
     return clean(txt[max(0, m.start() - 30): m.start() + n]) if m else clean(txt)[:n]
 
+
 def num(v):
     """Parse decimal SGD cash/money-market NAVs strictly within [0.90, 2.50]."""
     if v is None or isinstance(v, bool):
         return None
-    t = re.sub(r"[^\d.-]", "", str(v).replace(",", "").strip())
+    if isinstance(v, (int, float)):
+        if pd.isna(v):
+            return None
+        val = float(v)
+        return val if 0.90 <= val <= 2.50 else None
+    s = str(v).strip()
+    if not s or s.lower() in {"nan", "none", "null", "na", "n/a", "#n/a", "-"}:
+        return None
+    t = re.sub(r"[^\d.-]", "", s.replace(",", ""))
     if "." not in t:
         return None
     try:
@@ -74,6 +103,7 @@ def num(v):
         return val if 0.90 <= val <= 2.50 else None
     except Exception:
         return None
+
 
 def epoch_to_day(ts):
     ts = float(ts)
@@ -87,10 +117,13 @@ def epoch_to_day(ts):
         return None
     return pd.to_datetime(int(ts), unit=unit, utc=True).tz_convert("Asia/Singapore").tz_localize(None).normalize()
 
+
 def parse_day(s):
     if s is None or isinstance(s, bool):
         return None
     if isinstance(s, (int, float)):
+        if pd.isna(s):
+            return None
         if s > 1e9:
             return epoch_to_day(s)
         s_str = str(int(s))
@@ -117,6 +150,96 @@ def parse_day(s):
         d = d.tz_convert("Asia/Singapore").tz_localize(None)
     return d.normalize()
 
+
+def load_nav_table(csv_path: Path, label: str) -> pd.DataFrame:
+    """Load a NAV CSV into a date-indexed DataFrame with exact 6-column schema, deduplicated."""
+    empty = pd.DataFrame(columns=FUND_COLS, dtype=float)
+    empty.index = pd.DatetimeIndex([], name="NAV date")
+    if not csv_path.exists():
+        print(f"[INFO] {label} not found at {csv_path}")
+        return empty
+
+    raw = pd.read_csv(csv_path, dtype=str)
+    if raw.empty:
+        print(f"[INFO] {label} at {csv_path} is empty")
+        return empty
+
+    date_col = "NAV date" if "NAV date" in raw.columns else raw.columns[0]
+    parsed_days = raw[date_col].apply(parse_day)
+    valid_mask = parsed_days.notna()
+    dropped = int((~valid_mask).sum())
+    if dropped:
+        print(f"[WARN] {label}: dropped {dropped} rows with invalid/missing NAV date")
+
+    work = pd.DataFrame(index=pd.DatetimeIndex(parsed_days[valid_mask], name="NAV date"))
+    for col in FUND_COLS:
+        if col in raw.columns:
+            vals = raw.loc[valid_mask, col].apply(num)
+            work[col] = pd.to_numeric(vals, errors="coerce")
+        else:
+            work[col] = float("nan")
+
+    # Deduplicate by NAV date without letting blanks/NaNs overwrite valid floats
+    if work.index.duplicated().any():
+        dup_cnt = int(work.index.duplicated().sum())
+        print(f"[INFO] {label}: consolidating {dup_cnt} duplicate NAV date rows")
+        work = work.groupby(level=0).apply(lambda g: g.ffill().bfill().iloc[0])
+        work.index.name = "NAV date"
+
+    work = work.sort_index()
+    print(f"[OK] Loaded {label} ({csv_path}): {len(work)} rows ({work.index.min().date()} .. {work.index.max().date()})")
+    return work
+
+
+def merge_non_null_frames(base_df: pd.DataFrame, incoming_df: pd.DataFrame) -> pd.DataFrame:
+    """Merge incoming_df onto base_df on NAV date, never replacing valid NAVs with NaN."""
+    all_idx = base_df.index.union(incoming_df.index).sort_values()
+    merged = base_df.reindex(all_idx)
+    inc_aligned = incoming_df.reindex(all_idx)
+
+    for col in FUND_COLS:
+        if col not in merged.columns:
+            merged[col] = float("nan")
+        if col in inc_aligned.columns:
+            inc_col = pd.to_numeric(inc_aligned[col], errors="coerce")
+            mask = inc_col.notna()
+            merged.loc[mask, col] = inc_col.loc[mask]
+
+    merged.index.name = "NAV date"
+    return merged
+
+
+def write_text_if_changed(path: Path, new_text: str) -> bool:
+    """Write UTF-8 text only when content differs from existing file on disk."""
+    if path.exists():
+        old_text = path.read_text(encoding="utf-8")
+        if old_text == new_text:
+            print(f"[UNCHANGED] {path} (no diff; skipping write)")
+            return False
+    path.write_text(new_text, encoding="utf-8", newline="\n")
+    print(f"[UPDATED] {path}")
+    return True
+
+
+def format_history_csv(df_desc: pd.DataFrame) -> str:
+    """Render reverse-chronological historical DataFrame to exact 6-column CSV string."""
+    out = df_desc.reindex(columns=FUND_COLS).copy()
+    out.index = pd.DatetimeIndex(out.index).strftime("%Y-%m-%d")
+    out.index.name = "NAV date"
+
+    lines = [",".join(HISTORY_COLUMNS)]
+    for dt_str, row in out.iterrows():
+        formatted_vals = []
+        for col in FUND_COLS:
+            v = row[col]
+            if pd.isna(v):
+                formatted_vals.append("")
+            else:
+                formatted_vals.append(f"{float(v):.6f}")
+        lines.append(f"{dt_str}," + ",".join(formatted_vals))
+    return "\n".join(lines) + "\n"
+
+
 def http_get(url, note=""):
     """Fetch HTML via Chrome TLS fingerprint with standard requests fallback."""
     try:
@@ -139,6 +262,7 @@ def http_get(url, note=""):
                      bytes=len(r.text), sample=clean(BeautifulSoup(r.text, "lxml").get_text(" "))[:80]))
     r.raise_for_status()
     return r.text
+
 
 async def browser_fetch(url, note="", wait_for=None, sniff_json=False, actions=None):
     """Render dynamic fund pages in headless Chromium, run optional UI actions, and capture XHR JSON."""
@@ -189,6 +313,7 @@ async def browser_fetch(url, note="", wait_for=None, sniff_json=False, actions=N
     DIAG.append(dict(src=note, how="browser", code=code, bytes=len(html), sample=txt[:80]))
     return html, txt, captured
 
+
 DATE_KEYS = {
     "date", "navdate", "pricedate", "valuationdate", "asofdate", "showdate",
     "x", "timestamp", "time", "datetime", "tradedate", "tradingdate", "t",
@@ -200,9 +325,11 @@ PRICE_KEYS = {
     "latestnav", "adjclose"
 }
 
+
 def walk_json_series(obj):
     """Extract (date, nav) pairs from nested JSON APIs, OHLCV arrays, and TradingView UDF payloads."""
     out = {}
+
     def _walk(x):
         if isinstance(x, list):
             if len(x) >= 2 and isinstance(x[0], (int, float)) and x[0] > 1e9:
@@ -243,8 +370,10 @@ def walk_json_series(obj):
                 out[dt] = pr
             for v in x.values():
                 _walk(v)
+
     _walk(obj)
     return pd.Series(out, dtype=float).sort_index()
+
 
 def parse_html_date_nav_tables(html, row_filter=None):
     """Extract (date, nav) pairs from HTML pricing tables, optionally filtering by row text."""
@@ -273,6 +402,7 @@ def parse_html_date_nav_tables(html, row_filter=None):
             out[day] = val
     return pd.Series(out, dtype=float).sort_index()
 
+
 # ============================================= INDIVIDUAL PROVIDER ADAPTERS ===
 def fetch_fullerton():
     url = "https://www.fullertonfund.com/fund/fullerton-sgd-cash-fund-a/"
@@ -293,6 +423,7 @@ def fetch_fullerton():
         except Exception:
             pass
     return s, "Fullerton SG (browser)"
+
 
 def fetch_eastspring():
     url = "https://www.eastspring.com/sg/funds"
@@ -335,6 +466,7 @@ def fetch_eastspring():
 
     return pd.Series(dtype=float), "Eastspring SG"
 
+
 def fetch_uobam():
     url = "https://www.uobam.com.sg/our-funds/allfunds.page"
     html, txt, _ = asyncio.run(browser_fetch(url, "UOBAM SG", wait_for="United SGD Money Market"))
@@ -358,8 +490,8 @@ def fetch_uobam():
 
     return s, "UOBAM SG"
 
+
 def fetch_phillip():
-    # POEMS Fund Finder (Phillip Securities retail portal) updates daily for ISIN SG9999005987 (symbol 534010)
     url = "https://www.poems.com.sg/fund-finder/phillip-money-market-fund-534010/"
     _, _, captured = asyncio.run(
         browser_fetch(url, "POEMS SG9999005987", wait_for="Close", sniff_json=True)
@@ -387,6 +519,7 @@ def fetch_phillip():
         return combined.sort_index(), "POEMS (SG9999005987)"
 
     return pd.Series(dtype=float), "POEMS (SG9999005987)"
+
 
 def fetch_lionglobal():
     url = "https://www.lionglobalinvestors.com/en/fund.html?officialNav=SGMM"
@@ -421,6 +554,7 @@ def fetch_lionglobal():
 
     return pd.Series(dtype=float), "LionGlobal SG"
 
+
 PROVIDER_FETCHERS = {
     "Fullerton SGD Cash Fund A":     fetch_fullerton,
     "Eastspring Cash A Fund":        fetch_eastspring,
@@ -429,70 +563,81 @@ PROVIDER_FETCHERS = {
     "LionGlobal SGD Money Market A": fetch_lionglobal,
 }
 
+
 # ================================================================= RUN ALL ===
-current_dir = Path("data") / "current"
-history_dir = Path("data") / "history"
+bootstrap_path = Path("data") / "bootstrap" / "Cash_Funds_NAV.csv"
+current_dir    = Path("data") / "current"
+history_dir    = Path("data") / "history"
 current_dir.mkdir(parents=True, exist_ok=True)
 history_dir.mkdir(parents=True, exist_ok=True)
 
 current_path = current_dir / "Cash_Funds_Historical_NAV.csv"
 history_path = history_dir / "Cash_Funds_NAV.csv"
 
-# Load existing historical series (works whether stored ascending or descending)
-existing_hist = pd.DataFrame()
-if history_path.exists():
-    existing_hist = pd.read_csv(history_path, index_col="NAV date")
-    existing_hist.index = pd.to_datetime(existing_hist.index).normalize()
-    existing_hist = existing_hist.sort_index()
-
-series = {}
-latest_meta = {}
 run_ts = now_sgt().strftime("%Y-%m-%d %H:%M:%S SGT")
-print(f"Cash Funds Daily NAV Extractor - Run at {run_ts}\n")
+print(f"Cash Funds Daily & Historical NAV Extractor - Run at {run_ts}\n")
+
+# 1. Load audited bootstrap (read-only; never deleted or modified) and existing history
+bootstrap_df = load_nav_table(bootstrap_path, "Bootstrap")
+existing_hist = load_nav_table(history_path, "Existing History")
+
+# Merge existing history onto bootstrap first, preserving all valid non-null entries
+base_hist = merge_non_null_frames(bootstrap_df, existing_hist)
+
+# Apply explicit audited corrections
+for (dt_str, col), corrected_val in KNOWN_CORRECTIONS.items():
+    c_day = pd.Timestamp(dt_str).normalize()
+    if c_day not in base_hist.index:
+        base_hist = base_hist.reindex(base_hist.index.union([c_day])).sort_index()
+    base_hist.loc[c_day, col] = float(corrected_val)
+    print(f"[CORRECTION] Enforced {col} on {c_day.date()} = {float(corrected_val):.6f}")
+
+# 2. Scrape latest NAVs per fund and merge valid points into base_hist
+valid_funds = {}
+latest_meta = {}
 
 for header, (excel_col, isin, (chk_dt_str, chk_val)) in FUNDS.items():
-    print(f"--- {header} (Col {excel_col}) ---")
-    cd = pd.Timestamp(chk_dt_str)
-    combined = pd.Series(dtype=float)
-    sources_used = []
+    print(f"\n--- {header} (Col {excel_col}) ---")
+    cd = pd.Timestamp(chk_dt_str).normalize()
+    seed_s = base_hist[header].dropna() if header in base_hist.columns else pd.Series(dtype=float)
+
     fresh_series = pd.Series(dtype=float)
     primary_source = ""
     err_notes = []
 
-    # 1. Seed with existing historical data if available
-    if header in existing_hist.columns:
-        prev_s = existing_hist[header].dropna()
-        if not prev_s.empty:
-            combined = prev_s
-
-    # 2. Fetch daily NAV from confirmed fund-house / portal endpoint
     try:
         s_prov, src_prov = PROVIDER_FETCHERS[header]()
         if not s_prov.empty:
-            combined = s_prov.combine_first(combined)
-            fresh_series = s_prov.combine_first(fresh_series)
+            s_clean = s_prov.dropna()
+            s_clean.index = pd.DatetimeIndex(s_clean.index).normalize()
+            s_clean = s_clean[~s_clean.index.duplicated(keep="last")].sort_index()
+            fresh_series = s_clean
             primary_source = src_prov
-            sources_used.append(f"{src_prov}[{len(s_prov)}]")
+            print(f"   Fetched {src_prov}: {len(s_clean)} pts ({s_clean.index.min().date()} .. {s_clean.index.max().date()})")
     except Exception as e:
         err_notes.append(f"{type(e).__name__}: {clean(str(e))[:100]}")
+        print(f"   NOTE Fetch error: {err_notes[-1]}")
 
+    # Combine historical seed + fresh scraped points without overwriting valid values with NaN
+    combined = seed_s.copy()
+    for dt_idx, val in fresh_series.items():
+        if pd.notna(val):
+            combined.loc[dt_idx] = float(val)
     combined = combined.sort_index()
-    fresh_series = fresh_series.sort_index()
 
     if combined.empty:
-        reason = " ; ".join(err_notes) or "no data returned"
-        print(f"   !! FAILED ({reason})")
+        reason = " ; ".join(err_notes) or "no data available"
+        print(f"   !! NO DATA ({reason})")
         latest_meta[header] = dict(
             nav=None, nav_date="", source="", captured_at_sgt=run_ts, status=f"FAILED: {reason}"
         )
         continue
 
-    # Anchor-date verification when anchor date falls inside scraped range
+    # Anchor-date verification when anchor date falls inside range
     filled_check = combined.reindex(combined.index.union([cd])).ffill()
     v = filled_check.get(cd)
     ok = None if pd.isna(v) else abs(float(v) - chk_val) <= CHECK_TOL
     tag = "MATCH" if ok else ("MISMATCH" if ok is False else "n/a (anchor date not in range)")
-    print(f"   Sources: {', '.join(sources_used) or 'existing history'}")
     print(f"   Range  : {combined.index.min().date()} .. {combined.index.max().date()} ({len(combined)} pts)")
     print(f"   Check  : {cd.date()} sheet={chk_val} scraped={v} -> {tag}")
 
@@ -504,7 +649,15 @@ for header, (excel_col, isin, (chk_dt_str, chk_val)) in FUNDS.items():
         )
         continue
 
-    series[header] = combined
+    # Write only valid non-null scraped values onto base_hist
+    for dt_idx, val in fresh_series.items():
+        if pd.notna(val):
+            if dt_idx not in base_hist.index:
+                base_hist = base_hist.reindex(base_hist.index.union([dt_idx])).sort_index()
+            base_hist.loc[dt_idx, header] = float(val)
+
+    valid_funds[header] = combined
+
     if not fresh_series.empty:
         last_dt = fresh_series.index.max()
         latest_meta[header] = dict(
@@ -515,12 +668,12 @@ for header, (excel_col, isin, (chk_dt_str, chk_val)) in FUNDS.items():
             status="OK",
         )
     else:
-        reason = " ; ".join(err_notes) or "no fresh data today"
+        reason = " ; ".join(err_notes) or "no fresh quote today (using history)"
         latest_meta[header] = dict(
             nav=None, nav_date="", source="", captured_at_sgt=run_ts, status=f"FAILED: {reason}"
         )
 
-# =============================================== 1. SAVE CURRENT SNAPSHOT ===
+# 3. Save current snapshot CSV (preserving prior valid spot NAV if a fund had no fresh quote)
 current_rows = []
 for header, (excel_col, isin, _) in FUNDS.items():
     m = latest_meta[header]
@@ -537,47 +690,63 @@ for header, (excel_col, isin, _) in FUNDS.items():
 
 current_df = pd.DataFrame(current_rows)
 
-# Preserve prior valid spot NAVs if any individual fund failed today
 if current_path.exists():
     prev_curr = pd.read_csv(current_path).set_index("fund_name")
     for idx, r_data in current_df.iterrows():
         fname = r_data["fund_name"]
         if not str(r_data["status"]).startswith("OK") and fname in prev_curr.index:
             prev_row = prev_curr.loc[fname]
-            if pd.notna(prev_row["nav"]):
+            if pd.notna(prev_row.get("nav")):
                 current_df.at[idx, "nav"]             = prev_row["nav"]
                 current_df.at[idx, "nav_date"]        = prev_row["nav_date"]
                 current_df.at[idx, "source"]          = prev_row["source"]
                 current_df.at[idx, "captured_at_sgt"] = prev_row["captured_at_sgt"]
                 current_df.at[idx, "status"]          = f"STALE (kept prior) | {r_data['status']}"
 
-current_df.to_csv(current_path, index=False)
+write_text_if_changed(current_path, current_df.to_csv(index=False))
 
-ok_count = current_df.status.str.startswith("OK").sum()
-print(f"\nSaved {current_path} ({ok_count}/{len(FUNDS)} funds fresh)")
+ok_count = int(current_df["status"].str.startswith("OK").sum())
+print(f"\nCurrent snapshot ready: {current_path} ({ok_count}/{len(FUNDS)} funds fresh)")
 pd.set_option("display.max_colwidth", 90)
 print(current_df[["excel_col", "fund_name", "nav", "nav_date", "source", "status"]].to_string(index=False))
 
-# =============================================== 2. SAVE HISTORICAL SERIES ===
-if series:
-    start = pd.Timestamp(START_DATE)
-    if not existing_hist.empty:
-        start = min(start, existing_hist.index.min())
-    end = pd.Timestamp(END_DATE) if END_DATE else max(s.index.max() for s in series.values())
+# 4. Build continuous daily history (weekend/holiday ffill, no interpolation, reverse chronological)
+start_candidates = [pd.Timestamp(BOOTSTRAP_START_DATE).normalize()]
+if not base_hist.empty:
+    start_candidates.append(base_hist.index.min())
+start_dt = min(start_candidates)
 
-    days_asc = pd.date_range(start, end, freq="D")
-    hist_out = pd.DataFrame(index=days_asc)
-    for h in FUNDS:
-        if h in series:
-            s = series[h]
-            hist_out[h] = s.reindex(s.index.union(days_asc)).ffill().reindex(days_asc)
-        else:
-            hist_out[h] = float("nan")
+end_candidates = [pd.Timestamp(BOOTSTRAP_END_DATE).normalize()]
+if END_DATE:
+    end_candidates.append(pd.Timestamp(END_DATE).normalize())
+if not base_hist.empty:
+    end_candidates.append(base_hist.index.max())
+end_dt = max(end_candidates)
 
-    hist_out = hist_out.sort_index(ascending=False)
-    hist_out.index.name = "NAV date"
-    hist_out.to_csv(history_path, float_format="%.6f")
-    print(f"\nSaved {history_path}: {len(hist_out)} days ({hist_out.index.max().date()} newest -> {hist_out.index.min().date()} oldest)")
+days_asc = pd.date_range(start_dt, end_dt, freq="D")
+hist_out = pd.DataFrame(index=days_asc, columns=FUND_COLS, dtype=float)
+
+for col in FUND_COLS:
+    s_col = base_hist[col].dropna() if col in base_hist.columns else pd.Series(dtype=float)
+    if not s_col.empty:
+        # Forward-fill weekends/public holidays from prior valid quotes; never interpolate
+        hist_out[col] = s_col.reindex(s_col.index.union(days_asc)).sort_index().ffill().reindex(days_asc)
+
+# Re-apply explicit correction after ffill/reindex so 2025-09-01 LionGlobal is exact
+for (dt_str, col), corrected_val in KNOWN_CORRECTIONS.items():
+    c_day = pd.Timestamp(dt_str).normalize()
+    if c_day in hist_out.index:
+        hist_out.loc[c_day, col] = float(corrected_val)
+
+# Sort reverse chronological (newest first, oldest last) and deduplicate index
+hist_out = hist_out[~hist_out.index.duplicated(keep="first")].sort_index(ascending=False)
+
+csv_payload = format_history_csv(hist_out)
+changed = write_text_if_changed(history_path, csv_payload)
+
+print(f"\nHistorical series: {history_path} ({len(hist_out)} days: {hist_out.index.max().date()} newest -> {hist_out.index.min().date()} oldest; changed={changed})")
+print("\nHead preview (newest 5 days):")
+print(hist_out.head(5).to_string())
 
 if DIAG:
     print("\n===== DIAGNOSTICS =====")
