@@ -187,7 +187,9 @@ def load_nav_table(csv_path: Path, label: str) -> pd.DataFrame:
         work.index.name = "NAV date"
 
     work = work.sort_index()
+    non_null_counts = {c: int(work[c].notna().sum()) for c in FUND_COLS}
     print(f"[OK] Loaded {label} ({csv_path}): {len(work)} rows ({work.index.min().date()} .. {work.index.max().date()})")
+    print(f"     Non-null counts: {non_null_counts}")
     return work
 
 
@@ -584,14 +586,6 @@ existing_hist = load_nav_table(history_path, "Existing History")
 # Merge existing history onto bootstrap first, preserving all valid non-null entries
 base_hist = merge_non_null_frames(bootstrap_df, existing_hist)
 
-# Apply explicit audited corrections
-for (dt_str, col), corrected_val in KNOWN_CORRECTIONS.items():
-    c_day = pd.Timestamp(dt_str).normalize()
-    if c_day not in base_hist.index:
-        base_hist = base_hist.reindex(base_hist.index.union([c_day])).sort_index()
-    base_hist.loc[c_day, col] = float(corrected_val)
-    print(f"[CORRECTION] Enforced {col} on {c_day.date()} = {float(corrected_val):.6f}")
-
 # 2. Scrape latest NAVs per fund and merge valid points into base_hist
 valid_funds = {}
 latest_meta = {}
@@ -732,7 +726,7 @@ for col in FUND_COLS:
         # Forward-fill weekends/public holidays from prior valid quotes; never interpolate
         hist_out[col] = s_col.reindex(s_col.index.union(days_asc)).sort_index().ffill().reindex(days_asc)
 
-# Re-apply explicit correction after ffill/reindex so 2025-09-01 LionGlobal is exact
+# Apply explicit point correction on 2025-09-01 without overwriting other dates
 for (dt_str, col), corrected_val in KNOWN_CORRECTIONS.items():
     c_day = pd.Timestamp(dt_str).normalize()
     if c_day in hist_out.index:
