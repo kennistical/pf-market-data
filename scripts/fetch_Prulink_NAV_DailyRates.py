@@ -32,7 +32,8 @@ FUNDS = [
     ("G23", "PRULINK SINGAPORE CASH FUND",         "Prulink Singapore Cash",
      "prulink-singapore-cash-fund", ""),
     ("G24", "PRULINK SINGAPORE DYNAMIC BOND FUND", "Prulink Singapore Dynamic Bond Fd Acc SGD",
-     "prulink-singapore-dynamic-bond-fund", ""),
+     "prulink-singapore-dynamic-bond-fund-accumulation",
+     "https://www.prudential.com.sg/en/products/wealth/ilp/prulink-funds/prulink-singapore-dynamic-bond-fund-accumulation/?citicode=NFK2"),
     ("G25", "PRULINK AMERICA FUND",                "Prulink America Fd",
      "prulink-america-fund",
      "https://www.prudential.com.sg/en/products/wealth/ilp/prulink-funds/prulink-america-fund/?citicode=CXB1"),
@@ -154,7 +155,6 @@ async def scrape_all_funds():
                 m_slug = re.search(r"/prulink-funds/([^/?#]+)", href)
                 slug_found = m_slug.group(1).lower() if m_slug else ""
 
-                # Prefer URLs that already include ?citicode= and avoid USD classes if SGD exists
                 if slug_found:
                     existing = discovered_by_slug.get(slug_found, "")
                     if not existing or ("citicode=" in href and "citicode=" not in existing):
