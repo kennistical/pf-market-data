@@ -1,7 +1,8 @@
 # fetch_CashFunds_NAV_DailyRates.py
 # Collects daily NAVs for 5 SGD cash & money market funds and maintains two outputs:
 #   1. data/current/Cash_Funds_Historical_NAV.csv : Latest spot NAV snapshot (C:G order)
-#   2. data/history/Cash_Funds_NAV.csv            : Continuous daily price history (newest first)
+#   2. data/history/Cash_Funds_NAV.csv            : Continuous daily price history (newest first,
+#                                                   weekends/holidays forward-filled from prior quote)
 
 import re
 import sys
@@ -57,7 +58,7 @@ def now_sgt():
 def clean(s):
     return re.sub(r"\s+", " ", s or "").strip()
 
-def around(txt, pat, n=160):
+def around(txt, pat, n=180):
     m = re.search(pat, txt, re.I)
     return clean(txt[max(0, m.start() - 25): m.start() + n]) if m else clean(txt)[:n]
 
@@ -76,6 +77,15 @@ def parse_day(s):
         return None
     d = pd.to_datetime(str(s).strip(), dayfirst=True, errors="coerce")
     return d.normalize() if pd.notna(d) else None
+
+def find_header_date(txt):
+    """Find a page-level 'As at / As of / Valuation Date' date."""
+    m = re.search(
+        r"(?:as\s+(?:at|of)|valuation\s+date|pricing\s+date|nav\s+date)\s*:?\s*"
+        r"(\d{1,2}[-/\s](?:[A-Za-z]{3,9}|\d{1,2})[-/\s]\d{2,4}|\d{4}-\d{2}-\d{2})",
+        txt, re.I
+    )
+    return parse_day(m.group(1)) if m else None
 
 def http_get(url, note=""):
     """Fetch HTML via Chrome TLS fingerprint with standard requests fallback."""
@@ -100,8 +110,8 @@ def http_get(url, note=""):
     r.raise_for_status()
     return r.text
 
-async def browser_fetch(url, note="", wait_for=None, sniff_json=False):
-    """Render dynamic fund pages in headless Chromium and capture XHR JSON payloads."""
+async def browser_fetch(url, note="", wait_for=None, sniff_json=False, actions=None):
+    """Render dynamic fund pages in headless Chromium, run optional UI actions, and capture XHR JSON."""
     from playwright.async_api import async_playwright
     captured = []
 
@@ -136,10 +146,12 @@ async def browser_fetch(url, note="", wait_for=None, sniff_json=False):
                 )
             except Exception:
                 pass
-        await page.wait_for_timeout(3500)
+        await page.wait_for_timeout(3000)
         for _ in range(4):
             await page.mouse.wheel(0, 1200)
-            await page.wait_for_timeout(400)
+            await page.wait_for_timeout(350)
+        if actions:
+            await actions(page)
         html = await page.content()
         txt = clean(await page.inner_text("body"))
         await br.close()
@@ -181,8 +193,8 @@ def walk_json_series(obj):
     _walk(obj)
     return pd.Series(out, dtype=float).sort_index()
 
-def parse_html_date_nav_tables(html, row_filter=None):
-    """Extract (date, nav) pairs from HTML pricing tables, optionally filtering by row text."""
+def parse_html_date_nav_tables(html, row_filter=None, default_day=None):
+    """Extract (date, nav) pairs from HTML pricing tables, using default_day if date is in page header."""
     sp = BeautifulSoup(html, "lxml")
     out = {}
     for tr in sp.find_all("tr"):
@@ -203,8 +215,9 @@ def parse_html_date_nav_tables(html, row_filter=None):
                     if v is not None:
                         val = v
                         break
-        if day is not None and val is not None:
-            out[day] = val
+        use_day = day if day is not None else default_day
+        if use_day is not None and val is not None:
+            out[use_day] = val
     return pd.Series(out, dtype=float).sort_index()
 
 def extract_date_price_pairs(txt):
@@ -213,13 +226,11 @@ def extract_date_price_pairs(txt):
     dt_pat = r"(\d{1,2}[-/\s](?:[A-Za-z]{3,9}|\d{1,2})[-/\s]\d{2,4}|\d{4}-\d{2}-\d{2})"
     pr_pat = r"(?:S\$|SGD|\$)?\s*(1\.\d{3,6})"
 
-    # Pattern A: date followed by NAV price
     for m in re.finditer(rf"{dt_pat}.{{0,80}}?{pr_pat}", txt, re.I):
         d, v = parse_day(m.group(1)), num(m.group(2))
         if d is not None and v is not None:
             out[d] = v
 
-    # Pattern B: NAV price followed by 'as of/at' date
     for m in re.finditer(rf"{pr_pat}.{{0,80}}?(?:as\s+(?:of|at)|date)\s*:?\s*{dt_pat}", txt, re.I):
         v, d = num(m.group(1)), parse_day(m.group(2))
         if d is not None and v is not None:
@@ -276,39 +287,96 @@ def fetch_eastspring():
     return s, "Eastspring SG"
 
 def fetch_uobam():
-    url = "https://www.uobam.com.sg/our-funds/highlights/united-money-market-fund/index.page"
-    html, txt, captured = asyncio.run(browser_fetch(url, "UOBAM SG", wait_for="Class A1", sniff_json=True))
-    DIAG.append(dict(src="UOBAM snippet", how="text", code="-", bytes=len(txt),
-                     sample=around(txt, r"Class\s*A1|NAV", 150)))
-
-    # 1. Check HTML table rows matching Class A1 (page is already United Money Market Fund)
-    s = parse_html_date_nav_tables(html, row_filter=r"\bclass\s*a1\b|\ba1\s*sgd\b")
-
-    # 2. Check captured XHR JSON payloads
-    for _, body in captured:
+    urls = [
+        "https://www.uobam.com.sg/our-funds/highlights/united-money-market-fund/index.page",
+        "https://www.uobam.com.sg/our-funds/highlights/united-sgd-money-market-fund/index.page",
+    ]
+    for u in urls:
         try:
-            if "a1" in body.lower() or "money market" in body.lower():
-                js = walk_json_series(json.loads(body))
-                if len(js) > len(s):
-                    s = js
+            html, txt, captured = asyncio.run(browser_fetch(u, "UOBAM SG", wait_for="Class A1", sniff_json=True))
+            if "404" in txt[:200] or "page not found" in txt.lower():
+                continue
+
+            DIAG.append(dict(src="UOBAM snippet", how="text", code="-", bytes=len(txt),
+                             sample=around(txt, r"Class\s*A1|NAV|As\s+at", 180)))
+
+            hdr_day = find_header_date(txt)
+            # 1. Check HTML table rows matching Class A1 (with header date fallback)
+            s = parse_html_date_nav_tables(
+                html,
+                row_filter=r"\bclass\s*a1\b|\ba1\s*\(?sgd\)?",
+                default_day=hdr_day
+            )
+
+            # 2. Check captured XHR JSON payloads
+            for _, body in captured:
+                try:
+                    if "a1" in body.lower() or "money market" in body.lower():
+                        js = walk_json_series(json.loads(body))
+                        if len(js) > len(s):
+                            s = js
+                except Exception:
+                    pass
+
+            # 3. Text scan around Class A1 paired with header or inline date
+            if s.empty:
+                seg = around(txt, r"Class\s*A1", 350)
+                s = extract_date_price_pairs(seg)
+                if s.empty and hdr_day is not None:
+                    m_p = re.search(r"Class\s*A1.{0,120}?(1\.\d{4,6})", seg, re.I)
+                    if m_p and num(m_p.group(1)):
+                        s = pd.Series({hdr_day: num(m_p.group(1))}, dtype=float)
+
+            if not s.empty:
+                return s, "UOBAM SG"
         except Exception:
             pass
-
-    # 3. Scan rendered text block around Class A1 / NAV
-    if s.empty:
-        seg = around(txt, r"Class\s*A1", 400)
-        s = extract_date_price_pairs(seg)
-
-    return s, "UOBAM SG"
+    return pd.Series(dtype=float), "UOBAM SG"
 
 def fetch_phillip():
-    url = "https://phillipfunds.com/phillip-sgd-money-market-fund/"
-    html, txt, captured = asyncio.run(browser_fetch(url, "Phillip Capital", wait_for="NAV", sniff_json=True))
-    DIAG.append(dict(src="Phillip snippet", how="text", code="-", bytes=len(txt),
-                     sample=around(txt, r"NAV\s*as|S\$\s*1\.3", 150)))
+    combined = pd.Series(dtype=float)
 
-    combined = parse_html_date_nav_tables(html)
-    for _, body in captured:
+    # 1. Check Phillip Funds dedicated daily fund prices page first
+    prices_url = "https://phillipfunds.com/fund-prices/"
+    try:
+        html_p, txt_p, cap_p = asyncio.run(browser_fetch(prices_url, "Phillip Prices", wait_for="Money Market", sniff_json=True))
+        DIAG.append(dict(src="Phillip Prices snippet", how="text", code="-", bytes=len(txt_p),
+                         sample=around(txt_p, r"Phillip\s+SGD\s+Money\s+Market", 180)))
+        hdr_day = find_header_date(txt_p)
+        s_tbl = parse_html_date_nav_tables(
+            html_p,
+            row_filter=r"phillip\s+sgd\s+money\s+market",
+            default_day=hdr_day
+        )
+        if not s_tbl.empty:
+            combined = s_tbl.combine_first(combined)
+        for _, body in cap_p:
+            try:
+                if "money market" in body.lower():
+                    js = walk_json_series(json.loads(body))
+                    if not js.empty:
+                        combined = js.combine_first(combined)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+    # 2. Check individual fund page (clicking any chart/performance tabs)
+    fund_url = "https://phillipfunds.com/phillip-sgd-money-market-fund/"
+    async def _phillip_tabs(page):
+        for label in ("Performance", "Price", "NAV", "1M", "3M"):
+            try:
+                loc = page.get_by_text(re.compile(rf"^\s*{label}\s*$", re.I)).first
+                if await loc.is_visible(timeout=1000):
+                    await loc.click(timeout=1500)
+                    await page.wait_for_timeout(1200)
+            except Exception:
+                pass
+
+    html_f, txt_f, cap_f = asyncio.run(
+        browser_fetch(fund_url, "Phillip Fund Page", wait_for="NAV", sniff_json=True, actions=_phillip_tabs)
+    )
+    for _, body in cap_f:
         try:
             js = walk_json_series(json.loads(body))
             if not js.empty:
@@ -316,8 +384,11 @@ def fetch_phillip():
         except Exception:
             pass
 
-    # Merge all text-matched (date, NAV) pairs and keep the full sorted series (latest date at max)
-    txt_series = extract_date_price_pairs(txt)
+    s_f_tbl = parse_html_date_nav_tables(html_f)
+    if not s_f_tbl.empty:
+        combined = s_f_tbl.combine_first(combined)
+
+    txt_series = extract_date_price_pairs(txt_f)
     if not txt_series.empty:
         combined = txt_series.combine_first(combined)
 
@@ -338,18 +409,27 @@ def fetch_lionglobal():
             )
             page = await ctx.new_page()
             await page.goto(dir_url, wait_until="domcontentloaded", timeout=60_000)
-            await page.wait_for_timeout(4500)
-            for _ in range(5):
-                await page.mouse.wheel(0, 1200)
-                await page.wait_for_timeout(400)
+            await page.wait_for_timeout(4000)
 
-            # Inspect enclosing card/row text because anchor text is 'Visit Fund'
+            # Filter the paginated 15-item Fund Centre list via its search box
+            search_inputs = page.locator("input[type='search'], input[type='text'], input[placeholder*='Search' i], input[placeholder*='Fund' i]")
+            count = await search_inputs.count()
+            for i in range(count):
+                inp = search_inputs.nth(i)
+                try:
+                    if await inp.is_visible(timeout=1000):
+                        await inp.fill("Money Market")
+                        await page.keyboard.press("Enter")
+                        await page.wait_for_timeout(3000)
+                        break
+                except Exception:
+                    pass
+
             cards = await page.evaluate("""() => {
                 return [...document.querySelectorAll('a[href*="officialNav="]')].map(a => {
                     const box = a.closest('tr, li, article, section, [class*="card"], [class*="fund"], [class*="row"], div');
                     return {
                         href: a.href,
-                        linkText: (a.innerText || '').trim(),
                         cardText: box ? (box.innerText || '').replace(/\\s+/g, ' ').trim() : ''
                     };
                 });
@@ -358,14 +438,14 @@ def fetch_lionglobal():
             target = None
             for item in cards:
                 ct = item["cardText"].lower()
-                if "sgd money market" in ct:
+                if "money market" in ct:
                     target = item["href"]
                     if "class a" in ct or "a sgd" in ct:
                         break
 
             DIAG.append(dict(
-                src="LionGlobal discover", how="card-scan", code=200, bytes=len(cards),
-                sample=str(target or [c["cardText"][:50] for c in cards[:4]])[:90]
+                src="LionGlobal search", how="filter-scan", code=200, bytes=len(cards),
+                sample=str(target or [c["cardText"][:55] for c in cards[:4]])[:100]
             ))
 
             if not target:
@@ -379,11 +459,12 @@ def fetch_lionglobal():
             await br.close()
 
             DIAG.append(dict(src="LionGlobal page", how="browser", code=200, bytes=len(html),
-                             sample=around(txt, r"Class\s*A|NAV", 150)))
+                             sample=around(txt, r"Class\s*A|LATEST NAV|NAV", 180)))
 
-            s = parse_html_date_nav_tables(html, row_filter=r"class\s*a\b|sgd")
+            hdr_day = find_header_date(txt)
+            s = parse_html_date_nav_tables(html, row_filter=r"class\s*a\b|sgd", default_day=hdr_day)
             if s.empty:
-                s = parse_html_date_nav_tables(html)
+                s = parse_html_date_nav_tables(html, default_day=hdr_day)
             if s.empty:
                 seg = around(txt, r"Class\s*A|LATEST NAV", 400)
                 s = extract_date_price_pairs(seg)
@@ -568,7 +649,8 @@ if not existing_hist.empty:
     start = min(start, existing_hist.index.min())
 end = pd.Timestamp(END_DATE) if END_DATE else max(s.index.max() for s in series.values())
 
-# Build daily grid, forward-fill non-trading days, and sort REVERSE CHRONOLOGICAL (newest first)
+# Build continuous daily grid, forward-fill weekends/public holidays for all 5 funds,
+# and sort in reverse chronological order (newest first, oldest last)
 days_asc = pd.date_range(start, end, freq="D")
 hist_out = pd.DataFrame(index=days_asc)
 for h in FUNDS:
