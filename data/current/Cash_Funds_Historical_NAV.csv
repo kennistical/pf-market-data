@@ -1,6 +1,6 @@
 excel_col,fund_name,isin,nav,nav_date,source,captured_at_sgt,status
-C,Fullerton SGD Cash Fund A,SG9999005961,1.2369,2026-12-07,Fullerton SG (http),2026-12-08 13:38:14 SGT,OK
-D,Eastspring Cash A Fund,,1.23223,2026-12-06,Eastspring SG,2026-12-08 13:38:14 SGT,OK
-E,United SGD Money Market A1,SGXZ56370984,,,,2026-12-08 13:38:14 SGT,FAILED: no data returned
-F,Philip Money Market SGD,SG9999005987,1.3572,2026-10-30,Phillip Capital,2026-12-08 13:38:14 SGT,OK
-G,LionGlobal SGD Money Market A,SG9999002760,,,,2026-12-08 13:38:14 SGT,FAILED: no data returned
+C,Fullerton SGD Cash Fund A,SG9999005961,1.2369,2026-12-07,Fullerton SG (http),2026-12-08 13:51:24 SGT,OK
+D,Eastspring Cash A Fund,,1.23223,2026-12-06,Eastspring SG,2026-12-08 13:51:24 SGT,OK
+E,United SGD Money Market A1,SGXZ56370984,,,,2026-12-08 13:51:24 SGT,"FAILED: anchor mismatch on 2026-10-29 (expected 1.1258, got 5.0)"
+F,Philip Money Market SGD,SG9999005987,1.3572,2026-10-30,Phillip Capital,2026-12-08 13:51:24 SGT,OK
+G,LionGlobal SGD Money Market A,SG9999002760,1.5069,2026-12-04,LionGlobal SG,2026-12-08 13:51:24 SGT,OK
