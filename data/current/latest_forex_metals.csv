@@ -1,18 +1,18 @@
 row,label,bank_sell,bank_buy,source_ts,captured_at_sgt,status
-9,Kitco USD / Gold - Kilo,120890.02,120825.72,,2026-12-07 23:56:03 SGT,OK (via gold=JSON:gold silver=JSON:silver)
-10,Kitco USD / Silver - Kilo,1447.56,1439.52,,2026-12-07 23:56:03 SGT,OK (via gold=JSON:gold silver=JSON:silver)
-11,Kitco USD / Gold - Oz,3760.1,3758.1,,2026-12-07 23:56:03 SGT,OK (via gold=JSON:gold silver=JSON:silver)
-12,Kitco USD / Silver - Oz,45.024,44.774,,2026-12-07 23:56:03 SGT,OK (via gold=JSON:gold silver=JSON:silver)
-13,UOB SG / Gold - Kilobar,158319.0,155399.0,07 December 2026 224853,2026-12-07 23:56:03 SGT,OK
-14,UOB SG / Gold - Oz,5074.0,4831.0,07 December 2026 224853,2026-12-07 23:56:03 SGT,OK
-15,UOB SG / Silver - Oz,60.41,56.44,07 December 2026 224853,2026-12-07 23:56:03 SGT,OK
-16,BullionStar / Gold - 100g Bar,16149.64,,2026-12-07 23:55 SGT,2026-12-07 23:56:03 SGT,OK (API SGD tier 10+)
-17,BullionStar / Silver - Kilobar,2037.43,,2026-12-07 23:55 SGT,2026-12-07 23:56:03 SGT,OK (API SGD tier 100+)
-18,CIMB SG / MYR,3.1981,,"07 Dec 2026, 11:55pm",2026-12-07 23:56:03 SGT,OK
-19,UOB SG / USD,1.3053,1.2813,,2026-12-07 23:56:03 SGT,OK
-20,Maybank SG / USD,1.3222,1.2792,07 December 2026,2026-12-07 23:56:03 SGT,OK
-21,CIMB SG / USD,1.3156,1.2753,,2026-12-07 23:56:03 SGT,OK
-22,Maybank MY / USD,4.234,4.088,"Dec 07, 2026 04:31 PM",2026-12-07 23:56:03 SGT,OK (curl_cffi/chrome)
-23,CIMB MY / USD,4.25,4.0555,"5:08 pm, 7 Dec 2026",2026-12-07 23:56:03 SGT,OK
-24,Maybank MY / SGD,3.267,3.166,"Dec 07, 2026 04:31 PM",2026-12-07 23:56:03 SGT,OK (curl_cffi/chrome)
-25,CIMB MY / SGD,3.2873,3.1358,"5:08 pm, 7 Dec 2026",2026-12-07 23:56:03 SGT,OK
+9,Kitco USD / Gold - Kilo,121330.49,121266.19,,2026-12-08 21:00:05 SGT,OK (via gold=JSON:gold silver=JSON:silver)
+10,Kitco USD / Silver - Kilo,1465.37,1457.33,,2026-12-08 21:00:05 SGT,OK (via gold=JSON:gold silver=JSON:silver)
+11,Kitco USD / Gold - Oz,3773.8,3771.8,,2026-12-08 21:00:05 SGT,OK (via gold=JSON:gold silver=JSON:silver)
+12,Kitco USD / Silver - Oz,45.578,45.328,,2026-12-08 21:00:05 SGT,OK (via gold=JSON:gold silver=JSON:silver)
+13,UOB SG / Gold - Kilobar,158652.0,155732.0,08 December 2026 201639,2026-12-08 21:00:05 SGT,OK
+14,UOB SG / Gold - Oz,5085.0,4842.0,08 December 2026 201639,2026-12-08 21:00:05 SGT,OK
+15,UOB SG / Silver - Oz,60.88,56.9,08 December 2026 201639,2026-12-08 21:00:05 SGT,OK
+16,BullionStar / Gold - 100g Bar,16198.8,,2026-12-08 20:59 SGT,2026-12-08 21:00:05 SGT,OK (API SGD tier 10+)
+17,BullionStar / Silver - Kilobar,2059.85,,2026-12-08 20:59 SGT,2026-12-08 21:00:05 SGT,OK (API SGD tier 100+)
+18,CIMB SG / MYR,3.1809,,"08 Dec 2026, 08:59pm",2026-12-08 21:00:05 SGT,OK
+19,UOB SG / USD,1.3055,1.2815,,2026-12-08 21:00:05 SGT,OK
+20,Maybank SG / USD,1.3222,1.2792,07 December 2026,2026-12-07 23:56:03 SGT,"STALE (kept prior) | FAILED: ConnectionError: HTTPSConnectionPool(host='sslsecure.maybank.com.sg', port=443): Max retries exceeded with url: /cgi-bin/mbs/JSPscripts/mbb_rates/fx_rate.jsp (Caused by NameResolutionError(""HTTPSConnection(host='sslsecure.maybank.com.sg', port=443): Failed to resolve 'sslsecure.maybank.com.sg' ([Errno -5] No address associated with hostname)""))"
+21,CIMB SG / USD,1.313,1.2728,,2026-12-08 21:00:05 SGT,OK
+22,Maybank MY / USD,4.213,4.068,"Dec 08, 2026 05:12 PM",2026-12-08 21:00:05 SGT,OK (curl_cffi/chrome)
+23,CIMB MY / USD,4.2301,4.035,"5:08 pm, 8 Dec 2026",2026-12-08 21:00:05 SGT,OK
+24,Maybank MY / SGD,3.251,3.151,"Dec 08, 2026 05:12 PM",2026-12-08 21:00:05 SGT,OK (curl_cffi/chrome)
+25,CIMB MY / SGD,3.2721,3.1202,"5:08 pm, 8 Dec 2026",2026-12-08 21:00:05 SGT,OK
