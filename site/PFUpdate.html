@@ -167,6 +167,12 @@
       border-color: var(--accent-hover);
     }
 
+    .btn.row-btn {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
     .btn:disabled {
       opacity: 0.45;
       cursor: not-allowed;
@@ -281,6 +287,10 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
+    .action-cell {
+      text-align: right;
+    }
+
     .flag-stale {
       color: var(--warn);
       font-weight: 600;
@@ -353,8 +363,8 @@
     <div class="badge">Daily Workbook Helper</div>
     <h1>PF Workbook Daily Copy Console</h1>
     <p class="subtitle">
-      Reads the latest snapshots from <code>data/current/</code> and formats single-column values so you can copy
-      and paste straight into <code>PF.xlsx</code>. Blank rows are kept in place so row alignment stays intact.
+      Reads the latest snapshots from <code>data/current/</code> and formats values so you can copy and paste
+      straight into <code>PF.xlsx</code>. Blank cells are kept in place so row alignment stays intact.
     </p>
 
     <div class="toolbar">
@@ -406,12 +416,11 @@
       <article class="section-card" id="sec-forex">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Forex &amp; Metals — <code>bank_buy</code> &amp; <code>bank_sell</code> (Rows 9–25)</h2>
-            <p class="section-sub" id="src-forex">Source: <code>data/current/latest_forex_metals.csv</code> (blank lines preserved per column)</p>
+            <h2 class="section-title">Forex &amp; Metals — <code>bank_sell</code> (Left) &amp; <code>bank_buy</code> (Right) (Rows 9–25)</h2>
+            <p class="section-sub" id="src-forex">Source: <code>data/current/latest_forex_metals.csv</code> (tab-separated <code>bank_sell</code> ↹ <code>bank_buy</code>, blank cells preserved)</p>
           </div>
           <div class="btn-group">
-            <button class="btn primary" id="copy-forex-buy" type="button" disabled>Copy bank_buy</button>
-            <button class="btn primary" id="copy-forex-sell" type="button" disabled>Copy bank_sell</button>
+            <button class="btn primary" id="copy-forex-combined" type="button" disabled>Copy Forex &amp; Metals</button>
             <button class="btn" id="toggle-forex-text" type="button" disabled>Show/Hide Text</button>
           </div>
         </div>
@@ -435,7 +444,7 @@
           </table>
         </div>
         <div class="fallback-box" id="fb-forex">
-          <textarea id="ta-forex" readonly aria-label="Forex bank_buy and bank_sell copy text"></textarea>
+          <textarea id="ta-forex" readonly aria-label="Forex and metals combined copy text"></textarea>
         </div>
       </article>
 
@@ -463,10 +472,11 @@
                 <th>nav_date</th>
                 <th>captured_at_sgt</th>
                 <th>Status</th>
+                <th class="action-cell">Copy</th>
               </tr>
             </thead>
             <tbody id="tbody-cash">
-              <tr><td colspan="7">Loading…</td></tr>
+              <tr><td colspan="8">Loading…</td></tr>
             </tbody>
           </table>
         </div>
@@ -501,8 +511,7 @@
 
     const clipboardPayload = {
       prulinkBid: "",
-      forexBuy: "",
-      forexSell: "",
+      forexCombined: "",
       cashNav: "",
     };
 
@@ -704,33 +713,29 @@
     function renderForex(payload) {
       const { url, rows } = payload;
       document.getElementById("src-forex").innerHTML =
-        `Source: <code>${escapeHtml(url)}</code> (blank lines preserved per column)`;
+        `Source: <code>${escapeHtml(url)}</code> (tab-separated <code>bank_sell</code> ↹ <code>bank_buy</code>, blank cells preserved)`;
       const tbody = document.getElementById("tbody-forex");
       const meta = document.getElementById("meta-forex");
-      const btnBuy = document.getElementById("copy-forex-buy");
-      const btnSell = document.getElementById("copy-forex-sell");
+      const btnCombined = document.getElementById("copy-forex-combined");
       const btnToggle = document.getElementById("toggle-forex-text");
       const ta = document.getElementById("ta-forex");
 
       meta.innerHTML = summarizeSection(rows);
       if (!rows.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="flag-err">No Forex rows found.</td></tr>`;
-        clipboardPayload.forexBuy = "";
-        clipboardPayload.forexSell = "";
-        btnBuy.disabled = true;
-        btnSell.disabled = true;
+        clipboardPayload.forexCombined = "";
+        btnCombined.disabled = true;
         btnToggle.disabled = true;
         return;
       }
 
-      clipboardPayload.forexBuy = rows.map(r => r.bank_buy ?? "").join("\n");
-      clipboardPayload.forexSell = rows.map(r => r.bank_sell ?? "").join("\n");
-      ta.value =
-        `--- bank_buy (rows 9-25, blanks kept) ---\n${clipboardPayload.forexBuy}\n\n` +
-        `--- bank_sell (rows 9-25, blanks kept) ---\n${clipboardPayload.forexSell}`;
+      // Left column in PF.xlsx = bank_sell; Right column in PF.xlsx = bank_buy
+      clipboardPayload.forexCombined = rows
+        .map(r => `${r.bank_sell ?? ""}\t${r.bank_buy ?? ""}`)
+        .join("\n");
+      ta.value = clipboardPayload.forexCombined;
 
-      btnBuy.disabled = false;
-      btnSell.disabled = false;
+      btnCombined.disabled = false;
       btnToggle.disabled = false;
 
       tbody.innerHTML = rows.map(r => {
@@ -760,7 +765,7 @@
 
       meta.innerHTML = summarizeSection(rows);
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="flag-err">No Cash Funds rows found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="flag-err">No Cash Funds rows found.</td></tr>`;
         clipboardPayload.cashNav = "";
         btnCopy.disabled = true;
         btnToggle.disabled = true;
@@ -772,20 +777,35 @@
       btnCopy.disabled = false;
       btnToggle.disabled = false;
 
-      tbody.innerHTML = rows.map(r => {
+      tbody.innerHTML = rows.map((r, idx) => {
         const st = classifyStatus(r.status);
+        const navVal = r.nav ?? "";
+        const disabledAttr = navVal === "" ? "disabled" : "";
         return `
           <tr>
             <td>${escapeHtml(r.excel_col)}</td>
             <td>${escapeHtml(r.fund_name)}</td>
             <td>${escapeHtml(r.isin)}</td>
-            <td class="num">${escapeHtml(r.nav)}</td>
+            <td class="num">${escapeHtml(navVal)}</td>
             <td>${escapeHtml(r.nav_date)}</td>
             <td>${escapeHtml(r.captured_at_sgt)}</td>
             <td class="${st.cls}">${escapeHtml(st.label)}</td>
+            <td class="action-cell">
+              <button class="btn row-btn cash-row-copy" type="button" data-cash-idx="${idx}" ${disabledAttr}>Copy</button>
+            </td>
           </tr>
         `;
       }).join("");
+
+      tbody.querySelectorAll(".cash-row-copy").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.cashIdx);
+          const item = rows[i];
+          if (!item) return;
+          const label = `${item.fund_name || item.excel_col || "Cash Fund"} nav`;
+          copyText(item.nav ?? "", label);
+        });
+      });
     }
 
     async function loadAll() {
@@ -822,7 +842,7 @@
         document.getElementById("meta-cash").innerHTML =
           `<span class="status-pill error">Fetch Error</span><span>${escapeHtml(cashRes.reason?.message || cashRes.reason)}</span>`;
         document.getElementById("tbody-cash").innerHTML =
-          `<tr><td colspan="7" class="flag-err">${escapeHtml(cashRes.reason?.message || cashRes.reason)}</td></tr>`;
+          `<tr><td colspan="8" class="flag-err">${escapeHtml(cashRes.reason?.message || cashRes.reason)}</td></tr>`;
       }
 
       loadedLabel.textContent = `Checked: ${new Date().toLocaleString()}`;
@@ -833,11 +853,8 @@
     document.getElementById("copy-prulink-bid").addEventListener("click", () =>
       copyText(clipboardPayload.prulinkBid, "PRULink bid_nav")
     );
-    document.getElementById("copy-forex-buy").addEventListener("click", () =>
-      copyText(clipboardPayload.forexBuy, "Forex bank_buy")
-    );
-    document.getElementById("copy-forex-sell").addEventListener("click", () =>
-      copyText(clipboardPayload.forexSell, "Forex bank_sell")
+    document.getElementById("copy-forex-combined").addEventListener("click", () =>
+      copyText(clipboardPayload.forexCombined, "Forex & Metals (bank_sell & bank_buy)")
     );
     document.getElementById("copy-cash-nav").addEventListener("click", () =>
       copyText(clipboardPayload.cashNav, "Cash Funds nav")
