@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USD/SGD &amp; MYR/SGD FOREX</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --surface: #131c2e;
+      --surface-2: #19243b;
+      --border: #25334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --usd-color: #f87171;
+      --myr-color: #38bdf8;
+      --pos: #34d399;
+      --neg: #fb7185;
+      --flat: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 20px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .home-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .home-link svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.6vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-info {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-delta {
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--flat);
+      white-space: nowrap;
+    }
+
+    .stat-delta.pos {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+
+    .stat-delta.neg {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+
+    .stat-sub {
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: #64748b;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .range-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .range-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .range-btn:hover {
+      background: var(--surface-2);
+      border-color: #3b527a;
+    }
+
+    .range-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06101d;
+    }
+
+    .chart-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 440px;
+      width: 100%;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    @media (max-width: 600px) {
+      .chart-wrap {
+        height: 340px;
+      }
+      .meta-info {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
+          </svg>
+        </a>
+        <h1>USD/SGD &amp; MYR/SGD FOREX</h1>
+      </div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading FX history...</div>
+    </div>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <section class="cards-grid" aria-label="Latest FX Exchange Rates">
+      <div class="stat-card">
+        <div class="stat-label">USD/SGD (SGD per 1 USD)</div>
+        <div class="stat-main">
+          <div class="stat-value" id="val-usd">--</div>
+          <div class="stat-delta" id="chg-usd">--</div>
+        </div>
+        <div class="stat-sub" id="prev-usd">vs prev: --</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">MYR/SGD (MYR per 1 SGD)</div>
+        <div class="stat-main">
+          <div class="stat-value" id="val-myr">--</div>
+          <div class="stat-delta" id="chg-myr">--</div>
+        </div>
+        <div class="stat-sub" id="prev-myr">vs prev: --</div>
+      </div>
+    </section>
+
+    <div class="controls-row">
+      <div class="range-group" role="group" aria-label="Timeframe selector">
+        <button class="range-btn" data-range="1D">1D</button>
+        <button class="range-btn" data-range="2W">2W</button>
+        <button class="range-btn" data-range="1M">1M</button>
+        <button class="range-btn" data-range="3M">3M</button>
+        <button class="range-btn" data-range="5M">5M</button>
+        <button class="range-btn" data-range="6M">6M</button>
+        <button class="range-btn active" data-range="1Y">1Y</button>
+        <button class="range-btn" data-range="2Y">2Y</button>
+        <button class="range-btn" data-range="ALL">All</button>
+      </div>
+    </div>
+
+    <section class="chart-panel">
+      <div class="chart-wrap">
+        <canvas id="fxChart"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CSV_URL = "../data/history/fx_sgd_history.csv";
+    let allRows = [];
+    let activeRange = "1Y";
+    let fxChart = null;
+
+    function formatRenderedStamp() {
+      const now = new Date();
+      return now.toLocaleString("en-SG", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+    }
+
+    function showDebug(msg) {
+      const errEl = document.getElementById("errorBanner");
+      errEl.style.display = "block";
+      errEl.textContent = msg;
+    }
+
+    function splitCSVLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          result.push(current.trim());
+          current = "";
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function toNum(val) {
+      if (val === undefined || val === null) return null;
+      const cleaned = String(val).replace(/"/g, "").replace(/\s+/g, "").trim();
+      if (
+        cleaned === "" ||
+        cleaned === "-" ||
+        ["na", "n/a", "null", "nan", "none", "."].includes(cleaned.toLowerCase())
+      ) {
+        return null;
+      }
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    // CSV MYRSGD is quoted per 100 MYR (e.g., 31.08 SGD per 100 MYR).
+    // Convert to MYR per 1 SGD: 100 / MYRSGD.
+    function toMyrPerSgd(rawMyrSgd) {
+      if (typeof rawMyrSgd !== "number" || !Number.isFinite(rawMyrSgd) || rawMyrSgd <= 0) {
+        return null;
+      }
+      return 100 / rawMyrSgd;
+    }
+
+    function parseCSV(text) {
+      const lines = text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+      if (lines.length < 2) return [];
+
+      const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^"|"$/g, "").trim());
+      const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+      const findIdx = (candidates) => {
+        for (let i = 0; i < headers.length; i++) {
+          if (candidates.includes(norm(headers[i]))) return i;
+        }
+        return -1;
+      };
+
+      const dateIdx = findIdx(["date", "observationdate", "endofday", "tradedate"]);
+      const usdIdx = findIdx(["usdsgd", "usdsgdquote", "usd"]);
+      const myrIdx = findIdx(["myrsgd", "myrsgdquote", "myr"]);
+
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+        const dIdx = dateIdx !== -1 ? dateIdx : 0;
+        const dateStr = cols[dIdx] || "";
+        if (!dateStr) continue;
+
+        const usdSgd = usdIdx !== -1 ? toNum(cols[usdIdx]) : null;
+        const rawMyrSgd = myrIdx !== -1 ? toNum(cols[myrIdx]) : null;
+        const myrPerSgd = toMyrPerSgd(rawMyrSgd);
+
+        rows.push({
+          date: dateStr,
+          usdSgd,
+          myrPerSgd,
+        });
+      }
+
+      rows.sort((a, b) => a.date.localeCompare(b.date));
+      return rows;
+    }
+
+    function getLatestAndPrevious(rows, key) {
+      let latest = null;
+      let prev = null;
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const val = rows[i][key];
+        if (typeof val === "number" && Number.isFinite(val)) {
+          if (!latest) {
+            latest = { value: val, date: rows[i].date };
+          } else if (!prev) {
+            prev = { value: val, date: rows[i].date };
+            break;
+          }
+        }
+      }
+      return { latest, prev };
+    }
+
+    function updateCards(rows) {
+      const pairs = [
+        { key: "usdSgd", prefix: "usd", unit: "SGD", decimals: 4 },
+        { key: "myrPerSgd", prefix: "myr", unit: "MYR", decimals: 4 },
+      ];
+
+      for (const { key, prefix, unit, decimals } of pairs) {
+        const valEl = document.getElementById(`val-${prefix}`);
+        const chgEl = document.getElementById(`chg-${prefix}`);
+        const prevEl = document.getElementById(`prev-${prefix}`);
+
+        const { latest, prev } = getLatestAndPrevious(rows, key);
+        chgEl.classList.remove("pos", "neg");
+
+        if (!latest) {
+          valEl.textContent = "--";
+          chgEl.textContent = "--";
+          prevEl.textContent = "vs prev: --";
+          continue;
+        }
+
+        valEl.textContent = `${latest.value.toFixed(decimals)} ${unit}`;
+
+        if (!prev || prev.value === 0) {
+          chgEl.textContent = "N/A";
+          prevEl.textContent = "vs prev: --";
+          continue;
+        }
+
+        const pctChange = ((latest.value - prev.value) / Math.abs(prev.value)) * 100;
+        const sign = pctChange > 0 ? "+" : "";
+        chgEl.textContent = `${sign}${pctChange.toFixed(2)}%`;
+
+        if (pctChange > 0) {
+          chgEl.classList.add("pos");
+        } else if (pctChange < 0) {
+          chgEl.classList.add("neg");
+        }
+
+        prevEl.textContent = `vs ${prev.date}: ${prev.value.toFixed(decimals)} ${unit}`;
+      }
+    }
+
+    function filterByRange(rows, range) {
+      if (!rows.length || range === "ALL") return rows;
+      if (range === "1D") return rows.slice(-2);
+
+      const latestDateStr = rows[rows.length - 1].date;
+      const parts = latestDateStr.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return rows;
+
+      const cutoff = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      if (range === "2W") cutoff.setUTCDate(cutoff.getUTCDate() - 14);
+      else if (range === "1M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 1);
+      else if (range === "3M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 3);
+      else if (range === "5M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 5);
+      else if (range === "6M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 6);
+      else if (range === "1Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
+      else if (range === "2Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
+
+      const cutoffStr = cutoff.toISOString().slice(0, 10);
+      const filtered = rows.filter((r) => r.date >= cutoffStr);
+      return filtered.length ? filtered : rows;
+    }
+
+    function renderChart(rows) {
+      if (typeof Chart === "undefined") {
+        showDebug("Chart.js failed to load (Chart is undefined).");
+        return;
+      }
+
+      const labels = rows.map((r) => r.date);
+      const datasets = [
+        {
+          label: "MYR/SGD (MYR per 1 SGD)",
+          data: rows.map((r) => r.myrPerSgd),
+          yAxisID: "yMyr",
+          borderColor: "#38bdf8",
+          backgroundColor: "#38bdf8",
+          borderWidth: 2,
+          pointRadius: rows.length <= 5 ? 4 : 0,
+          pointHoverRadius: 5,
+          tension: 0.15,
+          spanGaps: false,
+        },
+        {
+          label: "USD/SGD (SGD per 1 USD)",
+          data: rows.map((r) => r.usdSgd),
+          yAxisID: "yUsd",
+          borderColor: "#f87171",
+          backgroundColor: "#f87171",
+          borderWidth: 2,
+          pointRadius: rows.length <= 5 ? 4 : 0,
+          pointHoverRadius: 5,
+          tension: 0.15,
+          spanGaps: false,
+        },
+      ];
+
+      if (fxChart) {
+        fxChart.data.labels = labels;
+        fxChart.data.datasets = datasets;
+        fxChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById("fxChart").getContext("2d");
+      fxChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: "index",
+            intersect: false,
+          },
+          plugins: {
+            legend: {
+              labels: {
+                color: "#e2e8f0",
+                usePointStyle: true,
+                boxWidth: 10,
+              },
+            },
+            tooltip: {
+              callbacks: {
+                label: (item) => {
+                  const v = item.parsed.y;
+                  if (v === null || v === undefined) return `${item.dataset.label}: --`;
+                  const suffix = item.dataset.yAxisID === "yMyr" ? " MYR" : " SGD";
+                  return `${item.dataset.label}: ${v.toFixed(4)}${suffix}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: {
+                color: "#94a3b8",
+                maxTicksLimit: 10,
+              },
+              grid: {
+                color: "rgba(148, 163, 184, 0.1)",
+              },
+            },
+            yMyr: {
+              type: "linear",
+              display: true,
+              position: "left",
+              grace: "5%",
+              title: {
+                display: true,
+                text: "MYR / 1 SGD",
+                color: "#38bdf8",
+                font: { weight: "600" },
+              },
+              ticks: {
+                color: "#38bdf8",
+                callback: (value) => `${Number(value).toFixed(2)}`,
+              },
+              grid: {
+                color: "rgba(148, 163, 184, 0.1)",
+              },
+            },
+            yUsd: {
+              type: "linear",
+              display: true,
+              position: "right",
+              grace: "5%",
+              title: {
+                display: true,
+                text: "USD / SGD",
+                color: "#f87171",
+                font: { weight: "600" },
+              },
+              ticks: {
+                color: "#f87171",
+                callback: (value) => `${Number(value).toFixed(4)}`,
+              },
+              grid: {
+                drawOnChartArea: false,
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function refreshView() {
+      const visibleRows = filterByRange(allRows, activeRange);
+      renderChart(visibleRows);
+    }
+
+    document.querySelectorAll(".range-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".range-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRange = btn.dataset.range;
+        refreshView();
+      });
+    });
+
+    async function init() {
+      const metaEl = document.getElementById("metaInfo");
+      const stamp = formatRenderedStamp();
+      metaEl.textContent = `Rendered: ${stamp} | Loading FX history...`;
+
+      try {
+        const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${CSV_URL}`);
+        const text = await res.text();
+        allRows = parseCSV(text);
+
+        if (!allRows.length) {
+          throw new Error("No valid rows found in FX CSV.");
+        }
+
+        const firstDate = allRows[0].date;
+        const lastDate = allRows[allRows.length - 1].date;
+        metaEl.textContent = `Rendered: ${stamp} | Latest row: ${lastDate} | ${allRows.length} business-day observations (${firstDate} to ${lastDate})`;
+
+        updateCards(allRows);
+        refreshView();
+      } catch (err) {
+        showDebug(`Unable to load FX data: ${err.message}`);
+        metaEl.textContent = `Rendered: ${stamp} | Failed to load FX history`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
