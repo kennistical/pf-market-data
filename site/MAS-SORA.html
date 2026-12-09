@@ -182,6 +182,7 @@
       border: 1px solid rgba(251, 113, 133, 0.35);
       color: #fecdd3;
       font-size: 0.9rem;
+      word-break: break-word;
     }
 
     @media (max-width: 600px) {
@@ -290,14 +291,15 @@
 
     function toNum(val) {
       if (val === undefined || val === null) return null;
-      const cleaned = String(val).replace(/"/g, "").replace(/%/g, "").trim();
+      const cleaned = String(val)
+        .replace(/"/g, "")
+        .replace(/%/g, "")
+        .replace(/\s+/g, "")
+        .trim();
       if (
         cleaned === "" ||
         cleaned === "-" ||
-        cleaned.toLowerCase() === "na" ||
-        cleaned.toLowerCase() === "n/a" ||
-        cleaned.toLowerCase() === "null" ||
-        cleaned.toLowerCase() === "nan"
+        ["na", "n/a", "null", "nan", "none", "."].includes(cleaned.toLowerCase())
       ) {
         return null;
       }
@@ -310,7 +312,7 @@
         .split(/\r?\n/)
         .map((line) => line.trim())
         .filter((line) => line.length > 0);
-      if (lines.length < 2) return { rows: [], headers: [] };
+      if (lines.length < 2) return { rows: [], headers: [], sampleRow: [] };
 
       const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^"|"$/g, "").trim());
       const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -353,7 +355,6 @@
 
       rawData.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
 
-      // Fallback: if named tenor columns aren't found, pick numeric columns after date
       const numericCols = [];
       for (let c = 0; c < headers.length; c++) {
         if (c === (dateIdx !== -1 ? dateIdx : 0)) continue;
@@ -384,7 +385,8 @@
         m6: m6Idx !== -1 ? toNum(cols[m6Idx]) : null,
       }));
 
-      return { rows, headers };
+      const sampleRow = rawData.length ? rawData[rawData.length - 1].cols : [];
+      return { rows, headers, sampleRow };
     }
 
     function getLatestAndPrevious(rows, key) {
@@ -613,7 +615,7 @@
         );
         if (!hasAnyTenor) {
           throw new Error(
-            `Rows loaded, but no numeric rate columns matched. Headers found: ${parsed.headers.join(", ")}`
+            `No numeric tenor values parsed. Headers: [${parsed.headers.join(", ")}] | Sample last row: [${parsed.sampleRow.join(", ")}]`
           );
         }
 
