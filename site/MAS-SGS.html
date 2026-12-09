@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAS SGS &amp; T-Bill Yields</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --surface: #131c2e;
+      --surface-2: #19243b;
+      --border: #25334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --pos: #34d399;
+      --neg: #fb7185;
+      --flat: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 20px 44px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .home-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .home-link svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.6vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-info {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .section-label {
+      margin: 20px 0 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .stat-card.anchor-card {
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.38rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-delta {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--flat);
+      white-space: nowrap;
+    }
+
+    .stat-delta.pos {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+
+    .stat-delta.neg {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+
+    .stat-sub {
+      margin-top: 5px;
+      font-size: 0.72rem;
+      color: #64748b;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: var(--surface-2);
+      border-color: #3b527a;
+    }
+
+    .ctrl-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06101d;
+    }
+
+    .charts-stack {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    .chart-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .chart-panel.hidden {
+      display: none;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .chart-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .floor-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 10px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    .floor-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .floor-swatch {
+      width: 18px;
+      height: 0;
+      border-top-width: 2.5px;
+      display: inline-block;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 410px;
+      width: 100%;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    @media (max-width: 600px) {
+      .chart-wrap {
+        height: 320px;
+      }
+      .meta-info {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
+          </svg>
+        </a>
+        <h1>MAS SGS &amp; T-Bill Yields</h1>
+      </div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading SGS auction history...</div>
+    </div>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <div class="section-label">Latest T-Bill Cut-Off Yields</div>
+    <section class="cards-grid" aria-label="Latest T-Bill Cut-Off Yields">
+      <div class="stat-card">
+        <div class="stat-label">6M T-Bill (TBILL_6M)</div>
+        <div class="stat-main">
+          <div class="stat-value" id="val-TBILL_6M">--</div>
+          <div class="stat-delta" id="chg-TBILL_6M">--</div>
+        </div>
+        <div class="stat-sub" id="prev-TBILL_6M">vs prev auction: --</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">1Y T-Bill (TBILL_1Y)</div>
+        <div class="stat-main">
+          <div class="stat-value" id="val-TBILL_1Y">--</div>
+          <div class="stat-delta" id="chg-TBILL_1Y">--</div>
+        </div>
+        <div class="stat-sub" id="prev-TBILL_1Y">vs prev auction: --</div>
+      </div>
+    </section>
+
+    <div class="section-label">Latest SGS (MD) Cut-Off Yields by Tenor</div>
+    <section class="cards-grid" aria-label="Latest SGS Tenor Yields">
+      <div class="stat-card">
+        <div class="stat-label">SGS 2Y</div>
+        <div class="stat-main">
+          <div class="stat-value" id="val-SGS_2Y">--</div>
+          <div class="stat-delta" id="chg-SGS_2Y">--</div>
+        </div>
+        <div class="stat-sub" id="prev-SGS_2Y">vs prev auction: --</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">SGS 5Y</div>
+        <div class="stat-main">
+          <div class="stat-value" id="val-SGS_5Y">--</div>
+          <div class="stat-delta" id="chg-SGS_5Y">--</div>
+        </div>
+        <div class="stat-sub" id="prev-SGS_5Y">vs prev auction: --</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">SGS 7Y</div>
+        <div class="stat-main">
+          <div class="stat-value" id="val-SGS_7Y">--</div>
+          <div class="stat-delta" id="chg-SGS_7Y">--</div>
+        </div>
+        <div class="stat-sub" id="prev-SGS_7Y">vs prev auction: --</div>
+      </div>
+
+      <div class="stat-card anchor-card">
+        <div class="stat-label">SGS 10Y (Anchor)</div>
+        <div class="stat-main">
+          <div class="stat-value" id="val-SGS_10Y">--</div>
+          <div class="stat-delta" id="chg-SGS_10Y">--</div>
+        </div>
+        <div class="stat-sub" id="prev-SGS_10Y">vs prev auction: --</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">SGS 15Y</div>
+        <div class="stat-main">
+          <div class="stat-value" id="val-SGS_15Y">--</div>
+          <div class="stat-delta" id="chg-SGS_15Y">--</div>
+        </div>
+        <div class="stat-sub" id="prev-SGS_15Y">vs prev auction: --</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">SGS 20Y</div>
+        <div class="stat-main">
+          <div class="stat-value" id="val-SGS_20Y">--</div>
+          <div class="stat-delta" id="chg-SGS_20Y">--</div>
+        </div>
+        <div class="stat-sub" id="prev-SGS_20Y">vs prev auction: --</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">SGS 30Y</div>
+        <div class="stat-main">
+          <div class="stat-value" id="val-SGS_30Y">--</div>
+          <div class="stat-delta" id="chg-SGS_30Y">--</div>
+        </div>
+        <div class="stat-sub" id="prev-SGS_30Y">vs prev auction: --</div>
+      </div>
+    </section>
+
+    <div class="controls-row">
+      <div class="btn-group" role="group" aria-label="Timeframe selector">
+        <button class="ctrl-btn" data-range="1M">1M</button>
+        <button class="ctrl-btn" data-range="3M">3M</button>
+        <button class="ctrl-btn" data-range="6M">6M</button>
+        <button class="ctrl-btn" data-range="1Y">1Y</button>
+        <button class="ctrl-btn" data-range="2Y">2Y</button>
+        <button class="ctrl-btn" data-range="5M">5M</button>
+        <button class="ctrl-btn active" data-range="All">All</button>
+      </div>
+
+      <div class="btn-group" role="group" aria-label="Chart view toggle">
+        <button class="ctrl-btn active" data-view="both">Both Charts</button>
+        <button class="ctrl-btn" data-view="tbill">T-Bill Chart</button>
+        <button class="ctrl-btn" data-view="sgs">SGS (MD) Chart</button>
+      </div>
+    </div>
+
+    <div class="charts-stack">
+      <section class="chart-panel" id="panel-tbill">
+        <div class="chart-header">
+          <h2 class="chart-title">1. 6M &amp; 1Y T-Bill Cut-Off Yield vs CPF-OA Breakeven Floors</h2>
+          <div class="chart-note">6M in Red · 1Y in Light Blue · Horizontal breakeven floors shown</div>
+        </div>
+        <div class="floor-legend" aria-label="CPF-OA Breakeven Floor Reference">
+          <span class="floor-item">
+            <span class="floor-swatch" style="border-top-style: dashed; border-top-color: #f43f5e;"></span>
+            6M · S1 Floor — Fresh CPF-OA (7M lost): 2.9247%
+          </span>
+          <span class="floor-item">
+            <span class="floor-swatch" style="border-top-style: dashed; border-top-color: #22c55e;"></span>
+            S2 Floor — Rollover (6M &amp; 1Y): 2.5069%
+          </span>
+          <span class="floor-item">
+            <span class="floor-swatch" style="border-top-style: dashed; border-top-color: #a855f7;"></span>
+            1Y · S1 Floor — Fresh CPF-OA (13M lost): 2.7158%
+          </span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="tbillChart"></canvas>
+        </div>
+      </section>
+
+      <section class="chart-panel" id="panel-sgs">
+        <div class="chart-header">
+          <h2 class="chart-title">2. SGS (MD) Cut-Off Yield by Tenor</h2>
+          <div class="chart-note">Cascading tenor colors across 2Y–30Y · 10Y highlighted in Red</div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="sgsChart"></canvas>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const CSV_URL = "../data/history/sg_auction_yields.csv";
+
+    const CPF_FLOORS = [
+      {
+        label: "6M · S1 Fresh CPF-OA (2.92%)",
+        value: 2.924679487,
+        color: "#f43f5e",
+        dash: [8, 5],
+      },
+      {
+        label: "1Y · S1 Fresh CPF-OA (2.72%)",
+        value: 2.71577381,
+        color: "#a855f7",
+        dash: [10, 4, 2, 4],
+      },
+      {
+        label: "S2 Rollover 6M & 1Y (2.51%)",
+        value: 2.506868132,
+        color: "#22c55e",
+        dash: [6, 4],
+      },
+    ];
+
+    const SGS_TENOR_CONFIG = [
+      { key: "SGS_2Y",  label: "2Y",  color: "#38bdf8", width: 1.8 },
+      { key: "SGS_5Y",  label: "5Y",  color: "#60a5fa", width: 1.8 },
+      { key: "SGS_7Y",  label: "7Y",  color: "#818cf8", width: 2.0 },
+      { key: "SGS_10Y", label: "10Y", color: "#ef4444", width: 3.0 },
+      { key: "SGS_15Y", label: "15Y", color: "#f59e0b", width: 2.0 },
+      { key: "SGS_20Y", label: "20Y", color: "#fb7185", width: 2.1 },
+      { key: "SGS_30Y", label: "30Y", color: "#be123c", width: 2.3 },
+    ];
+
+    const ALL_KEYS = [
+      "TBILL_6M",
+      "TBILL_1Y",
+      ...SGS_TENOR_CONFIG.map((t) => t.key),
+    ];
+
+    let allRows = [];
+    let activeRange = "All";
+    let activeView = "both";
+    let tbillChart = null;
+    let sgsChart = null;
+
+    const horizontalFloorsPlugin = {
+      id: "horizontalFloorsPlugin",
+      afterDatasetsDraw(chart) {
+        const floors = chart.options.plugins?.horizontalFloors?.lines;
+        if (!Array.isArray(floors) || !floors.length) return;
+
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea || !scales?.y) return;
+
+        ctx.save();
+        floors.forEach((floor) => {
+          const yPixel = scales.y.getPixelForValue(floor.value);
+          if (yPixel < chartArea.top || yPixel > chartArea.bottom) return;
+
+          ctx.beginPath();
+          ctx.setLineDash(floor.dash || [6, 4]);
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = floor.color;
+          ctx.moveTo(chartArea.left, yPixel);
+          ctx.lineTo(chartArea.right, yPixel);
+          ctx.stroke();
+
+          ctx.setLineDash([]);
+          ctx.font = "600 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+          ctx.fillStyle = floor.color;
+          ctx.textAlign = "right";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(floor.label, chartArea.right - 6, yPixel - 3);
+        });
+        ctx.restore();
+      },
+    };
+
+    function formatRenderedStamp() {
+      const now = new Date();
+      return now.toLocaleString("en-SG", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+    }
+
+    function showDebug(msg) {
+      const errEl = document.getElementById("errorBanner");
+      errEl.style.display = "block";
+      errEl.textContent = msg;
+    }
+
+    function splitCSVLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          result.push(current.trim());
+          current = "";
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function toNum(val) {
+      if (val === undefined || val === null) return null;
+      const cleaned = String(val).replace(/"/g, "").replace(/%/g, "").replace(/\s+/g, "").trim();
+      if (
+        cleaned === "" ||
+        cleaned === "-" ||
+        ["na", "n/a", "null", "nan", "none", "."].includes(cleaned.toLowerCase())
+      ) {
+        return null;
+      }
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function parseCSV(text) {
+      const lines = text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+      if (lines.length < 2) return [];
+
+      const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^"|"$/g, "").trim());
+      const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+      const colIndex = {};
+      headers.forEach((h, idx) => {
+        colIndex[norm(h)] = idx;
+      });
+
+      const dateIdx = colIndex["date"] ?? 0;
+
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+        const dateStr = cols[dateIdx] || "";
+        if (!dateStr) continue;
+
+        const entry = { date: dateStr };
+        for (const key of ALL_KEYS) {
+          const idx = colIndex[norm(key)];
+          entry[key] = idx !== undefined && idx !== -1 ? toNum(cols[idx]) : null;
+        }
+        rows.push(entry);
+      }
+
+      rows.sort((a, b) => a.date.localeCompare(b.date));
+      return rows;
+    }
+
+    function getLatestAndPrevious(rows, key) {
+      let latest = null;
+      let prev = null;
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const val = rows[i][key];
+        if (typeof val === "number" && Number.isFinite(val)) {
+          if (!latest) {
+            latest = { value: val, date: rows[i].date };
+          } else if (!prev) {
+            prev = { value: val, date: rows[i].date };
+            break;
+          }
+        }
+      }
+      return { latest, prev };
+    }
+
+    function updateCards(rows) {
+      for (const key of ALL_KEYS) {
+        const valEl = document.getElementById(`val-${key}`);
+        const chgEl = document.getElementById(`chg-${key}`);
+        const prevEl = document.getElementById(`prev-${key}`);
+        if (!valEl || !chgEl || !prevEl) continue;
+
+        const { latest, prev } = getLatestAndPrevious(rows, key);
+        chgEl.classList.remove("pos", "neg");
+
+        if (!latest) {
+          valEl.textContent = "--";
+          chgEl.textContent = "--";
+          prevEl.textContent = "vs prev auction: --";
+          continue;
+        }
+
+        valEl.textContent = `${latest.value.toFixed(2)}%`;
+
+        if (!prev || prev.value === 0) {
+          chgEl.textContent = "N/A";
+          prevEl.textContent = "vs prev auction: --";
+          continue;
+        }
+
+        const pctChange = ((latest.value - prev.value) / Math.abs(prev.value)) * 100;
+        const sign = pctChange > 0 ? "+" : "";
+        chgEl.textContent = `${sign}${pctChange.toFixed(2)}%`;
+
+        if (pctChange > 0) {
+          chgEl.classList.add("pos");
+        } else if (pctChange < 0) {
+          chgEl.classList.add("neg");
+        }
+
+        prevEl.textContent = `vs ${prev.date}: ${prev.value.toFixed(2)}%`;
+      }
+    }
+
+    function filterByRange(rows, range) {
+      if (!rows.length || range === "All") return rows;
+
+      const latestDateStr = rows[rows.length - 1].date;
+      const parts = latestDateStr.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return rows;
+
+      const cutoff = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      if (range === "1M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 1);
+      else if (range === "3M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 3);
+      else if (range === "5M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 5);
+      else if (range === "6M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 6);
+      else if (range === "1Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
+      else if (range === "2Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
+
+      const cutoffStr = cutoff.toISOString().slice(0, 10);
+      const filtered = rows.filter((r) => r.date >= cutoffStr);
+      return filtered.length ? filtered : rows;
+    }
+
+    function buildBaseOptions(yTitle, extraPlugins = {}) {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: "index",
+          intersect: false,
+        },
+        plugins: {
+          ...extraPlugins,
+          legend: {
+            labels: {
+              color: "#e2e8f0",
+              usePointStyle: true,
+              boxWidth: 10,
+            },
+          },
+          tooltip: {
+            callbacks: {
+              label: (item) => {
+                const v = item.parsed.y;
+                return v === null || v === undefined
+                  ? `${item.dataset.label}: --`
+                  : `${item.dataset.label}: ${v.toFixed(2)}%`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            ticks: {
+              color: "#94a3b8",
+              maxTicksLimit: 12,
+            },
+            grid: {
+              color: "rgba(148, 163, 184, 0.1)",
+            },
+          },
+          y: {
+            type: "linear",
+            grace: "6%",
+            title: {
+              display: true,
+              text: yTitle,
+              color: "#94a3b8",
+              font: { weight: "600" },
+            },
+            ticks: {
+              color: "#94a3b8",
+              callback: (value) => `${Number(value).toFixed(2)}%`,
+            },
+            grid: {
+              color: "rgba(148, 163, 184, 0.1)",
+            },
+          },
+        },
+      };
+    }
+
+    function renderTbillChart(rows) {
+      const labels = rows.map((r) => r.date);
+      const datasets = [
+        {
+          label: "6M T-Bill",
+          data: rows.map((r) => r.TBILL_6M),
+          borderColor: "#f87171",
+          backgroundColor: "#f87171",
+          borderWidth: 2.2,
+          pointRadius: rows.length <= 25 ? 3 : 0,
+          pointHoverRadius: 5,
+          tension: 0.15,
+          spanGaps: true,
+        },
+        {
+          label: "1Y T-Bill",
+          data: rows.map((r) => r.TBILL_1Y),
+          borderColor: "#38bdf8",
+          backgroundColor: "#38bdf8",
+          borderWidth: 2.2,
+          pointRadius: rows.length <= 25 ? 3 : 0,
+          pointHoverRadius: 5,
+          tension: 0.15,
+          spanGaps: true,
+        },
+      ];
+
+      if (tbillChart) {
+        tbillChart.data.labels = labels;
+        tbillChart.data.datasets = datasets;
+        tbillChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById("tbillChart").getContext("2d");
+      tbillChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: buildBaseOptions("Cut-off Yield (%)", {
+          horizontalFloors: { lines: CPF_FLOORS },
+        }),
+        plugins: [horizontalFloorsPlugin],
+      });
+    }
+
+    function renderSgsChart(rows) {
+      const labels = rows.map((r) => r.date);
+      const datasets = SGS_TENOR_CONFIG.map((t) => ({
+        label: t.key === "SGS_10Y" ? `${t.label} (Anchor)` : t.label,
+        data: rows.map((r) => r[t.key]),
+        borderColor: t.color,
+        backgroundColor: t.color,
+        borderWidth: t.width,
+        pointRadius: rows.length <= 25 ? 3 : 0,
+        pointHoverRadius: 5,
+        tension: 0.15,
+        spanGaps: true,
+      }));
+
+      if (sgsChart) {
+        sgsChart.data.labels = labels;
+        sgsChart.data.datasets = datasets;
+        sgsChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById("sgsChart").getContext("2d");
+      sgsChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: buildBaseOptions("Cut-off Yield (%)"),
+      });
+    }
+
+    function applyViewToggle() {
+      const tbillPanel = document.getElementById("panel-tbill");
+      const sgsPanel = document.getElementById("panel-sgs");
+
+      tbillPanel.classList.toggle("hidden", activeView === "sgs");
+      sgsPanel.classList.toggle("hidden", activeView === "tbill");
+
+      if (tbillChart && !tbillPanel.classList.contains("hidden")) tbillChart.resize();
+      if (sgsChart && !sgsPanel.classList.contains("hidden")) sgsChart.resize();
+    }
+
+    function refreshView() {
+      const visibleRows = filterByRange(allRows, activeRange);
+      renderTbillChart(visibleRows);
+      renderSgsChart(visibleRows);
+      applyViewToggle();
+    }
+
+    document.querySelectorAll("[data-range]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRange = btn.dataset.range;
+        refreshView();
+      });
+    });
+
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-view]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeView = btn.dataset.view;
+        applyViewToggle();
+      });
+    });
+
+    async function init() {
+      const metaEl = document.getElementById("metaInfo");
+      const stamp = formatRenderedStamp();
+      metaEl.textContent = `Rendered: ${stamp} | Loading SGS auction history...`;
+
+      try {
+        const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${CSV_URL}`);
+        const text = await res.text();
+        allRows = parseCSV(text);
+
+        if (!allRows.length) {
+          throw new Error("No valid rows found in SGS auction CSV.");
+        }
+
+        const firstDate = allRows[0].date;
+        const lastDate = allRows[allRows.length - 1].date;
+        metaEl.textContent = `Rendered: ${stamp} | Latest row: ${lastDate} | ${allRows.length} auction rows (${firstDate} to ${lastDate})`;
+
+        updateCards(allRows);
+        refreshView();
+      } catch (err) {
+        showDebug(`Unable to load SGS auction data: ${err.message}`);
+        metaEl.textContent = `Rendered: ${stamp} | Failed to load SGS auction history`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
