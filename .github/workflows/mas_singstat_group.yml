@@ -1,8 +1,9 @@
-name: Fetch MAS and SingStat series
+name: Fetch SingStat CPI series
 
 on:
   schedule:
-    - cron: "0 11 * * 1-5"   # weekdays 11:00 UTC (19:00 SGT)
+    # Mon-Fri 11:00 UTC = Mon-Fri 19:00 SGT (UTC+8)
+    - cron: "0 11 * * 1-5"
   workflow_dispatch:          # enables the manual "Run workflow" button
 
 permissions:
@@ -13,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  fetch:
+  fetch-cpi:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -29,17 +30,16 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Fetch MAS and SingStat series
+      - name: Fetch Singapore CPI series
         run: python scripts/fetch_mas_singstat.py
 
-      - name: Commit updated CSVs
+      - name: Commit updated CPI CSVs
         if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           for f in \
-            data/history/sgs_yields.csv \
             data/history/sg_cpi.csv \
             data/history/_corrections_singstat.csv
           do
@@ -51,7 +51,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "Update MAS and SingStat data"
+            git commit -m "Update Singapore CPI data"
             git pull --rebase
             git push
           fi
