@@ -7,8 +7,6 @@ on:
 
 permissions:
   contents: write              # needed to commit the CSV files back to the repo
-  pages: write                 # needed to deploy to GitHub Pages
-  id-token: write              # needed for GitHub Pages OIDC authentication
 
 concurrency:
   group: mas-api-group
@@ -51,35 +49,3 @@ jobs:
             git pull --rebase
             git push
           fi
-
-  deploy_pages:
-    needs: fetch
-    runs-on: ubuntu-latest
-    concurrency:
-      group: "pages"
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Checkout updated repository
-        uses: actions/checkout@v4
-
-      - name: Stage static site and SORA CSV
-        run: |
-          rm -rf _pages_site
-          mkdir -p _pages_site/site _pages_site/data/history
-          cp -r site/* _pages_site/site/
-          cp data/history/sora_history.csv _pages_site/data/history/sora_history.csv
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: "_pages_site"
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
