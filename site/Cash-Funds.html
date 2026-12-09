@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SGD Cash &amp; Money Market Funds</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --surface: #131c2e;
+      --surface-2: #19243b;
+      --border: #25334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --fund-1: #38bdf8;
+      --fund-2: #10b981;
+      --fund-3: #f59e0b;
+      --fund-4: #a78bfa;
+      --fund-5: #f472b6;
+      --pos: #34d399;
+      --neg: #fb7185;
+      --flat: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 20px 44px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .home-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .home-link svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.6vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-info {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--flat);
+      white-space: nowrap;
+    }
+
+    .stat-delta.pos {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+
+    .stat-delta.neg {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+
+    .stat-sub {
+      margin-top: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .stat-sub-muted {
+      margin-top: 3px;
+      font-size: 0.72rem;
+      color: #64748b;
+      line-height: 1.4;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: var(--surface-2);
+      border-color: #3b527a;
+    }
+
+    .ctrl-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06101d;
+    }
+
+    .chart-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .chart-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 440px;
+      width: 100%;
+    }
+
+    .status-footer {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .status-footer p {
+      margin: 0 0 6px;
+    }
+
+    .status-footer p:last-child {
+      margin-bottom: 0;
+    }
+
+    .status-footer code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.14);
+      color: #e2e8f0;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    @media (max-width: 600px) {
+      .chart-wrap {
+        height: 330px;
+      }
+      .meta-info {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
+          </svg>
+        </a>
+        <h1>SGD Cash &amp; Money Market Funds</h1>
+      </div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading cash funds NAV history...</div>
+    </div>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <section class="cards-grid" id="cardsGrid" aria-label="Latest SGD Cash & Money Market Fund NAVs"></section>
+
+    <div class="controls-row">
+      <div class="btn-group" role="group" aria-label="Timeframe selector">
+        <button class="ctrl-btn" data-range="1M">1M</button>
+        <button class="ctrl-btn" data-range="3M">3M</button>
+        <button class="ctrl-btn" data-range="6M">6M</button>
+        <button class="ctrl-btn active" data-range="1Y">1Y</button>
+        <button class="ctrl-btn" data-range="2Y">2Y</button>
+        <button class="ctrl-btn" data-range="5Y">5Y</button>
+        <button class="ctrl-btn" data-range="All">All</button>
+      </div>
+
+      <div class="btn-group" role="group" aria-label="Chart display mode">
+        <button class="ctrl-btn active" data-mode="nav">NAV (SGD)</button>
+        <button class="ctrl-btn" data-mode="indexed">Indexed Performance (Start = 100)</button>
+      </div>
+    </div>
+
+    <section class="chart-panel">
+      <div class="chart-header">
+        <h2 class="chart-title" id="chartTitle">Historical NAV (SGD)</h2>
+        <div class="chart-note" id="chartNote">Click legend items to show/hide funds · True missing values remain gaps</div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="cashFundsChart"></canvas>
+      </div>
+    </section>
+
+    <footer class="status-footer" id="statusFooter" aria-label="Dataset Coverage and Notes">
+      <p id="coverageSummary">Coverage: Loading dataset coverage...</p>
+      <p>
+        Source: <code>../data/history/Cash_Funds_NAV.csv</code> (read-only display; CSV schema, date ordering/keys, and recorded values are never modified).
+      </p>
+      <p>
+        Carry-forward &amp; publication note: <code>Cash_Funds_NAV.csv</code> contains unchanged/carried entries across weekends, public holidays, or non-trading days as recorded in the dataset. Because the CSV contains only <code>NAV date</code> and fund NAV columns without separate publication/trading indicators, an unchanged value on a later row cannot be distinguished from the dataset alone as either a genuine unchanged published NAV or a forward-filled carry, and no new publication event is implied.
+      </p>
+    </footer>
+  </main>
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SGD Cash &amp; Money Market Funds</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --surface: #131c2e;
+      --surface-2: #19243b;
+      --border: #25334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --fund-1: #38bdf8;
+      --fund-2: #10b981;
+      --fund-3: #f59e0b;
+      --fund-4: #a78bfa;
+      --fund-5: #f472b6;
+      --pos: #34d399;
+      --neg: #fb7185;
+      --flat: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 20px 44px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .home-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .home-link svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.6vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-info {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--flat);
+      white-space: nowrap;
+    }
+
+    .stat-delta.pos {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+
+    .stat-delta.neg {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+
+    .stat-sub {
+      margin-top: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .stat-sub-muted {
+      margin-top: 3px;
+      font-size: 0.72rem;
+      color: #64748b;
+      line-height: 1.4;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: var(--surface-2);
+      border-color: #3b527a;
+    }
+
+    .ctrl-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06101d;
+    }
+
+    .chart-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .chart-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 440px;
+      width: 100%;
+    }
+
+    .status-footer {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .status-footer p {
+      margin: 0 0 6px;
+    }
+
+    .status-footer p:last-child {
+      margin-bottom: 0;
+    }
+
+    .status-footer code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.14);
+      color: #e2e8f0;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    @media (max-width: 600px) {
+      .chart-wrap {
+        height: 330px;
+      }
+      .meta-info {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
+          </svg>
+        </a>
+        <h1>SGD Cash &amp; Money Market Funds</h1>
+      </div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading cash funds NAV history...</div>
+    </div>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <section class="cards-grid" id="cardsGrid" aria-label="Latest SGD Cash & Money Market Fund NAVs"></section>
+
+    <div class="controls-row">
+      <div class="btn-group" role="group" aria-label="Timeframe selector">
+        <button class="ctrl-btn" data-range="1M">1M</button>
+        <button class="ctrl-btn" data-range="3M">3M</button>
+        <button class="ctrl-btn" data-range="6M">6M</button>
+        <button class="ctrl-btn active" data-range="1Y">1Y</button>
+        <button class="ctrl-btn" data-range="2Y">2Y</button>
+        <button class="ctrl-btn" data-range="5Y">5Y</button>
+        <button class="ctrl-btn" data-range="All">All</button>
+      </div>
+
+      <div class="btn-group" role="group" aria-label="Chart display mode">
+        <button class="ctrl-btn active" data-mode="nav">NAV (SGD)</button>
+        <button class="ctrl-btn" data-mode="indexed">Indexed Performance (Start = 100)</button>
+      </div>
+    </div>
+
+    <section class="chart-panel">
+      <div class="chart-header">
+        <h2 class="chart-title" id="chartTitle">Historical NAV (SGD)</h2>
+        <div class="chart-note" id="chartNote">Click legend items to show/hide funds · True missing values remain gaps</div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="cashFundsChart"></canvas>
+      </div>
+    </section>
+
+    <footer class="status-footer" id="statusFooter" aria-label="Dataset Coverage and Notes">
+      <p id="coverageSummary">Coverage: Loading dataset coverage...</p>
+      <p>
+        Source: <code>../data/history/Cash_Funds_NAV.csv</code> (read-only display; CSV schema, date ordering/keys, and recorded values are never modified).
+      </p>
+      <p>
+        Carry-forward &amp; publication note: <code>Cash_Funds_NAV.csv</code> contains unchanged/carried entries across weekends, public holidays, or non-trading days as recorded in the dataset. Because the CSV contains only <code>NAV date</code> and fund NAV columns without separate publication/trading indicators, an unchanged value on a later row cannot be distinguished from the dataset alone as either a genuine unchanged published NAV or a forward-filled carry, and no new publication event is implied.
+      </p>
+    </footer>
+  </main>
