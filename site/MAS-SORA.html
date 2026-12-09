@@ -202,7 +202,7 @@
 
     <section class="cards-grid" aria-label="Latest SORA Tenor Rates">
       <div class="stat-card">
-        <div class="stat-label">SORA Overnight (ON)</div>
+        <div class="stat-label" id="lbl-on">SORA Overnight (ON)</div>
         <div class="stat-main">
           <div class="stat-value" id="val-on">--</div>
           <div class="stat-delta" id="chg-on">--</div>
@@ -211,7 +211,7 @@
       </div>
 
       <div class="stat-card">
-        <div class="stat-label">SORA 1M Compounded</div>
+        <div class="stat-label" id="lbl-1m">SORA 1M Compounded</div>
         <div class="stat-main">
           <div class="stat-value" id="val-1m">--</div>
           <div class="stat-delta" id="chg-1m">--</div>
@@ -220,7 +220,7 @@
       </div>
 
       <div class="stat-card">
-        <div class="stat-label">SORA 3M Compounded</div>
+        <div class="stat-label" id="lbl-3m">SORA 3M Compounded</div>
         <div class="stat-main">
           <div class="stat-value" id="val-3m">--</div>
           <div class="stat-delta" id="chg-3m">--</div>
@@ -229,7 +229,7 @@
       </div>
 
       <div class="stat-card">
-        <div class="stat-label">SORA 6M Compounded</div>
+        <div class="stat-label" id="lbl-6m">SORA 6M Compounded</div>
         <div class="stat-main">
           <div class="stat-value" id="val-6m">--</div>
           <div class="stat-delta" id="chg-6m">--</div>
@@ -262,55 +262,129 @@
     let allRows = [];
     let activeRange = "1Y";
     let soraChart = null;
+    let seriesLabels = {
+      on: "SORA Overnight (ON)",
+      m1: "1M Compounded",
+      m3: "3M Compounded",
+      m6: "6M Compounded",
+    };
+
+    function splitCSVLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          result.push(current.trim());
+          current = "";
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function toNum(val) {
+      if (val === undefined || val === null) return null;
+      const cleaned = String(val).replace(/"/g, "").replace(/%/g, "").trim();
+      if (
+        cleaned === "" ||
+        cleaned === "-" ||
+        cleaned.toLowerCase() === "na" ||
+        cleaned.toLowerCase() === "n/a" ||
+        cleaned.toLowerCase() === "null" ||
+        cleaned.toLowerCase() === "nan"
+      ) {
+        return null;
+      }
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
 
     function parseCSV(text) {
       const lines = text
         .split(/\r?\n/)
         .map((line) => line.trim())
         .filter((line) => line.length > 0);
-      if (lines.length < 2) return [];
+      if (lines.length < 2) return { rows: [], headers: [] };
 
-      const headers = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
-      const findCol = (candidates) => {
-        for (const c of candidates) {
-          const idx = headers.findIndex((h) => h.toLowerCase() === c.toLowerCase());
-          if (idx !== -1) return idx;
+      const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^"|"$/g, "").trim());
+      const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+      const findIdx = (predicates) => {
+        for (let i = 0; i < headers.length; i++) {
+          const nh = norm(headers[i]);
+          if (predicates.some((fn) => fn(nh, headers[i].toLowerCase()))) {
+            return i;
+          }
         }
         return -1;
       };
 
-      const dateIdx = findCol(["Date", "date", "observation_date", "end_of_day"]);
-      const onIdx = findCol(["ON", "on", "SORA", "sora", "overnight"]);
-      const m1Idx = findCol(["1M", "1m", "1M_SORA", "1m_sora", "sora_1m"]);
-      const m3Idx = findCol(["3M", "3m", "3M_SORA", "3m_sora", "sora_3m"]);
-      const m6Idx = findCol(["6M", "6m", "6M_SORA", "6m_sora", "sora_6m"]);
+      const dateIdx = findIdx([
+        (nh) => ["date", "observationdate", "endofday", "tradedate", "period"].includes(nh),
+      ]);
 
-      const toNum = (val) => {
-        if (val === undefined || val === null) return null;
-        const cleaned = String(val).replace(/"/g, "").replace("%", "").trim();
-        if (cleaned === "" || cleaned.toLowerCase() === "na" || cleaned.toLowerCase() === "null") {
-          return null;
-        }
-        const n = Number(cleaned);
-        return Number.isFinite(n) ? n : null;
-      };
+      let onIdx = findIdx([
+        (nh) => ["on", "sora", "overnight", "soraovernight", "soraon"].includes(nh),
+      ]);
+      let m1Idx = findIdx([
+        (nh) => ["1m", "1msora", "sora1m", "1mcompounded", "sora1mcompounded"].includes(nh),
+      ]);
+      let m3Idx = findIdx([
+        (nh) => ["3m", "3msora", "sora3m", "3mcompounded", "sora3mcompounded"].includes(nh),
+      ]);
+      let m6Idx = findIdx([
+        (nh) => ["6m", "6msora", "sora6m", "6mcompounded", "sora6mcompounded"].includes(nh),
+      ]);
 
-      const rows = [];
+      const rawData = [];
       for (let i = 1; i < lines.length; i++) {
-        const cols = lines[i].split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
-        const dateStr = dateIdx !== -1 ? cols[dateIdx] : "";
+        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+        const dIdx = dateIdx !== -1 ? dateIdx : 0;
+        const dateStr = cols[dIdx] || "";
         if (!dateStr) continue;
-        rows.push({
-          date: dateStr,
-          on: onIdx !== -1 ? toNum(cols[onIdx]) : null,
-          m1: m1Idx !== -1 ? toNum(cols[m1Idx]) : null,
-          m3: m3Idx !== -1 ? toNum(cols[m3Idx]) : null,
-          m6: m6Idx !== -1 ? toNum(cols[m6Idx]) : null,
-        });
+        rawData.push({ dateStr, cols });
       }
 
-      rows.sort((a, b) => a.date.localeCompare(b.date));
-      return rows;
+      rawData.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+
+      // Fallback: if named tenor columns aren't found, pick numeric columns after date
+      const numericCols = [];
+      for (let c = 0; c < headers.length; c++) {
+        if (c === (dateIdx !== -1 ? dateIdx : 0)) continue;
+        const hasNumber = rawData.some((r) => toNum(r.cols[c]) !== null);
+        if (hasNumber) numericCols.push(c);
+      }
+
+      const used = new Set([onIdx, m1Idx, m3Idx, m6Idx].filter((i) => i !== -1));
+      const remaining = numericCols.filter((c) => !used.has(c));
+
+      if (onIdx === -1 && remaining.length) onIdx = remaining.shift();
+      if (m1Idx === -1 && remaining.length) m1Idx = remaining.shift();
+      if (m3Idx === -1 && remaining.length) m3Idx = remaining.shift();
+      if (m6Idx === -1 && remaining.length) m6Idx = remaining.shift();
+
+      seriesLabels = {
+        on: onIdx !== -1 ? headers[onIdx] : "SORA Overnight (ON)",
+        m1: m1Idx !== -1 ? headers[m1Idx] : "1M Compounded",
+        m3: m3Idx !== -1 ? headers[m3Idx] : "3M Compounded",
+        m6: m6Idx !== -1 ? headers[m6Idx] : "6M Compounded",
+      };
+
+      const rows = rawData.map(({ dateStr, cols }) => ({
+        date: dateStr,
+        on: onIdx !== -1 ? toNum(cols[onIdx]) : null,
+        m1: m1Idx !== -1 ? toNum(cols[m1Idx]) : null,
+        m3: m3Idx !== -1 ? toNum(cols[m3Idx]) : null,
+        m6: m6Idx !== -1 ? toNum(cols[m6Idx]) : null,
+      }));
+
+      return { rows, headers };
     }
 
     function getLatestAndPrevious(rows, key) {
@@ -399,7 +473,7 @@
       const labels = rows.map((r) => r.date);
       const datasets = [
         {
-          label: "SORA Overnight (ON)",
+          label: seriesLabels.on,
           data: rows.map((r) => r.on),
           borderColor: "#0ea5e9",
           backgroundColor: "#0ea5e9",
@@ -410,7 +484,7 @@
           spanGaps: false,
         },
         {
-          label: "1M Compounded",
+          label: seriesLabels.m1,
           data: rows.map((r) => r.m1),
           borderColor: "#10b981",
           backgroundColor: "#10b981",
@@ -421,7 +495,7 @@
           spanGaps: false,
         },
         {
-          label: "3M Compounded",
+          label: seriesLabels.m3,
           data: rows.map((r) => r.m3),
           borderColor: "#f59e0b",
           backgroundColor: "#f59e0b",
@@ -432,7 +506,7 @@
           spanGaps: false,
         },
         {
-          label: "6M Compounded",
+          label: seriesLabels.m6,
           data: rows.map((r) => r.m6),
           borderColor: "#ec4899",
           backgroundColor: "#ec4899",
@@ -527,10 +601,20 @@
         const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status} loading ${CSV_URL}`);
         const text = await res.text();
-        allRows = parseCSV(text);
+        const parsed = parseCSV(text);
+        allRows = parsed.rows;
 
         if (!allRows.length) {
           throw new Error("No valid rows found in SORA CSV.");
+        }
+
+        const hasAnyTenor = allRows.some(
+          (r) => r.on !== null || r.m1 !== null || r.m3 !== null || r.m6 !== null
+        );
+        if (!hasAnyTenor) {
+          throw new Error(
+            `Rows loaded, but no numeric rate columns matched. Headers found: ${parsed.headers.join(", ")}`
+          );
         }
 
         const firstDate = allRows[0].date;
