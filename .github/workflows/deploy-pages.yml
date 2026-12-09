@@ -7,6 +7,7 @@ on:
     paths:
       - "site/**"
       - "data/history/**"
+      - "data/current/**"
   workflow_dispatch:
 
 permissions:
@@ -28,12 +29,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Stage site and history data
+      - name: Stage site, history data, and current data
         run: |
           rm -rf _site_build
-          mkdir -p _site_build/site _site_build/data/history
+          mkdir -p _site_build/site _site_build/data/history _site_build/data/current
           cp -r site/* _site_build/site/
           cp -r data/history/* _site_build/data/history/
+          cp -r data/current/* _site_build/data/current/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
