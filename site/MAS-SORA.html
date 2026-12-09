@@ -60,6 +60,7 @@
     .meta-info {
       font-size: 0.85rem;
       color: var(--muted);
+      text-align: right;
     }
 
     .cards-grid {
@@ -181,13 +182,16 @@
       background: rgba(251, 113, 133, 0.14);
       border: 1px solid rgba(251, 113, 133, 0.35);
       color: #fecdd3;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       word-break: break-word;
     }
 
     @media (max-width: 600px) {
       .chart-wrap {
         height: 330px;
+      }
+      .meta-info {
+        text-align: left;
       }
     }
   </style>
@@ -196,7 +200,7 @@
   <main class="container">
     <div class="top-bar">
       <h1>MAS SORA Rates Trend</h1>
-      <div class="meta-info" id="metaInfo">Loading SORA history...</div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading SORA history...</div>
     </div>
 
     <div class="error-banner" id="errorBanner"></div>
@@ -269,6 +273,25 @@
       m3: "3M Compounded",
       m6: "6M Compounded",
     };
+
+    function formatRenderedStamp() {
+      const now = new Date();
+      return now.toLocaleString("en-SG", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+    }
+
+    function showDebug(msg) {
+      const errEl = document.getElementById("errorBanner");
+      errEl.style.display = "block";
+      errEl.textContent = msg;
+    }
 
     function splitCSVLine(line) {
       const result = [];
@@ -386,7 +409,7 @@
       }));
 
       const sampleRow = rawData.length ? rawData[rawData.length - 1].cols : [];
-      return { rows, headers, sampleRow };
+      return { rows, headers, sampleRow, indices: { onIdx, m1Idx, m3Idx, m6Idx } };
     }
 
     function getLatestAndPrevious(rows, key) {
@@ -472,6 +495,11 @@
     }
 
     function renderChart(rows) {
+      if (typeof Chart === "undefined") {
+        showDebug("Chart.js failed to load (Chart is undefined). Check network/script blocker.");
+        return;
+      }
+
       const labels = rows.map((r) => r.date);
       const datasets = [
         {
@@ -597,7 +625,8 @@
 
     async function init() {
       const metaEl = document.getElementById("metaInfo");
-      const errEl = document.getElementById("errorBanner");
+      const stamp = formatRenderedStamp();
+      metaEl.textContent = `Rendered: ${stamp} | Loading SORA history...`;
 
       try {
         const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
@@ -610,25 +639,25 @@
           throw new Error("No valid rows found in SORA CSV.");
         }
 
+        const firstDate = allRows[0].date;
+        const lastDate = allRows[allRows.length - 1].date;
+        metaEl.textContent = `Rendered: ${stamp} | Latest row: ${lastDate} | ${allRows.length} business-day observations (${firstDate} to ${lastDate})`;
+
         const hasAnyTenor = allRows.some(
           (r) => r.on !== null || r.m1 !== null || r.m3 !== null || r.m6 !== null
         );
         if (!hasAnyTenor) {
-          throw new Error(
-            `No numeric tenor values parsed. Headers: [${parsed.headers.join(", ")}] | Sample last row: [${parsed.sampleRow.join(", ")}]`
+          showDebug(
+            `Parsed ${allRows.length} rows, but no numeric tenor values matched. Headers: [${parsed.headers.join(", ")}] | Last row cols: [${parsed.sampleRow.join(", ")}]`
           );
+          return;
         }
-
-        const firstDate = allRows[0].date;
-        const lastDate = allRows[allRows.length - 1].date;
-        metaEl.textContent = `Latest row: ${lastDate} | ${allRows.length} business-day observations (${firstDate} to ${lastDate})`;
 
         updateCards(allRows);
         refreshView();
       } catch (err) {
-        errEl.style.display = "block";
-        errEl.textContent = `Unable to load SORA data: ${err.message}`;
-        metaEl.textContent = "Failed to load SORA history";
+        showDebug(`Unable to load SORA data: ${err.message}`);
+        metaEl.textContent = `Rendered: ${stamp} | Failed to load SORA history`;
       }
     }
 
