@@ -344,349 +344,497 @@
       </p>
     </footer>
   </main>
-  <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SGD Cash &amp; Money Market Funds</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    :root {
-      --bg: #0b111e;
-      --surface: #131c2e;
-      --surface-2: #19243b;
-      --border: #25334d;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --fund-1: #38bdf8;
-      --fund-2: #10b981;
-      --fund-3: #f59e0b;
-      --fund-4: #a78bfa;
-      --fund-5: #f472b6;
-      --pos: #34d399;
-      --neg: #fb7185;
-      --flat: #94a3b8;
+
+  <script>
+    const CSV_URL = "../data/history/Cash_Funds_NAV.csv";
+
+    const FUND_CONFIG = [
+      {
+        id: "fullerton",
+        name: "Fullerton SGD Cash Fund A",
+        aliases: ["fullertonsgdcashfunda", "fullertonsgdcashfund"],
+        color: "#38bdf8",
+      },
+      {
+        id: "eastspring",
+        name: "Eastspring Cash A Fund",
+        aliases: ["eastspringcashafund", "eastspringcashfund"],
+        color: "#10b981",
+      },
+      {
+        id: "united",
+        name: "United SGD Money Market A1",
+        aliases: ["unitedsgdmoneymarketa1", "unitedsgdmoneymarket"],
+        color: "#f59e0b",
+      },
+      {
+        id: "phillip",
+        name: "Philip Money Market SGD",
+        aliases: ["philipmoneymarketsgd", "phillipmoneymarket"],
+        color: "#a78bfa",
+      },
+      {
+        id: "lionglobal",
+        name: "LionGlobal SGD Money Market A",
+        aliases: ["lionglobalsgdmoneymarketa", "lionglobalsgdmoneymarket"],
+        color: "#f472b6",
+      },
+    ];
+
+    let allRows = [];
+    let activeRange = "1Y";
+    let activeMode = "nav";
+    let cashFundsChart = null;
+
+    function formatRenderedStamp() {
+      const now = new Date();
+      return now.toLocaleString("en-SG", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
     }
 
-    * {
-      box-sizing: border-box;
+    function showDebug(msg) {
+      const errEl = document.getElementById("errorBanner");
+      errEl.style.display = "block";
+      errEl.textContent = msg;
     }
 
-    body {
-      margin: 0;
-      padding: 24px 20px 44px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .container {
-      max-width: 1220px;
-      margin: 0 auto;
-    }
-
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .title-group {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .home-link {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      text-decoration: none;
-      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-      flex-shrink: 0;
-    }
-
-    .home-link:hover {
-      background: var(--surface-2);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .home-link svg {
-      width: 20px;
-      height: 20px;
-      fill: currentColor;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(1.5rem, 2.6vw, 2rem);
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .meta-info {
-      font-size: 0.85rem;
-      color: var(--muted);
-      text-align: right;
-    }
-
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    .stat-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 18px;
-    }
-
-    .stat-label {
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--text);
-      margin-bottom: 8px;
-      line-height: 1.35;
-    }
-
-    .stat-main {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .stat-value {
-      font-size: 1.45rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .stat-delta {
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.12);
-      color: var(--flat);
-      white-space: nowrap;
-    }
-
-    .stat-delta.pos {
-      background: rgba(52, 211, 153, 0.14);
-      color: var(--pos);
-    }
-
-    .stat-delta.neg {
-      background: rgba(251, 113, 133, 0.14);
-      color: var(--neg);
-    }
-
-    .stat-sub {
-      margin-top: 8px;
-      font-size: 0.74rem;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-
-    .stat-sub-muted {
-      margin-top: 3px;
-      font-size: 0.72rem;
-      color: #64748b;
-      line-height: 1.4;
-    }
-
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .btn-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .ctrl-btn {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 14px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-    }
-
-    .ctrl-btn:hover {
-      background: var(--surface-2);
-      border-color: #3b527a;
-    }
-
-    .ctrl-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #06101d;
-    }
-
-    .chart-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-    }
-
-    .chart-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .chart-title {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
-
-    .chart-note {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .chart-wrap {
-      position: relative;
-      height: 440px;
-      width: 100%;
-    }
-
-    .status-footer {
-      margin-top: 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 18px;
-      font-size: 0.8rem;
-      line-height: 1.55;
-      color: var(--muted);
-    }
-
-    .status-footer p {
-      margin: 0 0 6px;
-    }
-
-    .status-footer p:last-child {
-      margin-bottom: 0;
-    }
-
-    .status-footer code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.88em;
-      padding: 1px 6px;
-      border-radius: 5px;
-      background: rgba(148, 163, 184, 0.14);
-      color: #e2e8f0;
-    }
-
-    .error-banner {
-      display: none;
-      margin-bottom: 16px;
-      padding: 12px 16px;
-      border-radius: 10px;
-      background: rgba(251, 113, 133, 0.14);
-      border: 1px solid rgba(251, 113, 133, 0.35);
-      color: #fecdd3;
-      font-size: 0.88rem;
-      word-break: break-word;
-    }
-
-    @media (max-width: 600px) {
-      .chart-wrap {
-        height: 330px;
+    function splitCSVLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          result.push(current.trim());
+          current = "";
+        } else {
+          current += ch;
+        }
       }
-      .meta-info {
-        text-align: left;
+      result.push(current.trim());
+      return result;
+    }
+
+    function toNum(val) {
+      if (val === undefined || val === null) return null;
+      const cleaned = String(val)
+        .replace(/"/g, "")
+        .replace(/\$/g, "")
+        .replace(/sgd/gi, "")
+        .replace(/\s+/g, "")
+        .trim();
+      if (
+        cleaned === "" ||
+        cleaned === "-" ||
+        ["na", "n/a", "null", "nan", "none", "."].includes(cleaned.toLowerCase())
+      ) {
+        return null;
+      }
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function buildFundCardsSkeleton() {
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = FUND_CONFIG.map(
+        (fund) => `
+        <div class="stat-card">
+          <div class="stat-label">${fund.name}</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-${fund.id}">--</div>
+            <div class="stat-delta" id="chg-${fund.id}">--</div>
+          </div>
+          <div class="stat-sub" id="latest-date-${fund.id}">Latest NAV date: --</div>
+          <div class="stat-sub-muted" id="prev-distinct-${fund.id}">Prev distinct NAV: --</div>
+        </div>
+      `
+      ).join("");
+    }
+
+    function parseCSV(text) {
+      const lines = text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+      if (lines.length < 2) return { rows: [], headers: [], sampleRow: [] };
+
+      const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^"|"$/g, "").trim());
+      const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+      let dateIdx = -1;
+      for (let i = 0; i < headers.length; i++) {
+        const nh = norm(headers[i]);
+        if (["navdate", "date", "observationdate", "tradedate", "valuationdate"].includes(nh)) {
+          dateIdx = i;
+          break;
+        }
+      }
+      if (dateIdx === -1) dateIdx = 0;
+
+      const fundColumnMap = {};
+      for (const fund of FUND_CONFIG) {
+        let foundIdx = -1;
+        for (let i = 0; i < headers.length; i++) {
+          if (i === dateIdx) continue;
+          const nh = norm(headers[i]);
+          if (fund.aliases.includes(nh) || nh === norm(fund.name)) {
+            foundIdx = i;
+            break;
+          }
+        }
+        if (foundIdx === -1) {
+          for (let i = 0; i < headers.length; i++) {
+            if (i === dateIdx) continue;
+            const nh = norm(headers[i]);
+            if (fund.aliases.some((alias) => nh.includes(alias) || alias.includes(nh))) {
+              foundIdx = i;
+              break;
+            }
+          }
+        }
+        fundColumnMap[fund.id] = foundIdx;
+      }
+
+      const rows = [];
+      let lastCols = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+        if (!cols.length || cols.every((c) => c === "")) continue;
+        lastCols = cols;
+        const dateStr = cols[dateIdx] || "";
+        if (!dateStr) continue;
+
+        const row = { date: dateStr };
+        for (const fund of FUND_CONFIG) {
+          const colIdx = fundColumnMap[fund.id];
+          row[fund.id] = colIdx !== undefined && colIdx !== -1 ? toNum(cols[colIdx]) : null;
+        }
+        rows.push(row);
+      }
+
+      rows.sort((a, b) => a.date.localeCompare(b.date));
+      return { rows, headers, sampleRow: lastCols };
+    }
+
+    function getLatestAndPreviousDistinct(rows, fundId) {
+      let latest = null;
+      let prevDistinct = null;
+
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const val = rows[i][fundId];
+        if (typeof val === "number" && Number.isFinite(val)) {
+          if (!latest) {
+            latest = { value: val, date: rows[i].date };
+          } else if (val !== latest.value) {
+            prevDistinct = { value: val, date: rows[i].date };
+            break;
+          }
+        }
+      }
+
+      return { latest, prevDistinct };
+    }
+
+    function updateCards(rows) {
+      for (const fund of FUND_CONFIG) {
+        const valEl = document.getElementById(`val-${fund.id}`);
+        const chgEl = document.getElementById(`chg-${fund.id}`);
+        const latestDateEl = document.getElementById(`latest-date-${fund.id}`);
+        const prevDistinctEl = document.getElementById(`prev-distinct-${fund.id}`);
+
+        const { latest, prevDistinct } = getLatestAndPreviousDistinct(rows, fund.id);
+        chgEl.classList.remove("pos", "neg");
+
+        if (!latest) {
+          valEl.textContent = "--";
+          chgEl.textContent = "--";
+          latestDateEl.textContent = "Latest NAV date: --";
+          prevDistinctEl.textContent = "Prev distinct NAV: --";
+          continue;
+        }
+
+        valEl.textContent = latest.value.toFixed(6);
+        latestDateEl.textContent = `Latest NAV date: ${latest.date}`;
+
+        if (!prevDistinct || prevDistinct.value === 0) {
+          chgEl.textContent = "N/A";
+          prevDistinctEl.textContent = "Prev distinct NAV: None in history";
+          continue;
+        }
+
+        const pctChange = ((latest.value - prevDistinct.value) / Math.abs(prevDistinct.value)) * 100;
+        const sign = pctChange > 0 ? "+" : "";
+        chgEl.textContent = `${sign}${pctChange.toFixed(2)}%`;
+
+        if (pctChange > 0) {
+          chgEl.classList.add("pos");
+        } else if (pctChange < 0) {
+          chgEl.classList.add("neg");
+        }
+
+        prevDistinctEl.textContent = `Prev distinct: ${prevDistinct.value.toFixed(6)} (${prevDistinct.date})`;
       }
     }
-  </style>
-</head>
-<body>
-  <main class="container">
-    <div class="top-bar">
-      <div class="title-group">
-        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
-          </svg>
-        </a>
-        <h1>SGD Cash &amp; Money Market Funds</h1>
-      </div>
-      <div class="meta-info" id="metaInfo">Rendered: -- | Loading cash funds NAV history...</div>
-    </div>
 
-    <div class="error-banner" id="errorBanner"></div>
+    function filterByRange(rows, range) {
+      if (!rows.length || range === "All") return rows;
 
-    <section class="cards-grid" id="cardsGrid" aria-label="Latest SGD Cash & Money Market Fund NAVs"></section>
+      const latestDateStr = rows[rows.length - 1].date;
+      const parts = latestDateStr.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return rows;
 
-    <div class="controls-row">
-      <div class="btn-group" role="group" aria-label="Timeframe selector">
-        <button class="ctrl-btn" data-range="1M">1M</button>
-        <button class="ctrl-btn" data-range="3M">3M</button>
-        <button class="ctrl-btn" data-range="6M">6M</button>
-        <button class="ctrl-btn active" data-range="1Y">1Y</button>
-        <button class="ctrl-btn" data-range="2Y">2Y</button>
-        <button class="ctrl-btn" data-range="5Y">5Y</button>
-        <button class="ctrl-btn" data-range="All">All</button>
-      </div>
+      const cutoff = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      if (range === "1M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 1);
+      else if (range === "3M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 3);
+      else if (range === "6M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 6);
+      else if (range === "1Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
+      else if (range === "2Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
+      else if (range === "5Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
 
-      <div class="btn-group" role="group" aria-label="Chart display mode">
-        <button class="ctrl-btn active" data-mode="nav">NAV (SGD)</button>
-        <button class="ctrl-btn" data-mode="indexed">Indexed Performance (Start = 100)</button>
-      </div>
-    </div>
+      const cutoffStr = cutoff.toISOString().slice(0, 10);
+      const filtered = rows.filter((r) => r.date >= cutoffStr);
+      return filtered.length ? filtered : rows;
+    }
 
-    <section class="chart-panel">
-      <div class="chart-header">
-        <h2 class="chart-title" id="chartTitle">Historical NAV (SGD)</h2>
-        <div class="chart-note" id="chartNote">Click legend items to show/hide funds · True missing values remain gaps</div>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="cashFundsChart"></canvas>
-      </div>
-    </section>
+    function computeSeriesForMode(rows, mode) {
+      const seriesByFundId = {};
 
-    <footer class="status-footer" id="statusFooter" aria-label="Dataset Coverage and Notes">
-      <p id="coverageSummary">Coverage: Loading dataset coverage...</p>
-      <p>
-        Source: <code>../data/history/Cash_Funds_NAV.csv</code> (read-only display; CSV schema, date ordering/keys, and recorded values are never modified).
-      </p>
-      <p>
-        Carry-forward &amp; publication note: <code>Cash_Funds_NAV.csv</code> contains unchanged/carried entries across weekends, public holidays, or non-trading days as recorded in the dataset. Because the CSV contains only <code>NAV date</code> and fund NAV columns without separate publication/trading indicators, an unchanged value on a later row cannot be distinguished from the dataset alone as either a genuine unchanged published NAV or a forward-filled carry, and no new publication event is implied.
-      </p>
-    </footer>
-  </main>
+      for (const fund of FUND_CONFIG) {
+        const rawVals = rows.map((r) => {
+          const v = r[fund.id];
+          return typeof v === "number" && Number.isFinite(v) ? v : null;
+        });
+
+        if (mode === "indexed") {
+          let baseNav = null;
+          for (let i = 0; i < rawVals.length; i++) {
+            if (rawVals[i] !== null && rawVals[i] !== 0) {
+              baseNav = rawVals[i];
+              break;
+            }
+          }
+
+          if (baseNav === null) {
+            seriesByFundId[fund.id] = rawVals.map(() => null);
+          } else {
+            seriesByFundId[fund.id] = rawVals.map((v) =>
+              v === null ? null : (v / baseNav) * 100
+            );
+          }
+        } else {
+          seriesByFundId[fund.id] = rawVals;
+        }
+      }
+
+      return seriesByFundId;
+    }
+
+    function renderChart(rows) {
+      if (typeof Chart === "undefined") {
+        showDebug("Chart.js failed to load (Chart is undefined). Check network/script blocker.");
+        return;
+      }
+
+      const titleEl = document.getElementById("chartTitle");
+      const noteEl = document.getElementById("chartNote");
+
+      if (activeMode === "indexed") {
+        titleEl.textContent = `Indexed Performance (Start = 100) · ${activeRange}`;
+        noteEl.textContent =
+          "Each fund's first available NAV in selected timeframe = 100.00 · Click legend to toggle funds · True nulls remain gaps";
+      } else {
+        titleEl.textContent = `Historical NAV (SGD) · ${activeRange}`;
+        noteEl.textContent =
+          "Actual recorded CSV NAV values · Click legend to toggle funds · True nulls remain gaps";
+      }
+
+      const labels = rows.map((r) => r.date);
+      const seriesByFundId = computeSeriesForMode(rows, activeMode);
+
+      const datasets = FUND_CONFIG.map((fund) => ({
+        fundId: fund.id,
+        label: fund.name,
+        data: seriesByFundId[fund.id],
+        borderColor: fund.color,
+        backgroundColor: fund.color,
+        borderWidth: 2,
+        pointRadius: rows.length <= 15 ? 3 : 0,
+        pointHoverRadius: 5,
+        tension: 0.15,
+        spanGaps: false,
+      }));
+
+      if (cashFundsChart) {
+        cashFundsChart.data.labels = labels;
+        cashFundsChart.data.datasets = datasets;
+        cashFundsChart.options.scales.y.title.text =
+          activeMode === "indexed" ? "Index (Start = 100)" : "NAV (SGD)";
+        cashFundsChart.options.scales.y.ticks.callback =
+          activeMode === "indexed"
+            ? (value) => Number(value).toFixed(2)
+            : (value) => Number(value).toFixed(4);
+        cashFundsChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById("cashFundsChart").getContext("2d");
+      cashFundsChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: "index",
+            intersect: false,
+          },
+          plugins: {
+            legend: {
+              labels: {
+                color: "#e2e8f0",
+                usePointStyle: true,
+                boxWidth: 10,
+              },
+            },
+            tooltip: {
+              callbacks: {
+                label: (item) => {
+                  const fundId = item.dataset.fundId;
+                  const dataIndex = item.dataIndex;
+                  const actualNav =
+                    rows[dataIndex] && typeof rows[dataIndex][fundId] === "number"
+                      ? rows[dataIndex][fundId]
+                      : null;
+
+                  if (activeMode === "indexed") {
+                    const idxVal = item.parsed.y;
+                    if (idxVal === null || idxVal === undefined) {
+                      return `${item.dataset.label}: --`;
+                    }
+                    const navText =
+                      actualNav !== null ? ` (NAV: ${actualNav.toFixed(6)})` : "";
+                    return `${item.dataset.label}: ${idxVal.toFixed(2)}${navText}`;
+                  }
+
+                  if (actualNav === null || actualNav === undefined) {
+                    return `${item.dataset.label}: --`;
+                  }
+                  return `${item.dataset.label}: ${actualNav.toFixed(6)}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: {
+                color: "#94a3b8",
+                maxTicksLimit: 10,
+              },
+              grid: {
+                color: "rgba(148, 163, 184, 0.1)",
+              },
+            },
+            y: {
+              type: "linear",
+              grace: "4%",
+              title: {
+                display: true,
+                text: activeMode === "indexed" ? "Index (Start = 100)" : "NAV (SGD)",
+                color: "#94a3b8",
+                font: { weight: "600" },
+              },
+              ticks: {
+                color: "#94a3b8",
+                callback:
+                  activeMode === "indexed"
+                    ? (value) => Number(value).toFixed(2)
+                    : (value) => Number(value).toFixed(4),
+              },
+              grid: {
+                color: "rgba(148, 163, 184, 0.1)",
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function refreshView() {
+      const visibleRows = filterByRange(allRows, activeRange);
+      renderChart(visibleRows);
+    }
+
+    document.querySelectorAll("[data-range]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRange = btn.dataset.range;
+        refreshView();
+      });
+    });
+
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-mode]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeMode = btn.dataset.mode;
+        refreshView();
+      });
+    });
+
+    async function init() {
+      buildFundCardsSkeleton();
+
+      const metaEl = document.getElementById("metaInfo");
+      const covEl = document.getElementById("coverageSummary");
+      const stamp = formatRenderedStamp();
+      metaEl.textContent = `Rendered: ${stamp} | Loading cash funds NAV history...`;
+
+      try {
+        const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${CSV_URL}`);
+        const text = await res.text();
+        const parsed = parseCSV(text);
+        allRows = parsed.rows;
+
+        if (!allRows.length) {
+          throw new Error("No valid rows found in Cash_Funds_NAV.csv.");
+        }
+
+        const firstDate = allRows[0].date;
+        const lastDate = allRows[allRows.length - 1].date;
+        metaEl.textContent = `Rendered: ${stamp} | Latest row: ${lastDate} | ${allRows.length} NAV rows (${firstDate} to ${lastDate})`;
+        covEl.textContent = `Coverage: ${allRows.length} date rows from ${firstDate} to ${lastDate} (latest dataset row date: ${lastDate}; individual fund latest NAV dates may vary).`;
+
+        const hasAnyFundNav = allRows.some((r) =>
+          FUND_CONFIG.some((f) => r[f.id] !== null)
+        );
+        if (!hasAnyFundNav) {
+          showDebug(
+            `Parsed ${allRows.length} rows, but no numeric fund NAV values matched. Headers: [${parsed.headers.join(", ")}] | Last row cols: [${parsed.sampleRow.join(", ")}]`
+          );
+          return;
+        }
+
+        updateCards(allRows);
+        refreshView();
+      } catch (err) {
+        showDebug(`Unable to load cash funds NAV data: ${err.message}`);
+        metaEl.textContent = `Rendered: ${stamp} | Failed to load cash funds NAV history`;
+        covEl.textContent = "Coverage: Unable to load Cash_Funds_NAV.csv.";
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
