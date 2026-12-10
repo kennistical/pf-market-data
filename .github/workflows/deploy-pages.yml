@@ -8,6 +8,13 @@ on:
       - "site/**"
       - "data/history/**"
       - "data/current/**"
+  workflow_run:
+    workflows:
+      - "GoldSilver and FOREX Current Rates"
+      - "PRULink Fund NAV Daily Rates"
+      - "Cash Funds Daily and Historical NAV Rates"
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:
@@ -21,6 +28,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -41,6 +49,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
