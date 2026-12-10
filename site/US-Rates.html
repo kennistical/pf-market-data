@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>US Rates, USD Cash &amp; Equity Entry</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b111e; --surface: #131c2e; --surface-2: #19243b; --border: #25334d;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+      --pos: #34d399; --neg: #fb7185; --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px 20px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .container { max-width: 1240px; margin: 0 auto; }
+    .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .title-group { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .home-link {
+      display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); text-decoration: none; flex-shrink: 0;
+    }
+    .home-link:hover { background: var(--surface-2); border-color: var(--accent); color: var(--accent); }
+    .home-link svg { width: 20px; height: 20px; fill: currentColor; }
+    h1 { margin: 0; font-size: clamp(1.35rem, 2.5vw, 1.9rem); font-weight: 700; letter-spacing: -0.02em; }
+    .meta-info { font-size: 0.84rem; color: var(--muted); text-align: right; }
+    .version-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 16px; margin-bottom: 16px; font-size: 0.84rem; color: var(--muted);
+    }
+    .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: rgba(56, 189, 248, 0.14); color: var(--accent); margin-right: 6px; }
+    .pill.pending { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
+    .tabs-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab-btn {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 9px; padding: 8px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn:hover { background: var(--surface-2); border-color: #3b527a; }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #06101d; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 15px 16px; min-width: 0; }
+    .stat-label { font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .stat-value { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-bottom: 6px; word-break: break-word; }
+    .stat-sub { font-size: 0.75rem; color: var(--text); line-height: 1.4; margin-bottom: 4px; }
+    .stat-meta { font-size: 0.72rem; color: var(--muted); line-height: 1.4; }
+    .regime-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .regime-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 15px; }
+    .regime-key { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .regime-val { font-size: 0.94rem; font-weight: 700; color: var(--text); }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+    .panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .panel-title { margin: 0; font-size: 1.05rem; font-weight: 700; }
+    .panel-note { font-size: 0.79rem; color: var(--muted); }
+    .controls-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 7px; }
+    .ctrl-btn {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 12px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .ctrl-btn:hover { background: var(--surface-2); border-color: #3b527a; }
+    .ctrl-btn.active { background: var(--accent); border-color: var(--accent); color: #06101d; }
+    .chart-wrap { position: relative; height: 360px; width: 100%; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .synth-headline { margin: 0 0 10px; font-size: 1.12rem; font-weight: 700; }
+    .synth-list { margin: 0 0 12px; padding-left: 18px; font-size: 0.88rem; line-height: 1.55; }
+    .synth-list li { margin-bottom: 5px; }
+    .synth-copy { margin: 0 0 10px; font-size: 0.86rem; line-height: 1.55; color: var(--muted); }
+    .synth-boundary {
+      margin: 8px 0 0; padding: 10px 12px; border-radius: 10px;
+      background: rgba(148, 163, 184, 0.08); border: 1px solid var(--border);
+      font-size: 0.81rem; line-height: 1.5; color: var(--muted);
+    }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.77rem; }
+    .inactive-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+    .inactive-item { background: rgba(148, 163, 184, 0.06); border: 1px dashed var(--border); border-radius: 10px; padding: 12px 14px; }
+    .inactive-name { font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .inactive-state { font-size: 0.83rem; font-weight: 600; color: var(--warn); }
+    .error-banner {
+      display: none; margin-bottom: 16px; padding: 12px 16px; border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14); border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3; font-size: 0.86rem; word-break: break-word;
+    }
+    .status-footer {
+      margin-top: 20px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 18px; font-size: 0.79rem; line-height: 1.55; color: var(--muted);
+    }
+    .status-footer p { margin: 0 0 6px; }
+    .status-footer p:last-child { margin-bottom: 0; }
+    @media (max-width: 600px) {
+      body { padding: 16px 12px 40px; }
+      .chart-wrap { height: 300px; }
+      .meta-info { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
+          </svg>
+        </a>
+        <h1>US Rates, USD Cash &amp; Equity Entry</h1>
+      </div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading Version 1 datasets...</div>
+    </div>
+
+    <div class="version-banner">
+      <div>
+        <span class="pill">Version 1</span>
+        <span>Deterministic public-market signals for USD FD duration, Treasury curve, inflation context, and USD/SGD. S&amp;P 500 equity entry is pending validated history.</span>
+      </div>
+      <div id="fomcStatus">FOMC calendar not connected.</div>
+    </div>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <nav class="tabs-bar" role="tablist" aria-label="Dashboard Sections">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="fd-duration">⑤ USD FD Duration</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="equity-entry">⑥ Equity Entry</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="usd-sgd">⑦ USD/SGD Context</button>
+    </nav>
+
+    <section class="tab-panel active" id="tab-overview" role="tabpanel">
+      <section class="cards-grid" id="overviewCards" aria-label="Overview Summary Cards"></section>
+      <section class="regime-strip" id="regimeStrip" aria-label="Market Regime Strip"></section>
+      <div class="controls-row">
+        <div class="btn-group" role="group" aria-label="Overview Chart Timeframe">
+          <button class="ctrl-btn" data-ov-range="3M">3M</button>
+          <button class="ctrl-btn" data-ov-range="6M">6M</button>
+          <button class="ctrl-btn active" data-ov-range="1Y">1Y</button>
+          <button class="ctrl-btn" data-ov-range="2Y">2Y</button>
+          <button class="ctrl-btn" data-ov-range="5Y">5Y</button>
+          <button class="ctrl-btn" data-ov-range="All">All</button>
+        </div>
+        <div class="panel-note">Series: Fed midpoint, US 3M, US 6M, US 2Y · Click legend to toggle</div>
+      </div>
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">US Policy &amp; Short/Medium Treasury Rates</h2>
+          <div class="panel-note">True missing observations remain gaps</div>
+        </div>
+        <div class="chart-wrap"><canvas id="overviewChart"></canvas></div>
+      </section>
+      <section class="panel" id="overviewSynthesisPanel">
+        <div class="panel-header">
+          <h2 class="panel-title">What This Page Currently Says (Deterministic Synthesis)</h2>
+          <div class="panel-note">Rule-based public-market summary · No LLM</div>
+        </div>
+        <div id="overviewSynthesisBody"></div>
+      </section>
+    </section>
+
+    <section class="tab-panel" id="tab-fd-duration" role="tabpanel">
+      <div class="two-col" id="fdSignalCards"></div>
+      <div class="controls-row">
+        <div class="btn-group" role="group" aria-label="USD FD Timeframe">
+          <button class="ctrl-btn" data-fd-range="3M">3M</button>
+          <button class="ctrl-btn" data-fd-range="6M">6M</button>
+          <button class="ctrl-btn active" data-fd-range="1Y">1Y</button>
+          <button class="ctrl-btn" data-fd-range="2Y">2Y</button>
+          <button class="ctrl-btn" data-fd-range="5Y">5Y</button>
+          <button class="ctrl-btn" data-fd-range="All">All</button>
+        </div>
+        <div class="panel-note">Default timeframe: 1Y · Click chart legend to toggle series</div>
+      </div>
+      <div class="two-col">
+        <section class="panel">
+          <div class="panel-header"><h2 class="panel-title">Short-End &amp; 2Y Rate Trajectory</h2><div class="panel-note">Fed midpoint, 3M, 6M, 1Y, 2Y</div></div>
+          <div class="chart-wrap"><canvas id="shortRateChart"></canvas></div>
+        </section>
+        <section class="panel">
+          <div class="panel-header"><h2 class="panel-title">Key Rate Spreads (bp)</h2><div class="panel-note">6M − Fed midpoint &amp; 2Y − 3M (0 bp reference)</div></div>
+          <div class="chart-wrap"><canvas id="spreadChart"></canvas></div>
+        </section>
+      </div>
+      <section class="panel">
+        <div class="panel-header"><h2 class="panel-title">Yield-Curve Explorer (Genuine Observations On or Before Target Dates)</h2><div class="panel-note">No interpolation</div></div>
+        <div class="table-wrap" id="curveExplorerTable"></div>
+      </section>
+      <div class="two-col">
+        <section class="panel" id="curveShapePanel"></section>
+        <section class="panel" id="realReturnPanel"></section>
+      </div>
+      <section class="panel" id="fdSynthesisPanel"></section>
+    </section>
+
+    <section class="tab-panel" id="tab-equity-entry" role="tabpanel">
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">US Equity Entry assessment pending</h2>
+          <span class="pill pending">DATA PENDING</span>
+        </div>
+        <p class="synth-copy">S&amp;P 500 price-index history is undergoing source validation. Equity drawdown, trend and the combined equity-entry score are therefore not calculated.</p>
+        <p class="synth-boundary">Version 1 boundary: No sample prices, synthetic series, estimated scores, or Buy, Watch, or Defensive classifications are displayed until validated S&amp;P 500 index data is available.</p>
+        <div class="inactive-grid" id="pendingEquityMetrics"></div>
+      </section>
+    </section>
+
+    <section class="tab-panel" id="tab-usd-sgd" role="tabpanel">
+      <section class="cards-grid" id="fxContextCards"></section>
+      <div class="controls-row">
+        <div class="btn-group" role="group" aria-label="USD/SGD Chart Timeframe">
+          <button class="ctrl-btn" data-fx-range="3M">3M</button>
+          <button class="ctrl-btn" data-fx-range="6M">6M</button>
+          <button class="ctrl-btn active" data-fx-range="1Y">1Y</button>
+          <button class="ctrl-btn" data-fx-range="2Y">2Y</button>
+          <button class="ctrl-btn" data-fx-range="5Y">5Y</button>
+          <button class="ctrl-btn" data-fx-range="All">All</button>
+        </div>
+        <div class="panel-note">Click legend items to toggle series</div>
+      </div>
+      <div class="two-col">
+        <section class="panel">
+          <div class="panel-header"><h2 class="panel-title">USD/SGD with MA50 &amp; MA200</h2><div class="panel-note">Actual observations &amp; moving averages</div></div>
+          <div class="chart-wrap"><canvas id="fxTrendChart"></canvas></div>
+        </section>
+        <section class="panel">
+          <div class="panel-header"><h2 class="panel-title">US 2Y Treasury minus 6M SORA</h2><div class="panel-note">Carry spread proxy &amp; 0 reference</div></div>
+          <div class="chart-wrap"><canvas id="carrySpreadChart"></canvas></div>
+        </section>
+      </div>
+      <section class="panel" id="fxStatementPanel"></section>
+    </section>
+
+    <footer class="status-footer" id="statusFooter">
+      <p id="dataCoverageLine">Datasets: Loading CSV coverage...</p>
+      <p>Staleness thresholds: Treasury yields &gt; 5d · USD/SGD &gt; 5d · S&amp;P 500 &gt; 5d · SORA &gt; 7d · CPI &gt; 50d · Core PCE &gt; 50d. Fed target rate shows its effective date without generic age failure.</p>
+      <p>Public-market boundary: Publishes public market data and deterministic market interpretations only. Private holdings, balances, units, bank FD quotations, personal maturity dates, account details, tranche sizes, investment amounts, allocation limits, SGD liquidity needs, private FX break-even levels, and PF.xlsx contents are excluded.</p>
+    </footer>
+  </main>
+
+  <script>
+    const PATHS = {
+      ust: "../data/history/ust_yields.csv",
+      fed: "../data/history/fed_target_rate.csv",
+      cpi: "../data/history/us_cpi.csv",
+      pce: "../data/history/us_core_pce.csv",
+      fx: "../data/history/fx_sgd_history.csv",
+      sora: "../data/history/sora_history.csv",
+      fomc: "../data/reference/fomc_calendar.csv",
+    };
+    const STALENESS = { ust: 5, fx: 5, sora: 7, cpi: 50, pce: 50 };
+    const PENDING_LABELS = [
+      "S&P 500 latest close", "1M change", "12M change",
+      "Drawdown from trailing 12-month high", "MA21", "MA50", "MA200",
+      "Equity trend", "US 10Y competition", "Fed-path score",
+      "Cash real-return score", "Combined equity-entry score"
+    ];
+
+    const state = {
+      ust: [], fed: [], cpi: [], pce: [], fx: [], sora: [],
+      refDate: null, ovRange: "1Y", fdRange: "1Y", fxRange: "1Y", charts: {}
+    };
+
+    function stamp() {
+      return new Date().toLocaleString("en-SG", {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+      });
+    }
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+    function splitCSV(line) {
+      const out = []; let cur = ""; let q = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"') q = !q;
+        else if (c === "," && !q) { out.push(cur.trim()); cur = ""; }
+        else cur += c;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+    function toNum(v) {
+      if (v === undefined || v === null) return null;
+      const s = String(v).replace(/"/g, "").replace(/%/g, "").replace(/\s+/g, "").trim();
+      if (!s || ["-", "na", "n/a", "null", "nan", "none", "."].includes(s.toLowerCase())) return null;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+    function parseUTC(ds) {
+      if (!ds) return null;
+      const m = String(ds).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return null;
+      const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+    function addMonths(ds, mo) {
+      const d = parseUTC(ds); if (!d) return null;
+      return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + mo, d.getUTCDate())).toISOString().slice(0, 10);
+    }
+    function addYears(ds, yr) {
+      const d = parseUTC(ds); if (!d) return null;
+      return new Date(Date.UTC(d.getUTCFullYear() + yr, d.getUTCMonth(), d.getUTCDate())).toISOString().slice(0, 10);
+    }
+    function daysDiff(a, b) {
+      const da = parseUTC(a), db = parseUTC(b);
+      if (!da || !db) return null;
+      return Math.round((db.getTime() - da.getTime()) / 86400000);
+    }
+    function latestValid(rows, field) {
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const v = rows[i][field];
+        if (typeof v === "number" && Number.isFinite(v)) return { date: rows[i].date, value: v };
+      }
+      return null;
+    }
+    function latestOnOrBefore(rows, field, target) {
+      if (!target) return null;
+      for (let i = rows.length - 1; i >= 0; i--) {
+        if (rows[i].date <= target) {
+          const v = rows[i][field];
+          if (typeof v === "number" && Number.isFinite(v)) return { date: rows[i].date, value: v };
+        }
+      }
+      return null;
+    }
+    function staleBadge(obsDate, refDate, limit) {
+      if (!obsDate || !refDate) return "";
+      const d = daysDiff(obsDate, refDate);
+      return d !== null && d > limit ? ` · STALE (${d}d > ${limit}d)` : "";
+    }
+    function parseCSV(text, matchers) {
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = splitCSV(lines[0]).map((h) => h.replace(/^"|"$/g, "").trim());
+      const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const idx = {};
+      for (const [k, aliases] of Object.entries(matchers)) {
+        let f = headers.findIndex((h) => aliases.includes(norm(h)));
+        if (f === -1) f = headers.findIndex((h) => aliases.some((a) => norm(h).includes(a) || a.includes(norm(h))));
+        idx[k] = f;
+      }
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSV(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+        if (!cols.length || cols.every((c) => c === "")) continue;
+        const dt = idx.date !== -1 ? cols[idx.date] : cols[0];
+        if (!dt) continue;
+        const item = { date: dt };
+        for (const k of Object.keys(matchers)) {
+          if (k === "date") continue;
+          item[k] = idx[k] !== -1 && idx[k] < cols.length ? toNum(cols[idx[k]]) : null;
+        }
+        rows.push(item);
+      }
+      return rows.sort((a, b) => a.date.localeCompare(b.date));
+    }
+    function buildFed(rows) {
+      return rows.map((r) => {
+        const mid = (r.mid !== null && r.mid !== undefined) ? r.mid : ((r.lower !== null && r.upper !== null) ? (r.lower + r.upper) / 2 : null);
+        return { date: r.date, lower: r.lower, upper: r.upper, mid: Number.isFinite(mid) ? mid : null };
+      });
+    }
+    function buildYoY(rows) {
+      return rows.map((r) => {
+        if (r.val === null) return { date: r.date, val: null, yoy: null };
+        const p = latestOnOrBefore(rows, "val", addYears(r.date, -1));
+        const yoy = (p && p.value !== 0 && p.date < r.date) ? ((r.val / p.value - 1) * 100) : null;
+        return { date: r.date, val: r.val, yoy };
+      });
+    }
+    function calcA7(ust) {
+      const joint = ust.filter((r) => typeof r.y10 === "number" && typeof r.m3 === "number").map((r) => ({ date: r.date, spread: r.y10 - r.m3 }));
+      if (!joint.length) return { status: "UNAVAILABLE", spreadBp: null, date: null, detail: "10Y−3M data unavailable." };
+      const last = joint[joint.length - 1];
+      const bp = last.spread * 100;
+      if (last.spread >= 0) {
+        return { status: "NORMAL YIELD CURVE NOW", spreadBp: bp, date: last.date, detail: `Normal Yield Curve Now · 10Y−3M: ${bp >= 0 ? "+" : ""}${bp.toFixed(0)} bp (${last.date})` };
+      }
+      let priorNonNeg = -1;
+      for (let i = joint.length - 2; i >= 0; i--) {
+        if (joint[i].spread >= 0) { priorNonNeg = i; break; }
+      }
+      const startIdx = priorNonNeg === -1 ? 0 : priorNonNeg + 1;
+      const startObs = joint[startIdx];
+      let gapBroken = false;
+      for (let i = startIdx + 1; i < joint.length; i++) {
+        const g = daysDiff(joint[i - 1].date, joint[i].date);
+        if (g !== null && g > 14) { gapBroken = true; break; }
+      }
+      if (gapBroken) {
+        return { status: "INVERTED YIELD CURVE", spreadBp: bp, date: last.date, detail: `Current 10Y−3M curve is inverted; continuous duration unavailable. (10Y−3M: ${bp.toFixed(0)} bp on ${last.date})` };
+      }
+      const days = daysDiff(startObs.date, last.date);
+      return { status: "INVERTED YIELD CURVE", spreadBp: bp, date: last.date, detail: `INVERTED YIELD CURVE · 10Y−3M: ${bp.toFixed(0)} bp · Ongoing since: ${startObs.date} · Duration: ${days} calendar days` };
+    }
+    function calcFD(ust, fed) {
+      const y3 = latestValid(ust, "m3"), y6 = latestValid(ust, "m6"), y1 = latestValid(ust, "y1"), y2 = latestValid(ust, "y2"), f = latestValid(fed, "mid");
+      if (!y6 || !f || !y2 || !y3) {
+        return { available: false, env: "UNAVAILABLE", label: "USD duration assessment unavailable.", hurdle: y3 ? y3.value - 0.2 : null, y3, y6, y1, y2, f };
+      }
+      const fedBp = (y6.value - f.value) * 100;
+      const slopeBp = (y2.value - y3.value) * 100;
+      const fedPath = fedBp > 0 ? "HIGHER-RATE LEAN" : fedBp < 0 ? "LOWER-RATE LEAN" : "ON HOLD";
+      const shortSlope = slopeBp > 0 ? "POSITIVE" : slopeBp < 0 ? "INVERTED" : "FLAT";
+      let env = "MIXED", label = "No clear duration edge";
+      if (fedBp > 0 && slopeBp > 0) { env = "SHORT"; label = "Retain renewal flexibility"; }
+      else if (fedBp < 0 && slopeBp < 0) { env = "LONG"; label = "Compare longer lock-in terms"; }
+      const pCls = (v) => v === null ? "Unavailable" : v > 5 ? "Positive pickup" : v < -5 ? "Negative pickup" : "Negligible pickup";
+      const p36 = (y6.value - y3.value) * 100;
+      const p61 = y1 ? (y1.value - y6.value) * 100 : null;
+      return {
+        available: true, env, label, fedBp, slopeBp, fedPath, shortSlope,
+        hurdle: y3.value - 0.2, p36, p36Cls: pCls(p36), p61, p61Cls: pCls(p61),
+        y3, y6, y1, y2, f
+      };
+    }
+    function calcCurveInf(ust, fed, cpi, pce) {
+      const y2 = latestValid(ust, "y2"), y10 = latestValid(ust, "y10"), y3 = latestValid(ust, "m3"), y6 = latestValid(ust, "m6"), f = latestValid(fed, "mid");
+      const cpiV = latestValid(cpi, "yoy"), pceV = latestValid(pce, "yoy");
+      let slope2s10s = null, shape = "Unavailable";
+      if (y2 && y10) {
+        slope2s10s = (y10.value - y2.value) * 100;
+        shape = slope2s10s > 10 ? "UPWARD SLOPING" : slope2s10s < -10 ? "INVERTED" : "BROADLY FLAT";
+      }
+      let move = "Unavailable", d2 = null, d10 = null, dSpread = null;
+      if (y2 && y10) {
+        const ref = y10.date > y2.date ? y10.date : y2.date;
+        const t3m = addMonths(ref, -3);
+        const p2 = latestOnOrBefore(ust, "y2", t3m), p10 = latestOnOrBefore(ust, "y10", t3m);
+        if (p2 && p10) {
+          d2 = (y2.value - p2.value) * 100;
+          d10 = (y10.value - p10.value) * 100;
+          dSpread = ((y10.value - y2.value) - (p10.value - p2.value)) * 100;
+          const rm = (d2 <= -10 && d10 <= -10) ? "BULL" : (d2 >= 10 && d10 >= 10) ? "BEAR" : "MIXED";
+          const sm = dSpread >= 10 ? "STEEPENING" : dSpread <= -10 ? "FLATTENING" : "LITTLE SHAPE CHANGE";
+          move = rm === "BULL" && sm === "STEEPENING" ? "Bull steepening"
+            : rm === "BULL" && sm === "FLATTENING" ? "Bull flattening"
+            : rm === "BEAR" && sm === "STEEPENING" ? "Bear steepening"
+            : rm === "BEAR" && sm === "FLATTENING" ? "Bear flattening"
+            : "Mixed curve movement";
+        }
+      }
+      const rCls = (v) => v === null ? "Unavailable" : v > 0 ? "POSITIVE REAL-RETURN PROXY" : v < 0 ? "NEGATIVE REAL-RETURN PROXY" : "APPROXIMATELY INFLATION-NEUTRAL";
+      const r3 = (y3 && cpiV) ? y3.value - cpiV.value : null;
+      const r6 = (y6 && cpiV) ? y6.value - cpiV.value : null;
+      const r10 = (y10 && cpiV) ? y10.value - cpiV.value : null;
+      const rFed = (f && pceV) ? f.value - pceV.value : null;
+      return { slope2s10s, shape, move, d2, d10, dSpread, r3, r3Cls: rCls(r3), r6, r6Cls: rCls(r6), r10, r10Cls: rCls(r10), rFed, rFedCls: rCls(rFed), cpiV, pceV };
+    }
+    function calcFxCtx(fx, ust, sora) {
+      const valid = fx.filter((r) => typeof r.usdsgd === "number");
+      const last = latestValid(valid, "usdsgd");
+      let pct = null, band = "UNAVAILABLE", low1Y = null, high1Y = null;
+      if (last) {
+        const w = valid.filter((r) => r.date >= addYears(last.date, -1) && r.date <= last.date);
+        if (w.length) {
+          low1Y = Math.min(...w.map((r) => r.usdsgd));
+          high1Y = Math.max(...w.map((r) => r.usdsgd));
+          if (high1Y !== low1Y) {
+            pct = (last.value - low1Y) / (high1Y - low1Y);
+            band = pct >= 0.75 ? "UPPER BAND" : pct <= 0.25 ? "LOWER BAND" : "MIDDLE BAND";
+          }
+        }
+      }
+      const ma50 = valid.length >= 50 ? valid.slice(-50).reduce((a, b) => a + b.usdsgd, 0) / 50 : null;
+      const ma200 = valid.length >= 200 ? valid.slice(-200).reduce((a, b) => a + b.usdsgd, 0) / 200 : null;
+      const p3m = last ? latestOnOrBefore(valid, "usdsgd", addMonths(last.date, -3)) : null;
+      const chg3m = (last && p3m && p3m.value !== 0) ? (last.value / p3m.value - 1) : null;
+      let trend = "MIXED / UNCONFIRMED";
+      if (!last || ma50 === null || ma200 === null || chg3m === null) trend = "UNAVAILABLE / INCOMPLETE HISTORY";
+      else if (last.value > ma50 && last.value > ma200 && chg3m > 0) trend = "USD UPTREND";
+      else if (last.value < ma50 && last.value < ma200 && chg3m < 0) trend = "USD DOWNTREND";
+
+      const y2 = latestValid(ust, "y2"), s6 = latestValid(sora, "m6");
+      let carryBp = null, carryLvl = "UNAVAILABLE";
+      if (y2 && s6) {
+        carryBp = (y2.value - s6.value) * 100;
+        carryLvl = carryBp > 10 ? "USD CARRY ADVANTAGE" : carryBp < -10 ? "SGD CARRY ADVANTAGE" : "LIMITED CARRY DIFFERENCE";
+      }
+      let carryChgBp = null, carryDir = "UNAVAILABLE";
+      if (y2 && s6) {
+        const ref = y2.date > s6.date ? y2.date : s6.date;
+        const py2 = latestOnOrBefore(ust, "y2", addMonths(ref, -3)), ps6 = latestOnOrBefore(sora, "m6", addMonths(ref, -3));
+        if (py2 && ps6) {
+          carryChgBp = ((y2.value - s6.value) - (py2.value - ps6.value)) * 100;
+          carryDir = carryChgBp >= 10 ? "WIDENING" : carryChgBp <= -10 ? "NARROWING" : "BROADLY STABLE";
+        }
+      }
+
+      const endNote = "This is a public-market signal. The final amount and timing depend on private USD holdings, SGD liquidity needs, FD maturities, FX break-even levels and planned USD expenditure maintained outside GitHub.";
+      let stmt = "";
+      if (band === "UNAVAILABLE" || trend.startsWith("UNAVAILABLE") || carryLvl === "UNAVAILABLE" || carryDir === "UNAVAILABLE") {
+        stmt = `One or more USD/SGD inputs are unavailable or incomplete; assessment cannot be defaulted to middle, mixed, or neutral. ${endNote}`;
+      } else if (band === "UPPER BAND") {
+        if (trend === "USD DOWNTREND" && carryDir === "NARROWING") stmt = `USD/SGD is trading in the upper band of its trailing one-year range, the USD trend has turned down and the US–Singapore carry advantage is narrowing. Consider selling some USD in stages to take profit. Avoid adding further USD unless required for a planned USD investment or expense. ${endNote}`;
+        else if (trend === "USD UPTREND" && carryDir === "WIDENING") stmt = `USD/SGD is trading in the upper band, but the USD remains in an uptrend and the US–Singapore carry advantage is widening. Do not chase additional USD at the upper band. Existing USD may still offer carry value, so wait for the trend or carry signal to weaken before considering larger profit-taking. ${endNote}`;
+        else if (trend === "USD UPTREND" && carryDir === "NARROWING") stmt = `USD/SGD is trading in the upper band and remains in an uptrend, but the US–Singapore carry advantage is narrowing. Avoid adding further USD. Consider gradual profit-taking only if the USD trend begins to weaken. ${endNote}`;
+        else stmt = `USD/SGD is trading in the upper band of its trailing one-year range. Consider taking partial USD profit in stages, but the USD trend is not yet conclusively down. Avoid adding further USD while the exchange rate remains in the upper band. ${endNote}`;
+      } else if (band === "LOWER BAND") {
+        if (carryLvl === "SGD CARRY ADVANTAGE") stmt = `USD/SGD is trading in the lower band, but SGD currently has the carry advantage. USD may be considered for diversification or planned USD needs, but the interest-rate comparison does not support buying USD purely for yield. ${endNote}`;
+        else if (trend === "USD DOWNTREND" && carryDir === "NARROWING") stmt = `USD/SGD is trading in the lower band, but the USD remains in a downtrend and its carry advantage is narrowing. The exchange rate is more attractive for diversification, but consider waiting for the downtrend to stabilise or buying only in small stages. ${endNote}`;
+        else if (carryLvl === "USD CARRY ADVANTAGE" && (trend === "USD UPTREND" || trend === "MIXED / UNCONFIRMED")) stmt = `USD/SGD is trading in the lower band of its trailing one-year range, while USD still offers a carry advantage over SGD. Consider buying some USD in stages to diversify currency risk, subject to planned USD use and overall currency exposure. ${endNote}`;
+        else stmt = `USD/SGD is trading in the lower band of its trailing one-year range. The exchange rate is relatively more attractive for staged USD diversification, but trend and carry signals are not sufficiently aligned for a stronger conclusion. ${endNote}`;
+      } else {
+        stmt = `USD/SGD is trading around the middle of its trailing one-year range. The exchange rate does not provide a strong buy or profit-taking signal. Let the USD trend, carry advantage and planned currency needs drive the decision. ${endNote}`;
+      }
+
+      return { valid, last, pct, band, low1Y, high1Y, ma50, ma200, chg3m, trend, y2, s6, carryBp, carryLvl, carryChgBp, carryDir, stmt };
+    }
+    function filterRange(rows, range) {
+      if (!rows.length || range === "All") return rows;
+      const last = rows[rows.length - 1].date;
+      const cut = range === "3M" ? addMonths(last, -3)
+        : range === "6M" ? addMonths(last, -6)
+        : range === "1Y" ? addYears(last, -1)
+        : range === "2Y" ? addYears(last, -2)
+        : range === "5Y" ? addYears(last, -5) : null;
+      if (!cut) return rows;
+      const out = rows.filter((r) => r.date >= cut);
+      return out.length ? out : rows;
+    }
+    function drawChart(key, canvasId, labels, datasets, yTitle) {
+      if (typeof Chart === "undefined") { showError("Chart.js failed to load."); return; }
+      if (state.charts[key]) {
+        state.charts[key].data.labels = labels;
+        state.charts[key].data.datasets = datasets;
+        state.charts[key].options.scales.y.title.text = yTitle;
+        state.charts[key].update();
+        return;
+      }
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      state.charts[key] = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { labels: { color: "#e2e8f0", usePointStyle: true, boxWidth: 10 } },
+            tooltip: {
+              callbacks: {
+                label: (item) => {
+                  const v = item.parsed.y;
+                  if (v === null || v === undefined || Number.isNaN(v)) return `${item.dataset.label}: --`;
+                  return `${item.dataset.label}: ${Number(v).toFixed(item.dataset.dec ?? 2)}${item.dataset.unit ?? ""}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: "#94a3b8", maxTicksLimit: 10 }, grid: { color: "rgba(148, 163, 184, 0.1)" } },
+            y: {
+              title: { display: true, text: yTitle, color: "#94a3b8", font: { weight: "600" } },
+              ticks: { color: "#94a3b8" },
+              grid: { color: "rgba(148, 163, 184, 0.1)" }
+            }
+          }
+        }
+      });
+    }
+
+    function render() {
+      const ref = state.refDate;
+      const fLast = latestValid(state.fed, "mid"), cpiL = latestValid(state.cpi, "yoy"), pceL = latestValid(state.pce, "yoy");
+      const m3L = latestValid(state.ust, "m3"), m6L = latestValid(state.ust, "m6"), y2L = latestValid(state.ust, "y2"), y10L = latestValid(state.ust, "y10");
+      const a7 = calcA7(state.ust), fd = calcFD(state.ust, state.fed), ci = calcCurveInf(state.ust, state.fed, state.cpi, state.pce), fxC = calcFxCtx(state.fx, state.ust, state.sora);
+
+      const ovCards = [
+        { k: "A1: Fed Target Midpoint", v: fLast ? `${fLast.value.toFixed(2)}%` : "Unavailable", s: fLast ? `Effective: ${fLast.date}` : "No data", m: "Midpoint of lower/upper target" },
+        { k: "A2: US CPI YoY", v: cpiL ? `${cpiL.value >= 0 ? "+" : ""}${cpiL.value.toFixed(2)}%` : "Unavailable", s: cpiL ? `Obs: ${cpiL.date}${staleBadge(cpiL.date, ref, STALENESS.cpi)}` : "No data", m: "YoY vs matching month 1Y earlier" },
+        { k: "A3: US 3M Treasury", v: m3L ? `${m3L.value.toFixed(2)}%` : "Unavailable", s: m3L ? `Obs: ${m3L.date}${staleBadge(m3L.date, ref, STALENESS.ust)}` : "No data", m: fd.hurdle !== null ? `Public FD hurdle (3M − 0.20%): ${fd.hurdle.toFixed(2)}%` : "" },
+        { k: "A4: US 6M Treasury", v: m6L ? `${m6L.value.toFixed(2)}%` : "Unavailable", s: m6L ? `Obs: ${m6L.date}${staleBadge(m6L.date, ref, STALENESS.ust)}` : "No data", m: fd.available ? `vs Fed mid: ${fd.fedBp >= 0 ? "+" : ""}${fd.fedBp.toFixed(0)} bp` : "" },
+        { k: "A5: US 2Y Treasury", v: y2L ? `${y2L.value.toFixed(2)}%` : "Unavailable", s: y2L ? `Obs: ${y2L.date}${staleBadge(y2L.date, ref, STALENESS.ust)}` : "No data", m: fd.available ? `2Y − 3M: ${fd.slopeBp >= 0 ? "+" : ""}${fd.slopeBp.toFixed(0)} bp` : "" },
+        { k: "A6: US 10Y Treasury", v: y10L ? `${y10L.value.toFixed(2)}%` : "Unavailable", s: y10L ? `Obs: ${y10L.date}${staleBadge(y10L.date, ref, STALENESS.ust)}` : "No data", m: ci.slope2s10s !== null ? `10Y − 2Y: ${ci.slope2s10s >= 0 ? "+" : ""}${ci.slope2s10s.toFixed(0)} bp` : "" },
+        { k: "A7: 10Y−3M Curve & Inversion", v: a7.spreadBp !== null ? `${a7.spreadBp >= 0 ? "+" : ""}${a7.spreadBp.toFixed(0)} bp` : "Unavailable", s: a7.detail, m: a7.date ? `As of ${a7.date}${staleBadge(a7.date, ref, STALENESS.ust)}` : "" },
+      ];
+      document.getElementById("overviewCards").innerHTML = ovCards.map((c) => `<div class="stat-card"><div class="stat-label">${c.k}</div><div class="stat-value">${c.v}</div><div class="stat-sub">${c.s}</div><div class="stat-meta">${c.m}</div></div>`).join("");
+
+      document.getElementById("regimeStrip").innerHTML = [
+        { k: "Fed Path", v: fd.available ? fd.fedPath : "Unavailable" },
+        { k: "Short-End Curve (2Y−3M)", v: fd.available ? fd.shortSlope : "Unavailable" },
+        { k: "Inflation Direction (CPI YoY)", v: cpiL ? `${cpiL.value >= 0 ? "+" : ""}${cpiL.value.toFixed(2)}% (${cpiL.date})` : "Unavailable" },
+        { k: "Equity Entry", v: "DATA PENDING" },
+      ].map((b) => `<div class="regime-box"><div class="regime-key">${b.k}</div><div class="regime-val">${b.v}</div></div>`).join("");
+
+      const uDates = Array.from(new Set([...state.ust.map((r) => r.date), ...state.fed.map((r) => r.date)])).sort();
+      const uMap = Object.fromEntries(state.ust.map((r) => [r.date, r]));
+      const fMap = Object.fromEntries(state.fed.map((r) => [r.date, r]));
+      const merged = uDates.map((d) => ({
+        date: d,
+        fedMid: fMap[d]?.mid ?? null,
+        m3: uMap[d]?.m3 ?? null,
+        m6: uMap[d]?.m6 ?? null,
+        y1: uMap[d]?.y1 ?? null,
+        y2: uMap[d]?.y2 ?? null,
+      }));
+      const ovR = filterRange(merged, state.ovRange);
+      drawChart("ov", "overviewChart", ovR.map((r) => r.date), [
+        { label: "Fed Target Midpoint", data: ovR.map((r) => r.fedMid), borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
+        { label: "US 3M Treasury", data: ovR.map((r) => r.m3), borderColor: "#10b981", backgroundColor: "#10b981", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
+        { label: "US 6M Treasury", data: ovR.map((r) => r.m6), borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
+        { label: "US 2Y Treasury", data: ovR.map((r) => r.y2), borderColor: "#a78bfa", backgroundColor: "#a78bfa", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
+      ], "Yield / Rate (%)");
+
+      let hLine = "No clear USD duration edge", sText = "Compare actual 3M, 6M and 12M USD FD quotations. Splitting maturities may be considered when the market signals disagree.";
+      if (!fd.available) { hLine = "USD duration assessment unavailable."; sText = "Required Treasury or Fed target midpoint inputs are missing."; }
+      else if (fd.env === "LONG") { hLine = "Rates favour comparing longer USD FD terms"; sText = "Compare 6M and 12M USD FD terms before short-term rates decline further, while retaining sufficient liquidity."; }
+      else if (fd.env === "SHORT") { hLine = "Rates favour retaining USD renewal flexibility"; sText = "Compare shorter USD FD terms first so that maturing cash can reprice sooner if rates remain firm or rise."; }
+
+      const bullets = [
+        `6M minus Fed midpoint: ${fd.available ? `${fd.fedBp >= 0 ? "+" : ""}${fd.fedBp.toFixed(0)} bp (${fd.fedPath})` : "Unavailable"}`,
+        `2Y minus 3M short-end slope: ${fd.available ? `${fd.slopeBp >= 0 ? "+" : ""}${fd.slopeBp.toFixed(0)} bp (${fd.shortSlope})` : "Unavailable"}`,
+        `A7 10Y−3M curve status: ${a7.detail}`,
+        `Tenor pickup: 3M→6M ${fd.available ? `${fd.p36 >= 0 ? "+" : ""}${fd.p36.toFixed(0)} bp (${fd.p36Cls})` : "Unavailable"}; 6M→1Y ${fd.available && fd.p61 !== null ? `${fd.p61 >= 0 ? "+" : ""}${fd.p61.toFixed(0)} bp (${fd.p61Cls})` : "Unavailable"}`,
+        `Simple ex-post real-rate proxy (3M − CPI YoY): ${ci.r3 !== null ? `${ci.r3 >= 0 ? "+" : ""}${ci.r3.toFixed(2)} pp (${ci.r3Cls})` : "Unavailable"}`,
+      ];
+      const synth = `<h3 class="synth-headline">${hLine}</h3><ul class="synth-list">${bullets.map((b) => `<li>${b}</li>`).join("")}</ul><p class="synth-copy">${sText}</p><p class="synth-copy"><strong>Equity-data status:</strong> Equity-entry assessment is unavailable until S&amp;P 500 price-index history is production-ready.</p><p class="synth-boundary">This is a public-market assessment. Final action depends on private FD quotations, maturity dates, liquidity needs and allocation limits maintained outside GitHub.</p>`;
+      document.getElementById("overviewSynthesisBody").innerHTML = synth;
+      document.getElementById("fdSynthesisPanel").innerHTML = `<div class="panel-header"><h2 class="panel-title">Deterministic USD FD Duration Synthesis (Version 1)</h2></div>${synth}`;
+
+      document.getElementById("fdSignalCards").innerHTML = `
+        <div class="stat-card"><div class="stat-label">USD FD Duration Environment</div><div class="stat-value">${fd.available ? `${fd.env} · ${fd.label}` : fd.label}</div><div class="stat-sub">Direct 1 (6M − Fed mid): ${fd.available ? `${fd.fedBp >= 0 ? "+" : ""}${fd.fedBp.toFixed(0)} bp (${fd.fedPath})` : "Unavailable"}</div><div class="stat-meta">Direct 2 (2Y − 3M): ${fd.available ? `${fd.slopeBp >= 0 ? "+" : ""}${fd.slopeBp.toFixed(0)} bp (${fd.shortSlope})` : "Unavailable"}</div></div>
+        <div class="stat-card"><div class="stat-label">Public FD Reference Hurdle &amp; Tenor Pickup</div><div class="stat-value">${fd.hurdle !== null ? `${fd.hurdle.toFixed(2)}%` : "Unavailable"}</div><div class="stat-sub">3M→6M: ${fd.available ? `${fd.p36 >= 0 ? "+" : ""}${fd.p36.toFixed(0)} bp (${fd.p36Cls})` : "Unavailable"} · 6M→1Y: ${fd.available && fd.p61 !== null ? `${fd.p61 >= 0 ? "+" : ""}${fd.p61.toFixed(0)} bp (${fd.p61Cls})` : "Unavailable"}</div><div class="stat-meta">This is a public-market reference, not a bank quotation. Compare the actual private USD FD quotation separately.</div></div>
+      `;
+
+      const fdR = filterRange(merged, state.fdRange);
+      drawChart("sr", "shortRateChart", fdR.map((r) => r.date), [
+        { label: "Fed Midpoint", data: fdR.map((r) => r.fedMid), borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
+        { label: "3M", data: fdR.map((r) => r.m3), borderColor: "#10b981", backgroundColor: "#10b981", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
+        { label: "6M", data: fdR.map((r) => r.m6), borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
+        { label: "1Y", data: fdR.map((r) => r.y1), borderColor: "#a78bfa", backgroundColor: "#a78bfa", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
+        { label: "2Y", data: fdR.map((r) => r.y2), borderColor: "#f472b6", backgroundColor: "#f472b6", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
+      ], "Rate / Yield (%)");
+
+      drawChart("sp", "spreadChart", fdR.map((r) => r.date), [
+        { label: "6M − Fed Midpoint (bp)", data: fdR.map((r) => (r.m6 !== null && r.fedMid !== null) ? (r.m6 - r.fedMid) * 100 : null), borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: " bp", dec: 0 },
+        { label: "2Y − 3M (bp)", data: fdR.map((r) => (r.y2 !== null && r.m3 !== null) ? (r.y2 - r.m3) * 100 : null), borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: " bp", dec: 0 },
+        { label: "0 bp", data: fdR.map(() => 0), borderColor: "#94a3b8", backgroundColor: "#94a3b8", borderWidth: 1, borderDash: [4, 4], pointRadius: 0, spanGaps: true, unit: " bp", dec: 0 },
+      ], "Spread (bp)");
+
+      const anc = state.ust.length ? state.ust[state.ust.length - 1].date : null;
+      const horizons = anc ? [
+        { l: "Latest", t: anc },
+        { l: "~1 Month Earlier", t: addMonths(anc, -1) },
+        { l: "~3 Months Earlier", t: addMonths(anc, -3) },
+        { l: "~1 Year Earlier", t: addYears(anc, -1) },
+      ] : [];
+      const tKeys = ["m3", "m6", "y1", "y2", "y5", "y10"], tLbls = ["3M", "6M", "1Y", "2Y", "5Y", "10Y"];
+      const expBody = horizons.map((h) => {
+        let dt = null;
+        const vals = tKeys.map((k) => {
+          const hit = latestOnOrBefore(state.ust, k, h.t);
+          if (hit && (!dt || hit.date > dt)) dt = hit.date;
+          return hit ? `${hit.value.toFixed(2)}%` : "--";
+        });
+        return `<tr><td><strong>${h.l}</strong></td><td>${dt || "N/A"}</td>${vals.map((v) => `<td>${v}</td>`).join("")}</tr>`;
+      }).join("");
+      document.getElementById("curveExplorerTable").innerHTML = `<table><thead><tr><th>Horizon</th><th>Actual Obs Date</th>${tLbls.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${expBody || `<tr><td colspan="8">No data</td></tr>`}</tbody></table>`;
+
+      document.getElementById("curveShapePanel").innerHTML = `<h2 class="panel-title">Curve Shape &amp; 3M Movement (Contextual)</h2><p class="synth-copy"><strong>10Y − 2Y slope:</strong> ${ci.slope2s10s !== null ? `${ci.slope2s10s >= 0 ? "+" : ""}${ci.slope2s10s.toFixed(0)} bp (${ci.shape})` : "Unavailable"}</p><p class="synth-copy"><strong>10Y − 3M reference (A7):</strong> ${a7.spreadBp !== null ? `${a7.spreadBp >= 0 ? "+" : ""}${a7.spreadBp.toFixed(0)} bp (${a7.status})` : "Unavailable"}</p><p class="synth-copy"><strong>3-Month Curve Movement:</strong> ${ci.move}</p><p class="stat-meta">3M changes — 2Y: ${ci.d2 !== null ? `${ci.d2 >= 0 ? "+" : ""}${ci.d2.toFixed(0)} bp` : "--"}, 10Y: ${ci.d10 !== null ? `${ci.d10 >= 0 ? "+" : ""}${ci.d10.toFixed(0)} bp` : "--"}, 2s10s: ${ci.dSpread !== null ? `${ci.dSpread >= 0 ? "+" : ""}${ci.dSpread.toFixed(0)} bp` : "--"}. Contextual only.</p>`;
+
+      const fmtR = (v, cls) => v !== null ? `${v >= 0 ? "+" : ""}${v.toFixed(2)} pp · ${cls}` : "Unavailable";
+      document.getElementById("realReturnPanel").innerHTML = `<h2 class="panel-title">Inflation &amp; Simple Ex-Post Real-Rate Proxy</h2><p class="synth-copy"><strong>3M − CPI YoY (Simple ex-post real-rate proxy):</strong> ${fmtR(ci.r3, ci.r3Cls)}</p><p class="synth-copy"><strong>6M − CPI YoY (Simple ex-post real-rate proxy):</strong> ${fmtR(ci.r6, ci.r6Cls)}</p><p class="synth-copy"><strong>10Y − CPI YoY (Simple ex-post real-rate proxy):</strong> ${fmtR(ci.r10, ci.r10Cls)}</p><p class="synth-copy"><strong>Fed midpoint − Core PCE YoY (Simple ex-post real-rate proxy):</strong> ${fmtR(ci.rFed, ci.rFedCls)}</p><p class="stat-meta">Simple ex-post real-rate proxy only — not realised investment returns, market-implied real yields, TIPS yields, or forecasts.</p>`;
+
+      document.getElementById("pendingEquityMetrics").innerHTML = PENDING_LABELS.map((l) => `<div class="inactive-item"><div class="inactive-name">${l}</div><div class="inactive-state">Pending S&amp;P 500 validation</div></div>`).join("");
+
+      document.getElementById("fxContextCards").innerHTML = [
+        { k: "D1: Latest USD/SGD", v: fxC.last ? fxC.last.value.toFixed(4) : "Unavailable", s: fxC.last ? `Date: ${fxC.last.date}${staleBadge(fxC.last.date, ref, STALENESS.fx)}` : "No data", m: `3M change: ${fxC.chg3m !== null ? `${fxC.chg3m >= 0 ? "+" : ""}${(fxC.chg3m * 100).toFixed(2)}%` : "--"}` },
+        { k: "D2: Trailing 1Y Percentile & Band", v: fxC.band, s: fxC.pct !== null ? `1Y Percentile: ${(fxC.pct * 100).toFixed(1)}%` : "Unavailable", m: (fxC.low1Y !== null && fxC.high1Y !== null) ? `Low: ${fxC.low1Y.toFixed(4)} · High: ${fxC.high1Y.toFixed(4)}` : "" },
+        { k: "D3: US 2Y minus 6M SORA", v: fxC.carryBp !== null ? `${fxC.carryBp >= 0 ? "+" : ""}${fxC.carryBp.toFixed(0)} bp` : "Unavailable", s: fxC.carryLvl, m: (fxC.y2 && fxC.s6) ? `2Y: ${fxC.y2.date}${staleBadge(fxC.y2.date, ref, STALENESS.ust)} · 6M SORA: ${fxC.s6.date}${staleBadge(fxC.s6.date, ref, STALENESS.sora)}` : "" },
+        { k: "D4: 3M Carry Direction & Trend", v: fxC.carryDir, s: `Trend: ${fxC.trend}`, m: fxC.carryChgBp !== null ? `3M carry shift: ${fxC.carryChgBp >= 0 ? "+" : ""}${fxC.carryChgBp.toFixed(0)} bp` : "" },
+      ].map((c) => `<div class="stat-card"><div class="stat-label">${c.k}</div><div class="stat-value">${c.v}</div><div class="stat-sub">${c.s}</div><div class="stat-meta">${c.m}</div></div>`).join("");
+
+      const fxF = filterRange(fxC.valid, state.fxRange);
+      const ma50Arr = fxF.map((_, i) => {
+        const gi = fxC.valid.length - fxF.length + i;
+        if (gi < 49) return null;
+        return fxC.valid.slice(gi - 49, gi + 1).reduce((a, b) => a + b.usdsgd, 0) / 50;
+      });
+      const ma200Arr = fxF.map((_, i) => {
+        const gi = fxC.valid.length - fxF.length + i;
+        if (gi < 199) return null;
+        return fxC.valid.slice(gi - 199, gi + 1).reduce((a, b) => a + b.usdsgd, 0) / 200;
+      });
+      drawChart("fxt", "fxTrendChart", fxF.map((r) => r.date), [
+        { label: "USD/SGD", data: fxF.map((r) => r.usdsgd), borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "", dec: 4 },
+        { label: "MA50", data: ma50Arr, borderColor: "#10b981", backgroundColor: "#10b981", borderWidth: 1.75, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "", dec: 4 },
+        { label: "MA200", data: ma200Arr, borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderWidth: 1.75, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "", dec: 4 },
+      ], "USD/SGD");
+
+      const cDates = Array.from(new Set([...state.ust.filter((r) => typeof r.y2 === "number").map((r) => r.date), ...state.sora.filter((r) => typeof r.m6 === "number").map((r) => r.date)])).sort();
+      const cMerged = cDates.map((d) => {
+        const hy = latestOnOrBefore(state.ust, "y2", d), hs = latestOnOrBefore(state.sora, "m6", d);
+        return { date: d, diffBp: (hy && hs) ? (hy.value - hs.value) * 100 : null };
+      });
+      const cF = filterRange(cMerged, state.fxRange);
+      drawChart("cs", "carrySpreadChart", cF.map((r) => r.date), [
+        { label: "US 2Y − 6M SORA (bp)", data: cF.map((r) => r.diffBp), borderColor: "#a78bfa", backgroundColor: "#a78bfa", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: " bp", dec: 0 },
+        { label: "0 bp", data: cF.map(() => 0), borderColor: "#94a3b8", backgroundColor: "#94a3b8", borderWidth: 1, borderDash: [4, 4], pointRadius: 0, spanGaps: true, unit: " bp", dec: 0 },
+      ], "Spread (bp)");
+
+      document.getElementById("fxStatementPanel").innerHTML = `<h2 class="panel-title">Deterministic USD/SGD Interpretation</h2><p class="synth-copy">${fxC.stmt}</p>`;
+
+      const allD = [...state.ust, ...state.fed, ...state.cpi, ...state.pce, ...state.fx, ...state.sora].map((r) => r.date).sort();
+      document.getElementById("metaInfo").textContent = `Rendered: ${stamp()} | Latest data date: ${allD.length ? allD[allD.length - 1] : "--"}`;
+      document.getElementById("dataCoverageLine").textContent = `Datasets loaded — UST: ${state.ust.length}, Fed: ${state.fed.length}, CPI: ${state.cpi.length}, Core PCE: ${state.pce.length}, USD/SGD: ${state.fx.length}, SORA: ${state.sora.length}.`;
+    }
+
+    function bindUI() {
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => { b.classList.remove("active"); b.setAttribute("aria-selected", "false"); });
+          btn.classList.add("active"); btn.setAttribute("aria-selected", "true");
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+          render();
+        });
+      });
+      const wireGroup = (attr, prop) => {
+        document.querySelectorAll(`[${attr}]`).forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(`[${attr}]`).forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            state[prop] = btn.dataset[attr.replace("data-", "").replace(/-([a-z])/g, (_, c) => c.toUpperCase())];
+            render();
+          });
+        });
+      };
+      wireGroup("data-ov-range", "ovRange");
+      wireGroup("data-fd-range", "fdRange");
+      wireGroup("data-fx-range", "fxRange");
+    }
+
+    async function fetchOpt(url) {
+      try { const r = await fetch(`${url}?t=${Date.now()}`); return r.ok ? await r.text() : null; } catch (_) { return null; }
+    }
+
+    async function init() {
+      bindUI();
+      document.getElementById("metaInfo").textContent = `Rendered: ${stamp()} | Loading Version 1 datasets...`;
+      const [ustT, fedT, cpiT, pceT, fxT, soraT, fomcT] = await Promise.all([
+        fetchOpt(PATHS.ust), fetchOpt(PATHS.fed), fetchOpt(PATHS.cpi),
+        fetchOpt(PATHS.pce), fetchOpt(PATHS.fx), fetchOpt(PATHS.sora), fetchOpt(PATHS.fomc)
+      ]);
+      if (!ustT && !fedT && !fxT && !soraT) showError("Unable to load Version 1 CSV datasets from ../data/history/.");
+
+      if (ustT) state.ust = parseCSV(ustT, { date: ["date", "observationdate"], m3: ["ust3m", "3m", "dgs3mo"], m6: ["ust6m", "6m", "dgs6mo"], y1: ["ust1y", "1y", "dgs1"], y2: ["ust2y", "2y", "dgs2"], y5: ["ust5y", "5y", "dgs5"], y10: ["ust10y", "10y", "dgs10"], y30: ["ust30y", "30y", "dgs30"] });
+      if (fedT) state.fed = buildFed(parseCSV(fedT, { date: ["effectivedate", "date", "observationdate"], lower: ["targetlower", "lower", "dfedtarl"], upper: ["targetupper", "upper", "dfedtaru"], mid: ["targetmidpoint", "midpoint", "mid"] }));
+      if (cpiT) state.cpi = buildYoY(parseCSV(cpiT, { date: ["date", "observationdate", "month"], val: ["uscpisa", "cpi", "value", "index"] }));
+      if (pceT) state.pce = buildYoY(parseCSV(pceT, { date: ["date", "observationdate", "month"], val: ["uscorepce", "corepce", "pce", "value", "index"] }));
+      if (fxT) state.fx = parseCSV(fxT, { date: ["date", "observationdate"], usdsgd: ["usdsgd", "usd_sgd"] });
+      if (soraT) state.sora = parseCSV(soraT, { date: ["date", "observationdate"], m6: ["sora6mcompounded", "6mcompounded", "6m", "sora6m"] });
+
+      document.getElementById("fomcStatus").textContent = (fomcT && fomcT.trim().length) ? "FOMC calendar connected." : "FOMC calendar not connected.";
+      const refs = [state.ust, state.fx, state.sora, state.cpi, state.pce].map((arr) => arr.length ? arr[arr.length - 1].date : null).filter(Boolean).sort();
+      state.refDate = refs.length ? refs[refs.length - 1] : null;
+      render();
+    }
+
+    init();
+  </script>
+</body>
+</html>
