@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daily PF Workbook Update — PF Market Data</title>
+  <title>Daily Update — PF Market Data</title>
   <!-- Replace href below with data:image/jpeg;base64,<BASE64_OF_Browser_Icon.jpeg> to embed Browser Icon.jpeg directly -->
   <link
     rel="icon"
@@ -360,11 +360,11 @@
       <span class="toolbar-meta" id="page-loaded-at">Loading latest CSVs…</span>
     </div>
 
-    <div class="badge">Daily Workbook Helper</div>
-    <h1>PF Workbook Daily Copy Console</h1>
+    <div class="badge">Daily Copy Console</div>
+    <h1>PF Market Data Daily Copy Console</h1>
     <p class="subtitle">
       Reads the latest snapshots from <code>data/current/</code> and formats values so you can copy and paste
-      straight into <code>PF.xlsx</code>. Blank cells are kept in place so row alignment stays intact.
+      into your spreadsheet. Blank cells are kept in place so row alignment stays intact.
     </p>
 
     <div class="toolbar">
@@ -381,7 +381,7 @@
       <article class="section-card" id="sec-prulink">
         <div class="section-head">
           <div>
-            <h2 class="section-title">PRULink — <code>bid_nav</code> (G23:G28)</h2>
+            <h2 class="section-title">PRULink Funds</h2>
             <p class="section-sub" id="src-prulink">Source: <code>data/current/latest_prulink_nav.csv</code></p>
           </div>
           <div class="btn-group">
@@ -416,8 +416,8 @@
       <article class="section-card" id="sec-forex">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Forex &amp; Metals — <code>bank_sell</code> (Left) &amp; <code>bank_buy</code> (Right) (Rows 9–25)</h2>
-            <p class="section-sub" id="src-forex">Source: <code>data/current/latest_forex_metals.csv</code> (tab-separated <code>bank_sell</code> ↹ <code>bank_buy</code>, blank cells preserved)</p>
+            <h2 class="section-title">Forex &amp; Metals</h2>
+            <p class="section-sub" id="src-forex">Source: <code>../data/current/latest_forex_metals.csv</code></p>
           </div>
           <div class="btn-group">
             <button class="btn primary" id="copy-forex-combined" type="button" disabled>Copy Forex &amp; Metals</button>
@@ -452,7 +452,7 @@
       <article class="section-card" id="sec-cash">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Cash Funds — <code>nav</code> (Cols C–G)</h2>
+            <h2 class="section-title">Cash Funds</h2>
             <p class="section-sub" id="src-cash">Source: <code>data/current/Cash_Funds_Historical_NAV.csv</code></p>
           </div>
           <div class="btn-group">
@@ -487,7 +487,7 @@
     </section>
 
     <p class="footer-note">
-      Read-only view over <code>data/current/</code>. No private workbook data or holdings are stored in this repository.
+      Read-only view over <code>data/current/</code>.
     </p>
   </main>
 
@@ -713,7 +713,7 @@
     function renderForex(payload) {
       const { url, rows } = payload;
       document.getElementById("src-forex").innerHTML =
-        `Source: <code>${escapeHtml(url)}</code> (tab-separated <code>bank_sell</code> ↹ <code>bank_buy</code>, blank cells preserved)`;
+        `Source: <code>${escapeHtml(url)}</code>`;
       const tbody = document.getElementById("tbody-forex");
       const meta = document.getElementById("meta-forex");
       const btnCombined = document.getElementById("copy-forex-combined");
@@ -729,7 +729,6 @@
         return;
       }
 
-      // Left column in PF.xlsx = bank_sell; Right column in PF.xlsx = bank_buy
       clipboardPayload.forexCombined = rows
         .map(r => `${r.bank_sell ?? ""}\t${r.bank_buy ?? ""}`)
         .join("\n");
