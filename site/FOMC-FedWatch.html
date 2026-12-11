@@ -383,6 +383,8 @@
       "#84cc16",
     ];
 
+    const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
     let fomcRows = [];
     let fedwatchRows = [];
     let fwChart = null;
@@ -408,10 +410,14 @@
     function parseDateValue(raw) {
       if (!raw) return null;
       const cleaned = String(raw).trim().replace(/\bSept\b/i, "Sep");
+      const isoMatch = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (isoMatch) {
+        return Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+      }
       const m = cleaned.match(/^(\d{1,2})-([A-Za-z]{3,9})-(\d{4})$/);
       if (!m) {
-        const iso = new Date(cleaned);
-        return Number.isNaN(iso.getTime()) ? null : iso.getTime();
+        const dt = new Date(cleaned);
+        return Number.isNaN(dt.getTime()) ? null : dt.getTime();
       }
       const months = {
         jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
@@ -420,6 +426,16 @@
       const mo = months[m[2].slice(0, 3).toLowerCase()];
       if (mo === undefined) return null;
       return Date.UTC(Number(m[3]), mo, Number(m[1]));
+    }
+
+    function canonicalMeetingDate(raw) {
+      const ts = parseDateValue(raw);
+      if (ts === null) return String(raw || "").trim();
+      const d = new Date(ts);
+      const day = String(d.getUTCDate()).padStart(2, "0");
+      const mon = MONTH_NAMES[d.getUTCMonth()];
+      const yr = d.getUTCFullYear();
+      return `${day}-${mon}-${yr}`;
     }
 
     function splitCSVLine(line) {
@@ -522,35 +538,40 @@
     }
 
     function populateMeetingDropdown() {
-      const meetingMap = new Map();
+      // Key by timestamp so YYYY-MM-DD and DD-Mon-YYYY for the same date collapse into one DD-Mon-YYYY option
+      const byTs = new Map();
       for (const r of fedwatchRows) {
-        const mStr = r["FOMC Meeting Date"];
-        const ts = parseDateValue(mStr);
-        if (mStr && ts !== null) {
-          meetingMap.set(mStr, ts);
+        const raw = r["FOMC Meeting Date"];
+        const ts = parseDateValue(raw);
+        if (raw && ts !== null && !byTs.has(ts)) {
+          byTs.set(ts, canonicalMeetingDate(raw));
         }
       }
 
-      const sortedMeetings = Array.from(meetingMap.entries())
-        .sort((a, b) => a[1] - b[1])
-        .map(([k]) => k);
+      const sortedEntries = Array.from(byTs.entries()).sort((a, b) => a[0] - b[0]);
 
       const select = document.getElementById("meetingSelect");
-      select.innerHTML = sortedMeetings
-        .map((m) => `<option value="${m}">${m}</option>`)
+      select.innerHTML = sortedEntries
+        .map(([, label]) => `<option value="${label}">${label}</option>`)
         .join("");
 
-      if (sortedMeetings.length) {
-        // Default to the earliest upcoming meeting in FedWatch (or last if all past)
+      if (sortedEntries.length) {
         const nowTs = Date.now();
-        const upcoming = sortedMeetings.find((m) => (meetingMap.get(m) || 0) >= nowTs - 86400000);
-        select.value = upcoming || sortedMeetings[sortedMeetings.length - 1];
+        const upcoming = sortedEntries.find(([ts]) => ts >= nowTs - 86400000);
+        select.value = upcoming ? upcoming[1] : sortedEntries[sortedEntries.length - 1][1];
       }
     }
 
     function renderFedWatchForMeeting(meetingDateStr) {
-      const subset = fedwatchRows.filter((r) => r["FOMC Meeting Date"] === meetingDateStr);
-      document.getElementById("cardSelectedMeeting").textContent = meetingDateStr || "--";
+      const targetTs = parseDateValue(meetingDateStr);
+      const displayLabel = canonicalMeetingDate(meetingDateStr);
+      const subset = fedwatchRows.filter((r) => {
+        const rTs = parseDateValue(r["FOMC Meeting Date"]);
+        if (targetTs !== null && rTs !== null) return rTs === targetTs;
+        return canonicalMeetingDate(r["FOMC Meeting Date"]) === displayLabel;
+      });
+
+      document.getElementById("cardSelectedMeeting").textContent = displayLabel || "--";
 
       if (!subset.length) {
         document.getElementById("cardSelectedMeetingSub").textContent = "No FedWatch snapshots for meeting.";
