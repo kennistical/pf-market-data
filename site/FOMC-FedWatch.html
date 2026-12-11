@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FOMC Decisions &amp; CME FedWatch</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --surface: #131c2e;
+      --surface-2: #19243b;
+      --border: #25334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --pos: #34d399;
+      --neg: #fb7185;
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 20px 44px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .home-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .home-link svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-info {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sub {
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    label.select-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    select,
+    input[type="search"] {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      outline: none;
+    }
+
+    select:focus,
+    input[type="search"]:focus {
+      border-color: var(--accent);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 410px;
+      width: 100%;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      max-height: 460px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th,
+    td {
+      padding: 9px 11px;
+      text-align: left;
+      border-bottom: 1px solid rgba(37, 51, 77, 0.7);
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-2);
+      color: #e2e8f0;
+      font-weight: 700;
+      z-index: 1;
+    }
+
+    tr:hover td {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+
+    .pill.hike {
+      background: rgba(251, 113, 133, 0.16);
+      color: var(--neg);
+    }
+
+    .pill.cut {
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--pos);
+    }
+
+    .pill.hold {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+    }
+
+    .pill.pending {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warn);
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    @media (max-width: 600px) {
+      .chart-wrap {
+        height: 310px;
+      }
+      .meta-info {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
+          </svg>
+        </a>
+        <h1>FOMC Decisions &amp; CME FedWatch</h1>
+      </div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading FOMC &amp; FedWatch history...</div>
+    </div>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <section class="cards-grid" aria-label="Current Policy & FedWatch Summary">
+      <div class="stat-card">
+        <div class="stat-label">Current Target Range &amp; Midpoint</div>
+        <div class="stat-value" id="cardTargetRange">--</div>
+        <div class="stat-sub" id="cardTargetSub">--</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Latest FOMC Decision</div>
+        <div class="stat-value" id="cardLatestAction">--</div>
+        <div class="stat-sub" id="cardLatestActionSub">--</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Selected FedWatch Meeting</div>
+        <div class="stat-value" id="cardSelectedMeeting">--</div>
+        <div class="stat-sub" id="cardSelectedMeetingSub">--</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Top Implied Target Range (Latest Snapshot)</div>
+        <div class="stat-value" id="cardTopProb">--</div>
+        <div class="stat-sub" id="cardTopProbSub">--</div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="FedWatch Probability Stacked Line Chart">
+      <div class="panel-header">
+        <h2 class="panel-title">FedWatch Target Rate Probability Trajectory (Stacked to 100%)</h2>
+        <div class="control-group">
+          <label class="select-label" for="meetingSelect">FOMC Meeting Date:</label>
+          <select id="meetingSelect"></select>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="fedwatchChart"></canvas>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="FOMC Historical Meetings and Decisions">
+      <div class="panel-header">
+        <h2 class="panel-title">FOMC Meetings &amp; Rate Decisions History</h2>
+        <div class="control-group">
+          <label class="select-label" for="actionFilter">Action:</label>
+          <select id="actionFilter">
+            <option value="ALL">All Actions</option>
+            <option value="Hike">Hike</option>
+            <option value="Cut">Cut</option>
+            <option value="Hold">Hold</option>
+            <option value="Pending">Pending</option>
+          </select>
+          <input type="search" id="fomcSearch" placeholder="Filter cycle, date, phase..." />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Announcement Date</th>
+              <th>Type</th>
+              <th>Action</th>
+              <th>Change (bps)</th>
+              <th>Target Lower</th>
+              <th>Target Upper</th>
+              <th>Midpoint</th>
+              <th>Cycle ID</th>
+              <th>Phase</th>
+              <th>Cycle Cum. (bps)</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="fomcTbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const FOMC_CSV_URL = "../data/history/FOMC_Dates_Decisions.csv";
+    const FEDWATCH_CSV_URL = "../data/history/FedWatch.csv";
+
+    const PALETTE = [
+      "#38bdf8",
+      "#34d399",
+      "#f59e0b",
+      "#fb7185",
+      "#a78bfa",
+      "#22d3ee",
+      "#f472b6",
+      "#84cc16",
+    ];
+
+    let fomcRows = [];
+    let fedwatchRows = [];
+    let fwChart = null;
+
+    function formatStamp() {
+      return new Date().toLocaleString("en-SG", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+
+    function parseDateValue(raw) {
+      if (!raw) return null;
+      const cleaned = String(raw).trim().replace(/\bSept\b/i, "Sep");
+      const m = cleaned.match(/^(\d{1,2})-([A-Za-z]{3,9})-(\d{4})$/);
+      if (!m) {
+        const iso = new Date(cleaned);
+        return Number.isNaN(iso.getTime()) ? null : iso.getTime();
+      }
+      const months = {
+        jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+        jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+      };
+      const mo = months[m[2].slice(0, 3).toLowerCase()];
+      if (mo === undefined) return null;
+      return Date.UTC(Number(m[3]), mo, Number(m[1]));
+    }
+
+    function splitCSVLine(line) {
+      const out = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') inQuotes = !inQuotes;
+        else if (ch === "," && !inQuotes) {
+          out.push(cur.trim());
+          cur = "";
+        } else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function parseCSVObjects(text) {
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^\uFEFF/, "").replace(/^"|"$/g, "").trim());
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+        if (!cols.length || cols.every((c) => c === "")) continue;
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h] = cols[idx] ?? "";
+        });
+        rows.push(obj);
+      }
+      return rows;
+    }
+
+    function actionBadge(action) {
+      const a = (action || "").trim();
+      const cls = a.toLowerCase() === "hike"
+        ? "hike"
+        : a.toLowerCase() === "cut"
+        ? "cut"
+        : a.toLowerCase() === "hold"
+        ? "hold"
+        : "pending";
+      return `<span class="pill ${cls}">${a || "--"}</span>`;
+    }
+
+    function renderSummaryCards() {
+      const announced = fomcRows
+        .filter((r) => (r["Action"] || "").toLowerCase() !== "pending")
+        .sort((a, b) => (parseDateValue(b["Announcement Date"]) || 0) - (parseDateValue(a["Announcement Date"]) || 0));
+
+      if (announced.length) {
+        const latest = announced[0];
+        const lower = latest["Target Lower (%)"] || "--";
+        const upper = latest["Target Upper (%)"] || lower;
+        const mid = latest["Target Midpoint (%)"] || "--";
+        document.getElementById("cardTargetRange").textContent = `${lower}–${upper}`;
+        document.getElementById("cardTargetSub").textContent = `Midpoint: ${mid} · As of ${latest["Announcement Date"]}`;
+
+        const chg = latest["Change (bps)"] ? ` (${latest["Change (bps)"]} bps)` : "";
+        document.getElementById("cardLatestAction").innerHTML = `${actionBadge(latest["Action"])} <span style="font-size:1.1rem;">${chg}</span>`;
+        document.getElementById("cardLatestActionSub").textContent = `${latest["Announcement Date"]} · ${latest["Cycle ID"] || ""}`;
+      }
+    }
+
+    function renderFomcTable() {
+      const actionVal = document.getElementById("actionFilter").value;
+      const query = document.getElementById("fomcSearch").value.trim().toLowerCase();
+
+      const filtered = fomcRows
+        .slice()
+        .sort((a, b) => (parseDateValue(b["Announcement Date"]) || 0) - (parseDateValue(a["Announcement Date"]) || 0))
+        .filter((r) => {
+          if (actionVal !== "ALL" && (r["Action"] || "").toLowerCase() !== actionVal.toLowerCase()) {
+            return false;
+          }
+          if (!query) return true;
+          return Object.values(r).some((v) => String(v).toLowerCase().includes(query));
+        });
+
+      const tbody = document.getElementById("fomcTbody");
+      tbody.innerHTML = filtered
+        .map((r) => `
+          <tr>
+            <td>${r["Announcement Date"] || "--"}</td>
+            <td>${r["Decision Type"] || "--"}</td>
+            <td>${actionBadge(r["Action"])}</td>
+            <td>${r["Change (bps)"] || "--"}</td>
+            <td>${r["Target Lower (%)"] || "--"}</td>
+            <td>${r["Target Upper (%)"] || "--"}</td>
+            <td>${r["Target Midpoint (%)"] || "--"}</td>
+            <td>${r["Cycle ID"] || "--"}</td>
+            <td>${r["Cycle Phase"] || "--"}</td>
+            <td>${r["Cumulative Move in Cycle (bps)"] || "--"}</td>
+            <td>${r["Announced?"] || "--"}</td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    function populateMeetingDropdown() {
+      const meetingMap = new Map();
+      for (const r of fedwatchRows) {
+        const mStr = r["FOMC Meeting Date"];
+        const ts = parseDateValue(mStr);
+        if (mStr && ts !== null) {
+          meetingMap.set(mStr, ts);
+        }
+      }
+
+      const sortedMeetings = Array.from(meetingMap.entries())
+        .sort((a, b) => a[1] - b[1])
+        .map(([k]) => k);
+
+      const select = document.getElementById("meetingSelect");
+      select.innerHTML = sortedMeetings
+        .map((m) => `<option value="${m}">${m}</option>`)
+        .join("");
+
+      if (sortedMeetings.length) {
+        // Default to the earliest upcoming meeting in FedWatch (or last if all past)
+        const nowTs = Date.now();
+        const upcoming = sortedMeetings.find((m) => (meetingMap.get(m) || 0) >= nowTs - 86400000);
+        select.value = upcoming || sortedMeetings[sortedMeetings.length - 1];
+      }
+    }
+
+    function renderFedWatchForMeeting(meetingDateStr) {
+      const subset = fedwatchRows.filter((r) => r["FOMC Meeting Date"] === meetingDateStr);
+      document.getElementById("cardSelectedMeeting").textContent = meetingDateStr || "--";
+
+      if (!subset.length) {
+        document.getElementById("cardSelectedMeetingSub").textContent = "No FedWatch snapshots for meeting.";
+        document.getElementById("cardTopProb").textContent = "--";
+        document.getElementById("cardTopProbSub").textContent = "--";
+        if (fwChart) {
+          fwChart.data.labels = [];
+          fwChart.data.datasets = [];
+          fwChart.update();
+        }
+        return;
+      }
+
+      const snapMap = new Map();
+      const rangeLabelsSet = new Set();
+
+      for (const r of subset) {
+        const sStr = r["Snapshot Date"];
+        const ts = parseDateValue(sStr);
+        if (!sStr || ts === null) continue;
+        snapMap.set(sStr, ts);
+        const low = r["Range Lower (bp)"] || "";
+        const high = r["Range Upper (bp)"] || "";
+        const rngLabel = `${low}–${high} bp`;
+        rangeLabelsSet.add(rngLabel);
+      }
+
+      const snapshots = Array.from(snapMap.entries())
+        .sort((a, b) => a[1] - b[1])
+        .map(([k]) => k);
+
+      const ranges = Array.from(rangeLabelsSet).sort((a, b) => {
+        const aLow = Number(a.split("–")[0]) || 0;
+        const bLow = Number(b.split("–")[0]) || 0;
+        return aLow - bLow;
+      });
+
+      const matrix = new Map();
+      for (const r of subset) {
+        const sStr = r["Snapshot Date"];
+        const rngLabel = `${r["Range Lower (bp)"] || ""}–${r["Range Upper (bp)"] || ""} bp`;
+        const prob = Number(r["Probability (%)"]);
+        matrix.set(`${sStr}__${rngLabel}`, Number.isFinite(prob) ? prob : 0);
+      }
+
+      const lastSnap = snapshots[snapshots.length - 1];
+      document.getElementById("cardSelectedMeetingSub").textContent =
+        `${snapshots.length} snapshots (${snapshots[0]} to ${lastSnap})`;
+
+      let topRange = "--";
+      let topProb = -1;
+      for (const rng of ranges) {
+        const p = matrix.get(`${lastSnap}__${rng}`) ?? 0;
+        if (p > topProb) {
+          topProb = p;
+          topRange = rng;
+        }
+      }
+      document.getElementById("cardTopProb").textContent = topProb >= 0 ? `${topProb.toFixed(1)}%` : "--";
+      document.getElementById("cardTopProbSub").textContent = `${topRange} on ${lastSnap}`;
+
+      const datasets = ranges.map((rng, idx) => {
+        const color = PALETTE[idx % PALETTE.length];
+        return {
+          label: rng,
+          data: snapshots.map((s) => matrix.get(`${s}__${rng}`) ?? 0),
+          borderColor: color,
+          backgroundColor: `${color}44`,
+          borderWidth: 1.8,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          fill: true,
+          tension: 0.15,
+        };
+      });
+
+      if (fwChart) {
+        fwChart.data.labels = snapshots;
+        fwChart.data.datasets = datasets;
+        fwChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById("fedwatchChart").getContext("2d");
+      fwChart = new Chart(ctx, {
+        type: "line",
+        data: { labels: snapshots, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { labels: { color: "#e2e8f0", usePointStyle: true, boxWidth: 10 } },
+            tooltip: {
+              callbacks: {
+                label: (item) => `${item.dataset.label}: ${Number(item.parsed.y ?? 0).toFixed(1)}%`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              stacked: true,
+              ticks: { color: "#94a3b8", maxTicksLimit: 12 },
+              grid: { color: "rgba(148, 163, 184, 0.1)" },
+            },
+            y: {
+              stacked: true,
+              min: 0,
+              max: 100,
+              ticks: {
+                color: "#94a3b8",
+                callback: (v) => `${Number(v).toFixed(0)}%`,
+              },
+              grid: { color: "rgba(148, 163, 184, 0.1)" },
+            },
+          },
+        },
+      });
+    }
+
+    document.getElementById("meetingSelect").addEventListener("change", (e) => {
+      renderFedWatchForMeeting(e.target.value);
+    });
+    document.getElementById("actionFilter").addEventListener("change", renderFomcTable);
+    document.getElementById("fomcSearch").addEventListener("input", renderFomcTable);
+
+    async function init() {
+      const metaEl = document.getElementById("metaInfo");
+      const stamp = formatStamp();
+      metaEl.textContent = `Rendered: ${stamp} | Loading FOMC & FedWatch history...`;
+
+      try {
+        const [fomcRes, fwRes] = await Promise.all([
+          fetch(`${FOMC_CSV_URL}?t=${Date.now()}`),
+          fetch(`${FEDWATCH_CSV_URL}?t=${Date.now()}`),
+        ]);
+        if (!fomcRes.ok) throw new Error(`HTTP ${fomcRes.status} loading ${FOMC_CSV_URL}`);
+        if (!fwRes.ok) throw new Error(`HTTP ${fwRes.status} loading ${FEDWATCH_CSV_URL}`);
+
+        fomcRows = parseCSVObjects(await fomcRes.text());
+        fedwatchRows = parseCSVObjects(await fwRes.text());
+
+        metaEl.textContent =
+          `Rendered: ${stamp} | FOMC rows: ${fomcRows.length} · FedWatch rows: ${fedwatchRows.length}`;
+
+        renderSummaryCards();
+        renderFomcTable();
+        populateMeetingDropdown();
+        renderFedWatchForMeeting(document.getElementById("meetingSelect").value);
+      } catch (err) {
+        showError(`Unable to load FOMC/FedWatch data: ${err.message}`);
+        metaEl.textContent = `Rendered: ${stamp} | Failed to load data`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
