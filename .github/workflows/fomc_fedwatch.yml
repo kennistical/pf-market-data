@@ -1,0 +1,69 @@
+name: FOMC & FedWatch Monitor
+
+on:
+  schedule:
+    # Tue-Sat 09:00 SGT (UTC+8) = 01:00 UTC Tue-Sat
+    - cron: "0 1 * * 2-6"
+    # Weekly Thu 11:30 SGT (UTC+8) = 03:30 UTC Thu
+    - cron: "30 3 * * 4"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Run mode: all, fomc, or fedwatch"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - fomc
+          - fedwatch
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fomc-fedwatch
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install requests pandas openpyxl
+
+      - name: Resolve run mode
+        id: run_mode
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "30 3 * * 4" ]; then
+            echo "mode=fomc" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=fedwatch" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Fetch FOMC and FedWatch updates
+        run: python scripts/fetch_fomc_fedwatch.py --mode "${{ steps.run_mode.outputs.mode }}"
+
+      - name: Commit and push updated history CSVs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history/FOMC_Dates_Decisions.csv data/history/FedWatch.csv data/history/_corrections_fomc_fedwatch.csv 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update FOMC and FedWatch history (${{ steps.run_mode.outputs.mode }})"
+            git pull --rebase
+            git push
+          fi
