@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>US Treasury Securities Yields</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --surface: #131c2e;
+      --surface-2: #19243b;
+      --border: #25334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --pos: #34d399;
+      --neg: #fb7185;
+      --warn: #f59e0b;
+      --flat: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 20px 44px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .home-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .home-link svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-info {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .signals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .signal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .signal-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .signal-headline {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .badge.inverted {
+      background: rgba(251, 113, 133, 0.16);
+      color: var(--neg);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+    }
+
+    .badge.normal {
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--pos);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .badge.flat {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warn);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .signal-detail {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--flat);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta.pos {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+
+    .stat-delta.neg {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+
+    .stat-sub {
+      margin-top: 6px;
+      font-size: 0.73rem;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .range-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .range-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .range-btn:hover {
+      background: var(--surface-2);
+      border-color: #3b527a;
+    }
+
+    .range-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06101d;
+    }
+
+    .chart-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+
+    .chart-note {
+      font-size: 0.79rem;
+      color: var(--muted);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 430px;
+      width: 100%;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    .footer-note {
+      margin-top: 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 16px 12px 36px;
+      }
+      .chart-wrap {
+        height: 320px;
+      }
+      .meta-info {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
+          </svg>
+        </a>
+        <h1>US Treasury Securities Yields</h1>
+      </div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading US Treasury yields...</div>
+    </div>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <section class="signals-grid" aria-label="Yield Trend and Curve Inversion Indicators">
+      <div class="signal-card">
+        <div class="signal-title">Yield Trend Pattern (2Y &amp; 10Y Anchors)</div>
+        <div class="signal-headline" id="trendHeadline">--</div>
+        <div class="signal-detail" id="trendDetail">Calculating yield trend from latest observations...</div>
+      </div>
+
+      <div class="signal-card">
+        <div class="signal-title">Inverted Yield Curve Indicator (10Y−2Y &amp; 10Y−3M)</div>
+        <div class="signal-headline" id="inversionHeadline">--</div>
+        <div class="signal-detail" id="inversionDetail">Calculating yield curve spreads...</div>
+      </div>
+    </section>
+
+    <section class="cards-grid" id="tenorCards" aria-label="Latest vs Previous Day Yield by Tenor"></section>
+
+    <div class="controls-row">
+      <div class="range-group" role="group" aria-label="Timeframe selector">
+        <button class="range-btn" data-range="1W">1W</button>
+        <button class="range-btn" data-range="1M">1M</button>
+        <button class="range-btn" data-range="3M">3M</button>
+        <button class="range-btn" data-range="6M">6M</button>
+        <button class="range-btn active" data-range="1Y">1Y</button>
+        <button class="range-btn" data-range="2Y">2Y</button>
+        <button class="range-btn" data-range="5Y">5Y</button>
+        <button class="range-btn" data-range="10Y">10Y</button>
+        <button class="range-btn" data-range="ALL">All</button>
+      </div>
+    </div>
+
+    <section class="chart-panel">
+      <div class="chart-header">
+        <h2 class="chart-title">US Treasury Par Yield Curve History (%)</h2>
+        <div class="chart-note">Click legend items to toggle tenors · True missing values remain gaps</div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="ustChart"></canvas>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      Source: <code>../data/history/ust_yields.csv</code> (read-only). Latest vs. prior observation compares the latest non-null value against the immediately preceding non-null observation per tenor. Curve spreads are computed in basis points (1% = 100 bp) without interpolation or forward-filling.
+    </div>
+  </main>
+
+  <script>
+    const CSV_URL = "../data/history/ust_yields.csv";
+
+    const TENORS = [
+      { key: "m1", label: "1M", color: "#38bdf8" },
+      { key: "m3", label: "3M", color: "#22d3ee" },
+      { key: "m6", label: "6M", color: "#10b981" },
+      { key: "y1", label: "1Y", color: "#84cc16" },
+      { key: "y2", label: "2Y", color: "#f59e0b" },
+      { key: "y5", label: "5Y", color: "#a78bfa" },
+      { key: "y10", label: "10Y", color: "#fb7185" },
+      { key: "y30", label: "30Y", color: "#f472b6" },
+    ];
+
+    let allRows = [];
+    let activeRange = "1Y";
+    let ustChart = null;
+
+    function formatStamp() {
+      return new Date().toLocaleString("en-SG", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+
+    function splitCSVLine(line) {
+      const out = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') inQuotes = !inQuotes;
+        else if (ch === "," && !inQuotes) {
+          out.push(cur.trim());
+          cur = "";
+        } else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function toNum(v) {
+      if (v === undefined || v === null) return null;
+      const cleaned = String(v).replace(/"/g, "").replace(/%/g, "").replace(/\s+/g, "").trim();
+      if (!cleaned || ["-", "na", "n/a", "null", "nan", "none", "."].includes(cleaned.toLowerCase())) {
+        return null;
+      }
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function parseCSV(text) {
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^"|"$/g, "").trim());
+      const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+      const findCol = (candidates) => {
+        for (let i = 0; i < headers.length; i++) {
+          if (candidates.includes(norm(headers[i]))) return i;
+        }
+        return -1;
+      };
+
+      const dateIdx = findCol(["date", "observationdate", "tradedate"]);
+      const colMap = {
+        m1: findCol(["ust1m", "1m", "dgs1mo"]),
+        m3: findCol(["ust3m", "3m", "dgs3mo"]),
+        m6: findCol(["ust6m", "6m", "dgs6mo"]),
+        y1: findCol(["ust1y", "1y", "dgs1"]),
+        y2: findCol(["ust2y", "2y", "dgs2"]),
+        y5: findCol(["ust5y", "5y", "dgs5"]),
+        y10: findCol(["ust10y", "10y", "dgs10"]),
+        y30: findCol(["ust30y", "30y", "dgs30"]),
+      };
+
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+        if (!cols.length || cols.every((c) => c === "")) continue;
+        const dt = dateIdx !== -1 ? cols[dateIdx] : cols[0];
+        if (!dt) continue;
+        const row = { date: dt };
+        for (const t of TENORS) {
+          const ci = colMap[t.key];
+          row[t.key] = ci !== -1 && ci < cols.length ? toNum(cols[ci]) : null;
+        }
+        rows.push(row);
+      }
+
+      rows.sort((a, b) => a.date.localeCompare(b.date));
+      return rows;
+    }
+
+    function getLatestAndPrev(rows, key) {
+      let latest = null;
+      let prev = null;
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const v = rows[i][key];
+        if (typeof v === "number" && Number.isFinite(v)) {
+          if (!latest) latest = { value: v, date: rows[i].date };
+          else if (!prev) {
+            prev = { value: v, date: rows[i].date };
+            break;
+          }
+        }
+      }
+      return { latest, prev };
+    }
+
+    function renderCards(rows) {
+      const grid = document.getElementById("tenorCards");
+      grid.innerHTML = TENORS.map((t) => {
+        const { latest, prev } = getLatestAndPrev(rows, t.key);
+        if (!latest) {
+          return `
+            <div class="stat-card">
+              <div class="stat-label">${t.label} Treasury</div>
+              <div class="stat-main">
+                <div class="stat-value">--</div>
+                <div class="stat-delta">--</div>
+              </div>
+              <div class="stat-sub">No data</div>
+            </div>
+          `;
+        }
+
+        let deltaHtml = `<div class="stat-delta">N/A</div>`;
+        let subText = `Date: ${latest.date} · Prior: --`;
+
+        if (prev) {
+          const diffBp = (latest.value - prev.value) * 100;
+          const pctChg = prev.value !== 0 ? ((latest.value - prev.value) / Math.abs(prev.value)) * 100 : null;
+          const sign = diffBp > 0 ? "+" : "";
+          const cls = diffBp > 0 ? "pos" : diffBp < 0 ? "neg" : "";
+          const label = pctChg !== null
+            ? `${sign}${pctChg.toFixed(2)}% (${sign}${diffBp.toFixed(0)} bp)`
+            : `${sign}${diffBp.toFixed(0)} bp`;
+          deltaHtml = `<div class="stat-delta ${cls}">${label}</div>`;
+          subText = `${latest.date} vs ${prev.date} (${prev.value.toFixed(2)}%)`;
+        }
+
+        return `
+          <div class="stat-card">
+            <div class="stat-label">${t.label} Treasury</div>
+            <div class="stat-main">
+              <div class="stat-value">${latest.value.toFixed(2)}%</div>
+              ${deltaHtml}
+            </div>
+            <div class="stat-sub">${subText}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSignals(rows) {
+      const y2 = getLatestAndPrev(rows, "y2");
+      const y10 = getLatestAndPrev(rows, "y10");
+      const m3 = getLatestAndPrev(rows, "m3");
+
+      const trendEl = document.getElementById("trendHeadline");
+      const trendDetailEl = document.getElementById("trendDetail");
+
+      const d2 = y2.latest && y2.prev ? y2.latest.value - y2.prev.value : null;
+      const d10 = y10.latest && y10.prev ? y10.latest.value - y10.prev.value : null;
+
+      if (d2 === null && d10 === null) {
+        trendEl.textContent = "Trend Unavailable";
+        trendDetailEl.textContent = "Insufficient 2Y and 10Y observations to determine daily rate trend.";
+      } else if ((d2 ?? 0) > 0 && (d10 ?? 0) > 0) {
+        trendEl.innerHTML = `Yields Rising (Bear Move) <span class="badge inverted">UP</span>`;
+      } else if ((d2 ?? 0) < 0 && (d10 ?? 0) < 0) {
+        trendEl.innerHTML = `Yields Falling (Bull Move) <span class="badge normal">DOWN</span>`;
+      } else {
+        trendEl.innerHTML = `Mixed / Diverging Curve Move <span class="badge flat">MIXED</span>`;
+      }
+
+      if (y2.latest && y10.latest) {
+        const bp2 = d2 !== null ? `${d2 >= 0 ? "+" : ""}${(d2 * 100).toFixed(0)} bp` : "N/A";
+        const bp10 = d10 !== null ? `${d10 >= 0 ? "+" : ""}${(d10 * 100).toFixed(0)} bp` : "N/A";
+        trendDetailEl.textContent = `2Y: ${y2.latest.value.toFixed(2)}% (${bp2} d/d on ${y2.latest.date}) · 10Y: ${y10.latest.value.toFixed(2)}% (${bp10} d/d on ${y10.latest.date}).`;
+      }
+
+      const invEl = document.getElementById("inversionHeadline");
+      const invDetailEl = document.getElementById("inversionDetail");
+
+      const s2s10Bp = (y10.latest && y2.latest) ? (y10.latest.value - y2.latest.value) * 100 : null;
+      const s3m10Bp = (y10.latest && m3.latest) ? (y10.latest.value - m3.latest.value) * 100 : null;
+
+      if (s2s10Bp === null && s3m10Bp === null) {
+        invEl.textContent = "Curve Spread Unavailable";
+        invDetailEl.textContent = "Missing 10Y, 2Y, or 3M yield data.";
+        return;
+      }
+
+      const primaryInverted = s2s10Bp !== null ? s2s10Bp < 0 : (s3m10Bp !== null && s3m10Bp < 0);
+      const anyInverted = (s2s10Bp !== null && s2s10Bp < 0) || (s3m10Bp !== null && s3m10Bp < 0);
+
+      if (primaryInverted) {
+        invEl.innerHTML = `Inverted Yield Curve <span class="badge inverted">INVERTED</span>`;
+      } else if (anyInverted) {
+        invEl.innerHTML = `Partial Curve Inversion <span class="badge flat">WATCH</span>`;
+      } else {
+        invEl.innerHTML = `Normal Yield Curve <span class="badge normal">NORMAL</span>`;
+      }
+
+      const p10_2 = s2s10Bp !== null ? `10Y−2Y: ${s2s10Bp >= 0 ? "+" : ""}${s2s10Bp.toFixed(0)} bp` : "10Y−2Y: N/A";
+      const p10_3 = s3m10Bp !== null ? `10Y−3M: ${s3m10Bp >= 0 ? "+" : ""}${s3m10Bp.toFixed(0)} bp` : "10Y−3M: N/A";
+      invDetailEl.textContent = `${p10_2} · ${p10_3} (negative spread indicates short/medium yields above 10Y — monitored as a macro/recession & equity-downturn risk signal).`;
+    }
+
+    function filterByRange(rows, range) {
+      if (!rows.length || range === "ALL") return rows;
+      const lastDateStr = rows[rows.length - 1].date;
+      const parts = lastDateStr.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return rows;
+
+      const cutoff = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      if (range === "1W") cutoff.setUTCDate(cutoff.getUTCDate() - 7);
+      else if (range === "1M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 1);
+      else if (range === "3M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 3);
+      else if (range === "6M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 6);
+      else if (range === "1Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
+      else if (range === "2Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
+      else if (range === "5Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
+      else if (range === "10Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
+
+      const cutoffStr = cutoff.toISOString().slice(0, 10);
+      const filtered = rows.filter((r) => r.date >= cutoffStr);
+      return filtered.length ? filtered : rows;
+    }
+
+    function renderChart(rows) {
+      if (typeof Chart === "undefined") {
+        showError("Chart.js failed to load.");
+        return;
+      }
+
+      const labels = rows.map((r) => r.date);
+      const datasets = TENORS.map((t) => ({
+        label: t.label,
+        data: rows.map((r) => r[t.key]),
+        borderColor: t.color,
+        backgroundColor: t.color,
+        borderWidth: t.key === "y10" || t.key === "y2" ? 2.3 : 1.75,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        tension: 0.15,
+        spanGaps: false,
+      }));
+
+      if (ustChart) {
+        ustChart.data.labels = labels;
+        ustChart.data.datasets = datasets;
+        ustChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById("ustChart").getContext("2d");
+      ustChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { labels: { color: "#e2e8f0", usePointStyle: true, boxWidth: 10 } },
+            tooltip: {
+              callbacks: {
+                label: (item) => {
+                  const v = item.parsed.y;
+                  return v === null || v === undefined ? `${item.dataset.label}: --` : `${item.dataset.label}: ${Number(v).toFixed(2)}%`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: { ticks: { color: "#94a3b8", maxTicksLimit: 10 }, grid: { color: "rgba(148, 163, 184, 0.1)" } },
+            y: {
+              ticks: { color: "#94a3b8", callback: (val) => `${Number(val).toFixed(2)}%` },
+              grid: { color: "rgba(148, 163, 184, 0.1)" },
+            },
+          },
+        },
+      });
+    }
+
+    function refreshView() {
+      renderChart(filterByRange(allRows, activeRange));
+    }
+
+    document.querySelectorAll(".range-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".range-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRange = btn.dataset.range;
+        refreshView();
+      });
+    });
+
+    async function init() {
+      const metaEl = document.getElementById("metaInfo");
+      const stamp = formatStamp();
+      metaEl.textContent = `Rendered: ${stamp} | Loading US Treasury yields...`;
+
+      try {
+        const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${CSV_URL}`);
+        const text = await res.text();
+        allRows = parseCSV(text);
+        if (!allRows.length) throw new Error("No valid rows found in ust_yields.csv.");
+
+        const firstDate = allRows[0].date;
+        const lastDate = allRows[allRows.length - 1].date;
+        metaEl.textContent = `Rendered: ${stamp} | Latest row: ${lastDate} | ${allRows.length} observations (${firstDate} to ${lastDate})`;
+
+        renderSignals(allRows);
+        renderCards(allRows);
+        refreshView();
+      } catch (err) {
+        showError(`Unable to load US Treasury yields: ${err.message}`);
+        metaEl.textContent = `Rendered: ${stamp} | Failed to load US Treasury yields`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
