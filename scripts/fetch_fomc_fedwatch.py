@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
-import hashlib
 import importlib.util
 import io
 import os
@@ -160,6 +159,33 @@ def seed_if_missing(filename: str) -> None:
             content = src.read()
         with hist_path.open("w", encoding="utf-8", newline="") as dst:
             dst.write(content)
+
+
+def normalize_fedwatch_history_dates() -> None:
+    """Ensure existing FedWatch history uses ISO YYYY-MM-DD in Snapshot Date for store.py."""
+    hist_path = HISTORY_DIR / FEDWATCH_FILE
+    if not hist_path.exists():
+        return
+    with hist_path.open("r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        fieldnames = reader.fieldnames or FEDWATCH_HEADER
+        rows = list(reader)
+
+    changed = False
+    for r in rows:
+        raw_snap = (r.get("Snapshot Date") or "").strip()
+        parsed_snap = parse_flexible_date(raw_snap)
+        if parsed_snap and raw_snap != parsed_snap.isoformat():
+            r["Snapshot Date"] = parsed_snap.isoformat()
+            changed = True
+
+    if changed:
+        tmp_path = hist_path.with_suffix(".csv.tmp")
+        with tmp_path.open("w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(rows)
+        os.replace(tmp_path, hist_path)
 
 
 def http_get(session: requests.Session, url: str, referer: Optional[str] = None) -> requests.Response:
@@ -474,11 +500,11 @@ def sync_fomc_dates(session: requests.Session) -> None:
 
 def sync_fedwatch(session: requests.Session) -> None:
     seed_if_missing(FEDWATCH_FILE)
+    normalize_fedwatch_history_dates()
     fomc_sorted = load_fomc_dates()
     today_sgt = now_sgt().date()
     retrieved_stamp = now_sgt().strftime("%d-%b-%Y %H:%M")
 
-    # Determine forward meetings to query (next 2 strictly after yesterday/today)
     anchor = today_sgt - dt.timedelta(days=1)
     pair_anchor = next_two_strictly_after(anchor, fomc_sorted) or next_two_strictly_after(today_sgt, fomc_sorted)
     if not pair_anchor:
