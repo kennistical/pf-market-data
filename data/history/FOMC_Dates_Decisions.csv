@@ -1,0 +1,150 @@
+Announcement Date,Decision Type,Action,Change (bps),Target Lower (%),Target Upper (%),Target Midpoint (%),Cycle ID,Cycle Phase,Days Since Prior Meeting,Cumulative Move in Cycle (bps),Months at This Level,Direction Streak,Era,Announced?
+26-Jan-2028,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,70,+175,13.6,24,Target range,Announced
+17-Nov-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,21,+175,11.3,24,Target range,Announced
+27-Oct-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,42,+175,10.6,24,Target range,Announced
+15-Sep-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,49,+175,9.2,24,Target range,Announced
+28-Jul-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,49,+175,7.6,24,Target range,Announced
+09-Jun-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,42,+175,6.0,24,Target range,Announced
+28-Apr-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,42,+175,4.6,24,Target range,Announced
+17-Mar-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,49,+175,3.3,24,Target range,Announced
+27-Jan-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,49,+175,1.6,24,Target range,Announced
+09-Dec-2026,Scheduled,Hike,+25,4.00%,4.25%,4.13%,Hiking 2026,Hiking,42,+175,0.0,24,Target range,Announced
+28-Oct-2026,Scheduled,Hold,0,3.75%,4.00%,3.88%,Hiking 2026,Hold,42,+150,1.4,23,Target range,Announced
+16-Sep-2026,Scheduled,Hike,+25,3.75%,4.00%,3.88%,Hiking 2026,Hiking,49,+150,0.0,23,Target range,Announced
+29-Jul-2026,Scheduled,Hold,0,3.50%,3.75%,3.63%,Easing 2025,Hold,42,+125,7.6,22,Target range,Announced
+17-Jun-2026,Scheduled,Hold,0,3.50%,3.75%,3.63%,Easing 2025,Hold,49,+125,6.2,22,Target range,Announced
+29-Apr-2026,Scheduled,Hold,0,3.50%,3.75%,3.63%,Easing 2025,Hold,42,+125,4.6,22,Target range,Announced
+18-Mar-2026,Scheduled,Hold,0,3.50%,3.75%,3.63%,Easing 2025,Hold,49,+125,3.3,22,Target range,Announced
+28-Jan-2026,Scheduled,Hold,0,3.50%,3.75%,3.63%,Easing 2025,Hold,49,+125,1.6,22,Target range,Announced
+10-Dec-2025,Scheduled,Cut,-25,3.50%,3.75%,3.63%,Easing 2025,Easing,42,+125,0.0,22,Target range,Announced
+29-Oct-2025,Scheduled,Cut,-25,3.75%,4.00%,3.88%,Easing 2025,Easing,42,+150,0.0,21,Target range,Announced
+17-Sep-2025,Scheduled,Cut,-25,4.00%,4.25%,4.13%,Easing 2025,Easing,49,+175,0.0,20,Target range,Announced
+30-Jul-2025,Scheduled,Hold,0,4.25%,4.50%,4.38%,Easing 2024,Hold,42,+200,7.4,19,Target range,Announced
+18-Jun-2025,Scheduled,Hold,0,4.25%,4.50%,4.38%,Easing 2024,Hold,42,+200,6.0,19,Target range,Announced
+07-May-2025,Scheduled,Hold,0,4.25%,4.50%,4.38%,Easing 2024,Hold,49,+200,4.6,19,Target range,Announced
+19-Mar-2025,Scheduled,Hold,0,4.25%,4.50%,4.38%,Easing 2024,Hold,49,+200,3.0,19,Target range,Announced
+29-Jan-2025,Scheduled,Hold,0,4.25%,4.50%,4.38%,Easing 2024,Hold,42,+200,1.4,19,Target range,Announced
+18-Dec-2024,Scheduled,Cut,-25,4.25%,4.50%,4.38%,Easing 2024,Easing,41,+200,0.0,19,Target range,Announced
+07-Nov-2024,Scheduled,Cut,-25,4.50%,4.75%,4.63%,Easing 2024,Easing,50,+225,0.0,18,Target range,Announced
+18-Sep-2024,Scheduled,Cut,-50,4.75%,5.00%,4.88%,Easing 2024,Easing,49,+250,0.0,17,Target range,Announced
+31-Jul-2024,Scheduled,Hold,0,5.25%,5.50%,5.38%,Hiking 2023,Hold,49,+300,12.2,16,Target range,Announced
+12-Jun-2024,Scheduled,Hold,0,5.25%,5.50%,5.38%,Hiking 2023,Hold,42,+300,10.5,16,Target range,Announced
+01-May-2024,Scheduled,Hold,0,5.25%,5.50%,5.38%,Hiking 2023,Hold,42,+300,9.2,16,Target range,Announced
+20-Mar-2024,Scheduled,Hold,0,5.25%,5.50%,5.38%,Hiking 2023,Hold,49,+300,7.8,16,Target range,Announced
+31-Jan-2024,Scheduled,Hold,0,5.25%,5.50%,5.38%,Hiking 2023,Hold,49,+300,6.2,16,Target range,Announced
+13-Dec-2023,Scheduled,Hold,0,5.25%,5.50%,5.38%,Hiking 2023,Hold,42,+300,4.6,16,Target range,Announced
+01-Nov-2023,Scheduled,Hold,0,5.25%,5.50%,5.38%,Hiking 2023,Hold,42,+300,3.2,16,Target range,Announced
+20-Sep-2023,Scheduled,Hold,0,5.25%,5.50%,5.38%,Hiking 2023,Hold,56,+300,1.8,16,Target range,Announced
+26-Jul-2023,Scheduled,Hike,+25,5.25%,5.50%,5.38%,Hiking 2023,Hiking,42,+300,0.0,16,Target range,Announced
+14-Jun-2023,Scheduled,Hold,0,5.00%,5.25%,5.13%,Hiking 2023,Hold,42,+275,1.4,15,Target range,Announced
+03-May-2023,Scheduled,Hike,+25,5.00%,5.25%,5.13%,Hiking 2023,Hiking,42,+275,0.0,15,Target range,Announced
+22-Mar-2023,Scheduled,Hike,+25,4.75%,5.00%,4.88%,Hiking 2023,Hiking,49,+250,0.0,14,Target range,Announced
+01-Feb-2023,Scheduled,Hike,+25,4.50%,4.75%,4.63%,Hiking 2023,Hiking,49,+225,0.0,13,Target range,Announced
+14-Dec-2022,Scheduled,Hike,+50,4.25%,4.50%,4.38%,Hiking 2022,Hiking,42,+200,0.0,12,Target range,Announced
+02-Nov-2022,Scheduled,Hike,+75,3.75%,4.00%,3.88%,Hiking 2022,Hiking,42,+150,0.0,11,Target range,Announced
+21-Sep-2022,Scheduled,Hike,+75,3.00%,3.25%,3.13%,Hiking 2022,Hiking,56,+75,0.0,10,Target range,Announced
+27-Jul-2022,Scheduled,Hike,+75,2.25%,2.50%,2.38%,Hiking 2022,Hiking,41,0,0.0,9,Target range,Announced
+16-Jun-2022,Scheduled,Hike,+75,1.50%,1.75%,1.63%,Hiking 2022,Hiking,42,-75,0.0,8,Target range,Announced
+05-May-2022,Scheduled,Hike,+50,0.75%,1.00%,0.88%,Hiking 2022,Hiking,49,-150,0.0,7,Target range,Announced
+17-Mar-2022,Scheduled,Hike,+25,0.25%,0.50%,0.38%,Hiking 2022,Hiking,50,-200,0.0,6,Target range,Announced
+26-Jan-2022,Scheduled,Hold,0,0.00%,0.25%,0.13%,Easing 2020,Hold,42,-225,22.3,5,Target range,Announced
+15-Dec-2021,Scheduled,Hold,0,0.00%,0.25%,0.13%,Easing 2020,Hold,42,-225,21.0,5,Target range,Announced
+03-Nov-2021,Scheduled,Hold,0,0.00%,0.25%,0.13%,Easing 2020,Hold,42,-225,19.6,5,Target range,Announced
+22-Sep-2021,Scheduled,Hold,0,0.00%,0.25%,0.13%,Easing 2020,Hold,56,-225,18.2,5,Target range,Announced
+28-Jul-2021,Scheduled,Hold,0,0.00%,0.25%,0.13%,Easing 2020,Hold,42,-225,16.4,5,Target range,Announced
+16-Jun-2021,Scheduled,Hold,0,0.00%,0.25%,0.13%,Easing 2020,Hold,49,-225,15.0,5,Target range,Announced
+28-Apr-2021,Scheduled,Hold,0,0.00%,0.25%,0.13%,Easing 2020,Hold,42,-225,13.4,5,Target range,Announced
+17-Mar-2021,Scheduled,Hold,0,0.00%,0.25%,0.13%,Easing 2020,Hold,49,-225,12.0,5,Target range,Announced
+27-Jan-2021,Scheduled,Hold,0,0.00%,0.25%,0.13%,Easing 2020,Hold,317,-225,10.4,5,Target range,Announced
+16-Mar-2020,Unscheduled,Cut,-100,0.00%,0.25%,0.13%,Easing 2020,Easing,13,-225,0.0,5,Target range,Announced
+03-Mar-2020,Unscheduled,Cut,-50,1.00%,1.25%,1.13%,Easing 2020,Easing,124,-125,0.0,4,Target range,Announced
+31-Oct-2019,Scheduled,Cut,-25,1.50%,1.75%,1.63%,Easing 2019,Easing,42,-75,0.0,3,Target range,Announced
+19-Sep-2019,Scheduled,Cut,-25,1.75%,2.00%,1.88%,Easing 2019,Easing,49,-50,0.0,2,Target range,Announced
+01-Aug-2019,Scheduled,Cut,-25,2.00%,2.25%,2.13%,Easing 2019,Easing,224,-25,0.0,1,Target range,Announced
+20-Dec-2018,Scheduled,Hike,+25,2.25%,2.50%,2.38%,Hiking 2018,Hiking,84,+225,0.0,9,Target range,Announced
+27-Sep-2018,Scheduled,Hike,+25,2.00%,2.25%,2.13%,Hiking 2018,Hiking,105,+200,0.0,8,Target range,Announced
+14-Jun-2018,Scheduled,Hike,+25,1.75%,2.00%,1.88%,Hiking 2018,Hiking,84,+175,0.0,7,Target range,Announced
+22-Mar-2018,Scheduled,Hike,+25,1.50%,1.75%,1.63%,Hiking 2018,Hiking,98,+150,0.0,6,Target range,Announced
+14-Dec-2017,Scheduled,Hike,+25,1.25%,1.50%,1.38%,Hiking 2017,Hiking,182,+125,0.0,5,Target range,Announced
+15-Jun-2017,Scheduled,Hike,+25,1.00%,1.25%,1.13%,Hiking 2017,Hiking,91,+100,0.0,4,Target range,Announced
+16-Mar-2017,Scheduled,Hike,+25,0.75%,1.00%,0.88%,Hiking 2017,Hiking,91,+75,0.0,3,Target range,Announced
+15-Dec-2016,Scheduled,Hike,+25,0.50%,0.75%,0.63%,Hiking 2016,Hiking,364,+50,0.0,2,Target range,Announced
+17-Dec-2015,Scheduled,Hike,+25,0.25%,0.50%,0.38%,Hiking 2015,Hiking,2557,+25,0.0,1,Target range,Announced
+16-Dec-2008,Scheduled,Cut,-100,0.00%,0.25%,0.13%,Easing 2008,Easing,48,-525,0.0,10,Target range,Announced
+29-Oct-2008,Scheduled,Cut,-50,1.00%,,1.00%,Easing 2008,Easing,21,-425,0.0,9,Point target,Announced
+08-Oct-2008,Unscheduled,Cut,-50,1.50%,,1.50%,Easing 2008,Easing,161,-375,0.0,8,Point target,Announced
+30-Apr-2008,Scheduled,Cut,-25,2.00%,,2.00%,Easing 2008,Easing,43,-325,0.0,7,Point target,Announced
+18-Mar-2008,Scheduled,Cut,-75,2.25%,,2.25%,Easing 2008,Easing,48,-300,0.0,6,Point target,Announced
+30-Jan-2008,Scheduled,Cut,-50,3.00%,,3.00%,Easing 2008,Easing,8,-225,0.0,5,Point target,Announced
+22-Jan-2008,Unscheduled,Cut,-75,3.50%,,3.50%,Easing 2008,Easing,42,-175,0.0,4,Point target,Announced
+11-Dec-2007,Scheduled,Cut,-25,4.25%,,4.25%,Easing 2007,Easing,41,-100,0.0,3,Point target,Announced
+31-Oct-2007,Scheduled,Cut,-25,4.50%,,4.50%,Easing 2007,Easing,43,-75,0.0,2,Point target,Announced
+18-Sep-2007,Scheduled,Cut,-50,4.75%,,4.75%,Easing 2007,Easing,446,-50,0.0,1,Point target,Announced
+29-Jun-2006,Scheduled,Hike,+25,5.25%,,5.25%,Hiking 2006,Hiking,50,+425,0.0,17,Point target,Announced
+10-May-2006,Scheduled,Hike,+25,5.00%,,5.00%,Hiking 2006,Hiking,43,+400,0.0,16,Point target,Announced
+28-Mar-2006,Scheduled,Hike,+25,4.75%,,4.75%,Hiking 2006,Hiking,56,+375,0.0,15,Point target,Announced
+31-Jan-2006,Scheduled,Hike,+25,4.50%,,4.50%,Hiking 2006,Hiking,49,+350,0.0,14,Point target,Announced
+13-Dec-2005,Scheduled,Hike,+25,4.25%,,4.25%,Hiking 2005,Hiking,42,+325,0.0,13,Point target,Announced
+01-Nov-2005,Scheduled,Hike,+25,4.00%,,4.00%,Hiking 2005,Hiking,42,+300,0.0,12,Point target,Announced
+20-Sep-2005,Scheduled,Hike,+25,3.75%,,3.75%,Hiking 2005,Hiking,42,+275,0.0,11,Point target,Announced
+09-Aug-2005,Scheduled,Hike,+25,3.50%,,3.50%,Hiking 2005,Hiking,40,+250,0.0,10,Point target,Announced
+30-Jun-2005,Scheduled,Hike,+25,3.25%,,3.25%,Hiking 2005,Hiking,58,+225,0.0,9,Point target,Announced
+03-May-2005,Scheduled,Hike,+25,3.00%,,3.00%,Hiking 2005,Hiking,42,+200,0.0,8,Point target,Announced
+22-Mar-2005,Scheduled,Hike,+25,2.75%,,2.75%,Hiking 2005,Hiking,48,+175,0.0,7,Point target,Announced
+02-Feb-2005,Scheduled,Hike,+25,2.50%,,2.50%,Hiking 2005,Hiking,50,+150,0.0,6,Point target,Announced
+14-Dec-2004,Scheduled,Hike,+25,2.25%,,2.25%,Hiking 2004,Hiking,34,+125,0.0,5,Point target,Announced
+10-Nov-2004,Scheduled,Hike,+25,2.00%,,2.00%,Hiking 2004,Hiking,50,+100,0.0,4,Point target,Announced
+21-Sep-2004,Scheduled,Hike,+25,1.75%,,1.75%,Hiking 2004,Hiking,42,+75,0.0,3,Point target,Announced
+10-Aug-2004,Scheduled,Hike,+25,1.50%,,1.50%,Hiking 2004,Hiking,41,+50,0.0,2,Point target,Announced
+30-Jun-2004,Scheduled,Hike,+25,1.25%,,1.25%,Hiking 2004,Hiking,371,+25,0.0,1,Point target,Announced
+25-Jun-2003,Scheduled,Cut,-25,1.00%,,1.00%,Easing 2003,Easing,231,-550,0.0,13,Point target,Announced
+06-Nov-2002,Scheduled,Cut,-50,1.25%,,1.25%,Easing 2002,Easing,330,-525,0.0,12,Point target,Announced
+11-Dec-2001,Scheduled,Cut,-25,1.75%,,1.75%,Easing 2001,Easing,35,-475,0.0,11,Point target,Announced
+06-Nov-2001,Scheduled,Cut,-50,2.00%,,2.00%,Easing 2001,Easing,35,-450,0.0,10,Point target,Announced
+02-Oct-2001,Scheduled,Cut,-50,2.50%,,2.50%,Easing 2001,Easing,15,-400,0.0,9,Point target,Announced
+17-Sep-2001,Unscheduled,Cut,-50,3.00%,,3.00%,Easing 2001,Easing,27,-350,0.0,8,Point target,Announced
+21-Aug-2001,Scheduled,Cut,-25,3.50%,,3.50%,Easing 2001,Easing,55,-300,0.0,7,Point target,Announced
+27-Jun-2001,Scheduled,Cut,-25,3.75%,,3.75%,Easing 2001,Easing,43,-275,0.0,6,Point target,Announced
+15-May-2001,Scheduled,Cut,-50,4.00%,,4.00%,Easing 2001,Easing,27,-250,0.0,5,Point target,Announced
+18-Apr-2001,Unscheduled,Cut,-50,4.50%,,4.50%,Easing 2001,Easing,29,-200,0.0,4,Point target,Announced
+20-Mar-2001,Scheduled,Cut,-50,5.00%,,5.00%,Easing 2001,Easing,48,-150,0.0,3,Point target,Announced
+31-Jan-2001,Scheduled,Cut,-50,5.50%,,5.50%,Easing 2001,Easing,28,-100,0.0,2,Point target,Announced
+03-Jan-2001,Unscheduled,Cut,-50,6.00%,,6.00%,Easing 2001,Easing,232,-50,0.0,1,Point target,Announced
+16-May-2000,Scheduled,Hike,+50,6.50%,,6.50%,Hiking 2000,Hiking,56,+175,0.0,6,Point target,Announced
+21-Mar-2000,Scheduled,Hike,+25,6.00%,,6.00%,Hiking 2000,Hiking,48,+125,0.0,5,Point target,Announced
+02-Feb-2000,Scheduled,Hike,+25,5.75%,,5.75%,Hiking 2000,Hiking,78,+100,0.0,4,Point target,Announced
+16-Nov-1999,Scheduled,Hike,+25,5.50%,,5.50%,Hiking 1999,Hiking,84,+75,0.0,3,Point target,Announced
+24-Aug-1999,Scheduled,Hike,+25,5.25%,,5.25%,Hiking 1999,Hiking,55,+50,0.0,2,Point target,Announced
+30-Jun-1999,Scheduled,Hike,+25,5.00%,,5.00%,Hiking 1999,Hiking,225,+25,0.0,1,Point target,Announced
+17-Nov-1998,Scheduled,Cut,-25,4.75%,,4.75%,Easing 1998,Easing,33,-75,0.0,3,Point target,Announced
+15-Oct-1998,Unscheduled,Cut,-25,5.00%,,5.00%,Easing 1998,Easing,16,-50,0.0,2,Point target,Announced
+29-Sep-1998,Scheduled,Cut,-25,5.25%,,5.25%,Easing 1998,Easing,553,-25,0.0,1,Point target,Announced
+25-Mar-1997,Scheduled,Hike,+25,5.50%,,5.50%,Hiking 1997,Hiking,419,+25,0.0,1,Point target,Announced
+31-Jan-1996,Scheduled,Cut,-25,5.25%,,5.25%,Easing 1996,Easing,43,-75,0.0,3,Point target,Announced
+19-Dec-1995,Scheduled,Cut,-25,5.50%,,5.50%,Easing 1995,Easing,166,-50,0.0,2,Point target,Announced
+06-Jul-1995,Scheduled,Cut,-25,5.75%,,5.75%,Easing 1995,Easing,155,-25,0.0,1,Point target,Announced
+01-Feb-1995,Scheduled,Hike,+50,6.00%,,6.00%,Hiking 1995,Hiking,78,+300,0.0,7,Point target,Announced
+15-Nov-1994,Scheduled,Hike,+75,5.50%,,5.50%,Hiking 1994,Hiking,91,+250,0.0,6,Point target,Announced
+16-Aug-1994,Scheduled,Hike,+50,4.75%,,4.75%,Hiking 1994,Hiking,91,+175,0.0,5,Point target,Announced
+17-May-1994,Scheduled,Hike,+50,4.25%,,4.25%,Hiking 1994,Hiking,29,+125,0.0,4,Point target,Announced
+18-Apr-1994,Scheduled,Hike,+25,3.75%,,3.75%,Hiking 1994,Hiking,27,+75,0.0,3,Point target,Announced
+22-Mar-1994,Scheduled,Hike,+25,3.50%,,3.50%,Hiking 1994,Hiking,46,+50,0.0,2,Point target,Announced
+04-Feb-1994,Scheduled,Hike,+25,3.25%,,3.25%,Hiking 1994,Hiking,518,+25,0.0,1,Point target,Announced
+04-Sep-1992,Scheduled,Cut,-25,3.00%,,3.00%,Easing 1992,Easing,64,-525,0.0,18,Point target,Not announced
+02-Jul-1992,Scheduled,Cut,-50,3.25%,,3.25%,Easing 1992,Easing,84,-500,0.0,17,Point target,Not announced
+09-Apr-1992,Scheduled,Cut,-25,3.75%,,3.75%,Easing 1992,Easing,111,-450,0.0,16,Point target,Not announced
+20-Dec-1991,Scheduled,Cut,-50,4.00%,,4.00%,Easing 1991,Easing,9,-425,0.0,15,Point target,Not announced
+11-Dec-1991,Scheduled,Cut,-25,4.50%,,4.50%,Easing 1991,Easing,35,-375,0.0,14,Point target,Not announced
+06-Nov-1991,Scheduled,Cut,-25,4.75%,,4.75%,Easing 1991,Easing,27,-350,0.0,13,Point target,Not announced
+10-Oct-1991,Scheduled,Cut,-25,5.00%,,5.00%,Easing 1991,Easing,27,-325,0.0,12,Point target,Not announced
+13-Sep-1991,Scheduled,Cut,-25,5.25%,,5.25%,Easing 1991,Easing,38,-300,0.0,11,Point target,Not announced
+06-Aug-1991,Scheduled,Cut,-25,5.50%,,5.50%,Easing 1991,Easing,98,-275,0.0,10,Point target,Not announced
+30-Apr-1991,Scheduled,Cut,-25,5.75%,,5.75%,Easing 1991,Easing,53,-250,0.0,9,Point target,Not announced
+08-Mar-1991,Scheduled,Cut,-25,6.00%,,6.00%,Easing 1991,Easing,35,-225,0.0,8,Point target,Not announced
+01-Feb-1991,Scheduled,Cut,-50,6.25%,,6.25%,Easing 1991,Easing,24,-200,0.0,7,Point target,Not announced
+08-Jan-1991,Scheduled,Cut,-25,6.75%,,6.75%,Easing 1991,Easing,21,-150,0.0,6,Point target,Not announced
+18-Dec-1990,Scheduled,Cut,-25,7.00%,,7.00%,Easing 1990,Easing,11,-125,0.0,5,Point target,Not announced
+07-Dec-1990,Scheduled,Cut,-25,7.25%,,7.25%,Easing 1990,Easing,24,-100,0.0,4,Point target,Not announced
+13-Nov-1990,Scheduled,Cut,-25,7.50%,,7.50%,Easing 1990,Easing,15,-75,0.0,3,Point target,Not announced
+29-Oct-1990,Scheduled,Cut,-25,7.75%,,7.75%,Easing 1990,Easing,108,-50,0.0,2,Point target,Not announced
+13-Jul-1990,Scheduled,Cut,-25,8.00%,,8.00%,Easing 1990,Easing,,-25,0.0,1,Point target,Not announced
