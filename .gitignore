@@ -1,0 +1,14 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments & local tooling
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local / CI build staging
+_site_build/
