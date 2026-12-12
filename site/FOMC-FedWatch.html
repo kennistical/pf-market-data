@@ -488,6 +488,11 @@
       return `${day}-${mon}-${yr}`;
     }
 
+    function formatMonthYear(ts) {
+      const d = new Date(ts);
+      return `${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+    }
+
     function canonicalMeetingDate(raw) {
       const ts = parseDateValue(raw);
       if (ts === null) return String(raw || "").trim();
@@ -642,6 +647,81 @@
       return Array.from(byTs.values()).sort((a, b) => a.ts - b.ts);
     }
 
+    function buildCalendarTicks(minTs, maxTs, rangeKey) {
+      const minD = new Date(minTs);
+      const maxD = new Date(maxTs);
+      const ticks = [];
+
+      if (rangeKey === "6M" || rangeKey === "1Y") {
+        let yr = minD.getUTCFullYear();
+        let mo = minD.getUTCMonth();
+        if (minD.getUTCDate() > 1) {
+          mo += 1;
+          if (mo > 11) {
+            mo = 0;
+            yr += 1;
+          }
+        }
+        while (true) {
+          const ts = Date.UTC(yr, mo, 1);
+          if (ts > maxTs) break;
+          ticks.push({ value: ts });
+          mo += 1;
+          if (mo > 11) {
+            mo = 0;
+            yr += 1;
+          }
+        }
+        return ticks;
+      }
+
+      if (rangeKey === "2Y" || rangeKey === "5Y") {
+        const stepMonths = rangeKey === "2Y" ? 3 : 6;
+        let yr = minD.getUTCFullYear();
+        let mo = Math.ceil(minD.getUTCMonth() / stepMonths) * stepMonths;
+        if (mo === minD.getUTCMonth() && minD.getUTCDate() > 1) {
+          mo += stepMonths;
+        }
+        if (mo > 11) {
+          yr += Math.floor(mo / 12);
+          mo %= 12;
+        }
+        while (true) {
+          const ts = Date.UTC(yr, mo, 1);
+          if (ts > maxTs) break;
+          ticks.push({ value: ts });
+          mo += stepMonths;
+          if (mo > 11) {
+            yr += Math.floor(mo / 12);
+            mo %= 12;
+          }
+        }
+        return ticks;
+      }
+
+      // 10Y or ALL: clean annual or multi-year Jan 1 boundaries
+      const spanYears = (maxTs - minTs) / (365.2425 * 86400000);
+      const isNarrow = typeof window !== "undefined" && window.innerWidth < 680;
+      const stepYears = rangeKey === "10Y" ? (isNarrow ? 2 : 1) : spanYears > 25 ? (isNarrow ? 4 : 2) : 2;
+
+      let startYear = minD.getUTCFullYear();
+      if (minD.getUTCMonth() > 0 || minD.getUTCDate() > 1) {
+        startYear += 1;
+      }
+      if (stepYears === 2 && startYear % 2 !== 0) {
+        startYear += 1;
+      } else if (stepYears === 4 && startYear % 4 !== 0) {
+        startYear += 4 - (startYear % 4);
+      }
+
+      for (let yr = startYear; ; yr += stepYears) {
+        const ts = Date.UTC(yr, 0, 1);
+        if (ts > maxTs) break;
+        ticks.push({ value: ts });
+      }
+      return ticks;
+    }
+
     function renderFedFundsChart(rangeKey = activeFfrRange) {
       activeFfrRange = rangeKey;
       const allPoints = buildUnifiedFedFundsTimeline();
@@ -699,14 +779,13 @@
         });
       }
 
-      const labels = windowPoints.map((p) => p.dateStr);
-      const showDots = windowPoints.length <= 120;
+      const showDots = rangeKey !== "ALL" && rangeKey !== "10Y" && windowPoints.length <= 80;
       const pointRadii = windowPoints.map((p) => (p.isEvent && showDots ? 3 : 0));
 
       const datasets = [
         {
           label: "Target Upper (%)",
-          data: windowPoints.map((p) => p.upper),
+          data: windowPoints.map((p) => ({ x: p.ts, y: p.upper })),
           borderColor: "#38bdf8",
           backgroundColor: "rgba(56, 189, 248, 0.12)",
           borderWidth: 1.7,
@@ -717,10 +796,10 @@
         },
         {
           label: "Target Midpoint (%)",
-          data: windowPoints.map((p) => p.midpoint),
+          data: windowPoints.map((p) => ({ x: p.ts, y: p.midpoint })),
           borderColor: "#f59e0b",
           backgroundColor: "rgba(245, 158, 11, 0.16)",
-          borderWidth: 2.6,
+          borderWidth: 2.5,
           stepped: "before",
           pointRadius: pointRadii,
           pointHoverRadius: 5,
@@ -728,7 +807,7 @@
         },
         {
           label: "Target Lower (%)",
-          data: windowPoints.map((p) => p.lower),
+          data: windowPoints.map((p) => ({ x: p.ts, y: p.lower })),
           borderColor: "#34d399",
           backgroundColor: "rgba(56, 189, 248, 0.10)",
           borderWidth: 1.7,
@@ -741,7 +820,9 @@
 
       if (ffrChart) {
         ffrChart.$windowPoints = windowPoints;
-        ffrChart.data.labels = labels;
+        ffrChart.$rangeKey = rangeKey;
+        ffrChart.options.scales.x.min = cutoffTs;
+        ffrChart.options.scales.x.max = todayTs;
         ffrChart.data.datasets = datasets;
         ffrChart.update();
         return;
@@ -750,7 +831,7 @@
       const ctx = document.getElementById("fedFundsChart").getContext("2d");
       ffrChart = new Chart(ctx, {
         type: "line",
-        data: { labels, datasets },
+        data: { datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -761,6 +842,15 @@
             },
             tooltip: {
               callbacks: {
+                title: (items) => {
+                  if (!items.length) return "";
+                  const idx = items[0].dataIndex;
+                  const pt = ffrChart && ffrChart.$windowPoints ? ffrChart.$windowPoints[idx] : null;
+                  if (pt) {
+                    return pt.isEvent ? `${pt.dateStr} (FOMC)` : pt.dateStr;
+                  }
+                  return formatUtcDate(items[0].parsed.x);
+                },
                 label: (item) => `${item.dataset.label}: ${Number(item.parsed.y ?? 0).toFixed(3).replace(/0$/, "")}%`,
                 afterBody: (items) => {
                   if (!items.length || !ffrChart || !ffrChart.$windowPoints) return [];
@@ -779,7 +869,19 @@
           },
           scales: {
             x: {
-              ticks: { color: "#94a3b8", maxTicksLimit: 12 },
+              type: "linear",
+              min: cutoffTs,
+              max: todayTs,
+              afterBuildTicks: (axis) => {
+                const rKey = (ffrChart && ffrChart.$rangeKey) || activeFfrRange;
+                axis.ticks = buildCalendarTicks(axis.min, axis.max, rKey);
+              },
+              ticks: {
+                color: "#94a3b8",
+                maxRotation: 0,
+                autoSkip: false,
+                callback: (val) => formatMonthYear(Number(val)),
+              },
               grid: { color: "rgba(148, 163, 184, 0.1)" },
             },
             y: {
@@ -794,6 +896,7 @@
         },
       });
       ffrChart.$windowPoints = windowPoints;
+      ffrChart.$rangeKey = rangeKey;
     }
 
     function renderFomcTable() {
