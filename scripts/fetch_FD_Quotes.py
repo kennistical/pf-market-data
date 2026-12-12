@@ -253,14 +253,23 @@ def merge_bootstrap_into_history(bootstrap_path: Path, history_path: Path) -> in
         write_csv_rows(history_path, fieldnames, combined)
         print(f"Merged {merged_count} unique bootstrap row(s) from {bootstrap_path} into {history_path}")
     else:
-        print(f"Bootstrap merge check: 0 new rows needed (all bootstrap records already present in {history_path})")
+        sorted_existing = sort_fd_rows(h_rows)
+        if sorted_existing != h_rows:
+            write_csv_rows(history_path, fieldnames, sorted_existing)
+            print(f"Sorted existing {len(sorted_existing)} row(s) in {history_path}")
+        else:
+            print(f"Bootstrap merge check: 0 new rows needed (all bootstrap records already present in {history_path})")
     return merged_count
 
 
 def append_unique_rows(history_path: Path, new_rows: List[Dict[str, str]]) -> int:
-    if not new_rows:
-        return 0
     fieldnames, existing_rows = read_csv_rows(history_path)
+    if not new_rows:
+        sorted_existing = sort_fd_rows(existing_rows)
+        if sorted_existing != existing_rows:
+            write_csv_rows(history_path, fieldnames, sorted_existing)
+        return 0
+
     seen_keys = {canonical_key(r) for r in existing_rows}
     seen_mbmy = {k for r in existing_rows if (k := maybank_my_key(r)) is not None}
 
@@ -278,8 +287,9 @@ def append_unique_rows(history_path: Path, new_rows: List[Dict[str, str]]) -> in
             seen_mbmy.add(mk)
         added += 1
 
-    if added > 0:
-        write_csv_rows(history_path, fieldnames, sort_fd_rows(existing_rows))
+    sorted_final = sort_fd_rows(existing_rows)
+    if added > 0 or sorted_final != existing_rows:
+        write_csv_rows(history_path, fieldnames, sorted_final)
     return added
 
 
