@@ -98,3 +98,5 @@ Date Quoted,Bank,Ccy,Type,Min Deposit,Valid Until,1D,1W,1M,2M,3M,4M,5M,6M,7M,8M,
 07 Dec 2026,BOC SG,SGD,Promotion / special,500,13 Dec 2026,,,1.1000%,1.2000%,1.6000%,,1.5000%,1.7000%,,,1.7000%,,,1.7000%,Newest dated publication 2026-12-07; SGD table; https://www.bankofchina.com/sg/bocinfo/bi3/bi31/202612/t20261207_25710904.html,ACTIVE,KEEP
 12 Dec 2026,Citibank SG,SGD,Citigold promotion,,,,,,,1.6500%,,,2.1000%,,,1.8000%,,,,Citigold segment SGD promo (date sourced from query/run date),ACTIVE,KEEP
 12 Dec 2026,SC SG,SGD,Priority Banking fresh-funds promotion,25000,16 Dec 2026,,,,,,2.2000%,,,,,,,,,Priority Banking fresh-funds SGD promo; valid 09 Dec 2026 to 16 Dec 2026,ACTIVE,KEEP
+12 Dec 2026,DBS,USD,Board rate,500000,,,,4.15%,4.22%,4.19%,,,4.60%,,,,,,4.70%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank (date sourced from query/run date)",ACTIVE,KEEP
+12 Dec 2026,Maybank SG,USD,Board rate,100000,,,,3.85%,4.05%,4.20%,,,4.20%,,,,,,,"FCY Term Deposit-i Tier 3; min USD 100,000 (date sourced from query/run date)",ACTIVE,KEEP
