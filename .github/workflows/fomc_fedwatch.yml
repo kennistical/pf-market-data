@@ -2,8 +2,8 @@ name: FOMC & FedWatch Monitor
 
 on:
   schedule:
-    # Tue-Sat 09:00 SGT (UTC+8) = 01:00 UTC Tue-Sat
-    - cron: "0 1 * * 2-6"
+    # Mon-Sat 09:00 SGT (UTC+8) = 01:00 UTC Mon-Sat
+    - cron: "0 1 * * 1-6"
     # Weekly Thu 11:30 SGT (UTC+8) = 03:30 UTC Thu
     - cron: "30 3 * * 4"
   workflow_dispatch:
