@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       pdf_path:
-        description: "Optional specific path to uploaded PDF (leave blank to auto-detect in drop folder)"
+        description: "Optional specific path to uploaded PDF (leave blank to auto-detect in data/bootstrap/)"
         required: false
         default: ""
         type: string
@@ -37,14 +37,18 @@ jobs:
           MBMY_PDF_FILE: ${{ inputs.pdf_path }}
         run: python scripts/ingest_maybank_my_pdf.py
 
-      - name: Commit updated FD_Quotes.csv and clean drop folder
+      - name: Commit updated FD_Quotes.csv and remove processed PDF
+        env:
+          MBMY_PDF_PATH: ${{ inputs.pdf_path }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- data/history/FD_Quotes.csv
-          git add -A -- data/bootstrap/temp-working
-          if [ -d data/history/manual-drop ]; then
-            git add -A -- data/history/manual-drop
+          if git ls-files -- 'data/bootstrap/*.pdf' | grep -q .; then
+            git add -u -- 'data/bootstrap/*.pdf'
+          fi
+          if [ -n "${MBMY_PDF_PATH}" ] && git ls-files -- "${MBMY_PDF_PATH}" | grep -q .; then
+            git add -u -- "${MBMY_PDF_PATH}"
           fi
           if git diff --staged --quiet; then
             echo "No changes to commit."
