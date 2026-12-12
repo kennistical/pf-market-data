@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 import pypdfium2 as pdfium
 import pytesseract
-from PIL import Image, ImageOps
+from PIL import Image, ImageEnhance, ImageOps
 
 DROP_DIRS = [
     "data/bootstrap/temp-working",
@@ -106,7 +106,7 @@ def find_pdfs(explicit_path: Optional[str]) -> List[Path]:
     return files
 
 
-def render_first_page(pdf_path: Path, scale: float = 2.5) -> Optional[Image.Image]:
+def render_first_page(pdf_path: Path, scale: float = 3.0) -> Optional[Image.Image]:
     doc = pdfium.PdfDocument(str(pdf_path))
     try:
         if len(doc) == 0:
@@ -122,13 +122,14 @@ def render_first_page(pdf_path: Path, scale: float = 2.5) -> Optional[Image.Imag
 
 def prep_for_ocr(crop_img: Image.Image) -> Image.Image:
     gray = ImageOps.grayscale(crop_img)
-    return gray.resize((gray.width * 2, gray.height * 2), Image.Resampling.LANCZOS)
+    contrast = ImageEnhance.Contrast(gray).enhance(1.6)
+    return contrast.resize((contrast.width * 2, contrast.height * 2), Image.Resampling.LANCZOS)
 
 
 def ocr_crop(crop_img: Image.Image, psm: int = 6) -> str:
     prepped = prep_for_ocr(crop_img)
     txt = pytesseract.image_to_string(prepped, config=f"--psm {psm}")
-    if len(re.findall(r"\d+\.\d{2}", txt)) < 4 and psm != 4:
+    if len(re.findall(r"\d+\.\d{2}", txt)) < 6 and psm != 4:
         txt2 = pytesseract.image_to_string(prepped, config="--psm 4")
         if len(re.findall(r"\d+\.\d{2}", txt2)) > len(re.findall(r"\d+\.\d{2}", txt)):
             return txt2
@@ -150,15 +151,13 @@ def extract_rate_date(text: str, query_date_str: str) -> Tuple[str, bool]:
 
 
 def extract_rates_from_column_text(col_text: str) -> Dict[str, str]:
-    """
-    Map extracted XX.XX rate values in order onto Maybank MY's standard 16 Fixed rows:
-    Overnight, 1W, 2W, 3W, 1M..11M, 1Y.
-    """
+    """Extract plausible XX.XX percentage rates in top-to-bottom tenor order."""
     raw_matches = re.findall(r"\b(\d{1,2}\.\d{2})\b", col_text)
     rates: List[str] = []
     for val in raw_matches:
         fval = float(val)
-        if 0.0 <= fval <= 25.0:
+        # Filter out non-rate numbers or zero OCR noise
+        if 0.05 <= fval <= 25.0:
             rates.append(f"{fval:.2f}%")
 
     mapped: Dict[str, str] = {}
@@ -173,25 +172,22 @@ def extract_usd_sgd_fixed(
 ) -> Tuple[str, bool, Dict[str, str], Dict[str, str], str]:
     w, h = img.size
 
-    # Date region (top-right above table) + full image fallback
-    date_crop = img.crop((int(w * 0.55), int(h * 0.18), int(w * 0.90), int(h * 0.30)))
+    # Date region (top-right above table) with full-page fallback
+    date_crop = img.crop((int(w * 0.62), int(h * 0.21), int(w * 0.86), int(h * 0.27)))
     date_txt = ocr_crop(date_crop, psm=6)
     rate_date, used_query_date = extract_rate_date(date_txt, query_date_str)
     if used_query_date:
         full_txt = ocr_crop(img, psm=6)
         rate_date, used_query_date = extract_rate_date(full_txt, query_date_str)
 
-    # Crop USD Fixed column and SGD Fixed column across the tenor table rows
-    # Note: In Maybank MY's FCArates layout, USD Fixed sits in the lower-left/mid-left Fixed band
-    # and SGD Fixed sits in the upper-right/mid-right Fixed band; we test candidate crops and pick
-    # the crop yielding the highest count of valid XX.XX tenor rates.
+    # Tighter column crop candidates around USD Fixed and SGD Fixed bands
     usd_candidates = [
-        img.crop((int(w * 0.18), int(h * 0.28), int(w * 0.35), int(h * 0.68))),
-        img.crop((int(w * 0.15), int(h * 0.25), int(w * 0.38), int(h * 0.72))),
+        img.crop((int(w * 0.21), int(h * 0.27), int(w * 0.30), int(h * 0.65))),
+        img.crop((int(w * 0.19), int(h * 0.27), int(w * 0.32), int(h * 0.65))),
     ]
     sgd_candidates = [
-        img.crop((int(w * 0.65), int(h * 0.28), int(w * 0.82), int(h * 0.68))),
-        img.crop((int(w * 0.62), int(h * 0.25), int(w * 0.85), int(h * 0.72))),
+        img.crop((int(w * 0.67), int(h * 0.27), int(w * 0.76), int(h * 0.65))),
+        img.crop((int(w * 0.65), int(h * 0.27), int(w * 0.78), int(h * 0.65))),
     ]
 
     best_usd: Dict[str, str] = {}
@@ -214,8 +210,9 @@ def extract_usd_sgd_fixed(
 
     diag = (
         f"date_ocr={date_txt.strip()!r} | "
-        f"usd_ocr_count={len(best_usd)} | sgd_ocr_count={len(best_sgd)} | "
-        f"usd_sample={best_usd_raw.strip()[:120]!r} | sgd_sample={best_sgd_raw.strip()[:120]!r}"
+        f"usd_count={len(best_usd)} | sgd_count={len(best_sgd)} | "
+        f"usd_raw={re.findall(r'\\d{1,2}\\.\\d{2}', best_usd_raw)} | "
+        f"sgd_raw={re.findall(r'\\d{1,2}\\.\\d{2}', best_sgd_raw)}"
     )
     return rate_date, used_query_date, best_usd, best_sgd, diag
 
@@ -290,7 +287,7 @@ def main() -> int:
     rows_to_write: List[Dict[str, str]] = []
     for pdf_path in pdfs:
         print(f"Rendering {pdf_path}...")
-        img = render_first_page(pdf_path, scale=2.5)
+        img = render_first_page(pdf_path, scale=3.0)
         if img is None:
             print(f"WARN: Empty PDF {pdf_path}")
             continue
