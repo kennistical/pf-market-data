@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render uploaded Maybank MY FCArates.pdf, run OCR, and write USD/SGD Fixed rates to FD_Quotes.csv."""
+"""Render uploaded Maybank MY FCArates.pdf, run calibrated cell OCR, and write USD/SGD Fixed rates to FD_Quotes.csv."""
 
 from __future__ import annotations
 
@@ -20,6 +20,13 @@ from PIL import Image, ImageEnhance, ImageOps
 HARDCODED_PDF_PATH = Path("data/bootstrap/temp-working/FCArates.pdf")
 HARDCODED_DROP_DIR = Path("data/bootstrap/temp-working")
 DEFAULT_CSV = Path(os.environ.get("FD_QUOTES_CSV", "data/history/FD_Quotes.csv"))
+
+# Calibrated from rendered FCArates.pdf grid artifacts (scale=3.0)
+DATE_BOX = (0.720, 0.055, 0.960, 0.105)
+HEADER_FALLBACK_BOX = (0.000, 0.000, 1.000, 0.140)
+USD_FIXED_X = (0.211, 0.241)
+SGD_FIXED_X = (0.708, 0.738)
+TABLE_Y_BOUNDS = (0.222, 0.878)
 
 CSV_COLUMNS = [
     "Date Quoted",
@@ -103,7 +110,7 @@ def resolve_target_pdfs(explicit_path: Optional[str]) -> List[Path]:
     return []
 
 
-def render_first_page(pdf_path: Path, scale: float = 2.5) -> Optional[Image.Image]:
+def render_first_page(pdf_path: Path, scale: float = 3.0) -> Optional[Image.Image]:
     doc = pdfium.PdfDocument(str(pdf_path))
     try:
         if len(doc) == 0:
@@ -117,9 +124,26 @@ def render_first_page(pdf_path: Path, scale: float = 2.5) -> Optional[Image.Imag
         doc.close()
 
 
+def crop_frac(img: Image.Image, box: Tuple[float, float, float, float]) -> Image.Image:
+    w, h = img.size
+    x0, y0, x1, y1 = box
+    return img.crop((int(w * x0), int(h * y0), int(w * x1), int(h * y1)))
+
+
+def prep_for_ocr(crop_img: Image.Image, upscale: int = 2, contrast: float = 1.5) -> Image.Image:
+    gray = ImageOps.grayscale(crop_img)
+    boosted = ImageEnhance.Contrast(gray).enhance(contrast)
+    resized = boosted.resize(
+        (max(1, boosted.width * upscale), max(1, boosted.height * upscale)),
+        Image.Resampling.LANCZOS,
+    )
+    # White margin helps Tesseract read isolated single-line cells accurately
+    return ImageOps.expand(resized, border=16, fill=255)
+
+
 def extract_rate_date(text: str, query_date_str: str) -> Tuple[str, bool]:
     m = re.search(
-        r"\b(\d{1,2})[-/\s](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[-/\s](\d{4})\b",
+        r"\b(\d{1,2})\s*[-–—/\s]+\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*[-–—/\s]+\s*(\d{4})\b",
         text,
         re.I,
     )
@@ -131,40 +155,32 @@ def extract_rate_date(text: str, query_date_str: str) -> Tuple[str, bool]:
     return query_date_str, True
 
 
-def ocr_clean(img: Image.Image, psm: int = 6) -> str:
-    gray = ImageOps.grayscale(img)
-    boosted = ImageEnhance.Contrast(gray).enhance(1.3)
-    try:
-        txt = pytesseract.image_to_string(boosted, config=f"--psm {psm}")
-    except Exception:
-        txt = ""
-    return re.sub(r"(\d),(\d{2})\b", r"\1.\2", txt)
-
-
 def parse_cell_rate(raw: str) -> Optional[str]:
     txt = (raw or "").strip().replace(",", ".")
     m = re.search(r"\b(\d{1,2}\.\d{2})\b", txt)
     if m:
         val = float(m.group(1))
-        if 0.10 <= val <= 25.0:
+        if 0.05 <= val <= 25.0:
             return f"{val:.2f}%"
     digits_only = re.sub(r"[^0-9]", "", txt)
     if len(digits_only) == 3:
         val = float(f"{digits_only[0]}.{digits_only[1:]}")
-        if 0.10 <= val <= 25.0:
+        if 0.05 <= val <= 25.0:
             return f"{val:.2f}%"
     return None
 
 
-def ocr_cell_value(cell_img: Image.Image) -> Optional[str]:
-    gray = ImageOps.grayscale(cell_img)
-    scaled = ImageEnhance.Contrast(gray).enhance(1.6).resize(
-        (max(1, gray.width * 3), max(1, gray.height * 3)),
-        Image.Resampling.LANCZOS,
-    )
-    for psm in (7, 6):
+def ocr_single_cell(cell_img: Image.Image) -> Optional[str]:
+    prepped = prep_for_ocr(cell_img, upscale=2, contrast=1.5)
+    configs = [
+        "--psm 7",
+        "--psm 7 -c tessedit_char_whitelist=0123456789.",
+        "--psm 6",
+        "--psm 8 -c tessedit_char_whitelist=0123456789.",
+    ]
+    for cfg in configs:
         try:
-            out = pytesseract.image_to_string(scaled, config=f"--psm {psm}")
+            out = pytesseract.image_to_string(prepped, config=cfg)
         except Exception:
             out = ""
         parsed = parse_cell_rate(out)
@@ -173,84 +189,33 @@ def ocr_cell_value(cell_img: Image.Image) -> Optional[str]:
     return None
 
 
-def detect_table_bounds(img: Image.Image) -> Tuple[float, float, Optional[float], Optional[float]]:
-    """Return (y_top_frac, y_bot_frac, usd_fixed_x_frac, sgd_fixed_x_frac)."""
-    w, h = img.size
-    full_gray = ImageOps.grayscale(img)
-    try:
-        data = pytesseract.image_to_data(full_gray, config="--psm 6", output_type=pytesseract.Output.DICT)
-    except Exception:
-        return 0.285, 0.648, None, None
-
-    words = []
-    for i in range(len(data["text"])):
-        tok = (data["text"][i] or "").strip()
-        if not tok:
-            continue
-        x = int(data["left"][i])
-        y = int(data["top"][i])
-        ww = int(data["width"][i])
-        hh = int(data["height"][i])
-        words.append(
-            {
-                "text": tok,
-                "lower": tok.lower(),
-                "cx": (x + ww / 2.0) / float(w),
-                "cy": (y + hh / 2.0) / float(h),
-            }
-        )
-
-    overnight_y = [wd["cy"] for wd in words if wd["lower"] == "overnight" and wd["cx"] < 0.40]
-    year_y = [wd["cy"] for wd in words if wd["lower"] == "year" and wd["cx"] < 0.40]
-
-    y_top = (min(overnight_y) - 0.008) if overnight_y else 0.285
-    y_bot = (max(year_y) + 0.008) if year_y else 0.648
-    if y_bot <= y_top + 0.15:
-        y_top, y_bot = 0.285, 0.648
-
-    usd_hdr = next((wd for wd in words if wd["lower"] == "usd" and 0.35 <= wd["cx"] <= 0.55), None)
-    sgd_hdr = next((wd for wd in words if wd["lower"] == "sgd" and 0.68 <= wd["cx"] <= 0.88), None)
-    fixed_hdrs = [wd for wd in words if wd["lower"] == "fixed"]
-
-    usd_fx: Optional[float] = None
-    if usd_hdr:
-        near_f = [f["cx"] for f in fixed_hdrs if 0.0 <= (f["cx"] - usd_hdr["cx"]) <= 0.08]
-        usd_fx = min(near_f) if near_f else (usd_hdr["cx"] + 0.032)
-
-    sgd_fx: Optional[float] = None
-    if sgd_hdr:
-        near_f = [f["cx"] for f in fixed_hdrs if -0.04 <= (f["cx"] - sgd_hdr["cx"]) <= 0.04]
-        sgd_fx = min(near_f, key=lambda c: abs(c - sgd_hdr["cx"])) if near_f else (sgd_hdr["cx"] - 0.008)
-
-    return y_top, y_bot, usd_fx, sgd_fx
-
-
-def slice_column_rates(
+def extract_column_tenors(
     img: Image.Image,
-    center_x_frac: float,
-    half_width_frac: float,
-    y_top_frac: float,
-    y_bot_frac: float,
+    x_bounds: Tuple[float, float],
+    y_bounds: Tuple[float, float] = TABLE_Y_BOUNDS,
 ) -> Tuple[Dict[str, str], List[str]]:
     w, h = img.size
     num_rows = len(ORDERED_TENOR_KEYS)
-    x0 = max(0, int(w * (center_x_frac - half_width_frac)))
-    x1 = min(w, int(w * (center_x_frac + half_width_frac)))
-    y0 = max(0, int(h * y_top_frac))
-    y1 = min(h, int(h * y_bot_frac))
-    row_h = (y1 - y0) / float(num_rows)
+    x0 = int(w * x_bounds[0])
+    x1 = int(w * x_bounds[1])
+    y_top = int(h * y_bounds[0])
+    y_bot = int(h * y_bounds[1])
+    row_h = (y_bot - y_top) / float(num_rows)
 
     rates: Dict[str, str] = {}
     dbg: List[str] = []
+
     for idx, tenor_key in enumerate(ORDERED_TENOR_KEYS):
-        ry0 = int(y0 + idx * row_h + row_h * 0.14)
-        ry1 = int(y0 + (idx + 1) * row_h - row_h * 0.14)
-        val = ocr_cell_value(img.crop((x0, ry0, x1, ry1)))
+        # Trim 18% off top and bottom of each row band so horizontal borders are excluded
+        ry0 = int(y_top + idx * row_h + row_h * 0.18)
+        ry1 = int(y_top + (idx + 1) * row_h - row_h * 0.18)
+        val = ocr_single_cell(img.crop((x0, ry0, x1, ry1)))
         if val is not None:
             rates[tenor_key] = val
             dbg.append(f"{idx}:{val}")
         else:
             dbg.append(f"{idx}:NA")
+
     return rates, dbg
 
 
@@ -258,55 +223,30 @@ def extract_usd_sgd_fixed(
     img: Image.Image,
     query_date_str: str,
 ) -> Tuple[str, bool, Dict[str, str], Dict[str, str], str]:
-    w, h = img.size
-
-    # Date detection across header area first, then full page
-    header_crop = img.crop((int(w * 0.25), int(h * 0.15), int(w * 0.95), int(h * 0.30)))
-    header_txt = ocr_clean(header_crop, psm=6)
-    rate_date, used_query_date = extract_rate_date(header_txt, query_date_str)
-    if used_query_date:
-        full_txt = ocr_clean(img, psm=6)
-        rate_date, used_query_date = extract_rate_date(full_txt, query_date_str)
-
-    y_top, y_bot, usd_fx, sgd_fx = detect_table_bounds(img)
-
-    usd_candidates_x = [usd_fx] if usd_fx is not None else []
-    usd_candidates_x.extend([0.438, 0.432, 0.445])
-
-    sgd_candidates_x = [sgd_fx] if sgd_fx is not None else []
-    sgd_candidates_x.extend([0.768, 0.762, 0.774])
-
-    best_usd: Dict[str, str] = {}
-    best_usd_dbg: List[str] = []
-    used_usd_x: Optional[float] = None
-    for cx in usd_candidates_x:
-        r_map, dbg = slice_column_rates(img, cx, 0.022, y_top, y_bot)
-        if len(r_map) > len(best_usd):
-            best_usd = r_map
-            best_usd_dbg = dbg
-            used_usd_x = cx
-        if len(best_usd) >= 14:
+    date_img = prep_for_ocr(crop_frac(img, DATE_BOX), upscale=2, contrast=1.4)
+    date_txt = ""
+    for psm in (7, 6):
+        try:
+            date_txt = pytesseract.image_to_string(date_img, config=f"--psm {psm}")
+        except Exception:
+            date_txt = ""
+        rate_date, used_query_date = extract_rate_date(date_txt, query_date_str)
+        if not used_query_date:
             break
+    else:
+        hdr_img = prep_for_ocr(crop_frac(img, HEADER_FALLBACK_BOX), upscale=1, contrast=1.3)
+        hdr_txt = pytesseract.image_to_string(hdr_img, config="--psm 6")
+        rate_date, used_query_date = extract_rate_date(hdr_txt, query_date_str)
 
-    best_sgd: Dict[str, str] = {}
-    best_sgd_dbg: List[str] = []
-    used_sgd_x: Optional[float] = None
-    for cx in sgd_candidates_x:
-        r_map, dbg = slice_column_rates(img, cx, 0.022, y_top, y_bot)
-        if len(r_map) > len(best_sgd):
-            best_sgd = r_map
-            best_sgd_dbg = dbg
-            used_sgd_x = cx
-        if len(best_sgd) >= 14:
-            break
+    usd_rates, usd_dbg = extract_column_tenors(img, USD_FIXED_X, TABLE_Y_BOUNDS)
+    sgd_rates, sgd_dbg = extract_column_tenors(img, SGD_FIXED_X, TABLE_Y_BOUNDS)
 
     diag = (
-        f"y_bounds=({y_top:.3f},{y_bot:.3f}) | "
-        f"usd_x={used_usd_x} (count={len(best_usd)}) | "
-        f"sgd_x={used_sgd_x} (count={len(best_sgd)}) | "
-        f"usd={best_usd_dbg} | sgd={best_sgd_dbg}"
+        f"date_ocr={date_txt.strip()!r} | "
+        f"usd_count={len(usd_rates)} | sgd_count={len(sgd_rates)} | "
+        f"usd={usd_dbg} | sgd={sgd_dbg}"
     )
-    return rate_date, used_query_date, best_usd, best_sgd, diag
+    return rate_date, used_query_date, usd_rates, sgd_rates, diag
 
 
 def build_row(
@@ -379,7 +319,7 @@ def main() -> int:
     rows_to_write: List[Dict[str, str]] = []
     for pdf_path in pdfs:
         print(f"Rendering {pdf_path}...")
-        img = render_first_page(pdf_path, scale=2.5)
+        img = render_first_page(pdf_path, scale=3.0)
         if img is None:
             print(f"WARN: Empty PDF {pdf_path}")
             continue
