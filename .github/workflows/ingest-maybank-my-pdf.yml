@@ -1,0 +1,50 @@
+name: Ingest Maybank MY PDF
+
+on:
+  workflow_dispatch:
+    inputs:
+      pdf_path:
+        description: "Optional specific path to uploaded PDF (leave blank to auto-detect in drop folder)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  ocr-maybank-my:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system OCR & Python packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr libtesseract-dev
+          python -m pip install --upgrade pip
+          pip install pypdfium2 pillow pytesseract
+
+      - name: Run Maybank MY PDF ingestion script
+        env:
+          MBMY_PDF_PATH: ${{ inputs.pdf_path }}
+          MBMY_PDF_FILE: ${{ inputs.pdf_path }}
+        run: python scripts/ingest_maybank_my_pdf.py
+
+      - name: Commit updated FD_Quotes.csv and clean drop folder
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history/FD_Quotes.csv data/history/manual-drop data/bootstrap/temp-working 2>/dev/null || true
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Ingest Maybank MY PDF rates into FD_Quotes.csv"
+            git push
+          fi
