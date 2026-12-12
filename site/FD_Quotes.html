@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USD &amp; SGD Fixed Deposit Historical Quotes</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <style>
+    :root {
+      --bg: #0b111e;
+      --surface: #131c2e;
+      --surface-2: #19243b;
+      --border: #25334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --pill-bg: rgba(56, 189, 248, 0.12);
+      --pill-border: rgba(56, 189, 248, 0.3);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --usd: #38bdf8;
+      --sgd: #34d399;
+      --highlight-bg: rgba(56, 189, 248, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px 18px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      text-decoration: none;
+    }
+
+    .home-link:hover {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .meta-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 3vw, 2.15rem);
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.94rem;
+      line-height: 1.5;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .filters-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .filter-group label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .table-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .table-title {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .table-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 70vh;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      white-space: nowrap;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    thead th:hover {
+      color: var(--accent);
+    }
+
+    thead th.active-tenor,
+    tbody td.active-tenor {
+      background: var(--highlight-bg);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    tbody td {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(37, 51, 77, 0.55);
+      color: var(--text);
+    }
+
+    tbody tr:hover {
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .ccy-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .ccy-USD {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--usd);
+    }
+
+    .ccy-SGD {
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--sgd);
+    }
+
+    .notes-cell {
+      max-width: 320px;
+      white-space: normal;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+      font-size: 0.88rem;
+    }
+
+    .empty-row {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px !important;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="top-bar">
+      <a class="home-link" href="./index.html">← Back to Dashboards</a>
+      <div class="meta-pills">
+        <span class="meta-pill" id="latestDatePill">Latest Quote Date: --</span>
+        <span class="meta-pill" id="loadedAtPill">Loaded: --</span>
+        <span class="meta-pill" id="sourcePill">Source: --</span>
+      </div>
+    </div>
+
+    <h1>USD &amp; SGD Fixed Deposit Historical Quotes</h1>
+    <p class="subtitle">
+      Consolidated historical bank quotes from <code>data/history/FD_Quotes.csv</code>. Filter by currency, bank, tenor, or quote date, and click any column header to sort.
+    </p>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <section class="kpi-grid" aria-label="Latest FD Summary">
+      <div class="kpi-card">
+        <div class="kpi-label">Highest Latest USD Rate</div>
+        <div class="kpi-value" id="kpiTopUsd">--</div>
+        <div class="kpi-sub" id="kpiTopUsdSub">--</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Highest Latest SGD Rate</div>
+        <div class="kpi-value" id="kpiTopSgd">--</div>
+        <div class="kpi-sub" id="kpiTopSgdSub">--</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Tracked Banks</div>
+        <div class="kpi-value" id="kpiBanks">--</div>
+        <div class="kpi-sub" id="kpiBanksSub">USD &amp; SGD combined</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Visible / Total Rows</div>
+        <div class="kpi-value" id="kpiRows">--</div>
+        <div class="kpi-sub" id="kpiDatesSub">--</div>
+      </div>
+    </section>
+
+    <section class="filters-panel" aria-label="Quote Filters">
+      <div class="filter-group">
+        <label for="viewFilter">View Mode</label>
+        <select id="viewFilter">
+          <option value="latest">Latest per Bank &amp; Ccy</option>
+          <option value="all">All Historical Quotes</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="ccyFilter">Currency (CCY)</label>
+        <select id="ccyFilter">
+          <option value="ALL">All (USD &amp; SGD)</option>
+          <option value="USD">USD Only</option>
+          <option value="SGD">SGD Only</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="bankFilter">Bank</label>
+        <select id="bankFilter">
+          <option value="ALL">All Banks</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="dateFilter">Rates' Date</label>
+        <select id="dateFilter">
+          <option value="ALL">All Dates</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="tenorFilter">Tenor Filter</label>
+        <select id="tenorFilter">
+          <option value="ALL">All Tenors</option>
+          <option value="1D">1D</option>
+          <option value="1W">1W</option>
+          <option value="1M">1M</option>
+          <option value="2M">2M</option>
+          <option value="3M">3M</option>
+          <option value="4M">4M</option>
+          <option value="5M">5M</option>
+          <option value="6M">6M</option>
+          <option value="7M">7M</option>
+          <option value="8M">8M</option>
+          <option value="9M">9M</option>
+          <option value="10M">10M</option>
+          <option value="11M">11M</option>
+          <option value="1Y">1Y</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="searchInput">Search (Type / Notes)</label>
+        <input type="text" id="searchInput" placeholder="e.g. Promo, Priority, Fresh..." />
+      </div>
+
+      <div class="filter-group">
+        <label>Actions</label>
+        <div class="btn-row">
+          <button type="button" id="resetBtn">Reset</button>
+          <button type="button" id="reloadBtn">Reload CSV</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="table-card">
+      <div class="table-header-bar">
+        <div class="table-title">FD Quotes Table</div>
+        <div class="table-meta" id="sortIndicator">Sorted by: Date Quoted (Newest first)</div>
+      </div>
+      <div class="table-wrap">
+        <table id="quotesTable">
+          <thead>
+            <tr id="tableHeadRow"></tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td class="empty-row" colspan="21">Loading FD quotes…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CSV_CANDIDATES = [
+      "../data/history/FD_Quotes.csv",
+      "./data/history/FD_Quotes.csv",
+      "https://raw.githubusercontent.com/kennistical/pf-market-data/main/data/history/FD_Quotes.csv"
+    ];
+
+    const TENORS = ["1D","1W","1M","2M","3M","4M","5M","6M","7M","8M","9M","10M","11M","1Y"];
+    const DISPLAY_COLS = [
+      "Date Quoted", "Bank", "Ccy", "Type", "Min Deposit", "Valid Until",
+      ...TENORS, "Conditions / Notes"
+    ];
+
+    let allRows = [];
+    let sortCol = "Date Quoted";
+    let sortDir = "desc";
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], nxt = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && nxt === '"') { cell += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { cell += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === ",") { row.push(cell); cell = ""; }
+          else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+          else if (ch !== "\r") { cell += ch; }
+        }
+      }
+      if (cell.length || row.length) { row.push(cell); rows.push(row); }
+      if (!rows.length) return [];
+      const headers = rows[0].map(h => h.replace(/^\uFEFF/, "").trim());
+      return rows.slice(1)
+        .filter(r => r.some(v => (v || "").trim() !== ""))
+        .map(r => {
+          const obj = {};
+          headers.forEach((h, idx) => { obj[h] = (r[idx] || "").trim(); });
+          obj._dateMs = parseDateMs(obj["Date Quoted"]);
+          return obj;
+        });
+    }
+
+    function parseDateMs(s) {
+      if (!s) return 0;
+      const norm = s.replace(/\bSept\b/i, "Sep").replace(/-/g, " ");
+      const d = new Date(norm);
+      return isNaN(d.getTime()) ? 0 : d.getTime();
+    }
+
+    function parseRateNum(v) {
+      if (!v) return null;
+      const n = parseFloat(String(v).replace("%", "").trim());
+      return isNaN(n) ? null : n;
+    }
+
+    async function fetchFirstCsv() {
+      let lastErr = "";
+      for (const url of CSV_CANDIDATES) {
+        try {
+          const resp = await fetch(url, { cache: "no-store" });
+          if (!resp.ok) { lastErr = `${url} -> HTTP ${resp.status}`; continue; }
+          const text = await resp.text();
+          if (text.trim()) return { text, url };
+        } catch (err) {
+          lastErr = `${url} -> ${err.message}`;
+        }
+      }
+      throw new Error("Could not load FD_Quotes.csv (" + lastErr + ")");
+    }
+
+    function buildHeader() {
+      const tr = document.getElementById("tableHeadRow");
+      tr.innerHTML = "";
+      const activeTenor = document.getElementById("tenorFilter").value;
+      DISPLAY_COLS.forEach(col => {
+        const th = document.createElement("th");
+        th.textContent = col + (sortCol === col ? (sortDir === "asc" ? " ▲" : " ▼") : "");
+        if (col === activeTenor) th.classList.add("active-tenor");
+        th.addEventListener("click", () => {
+          if (sortCol === col) sortDir = sortDir === "asc" ? "desc" : "asc";
+          else { sortCol = col; sortDir = TENORS.includes(col) || col === "Date Quoted" ? "desc" : "asc"; }
+          render();
+        });
+        tr.appendChild(th);
+      });
+    }
+
+    function populateFilters() {
+      const bankSel = document.getElementById("bankFilter");
+      const dateSel = document.getElementById("dateFilter");
+      const prevBank = bankSel.value;
+      const prevDate = dateSel.value;
+
+      const banks = [...new Set(allRows.map(r => r.Bank).filter(Boolean))].sort();
+      bankSel.innerHTML = '<option value="ALL">All Banks</option>' +
+        banks.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join("");
+      if (banks.includes(prevBank)) bankSel.value = prevBank;
+
+      const dateMap = new Map();
+      allRows.forEach(r => { if (r["Date Quoted"]) dateMap.set(r["Date Quoted"], r._dateMs); });
+      const dates = [...dateMap.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+      dateSel.innerHTML = '<option value="ALL">All Dates</option>' +
+        dates.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+      if (dates.includes(prevDate)) dateSel.value = prevDate;
+    }
+
+    function getLatestPerBankCcy(rows) {
+      const bestDate = new Map();
+      rows.forEach(r => {
+        const key = `${(r.Bank || "").toLowerCase()}|${(r.Ccy || "").toUpperCase()}`;
+        const prev = bestDate.get(key) ?? -1;
+        if (r._dateMs > prev) bestDate.set(key, r._dateMs);
+      });
+      return rows.filter(r => {
+        const key = `${(r.Bank || "").toLowerCase()}|${(r.Ccy || "").toUpperCase()}`;
+        return r._dateMs === bestDate.get(key);
+      });
+    }
+
+    function updateKpis(visibleRows) {
+      const latestRows = getLatestPerBankCcy(allRows);
+      const findTop = (ccy) => {
+        let best = null;
+        latestRows.filter(r => (r.Ccy || "").toUpperCase() === ccy).forEach(r => {
+          TENORS.forEach(t => {
+            const val = parseRateNum(r[t]);
+            if (val !== null && (!best || val > best.val)) {
+              best = { val, bank: r.Bank, tenor: t, date: r["Date Quoted"] };
+            }
+          });
+        });
+        return best;
+      };
+
+      const topUsd = findTop("USD");
+      const topSgd = findTop("SGD");
+      document.getElementById("kpiTopUsd").textContent = topUsd ? `${topUsd.val.toFixed(2)}%` : "--";
+      document.getElementById("kpiTopUsdSub").textContent = topUsd ? `${topUsd.bank} · ${topUsd.tenor} (${topUsd.date})` : "No USD quotes";
+      document.getElementById("kpiTopSgd").textContent = topSgd ? `${topSgd.val.toFixed(2)}%` : "--";
+      document.getElementById("kpiTopSgdSub").textContent = topSgd ? `${topSgd.bank} · ${topSgd.tenor} (${topSgd.date})` : "No SGD quotes";
+
+      const banks = new Set(allRows.map(r => r.Bank).filter(Boolean));
+      const dates = [...new Set(allRows.map(r => r["Date Quoted"]).filter(Boolean))];
+      const maxDate = allRows.reduce((acc, r) => (r._dateMs > acc._dateMs ? r : acc), { _dateMs: 0, "Date Quoted": "--" });
+
+      document.getElementById("kpiBanks").textContent = String(banks.size);
+      document.getElementById("kpiRows").textContent = `${visibleRows.length} / ${allRows.length}`;
+      document.getElementById("kpiDatesSub").textContent = `${dates.length} quote date(s) archived`;
+      document.getElementById("latestDatePill").textContent = `Latest Quote Date: ${maxDate["Date Quoted"]}`;
+    }
+
+    function render() {
+      buildHeader();
+      const viewMode = document.getElementById("viewFilter").value;
+      const ccy = document.getElementById("ccyFilter").value;
+      const bank = document.getElementById("bankFilter").value;
+      const dateVal = document.getElementById("dateFilter").value;
+      const tenor = document.getElementById("tenorFilter").value;
+      const search = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      let rows = viewMode === "latest" ? getLatestPerBankCcy(allRows) : [...allRows];
+      if (ccy !== "ALL") rows = rows.filter(r => (r.Ccy || "").toUpperCase() === ccy);
+      if (bank !== "ALL") rows = rows.filter(r => r.Bank === bank);
+      if (dateVal !== "ALL") rows = rows.filter(r => r["Date Quoted"] === dateVal);
+      if (tenor !== "ALL") rows = rows.filter(r => parseRateNum(r[tenor]) !== null);
+      if (search) {
+        rows = rows.filter(r =>
+          (r.Bank || "").toLowerCase().includes(search) ||
+          (r.Type || "").toLowerCase().includes(search) ||
+          (r["Conditions / Notes"] || "").toLowerCase().includes(search)
+        );
+      }
+
+      rows.sort((a, b) => {
+        const dir = sortDir === "asc" ? 1 : -1;
+        if (sortCol === "Date Quoted") {
+          if (a._dateMs !== b._dateMs) return (a._dateMs - b._dateMs) * dir;
+          return (a.Bank || "").localeCompare(b.Bank || "");
+        }
+        if (TENORS.includes(sortCol)) {
+          const av = parseRateNum(a[sortCol]);
+          const bv = parseRateNum(b[sortCol]);
+          if (av === null && bv === null) return 0;
+          if (av === null) return 1;
+          if (bv === null) return -1;
+          return (av - bv) * dir;
+        }
+        return String(a[sortCol] || "").localeCompare(String(b[sortCol] || "")) * dir;
+      });
+
+      updateKpis(rows);
+      document.getElementById("sortIndicator").textContent =
+        `Sorted by: ${sortCol} (${sortDir === "asc" ? "Ascending" : "Descending"})`;
+
+      const tbody = document.getElementById("tableBody");
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td class="empty-row" colspan="21">No quotes match your current filters.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const tds = DISPLAY_COLS.map(col => {
+          const val = r[col] || "";
+          if (col === "Ccy") {
+            const cls = val.toUpperCase() === "USD" ? "ccy-USD" : "ccy-SGD";
+            return `<td><span class="ccy-badge ${cls}">${escapeHtml(val)}</span></td>`;
+          }
+          if (col === "Conditions / Notes") {
+            return `<td class="notes-cell">${escapeHtml(val)}</td>`;
+          }
+          const activeCls = col === tenor ? ' class="active-tenor"' : "";
+          return `<td${activeCls}>${escapeHtml(val || "—")}</td>`;
+        }).join("");
+        return `<tr>${tds}</tr>`;
+      }).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadData() {
+      const errEl = document.getElementById("errorBanner");
+      errEl.style.display = "none";
+      try {
+        const { text, url } = await fetchFirstCsv();
+        allRows = parseCsv(text);
+        populateFilters();
+        render();
+        const now = new Date().toLocaleString("en-SG", { timeZone: "Asia/Singapore", hour12: false });
+        document.getElementById("loadedAtPill").textContent = `Loaded: ${now} SGT`;
+        document.getElementById("sourcePill").textContent = `Source: ${url.includes("raw.githubusercontent") ? "GitHub Raw" : url}`;
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = "block";
+      }
+    }
+
+    ["viewFilter", "ccyFilter", "bankFilter", "dateFilter", "tenorFilter"].forEach(id => {
+      document.getElementById(id).addEventListener("change", (e) => {
+        if (id === "tenorFilter" && e.target.value !== "ALL") {
+          sortCol = e.target.value;
+          sortDir = "desc";
+        }
+        render();
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("viewFilter").value = "latest";
+      document.getElementById("ccyFilter").value = "ALL";
+      document.getElementById("bankFilter").value = "ALL";
+      document.getElementById("dateFilter").value = "ALL";
+      document.getElementById("tenorFilter").value = "ALL";
+      document.getElementById("searchInput").value = "";
+      sortCol = "Date Quoted";
+      sortDir = "desc";
+      render();
+    });
+    document.getElementById("reloadBtn").addEventListener("click", loadData);
+
+    loadData();
+  </script>
+</body>
+</html>
