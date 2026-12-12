@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render uploaded Maybank MY FCArates.pdf, run OCR, and write USD/SGD Fixed rates to FD_Quotes.csv."""
+"""Render uploaded Maybank MY FCArates.pdf, run multi-PSM OCR, and write USD/SGD Fixed rates to FD_Quotes.csv."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 import pypdfium2 as pdfium
 import pytesseract
-from PIL import Image, ImageEnhance, ImageOps
+from PIL import Image, ImageOps
 
 HARDCODED_PDF_PATH = Path("data/bootstrap/temp-working/FCArates.pdf")
 HARDCODED_DROP_DIR = Path("data/bootstrap/temp-working")
@@ -103,7 +103,7 @@ def resolve_target_pdfs(explicit_path: Optional[str]) -> List[Path]:
     return []
 
 
-def render_first_page(pdf_path: Path, scale: float = 3.0) -> Optional[Image.Image]:
+def render_first_page(pdf_path: Path, scale: float = 2.0) -> Optional[Image.Image]:
     doc = pdfium.PdfDocument(str(pdf_path))
     try:
         if len(doc) == 0:
@@ -115,12 +115,6 @@ def render_first_page(pdf_path: Path, scale: float = 3.0) -> Optional[Image.Imag
         return img
     finally:
         doc.close()
-
-
-def prep_for_ocr(crop_img: Image.Image) -> Image.Image:
-    gray = ImageOps.grayscale(crop_img)
-    contrast = ImageEnhance.Contrast(gray).enhance(1.4)
-    return contrast.resize((contrast.width * 2, contrast.height * 2), Image.Resampling.LANCZOS)
 
 
 def extract_rate_date(text: str, query_date_str: str) -> Tuple[str, bool]:
@@ -137,14 +131,25 @@ def extract_rate_date(text: str, query_date_str: str) -> Tuple[str, bool]:
     return query_date_str, True
 
 
+def ocr_best_text(crop_img: Image.Image) -> str:
+    gray = ImageOps.grayscale(crop_img)
+    candidates: List[str] = []
+    for psm in (6, 11, 4):
+        try:
+            txt = pytesseract.image_to_string(gray, config=f"--psm {psm}")
+        except Exception:
+            txt = ""
+        norm = re.sub(r"(\d),(\d{2})\b", r"\1.\2", txt)
+        candidates.append(norm)
+    return max(candidates, key=lambda s: len(re.findall(r"\b\d{1,2}\.\d{2}\b", s)))
+
+
 def parse_valid_rates(raw_text: str) -> List[str]:
-    cleaned = re.sub(r"(\d),(\d{2})\b", r"\1.\2", raw_text)
-    matches = re.findall(r"\b(\d{1,2}\.\d{2})\b", cleaned)
+    matches = re.findall(r"\b(\d{1,2}\.\d{2})\b", raw_text)
     rates: List[str] = []
     for item in matches:
         val = float(item)
-        # Ignore 0.00% noise from empty/border cells
-        if 0.10 <= val <= 25.0:
+        if 0.05 <= val <= 25.0:
             rates.append(f"{val:.2f}%")
     return rates
 
@@ -162,20 +167,20 @@ def extract_usd_sgd_fixed(
 ) -> Tuple[str, bool, Dict[str, str], Dict[str, str], str]:
     w, h = img.size
 
-    # 1. Date region across top-right header above the table
-    date_crop = prep_for_ocr(img.crop((int(w * 0.65), int(h * 0.19), int(w * 0.90), int(h * 0.27))))
-    date_txt = pytesseract.image_to_string(date_crop, config="--psm 6")
+    # Date region across upper-right and header band
+    date_crop = img.crop((int(w * 0.55), int(h * 0.18), int(w * 0.92), int(h * 0.28)))
+    date_txt = ocr_best_text(date_crop)
     rate_date, used_query_date = extract_rate_date(date_txt, query_date_str)
     if used_query_date:
-        wide_top = prep_for_ocr(img.crop((int(w * 0.25), int(h * 0.17), int(w * 0.92), int(h * 0.29))))
-        wide_top_txt = pytesseract.image_to_string(wide_top, config="--psm 6")
-        rate_date, used_query_date = extract_rate_date(wide_top_txt, query_date_str)
+        full_gray_txt = ocr_best_text(img)
+        rate_date, used_query_date = extract_rate_date(full_gray_txt, query_date_str)
 
-    # 2. Extract words with X/Y positions from the main table crop
-    table_crop = prep_for_ocr(img.crop((int(w * 0.28), int(h * 0.27), int(w * 0.89), int(h * 0.67))))
+    # Full table crop and word coordinates
+    table_crop = img.crop((int(w * 0.28), int(h * 0.27), int(w * 0.89), int(h * 0.67)))
     cw, ch = table_crop.size
-    data = pytesseract.image_to_data(table_crop, config="--psm 6", output_type=pytesseract.Output.DICT)
+    gray_table = ImageOps.grayscale(table_crop)
 
+    data = pytesseract.image_to_data(gray_table, config="--psm 6", output_type=pytesseract.Output.DICT)
     rate_re = re.compile(r"^\d{1,2}[.,]\d{2}$")
     points: List[Tuple[float, float, str]] = []
     for i in range(len(data["text"])):
@@ -185,60 +190,58 @@ def extract_usd_sgd_fixed(
         norm = tok.replace(",", ".")
         if rate_re.match(norm):
             val = float(norm)
-            if 0.10 <= val <= 25.0:
+            if 0.05 <= val <= 25.0:
                 x = int(data["left"][i])
                 y = int(data["top"][i])
                 ww = int(data["width"][i])
                 hh = int(data["height"][i])
                 points.append((y + hh / 2.0, x + ww / 2.0, f"{val:.2f}%"))
 
-    # Group numbers into horizontal table rows by Y coordinate
+    # Group numbers by horizontal row band
     points.sort(key=lambda p: (p[0], p[1]))
     rows: List[List[Tuple[float, float, str]]] = []
     for pt in points:
-        if not rows or abs(pt[0] - rows[-1][0][0]) > max(14.0, ch * 0.015):
+        if not rows or abs(pt[0] - rows[-1][0][0]) > max(10.0, ch * 0.015):
             rows.append([pt])
         else:
             rows[-1].append(pt)
 
-    # Keep table rows that have at least 8 rate numbers across the row
-    table_rows = [sorted(r, key=lambda p: p[1]) for r in rows if len(r) >= 8]
+    table_rows = [sorted(r, key=lambda p: p[1]) for r in rows if len(r) >= 4]
 
     usd_rates: Dict[str, str] = {}
     sgd_rates: Dict[str, str] = {}
 
     if table_rows:
-        # In the cropped table (width = cw):
-        # USD section sits around x = 0.20*cw .. 0.42*cw (Call is first, Fixed is right after Call)
-        # SGD section sits around x = 0.72*cw .. 0.88*cw
         usd_vals: List[str] = []
         sgd_vals: List[str] = []
         for r in table_rows[: len(ORDERED_TENOR_KEYS)]:
-            u_cands = [p[2] for p in r if 0.24 * cw <= p[1] <= 0.36 * cw]
-            s_cands = [p[2] for p in r if 0.73 * cw <= p[1] <= 0.85 * cw]
+            u_cands = [p[2] for p in r if 0.20 * cw <= p[1] <= 0.42 * cw]
+            s_cands = [p[2] for p in r if 0.70 * cw <= p[1] <= 0.88 * cw]
             if u_cands:
-                usd_vals.append(u_cands[0])
+                usd_vals.append(u_cands[-1] if len(u_cands) >= 2 else u_cands[0])
             if s_cands:
                 sgd_vals.append(s_cands[0])
         usd_rates = map_rates_to_tenors(usd_vals)
         sgd_rates = map_rates_to_tenors(sgd_vals)
 
-    # Fallback if coordinate row grouping found too few entries
+    # Multi-PSM fallback on dedicated USD / SGD vertical strips if row grouping is sparse
     if len(usd_rates) < 4:
-        usd_fallback_crop = prep_for_ocr(img.crop((int(w * 0.42), int(h * 0.28), int(w * 0.47), int(h * 0.66))))
-        fb_u = parse_valid_rates(pytesseract.image_to_string(usd_fallback_crop, config="--psm 6"))
+        usd_strip = img.crop((int(w * 0.40), int(h * 0.28), int(w * 0.48), int(h * 0.66)))
+        fb_u = parse_valid_rates(ocr_best_text(usd_strip))
         if len(fb_u) > len(usd_rates):
             usd_rates = map_rates_to_tenors(fb_u)
 
     if len(sgd_rates) < 4:
-        sgd_fallback_crop = prep_for_ocr(img.crop((int(w * 0.75), int(h * 0.28), int(w * 0.80), int(h * 0.66))))
-        fb_s = parse_valid_rates(pytesseract.image_to_string(sgd_fallback_crop, config="--psm 6"))
+        sgd_strip = img.crop((int(w * 0.73), int(h * 0.28), int(w * 0.81), int(h * 0.66)))
+        fb_s = parse_valid_rates(ocr_best_text(sgd_strip))
         if len(fb_s) > len(sgd_rates):
             sgd_rates = map_rates_to_tenors(fb_s)
 
+    raw_preview = " | ".join(line.strip() for line in ocr_best_text(table_crop).splitlines() if line.strip())[:180]
     diag = (
         f"date_ocr={date_txt.strip()!r} | total_pts={len(points)} | "
-        f"table_rows={len(table_rows)} | usd_count={len(usd_rates)} | sgd_count={len(sgd_rates)}"
+        f"table_rows={len(table_rows)} | usd_count={len(usd_rates)} | sgd_count={len(sgd_rates)} | "
+        f"raw_preview={raw_preview!r}"
     )
     return rate_date, used_query_date, usd_rates, sgd_rates, diag
 
@@ -313,7 +316,7 @@ def main() -> int:
     rows_to_write: List[Dict[str, str]] = []
     for pdf_path in pdfs:
         print(f"Rendering {pdf_path}...")
-        img = render_first_page(pdf_path, scale=3.0)
+        img = render_first_page(pdf_path, scale=2.0)
         if img is None:
             print(f"WARN: Empty PDF {pdf_path}")
             continue
