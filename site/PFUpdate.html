@@ -45,7 +45,7 @@
     }
 
     .container {
-      max-width: 1160px;
+      max-width: 1280px;
       margin: 0 auto;
     }
 
@@ -101,7 +101,7 @@
 
     .subtitle {
       margin: 0 0 24px;
-      max-width: 820px;
+      max-width: 840px;
       font-size: 0.96rem;
       line-height: 1.6;
       color: var(--muted);
@@ -167,6 +167,12 @@
       border-color: var(--accent-hover);
     }
 
+    .btn.active-filter {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
     .btn.row-btn {
       padding: 5px 10px;
       font-size: 0.78rem;
@@ -182,6 +188,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+      align-items: center;
     }
 
     .sections {
@@ -208,6 +215,16 @@
       border-bottom: 1px solid var(--border);
     }
 
+    .section-card.collapsed .section-head {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .section-card.collapsed .section-body {
+      display: none;
+    }
+
     .section-title {
       margin: 0 0 4px;
       font-size: 1.15rem;
@@ -224,10 +241,18 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      justify-content: space-between;
+      gap: 10px;
       margin-bottom: 14px;
       font-size: 0.82rem;
       color: var(--muted);
+    }
+
+    .meta-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
 
     .status-pill {
@@ -250,6 +275,24 @@
       color: var(--err);
     }
 
+    .ccy-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .ccy-USD {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+    }
+
+    .ccy-SGD {
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
@@ -259,11 +302,11 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
     }
 
     th, td {
-      padding: 9px 12px;
+      padding: 9px 11px;
       text-align: left;
       border-bottom: 1px solid rgba(37, 51, 77, 0.7);
       white-space: nowrap;
@@ -272,7 +315,7 @@
     th {
       background: var(--surface-2);
       color: var(--muted);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
@@ -363,8 +406,8 @@
     <div class="badge">Daily Copy Console</div>
     <h1>PF Market Data Daily Copy Console</h1>
     <p class="subtitle">
-      Reads the latest snapshots from <code>data/current/</code> and formats values so you can copy and paste
-      into your spreadsheet. Blank cells are kept in place so row alignment stays intact.
+      Reads the latest snapshots from <code>data/history/FD_Quotes.csv</code> and <code>data/current/</code> and formats values
+      so you can copy and paste into your spreadsheet. Blank cells are kept in place so row and column alignment stay intact.
     </p>
 
     <div class="toolbar">
@@ -372,12 +415,76 @@
         Tip: Check status badges before pasting—<code>STALE</code> means the script kept a prior valid value after a scrape error.
       </div>
       <div class="btn-group">
-        <button class="btn" id="refresh-btn" type="button">Reload CSVs</button>
+        <button class="btn" id="expand-all-btn" type="button">Expand All</button>
+        <button class="btn" id="collapse-all-btn" type="button">Collapse All</button>
+        <button class="btn primary" id="refresh-btn" type="button">Reload CSVs</button>
       </div>
     </div>
 
     <section class="sections">
-      <!-- 1. PRULink -->
+      <!-- 1. FD Quotes (Latest USD & SGD) -->
+      <article class="section-card" id="sec-fd">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">FD Quotes (Latest USD &amp; SGD)</h2>
+            <p class="section-sub" id="src-fd">Source: <code>../data/history/FD_Quotes.csv</code></p>
+          </div>
+          <div class="btn-group">
+            <button class="btn primary" id="copy-fd-usd" type="button" disabled>Copy USD</button>
+            <button class="btn primary" id="copy-fd-sgd" type="button" disabled>Copy SGD</button>
+            <button class="btn" id="copy-fd-visible" type="button" disabled>Copy Visible</button>
+            <button class="btn" id="toggle-fd-text" type="button" disabled>Show/Hide Text</button>
+            <button class="btn collapse-toggle" type="button" data-target="sec-fd" aria-expanded="true">Collapse ▾</button>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="section-meta">
+            <div class="meta-left" id="meta-fd"></div>
+            <div class="btn-group" role="group" aria-label="FD Currency Filter">
+              <button class="btn row-btn active-filter fd-ccy-btn" type="button" data-ccy="ALL">All</button>
+              <button class="btn row-btn fd-ccy-btn" type="button" data-ccy="USD">USD</button>
+              <button class="btn row-btn fd-ccy-btn" type="button" data-ccy="SGD">SGD</button>
+              <a class="home-link" href="./FD_Quotes.html" style="padding: 4px 10px; font-size: 0.78rem;">Historical FD Dashboard →</a>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date Quoted</th>
+                  <th>Bank</th>
+                  <th>Ccy</th>
+                  <th>Type</th>
+                  <th class="num">Min Deposit</th>
+                  <th>Valid Until</th>
+                  <th class="num">1D</th>
+                  <th class="num">1W</th>
+                  <th class="num">1M</th>
+                  <th class="num">2M</th>
+                  <th class="num">3M</th>
+                  <th class="num">4M</th>
+                  <th class="num">5M</th>
+                  <th class="num">6M</th>
+                  <th class="num">7M</th>
+                  <th class="num">8M</th>
+                  <th class="num">9M</th>
+                  <th class="num">10M</th>
+                  <th class="num">11M</th>
+                  <th class="num">1Y</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-fd">
+                <tr><td colspan="20">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="fallback-box" id="fb-fd">
+            <textarea id="ta-fd" readonly aria-label="FD Quotes copy text"></textarea>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. PRULink -->
       <article class="section-card" id="sec-prulink">
         <div class="section-head">
           <div>
@@ -387,32 +494,35 @@
           <div class="btn-group">
             <button class="btn primary" id="copy-prulink-bid" type="button" disabled>Copy bid_nav</button>
             <button class="btn" id="toggle-prulink-text" type="button" disabled>Show/Hide Text</button>
+            <button class="btn collapse-toggle" type="button" data-target="sec-prulink" aria-expanded="true">Collapse ▾</button>
           </div>
         </div>
-        <div class="section-meta" id="meta-prulink"></div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Cell</th>
-                <th>Fund Name</th>
-                <th class="num">bid_nav</th>
-                <th>nav_date</th>
-                <th>captured_at_sgt</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-prulink">
-              <tr><td colspan="6">Loading…</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="fallback-box" id="fb-prulink">
-          <textarea id="ta-prulink" readonly aria-label="PRULink bid_nav copy text"></textarea>
+        <div class="section-body">
+          <div class="section-meta"><div class="meta-left" id="meta-prulink"></div></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cell</th>
+                  <th>Fund Name</th>
+                  <th class="num">bid_nav</th>
+                  <th>nav_date</th>
+                  <th>captured_at_sgt</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-prulink">
+                <tr><td colspan="6">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="fallback-box" id="fb-prulink">
+            <textarea id="ta-prulink" readonly aria-label="PRULink bid_nav copy text"></textarea>
+          </div>
         </div>
       </article>
 
-      <!-- 2. Forex -->
+      <!-- 3. Forex -->
       <article class="section-card" id="sec-forex">
         <div class="section-head">
           <div>
@@ -422,33 +532,36 @@
           <div class="btn-group">
             <button class="btn primary" id="copy-forex-combined" type="button" disabled>Copy Forex &amp; Metals</button>
             <button class="btn" id="toggle-forex-text" type="button" disabled>Show/Hide Text</button>
+            <button class="btn collapse-toggle" type="button" data-target="sec-forex" aria-expanded="true">Collapse ▾</button>
           </div>
         </div>
-        <div class="section-meta" id="meta-forex"></div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Row</th>
-                <th>Label</th>
-                <th class="num">bank_sell</th>
-                <th class="num">bank_buy</th>
-                <th>source_ts</th>
-                <th>captured_at_sgt</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-forex">
-              <tr><td colspan="7">Loading…</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="fallback-box" id="fb-forex">
-          <textarea id="ta-forex" readonly aria-label="Forex and metals combined copy text"></textarea>
+        <div class="section-body">
+          <div class="section-meta"><div class="meta-left" id="meta-forex"></div></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>Label</th>
+                  <th class="num">bank_sell</th>
+                  <th class="num">bank_buy</th>
+                  <th>source_ts</th>
+                  <th>captured_at_sgt</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-forex">
+                <tr><td colspan="7">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="fallback-box" id="fb-forex">
+            <textarea id="ta-forex" readonly aria-label="Forex and metals combined copy text"></textarea>
+          </div>
         </div>
       </article>
 
-      <!-- 3. Cash_Fund -->
+      <!-- 4. Cash_Fund -->
       <article class="section-card" id="sec-cash">
         <div class="section-head">
           <div>
@@ -458,36 +571,39 @@
           <div class="btn-group">
             <button class="btn primary" id="copy-cash-nav" type="button" disabled>Copy nav</button>
             <button class="btn" id="toggle-cash-text" type="button" disabled>Show/Hide Text</button>
+            <button class="btn collapse-toggle" type="button" data-target="sec-cash" aria-expanded="true">Collapse ▾</button>
           </div>
         </div>
-        <div class="section-meta" id="meta-cash"></div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Col</th>
-                <th>Fund Name</th>
-                <th>ISIN</th>
-                <th class="num">nav</th>
-                <th>nav_date</th>
-                <th>captured_at_sgt</th>
-                <th>Status</th>
-                <th class="action-cell">Copy</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-cash">
-              <tr><td colspan="8">Loading…</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="fallback-box" id="fb-cash">
-          <textarea id="ta-cash" readonly aria-label="Cash Funds nav copy text"></textarea>
+        <div class="section-body">
+          <div class="section-meta"><div class="meta-left" id="meta-cash"></div></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Col</th>
+                  <th>Fund Name</th>
+                  <th>ISIN</th>
+                  <th class="num">nav</th>
+                  <th>nav_date</th>
+                  <th>captured_at_sgt</th>
+                  <th>Status</th>
+                  <th class="action-cell">Copy</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-cash">
+                <tr><td colspan="8">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="fallback-box" id="fb-cash">
+            <textarea id="ta-cash" readonly aria-label="Cash Funds nav copy text"></textarea>
+          </div>
         </div>
       </article>
     </section>
 
     <p class="footer-note">
-      Read-only view over <code>data/current/</code>.
+      Read-only view over <code>data/history/FD_Quotes.csv</code> and <code>data/current/</code>.
     </p>
   </main>
 
@@ -495,6 +611,11 @@
 
   <script>
     const CANDIDATE_PATHS = {
+      fd: [
+        "../data/history/FD_Quotes.csv",
+        "./data/history/FD_Quotes.csv",
+        "https://raw.githubusercontent.com/kennistical/pf-market-data/main/data/history/FD_Quotes.csv",
+      ],
       prulink: [
         "../data/current/latest_prulink_nav.csv",
         "./data/current/latest_prulink_nav.csv",
@@ -509,11 +630,26 @@
       ],
     };
 
+    const FD_COLS = [
+      "Date Quoted", "Bank", "Ccy", "Type", "Min Deposit", "Valid Until",
+      "1D", "1W", "1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M", "9M", "10M", "11M", "1Y"
+    ];
+
+    const FD_NUM_COLS = new Set([
+      "Min Deposit", "1D", "1W", "1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M", "9M", "10M", "11M", "1Y"
+    ]);
+
     const clipboardPayload = {
+      fdUsd: "",
+      fdSgd: "",
+      fdVisible: "",
       prulinkBid: "",
       forexCombined: "",
       cashNav: "",
     };
+
+    let fdLatestRows = [];
+    let fdActiveCcy = "ALL";
 
     function parseCsv(text) {
       const rows = [];
@@ -581,6 +717,13 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function parseDateMs(s) {
+      if (!s) return 0;
+      const norm = String(s).replace(/\bSept\b/i, "Sep").replace(/-/g, " ").trim();
+      const d = new Date(norm);
+      return isNaN(d.getTime()) ? 0 : d.getTime();
     }
 
     function classifyStatus(st) {
@@ -672,6 +815,102 @@
       throw new Error(errors.join(" | "));
     }
 
+    function rowsToTsv(rows) {
+      return rows
+        .map(r => FD_COLS.map(col => String(r[col] ?? "").replace(/[\t\r\n]+/g, " ")).join("\t"))
+        .join("\n");
+    }
+
+    function renderFdTable() {
+      const tbody = document.getElementById("tbody-fd");
+      const ta = document.getElementById("ta-fd");
+      const btnUsd = document.getElementById("copy-fd-usd");
+      const btnSgd = document.getElementById("copy-fd-sgd");
+      const btnVis = document.getElementById("copy-fd-visible");
+      const btnToggle = document.getElementById("toggle-fd-text");
+
+      const usdRows = fdLatestRows.filter(r => (r.Ccy || "").toUpperCase() === "USD");
+      const sgdRows = fdLatestRows.filter(r => (r.Ccy || "").toUpperCase() === "SGD");
+      const visible = fdActiveCcy === "ALL"
+        ? fdLatestRows
+        : fdLatestRows.filter(r => (r.Ccy || "").toUpperCase() === fdActiveCcy);
+
+      clipboardPayload.fdUsd = rowsToTsv(usdRows);
+      clipboardPayload.fdSgd = rowsToTsv(sgdRows);
+      clipboardPayload.fdVisible = rowsToTsv(visible);
+      ta.value = clipboardPayload.fdVisible;
+
+      btnUsd.disabled = !usdRows.length;
+      btnSgd.disabled = !sgdRows.length;
+      btnVis.disabled = !visible.length;
+      btnToggle.disabled = !visible.length;
+
+      if (!visible.length) {
+        tbody.innerHTML = `<tr><td colspan="20" class="flag-err">No latest FD quotes found for filter: ${escapeHtml(fdActiveCcy)}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = visible.map(r => {
+        const tds = FD_COLS.map(col => {
+          const val = r[col] ?? "";
+          if (col === "Ccy") {
+            const c = val.toUpperCase() === "USD" ? "ccy-USD" : "ccy-SGD";
+            return `<td><span class="ccy-pill ${c}">${escapeHtml(val)}</span></td>`;
+          }
+          const cls = FD_NUM_COLS.has(col) ? ' class="num"' : "";
+          return `<td${cls}>${escapeHtml(val)}</td>`;
+        }).join("");
+        return `<tr>${tds}</tr>`;
+      }).join("");
+    }
+
+    function renderFd(payload) {
+      const { url, rows } = payload;
+      document.getElementById("src-fd").innerHTML = `Source: <code>${escapeHtml(url)}</code>`;
+      const meta = document.getElementById("meta-fd");
+
+      if (!rows.length) {
+        fdLatestRows = [];
+        meta.innerHTML = `<span class="status-pill error">No rows</span>`;
+        renderFdTable();
+        return;
+      }
+
+      const bestDateByKey = new Map();
+      for (const r of rows) {
+        const ms = parseDateMs(r["Date Quoted"]);
+        r._dateMs = ms;
+        const key = `${(r.Bank || "").toLowerCase()}|${(r.Ccy || "").toUpperCase()}`;
+        const prev = bestDateByKey.get(key) ?? -1;
+        if (ms > prev) bestDateByKey.set(key, ms);
+      }
+
+      fdLatestRows = rows
+        .filter(r => {
+          const key = `${(r.Bank || "").toLowerCase()}|${(r.Ccy || "").toUpperCase()}`;
+          return r._dateMs === bestDateByKey.get(key);
+        })
+        .sort((a, b) => {
+          const ccyCmp = (b.Ccy || "").localeCompare(a.Ccy || "");
+          if (ccyCmp !== 0) return ccyCmp; // USD first, then SGD
+          if (a._dateMs !== b._dateMs) return b._dateMs - a._dateMs;
+          return (a.Bank || "").localeCompare(b.Bank || "");
+        });
+
+      const usdCount = fdLatestRows.filter(r => (r.Ccy || "").toUpperCase() === "USD").length;
+      const sgdCount = fdLatestRows.filter(r => (r.Ccy || "").toUpperCase() === "SGD").length;
+      const latestDateObj = fdLatestRows.reduce(
+        (acc, r) => (r._dateMs > acc._dateMs ? r : acc),
+        { _dateMs: 0, "Date Quoted": "N/A" }
+      );
+
+      meta.innerHTML =
+        `<span class="status-pill">${fdLatestRows.length} Latest (${usdCount} USD · ${sgdCount} SGD)</span>` +
+        `<span>Latest Quote Date: ${escapeHtml(latestDateObj["Date Quoted"])} · Total Archived: ${rows.length}</span>`;
+
+      renderFdTable();
+    }
+
     function renderPrulink(payload) {
       const { url, rows } = payload;
       document.getElementById("src-prulink").innerHTML = `Source: <code>${escapeHtml(url)}</code>`;
@@ -712,8 +951,7 @@
 
     function renderForex(payload) {
       const { url, rows } = payload;
-      document.getElementById("src-forex").innerHTML =
-        `Source: <code>${escapeHtml(url)}</code>`;
+      document.getElementById("src-forex").innerHTML = `Source: <code>${escapeHtml(url)}</code>`;
       const tbody = document.getElementById("tbody-forex");
       const meta = document.getElementById("meta-forex");
       const btnCombined = document.getElementById("copy-forex-combined");
@@ -807,15 +1045,34 @@
       });
     }
 
+    function setSectionCollapsed(sectionEl, collapsed) {
+      sectionEl.classList.toggle("collapsed", collapsed);
+      const btn = sectionEl.querySelector(".collapse-toggle");
+      if (btn) {
+        btn.setAttribute("aria-expanded", String(!collapsed));
+        btn.textContent = collapsed ? "Expand ▸" : "Collapse ▾";
+      }
+    }
+
     async function loadAll() {
       const loadedLabel = document.getElementById("page-loaded-at");
       loadedLabel.textContent = "Refreshing CSVs…";
 
-      const [pruRes, fxRes, cashRes] = await Promise.allSettled([
+      const [fdRes, pruRes, fxRes, cashRes] = await Promise.allSettled([
+        fetchCsvFromCandidates(CANDIDATE_PATHS.fd),
         fetchCsvFromCandidates(CANDIDATE_PATHS.prulink),
         fetchCsvFromCandidates(CANDIDATE_PATHS.forex),
         fetchCsvFromCandidates(CANDIDATE_PATHS.cash),
       ]);
+
+      if (fdRes.status === "fulfilled") {
+        renderFd(fdRes.value);
+      } else {
+        document.getElementById("meta-fd").innerHTML =
+          `<span class="status-pill error">Fetch Error</span><span>${escapeHtml(fdRes.reason?.message || fdRes.reason)}</span>`;
+        document.getElementById("tbody-fd").innerHTML =
+          `<tr><td colspan="20" class="flag-err">${escapeHtml(fdRes.reason?.message || fdRes.reason)}</td></tr>`;
+      }
 
       if (pruRes.status === "fulfilled") {
         renderPrulink(pruRes.value);
@@ -848,6 +1105,41 @@
     }
 
     document.getElementById("refresh-btn").addEventListener("click", loadAll);
+
+    document.getElementById("expand-all-btn").addEventListener("click", () => {
+      document.querySelectorAll(".section-card").forEach(sec => setSectionCollapsed(sec, false));
+    });
+    document.getElementById("collapse-all-btn").addEventListener("click", () => {
+      document.querySelectorAll(".section-card").forEach(sec => setSectionCollapsed(sec, true));
+    });
+    document.querySelectorAll(".collapse-toggle").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const sec = document.getElementById(btn.dataset.target);
+        if (!sec) return;
+        setSectionCollapsed(sec, !sec.classList.contains("collapsed"));
+      });
+    });
+
+    document.querySelectorAll(".fd-ccy-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        fdActiveCcy = btn.dataset.ccy;
+        document.querySelectorAll(".fd-ccy-btn").forEach(b => b.classList.toggle("active-filter", b === btn));
+        renderFdTable();
+      });
+    });
+
+    document.getElementById("copy-fd-usd").addEventListener("click", () =>
+      copyText(clipboardPayload.fdUsd, "Latest USD FD Quotes")
+    );
+    document.getElementById("copy-fd-sgd").addEventListener("click", () =>
+      copyText(clipboardPayload.fdSgd, "Latest SGD FD Quotes")
+    );
+    document.getElementById("copy-fd-visible").addEventListener("click", () =>
+      copyText(clipboardPayload.fdVisible, `FD Quotes (${fdActiveCcy})`)
+    );
+    document.getElementById("toggle-fd-text").addEventListener("click", () =>
+      document.getElementById("fb-fd").classList.toggle("open")
+    );
 
     document.getElementById("copy-prulink-bid").addEventListener("click", () =>
       copyText(clipboardPayload.prulinkBid, "PRULink bid_nav")
