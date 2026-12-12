@@ -571,43 +571,61 @@
       const todayTs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
       const byTs = new Map();
 
-      // Seed historical target range changes from FRED (DFEDTARL / DFEDTARU) when available
+      // Seed historical target range changes from FRED (DFEDTARL / DFEDTARU, Dec 2008+) when available
       for (const r of fedTargetRows) {
         const ts = parseDateValue(r["Effective_Date"] || r["Date"]);
         if (ts === null || ts > todayTs) continue;
         const lower = parseNumericRate(r["Target_Lower"]);
         const upper = parseNumericRate(r["Target_Upper"]);
-        if (lower === null || upper === null) continue;
-        const midpoint = Number(((lower + upper) / 2).toFixed(4));
+        if (lower === null && upper === null) continue;
+        const loVal = lower !== null ? lower : upper;
+        const hiVal = upper !== null ? upper : lower;
+        const midpoint = Number(((loVal + hiVal) / 2).toFixed(4));
         const chgRaw = (r["Change_bps"] || "").trim();
         const chgNum = Number(chgRaw);
         const action = !chgRaw || chgNum === 0 ? "" : chgNum > 0 ? "Hike" : "Cut";
         byTs.set(ts, {
           ts,
           dateStr: formatUtcDate(ts),
-          lower,
-          upper,
+          lower: loVal,
+          upper: hiVal,
           midpoint,
           action,
           changeBps: chgRaw,
+          era: "Target range",
           isEvent: true,
         });
       }
 
-      // Overlay announced FOMC decisions (including Holds and exact Midpoint values)
+      // Overlay all executed FOMC meetings (1990–present), handling both Point target (1990–2008)
+      // where Target Upper (%) is blank and Target range (Dec 2008–present)
       for (const r of fomcRows) {
         const actionRaw = (r["Action"] || "").trim();
-        const statusRaw = (r["Announced?"] || "").trim();
-        if (actionRaw.toLowerCase() === "pending" || statusRaw.toLowerCase() === "not announced") {
+        if (!actionRaw || actionRaw.toLowerCase() === "pending") {
           continue;
         }
         const ts = parseDateValue(r["Announcement Date"]);
         if (ts === null || ts > todayTs) continue;
-        const lower = parseNumericRate(r["Target Lower (%)"]);
-        const upper = parseNumericRate(r["Target Upper (%)"]);
-        if (lower === null || upper === null) continue;
+
+        let lower = parseNumericRate(r["Target Lower (%)"]);
+        let upper = parseNumericRate(r["Target Upper (%)"]);
         const midParsed = parseNumericRate(r["Target Midpoint (%)"]);
-        const midpoint = midParsed !== null ? midParsed : Number(((lower + upper) / 2).toFixed(4));
+
+        if (lower === null && upper === null && midParsed === null) continue;
+        if (lower === null && upper !== null) lower = upper;
+        if (upper === null && lower !== null) upper = lower;
+        if (lower === null && upper === null) {
+          lower = midParsed;
+          upper = midParsed;
+        }
+
+        const midpoint =
+          lower === upper
+            ? lower
+            : midParsed !== null
+            ? midParsed
+            : Number(((lower + upper) / 2).toFixed(4));
+
         byTs.set(ts, {
           ts,
           dateStr: formatUtcDate(ts),
@@ -616,6 +634,7 @@
           midpoint,
           action: actionRaw,
           changeBps: (r["Change (bps)"] || "").trim(),
+          era: (r["Era"] || (lower === upper ? "Point target" : "Target range")).trim(),
           isEvent: true,
         });
       }
@@ -746,9 +765,14 @@
                 afterBody: (items) => {
                   if (!items.length || !ffrChart || !ffrChart.$windowPoints) return [];
                   const pt = ffrChart.$windowPoints[items[0].dataIndex];
-                  if (!pt || !pt.isEvent || !pt.action) return [];
-                  const chgTxt = pt.changeBps ? ` (${pt.changeBps} bps)` : "";
-                  return [`Decision: ${pt.action}${chgTxt}`];
+                  if (!pt) return [];
+                  const notes = [];
+                  if (pt.era) notes.push(`Regime: ${pt.era}`);
+                  if (pt.isEvent && pt.action) {
+                    const chgTxt = pt.changeBps ? ` (${pt.changeBps} bps)` : "";
+                    notes.push(`Decision: ${pt.action}${chgTxt}`);
+                  }
+                  return notes;
                 },
               },
             },
