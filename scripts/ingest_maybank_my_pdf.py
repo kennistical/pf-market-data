@@ -119,16 +119,14 @@ def render_first_page(pdf_path: Path, scale: float = 3.0) -> Optional[Image.Imag
         doc.close()
 
 
-def prep_for_ocr(crop_img: Image.Image, upscale: int = 2, contrast: float = 1.4, pad: int = 16) -> Image.Image:
+def prep_cell_for_ocr(crop_img: Image.Image, upscale: int = 2, contrast: float = 1.4, pad: int = 16) -> Image.Image:
     gray = ImageOps.grayscale(crop_img)
     boosted = ImageEnhance.Contrast(gray).enhance(contrast)
     resized = boosted.resize(
         (max(1, boosted.width * upscale), max(1, boosted.height * upscale)),
         Image.Resampling.LANCZOS,
     )
-    if pad > 0:
-        return ImageOps.expand(resized, border=pad, fill=255)
-    return resized
+    return ImageOps.expand(resized, border=pad, fill=255) if pad > 0 else resized
 
 
 def extract_rate_date(text: str, query_date_str: str) -> Tuple[str, bool]:
@@ -148,120 +146,155 @@ def extract_rate_date(text: str, query_date_str: str) -> Tuple[str, bool]:
 def ocr_words_in_box(
     img: Image.Image,
     box: Tuple[float, float, float, float],
-    upscale: int = 2,
-    psms: Tuple[int, ...] = (6, 11),
+    psms: Tuple[int, ...] = (11, 6),
+    include_inverted: bool = True,
 ) -> List[Dict[str, object]]:
-    """Run image_to_data on a fractional box and return word centers in full-page fractional coords."""
+    """Run image_to_data on a fractional box (un-upscaled grayscale + optional inverted) in full-page coords."""
     w, h = img.size
     x0, y0, x1, y1 = box
     px0, py0, px1, py1 = int(w * x0), int(h * y0), int(w * x1), int(h * y1)
-    crop = img.crop((px0, py0, px1, py1))
-    prepped = prep_for_ocr(crop, upscale=upscale, contrast=1.35, pad=0)
+    gray = ImageOps.grayscale(img.crop((px0, py0, px1, py1)))
+    variants = [gray, ImageOps.invert(gray)] if include_inverted else [gray]
+
     cw = float(max(1, px1 - px0))
     ch = float(max(1, py1 - py0))
 
     seen = set()
     words: List[Dict[str, object]] = []
-    for psm in psms:
-        try:
-            data = pytesseract.image_to_data(
-                prepped,
-                config=f"--psm {psm}",
-                output_type=pytesseract.Output.DICT,
-            )
-        except Exception:
-            continue
-        for i in range(len(data["text"])):
-            tok = (data["text"][i] or "").strip()
-            if not tok:
+    for variant in variants:
+        for psm in psms:
+            try:
+                data = pytesseract.image_to_data(
+                    variant,
+                    config=f"--psm {psm}",
+                    output_type=pytesseract.Output.DICT,
+                )
+            except Exception:
                 continue
-            lx = int(data["left"][i]) / float(upscale)
-            ty = int(data["top"][i]) / float(upscale)
-            ww = int(data["width"][i]) / float(upscale)
-            hh = int(data["height"][i]) / float(upscale)
-            cx = x0 + ((lx + ww / 2.0) / cw) * (x1 - x0)
-            cy = y0 + ((ty + hh / 2.0) / ch) * (y1 - y0)
-            key = (tok.lower(), round(cx, 3), round(cy, 3))
-            if key in seen:
-                continue
-            seen.add(key)
-            words.append({"text": tok, "lower": tok.lower(), "cx": cx, "cy": cy})
+            for i in range(len(data["text"])):
+                tok = (data["text"][i] or "").strip()
+                if not tok:
+                    continue
+                alnum = re.sub(r"[^a-z0-9]", "", tok.lower())
+                if not alnum:
+                    continue
+                lx = int(data["left"][i])
+                ty = int(data["top"][i])
+                ww = int(data["width"][i])
+                hh = int(data["height"][i])
+                cx = x0 + ((lx + ww / 2.0) / cw) * (x1 - x0)
+                cy = y0 + ((ty + hh / 2.0) / ch) * (y1 - y0)
+                key = (alnum, round(cx, 3), round(cy, 3))
+                if key in seen:
+                    continue
+                seen.add(key)
+                words.append({"text": tok, "alnum": alnum, "cx": cx, "cy": cy})
     return words
 
 
-def detect_date_from_page(img: Image.Image, query_date_str: str) -> Tuple[str, bool, str]:
-    w, h = img.size
-    top_strip = prep_for_ocr(img.crop((0, 0, w, int(h * 0.25))), upscale=2, contrast=1.3, pad=12)
-    snippets: List[str] = []
-    for psm in (6, 11):
+def detect_date_from_page(img: Image.Image, query_date_str: str) -> Tuple[str, bool]:
+    gray = ImageOps.grayscale(img)
+    for psm in (11, 6):
         try:
-            txt = pytesseract.image_to_string(top_strip, config=f"--psm {psm}")
+            txt = pytesseract.image_to_string(gray, config=f"--psm {psm}")
         except Exception:
             txt = ""
-        snippets.append(txt.strip())
         rate_date, used_query = extract_rate_date(txt, query_date_str)
         if not used_query:
-            return rate_date, False, txt.strip()[:120]
+            return rate_date, False
+    return query_date_str, True
 
-    full_txt = pytesseract.image_to_string(ImageOps.grayscale(img), config="--psm 11")
-    rate_date, used_query = extract_rate_date(full_txt, query_date_str)
-    return rate_date, used_query, (snippets[0] if snippets else "")[:120]
+
+def infer_tenor_row_bounds(tenor_words: List[Dict[str, object]]) -> Tuple[Optional[float], Optional[float], List[Tuple[int, float]]]:
+    """Match left-column tenor labels to row indices (0..15) and return (y_first, y_last, matched_pairs)."""
+    anchors: Dict[int, List[float]] = {}
+
+    for w in tenor_words:
+        alnum = str(w["alnum"])
+        cy = float(w["cy"])
+        cx = float(w["cx"])
+        if "overnight" in alnum:
+            anchors.setdefault(0, []).append(cy)
+        elif alnum == "year" or alnum == "1year":
+            anchors.setdefault(15, []).append(cy)
+        elif alnum in ("week", "weeks", "month", "months"):
+            # Look for a leading integer token on the same horizontal band
+            same_row_nums = [
+                o for o in tenor_words
+                if abs(float(o["cy"]) - cy) < 0.015
+                and float(o["cx"]) < cx
+                and re.fullmatch(r"\d{1,2}", str(o["alnum"]))
+            ]
+            if same_row_nums:
+                num = int(str(min(same_row_nums, key=lambda o: abs(cx - float(o["cx"])))["alnum"]))
+                if "week" in alnum and 1 <= num <= 3:
+                    anchors.setdefault(num, []).append(cy)
+                elif "month" in alnum and 1 <= num <= 11:
+                    anchors.setdefault(3 + num, []).append(cy)
+        else:
+            m_wk = re.fullmatch(r"([1-3])weeks?", alnum)
+            m_mo = re.fullmatch(r"(\d{1,2})months?", alnum)
+            if m_wk:
+                anchors.setdefault(int(m_wk.group(1)), []).append(cy)
+            elif m_mo:
+                num = int(m_mo.group(1))
+                if 1 <= num <= 11:
+                    anchors.setdefault(3 + num, []).append(cy)
+
+    matched = sorted((idx, sum(ys) / len(ys)) for idx, ys in anchors.items())
+    if len(matched) < 2:
+        return None, None, matched
+
+    idx_min, y_min = matched[0]
+    idx_max, y_max = matched[-1]
+    if idx_max - idx_min < 4 or y_max <= y_min + 0.08:
+        return None, None, matched
+
+    step_y = (y_max - y_min) / float(idx_max - idx_min)
+    y_first = y_min - idx_min * step_y
+    y_last = y_first + 15.0 * step_y
+    return y_first, y_last, matched
 
 
 def detect_column_and_row_anchors(
     img: Image.Image,
-) -> Tuple[Optional[float], Optional[float], Optional[float], Optional[float], str]:
-    """Dynamically find USD Fixed X, SGD Fixed X, Overnight Y, and 1-year Y."""
-    hdr_words = ocr_words_in_box(img, (0.0, 0.05, 1.0, 0.35), upscale=2, psms=(6, 11))
-    tenor_words = ocr_words_in_box(img, (0.0, 0.15, 0.22, 0.96), upscale=2, psms=(6, 11))
+) -> Tuple[Optional[float], Optional[float], float, Optional[float], Optional[float], str]:
+    """Dynamically find USD Fixed X, SGD Fixed X, half_w_frac, Overnight Y, and 1-year Y."""
+    hdr_words = ocr_words_in_box(img, (0.0, 0.05, 1.0, 0.42), psms=(11, 6), include_inverted=True)
+    tenor_words = ocr_words_in_box(img, (0.0, 0.15, 0.30, 0.96), psms=(11, 6), include_inverted=True)
 
-    # Locate USD and SGD headers
-    usd_hdrs = [w for w in hdr_words if re.fullmatch(r"usd", str(w["lower"]))]
-    sgd_hdrs = [w for w in hdr_words if re.fullmatch(r"sgd", str(w["lower"]))]
-    # Tesseract sometimes reads "Fixed" as "Fixad", "Fined", "Finad"
-    fixed_hdrs = [w for w in hdr_words if re.fullmatch(r"fi[a-z]{2,4}", str(w["lower"]))]
+    usd_hits = [w for w in hdr_words if str(w["alnum"]) == "usd"]
+    sgd_hits = [w for w in hdr_words if str(w["alnum"]) == "sgd"]
 
-    usd_x: Optional[float] = None
-    if usd_hdrs:
-        uh = usd_hdrs[0]
-        ux, uy = float(uh["cx"]), float(uh["cy"])
-        near_fixed = [
-            f for f in fixed_hdrs
-            if float(f["cy"]) > uy and (float(f["cy"]) - uy) < 0.08 and abs(float(f["cx"]) - ux) < 0.05
-        ]
-        if near_fixed:
-            best_f = min(near_fixed, key=lambda f: abs(float(f["cx"]) - ux))
-            usd_x = float(best_f["cx"])
-        else:
-            # USD has 3 sub-columns (Call | Fixed | Islamic), so Fixed is centered under USD
-            usd_x = ux
+    usd_hdr_x = sum(float(w["cx"]) for w in usd_hits) / len(usd_hits) if usd_hits else None
+    sgd_hdr_x = sum(float(w["cx"]) for w in sgd_hits) / len(sgd_hits) if sgd_hits else None
 
-    sgd_x: Optional[float] = None
-    if sgd_hdrs:
-        sh = sgd_hdrs[0]
-        sx, sy = float(sh["cx"]), float(sh["cy"])
-        near_fixed = [
-            f for f in fixed_hdrs
-            if float(f["cy"]) > sy and (float(f["cy"]) - sy) < 0.08 and -0.05 <= (float(f["cx"]) - sx) <= 0.02
-        ]
-        if near_fixed:
-            best_f = min(near_fixed, key=lambda f: abs(float(f["cx"]) - (sx - 0.015)))
-            sgd_x = float(best_f["cx"])
-        else:
-            # SGD has 2 sub-columns (Fixed | Islamic), so Fixed is on the left half under SGD
-            sgd_x = sx - 0.016
+    usd_fixed_x: Optional[float] = None
+    sgd_fixed_x: Optional[float] = None
+    half_w_frac = 0.0145
 
-    # Locate Overnight (row 0) and 1 year (row 15) on the left tenor strip
-    overnight_hits = [w for w in tenor_words if "overnight" in str(w["lower"])]
-    year_hits = [w for w in tenor_words if re.fullmatch(r"year", str(w["lower"]))]
+    if usd_hdr_x is not None and sgd_hdr_x is not None and sgd_hdr_x > usd_hdr_x + 0.25:
+        # USD spans 3 sub-cols (Call|Fixed|Islamic -> center=3.0); SGD spans 2 sub-cols (Fixed|Islamic -> center=17.5)
+        col_w = (sgd_hdr_x - usd_hdr_x) / 14.5
+        usd_fixed_x = usd_hdr_x
+        sgd_fixed_x = sgd_hdr_x - 0.5 * col_w
+        half_w_frac = max(0.011, min(0.018, col_w * 0.42))
 
-    y_first = min(float(w["cy"]) for w in overnight_hits) if overnight_hits else None
-    y_last = max(float(w["cy"]) for w in year_hits) if year_hits else None
+    y_first, y_last, matched_rows = infer_tenor_row_bounds(tenor_words)
 
-    hdr_summary = [(w["text"], round(float(w["cx"]), 3), round(float(w["cy"]), 3)) for w in (usd_hdrs[:2] + sgd_hdrs[:2] + fixed_hdrs[:6])]
-    tenor_summary = [(w["text"], round(float(w["cx"]), 3), round(float(w["cy"]), 3)) for w in (overnight_hits[:2] + year_hits[:2])]
-    anchor_diag = f"hdr_anchors={hdr_summary} | tenor_anchors={tenor_summary}"
-    return usd_x, sgd_x, y_first, y_last, anchor_diag
+    diag_parts = [
+        f"usd_hdr={round(usd_hdr_x, 4) if usd_hdr_x else None}",
+        f"sgd_hdr={round(sgd_hdr_x, 4) if sgd_hdr_x else None}",
+        f"matched_rows={[(i, round(y, 4)) for i, y in matched_rows[:8]]}",
+    ]
+    if usd_fixed_x is None or sgd_fixed_x is None:
+        sample_hdr = [(w["text"], round(float(w["cx"]), 3), round(float(w["cy"]), 3)) for w in hdr_words[:25]]
+        diag_parts.append(f"hdr_sample={sample_hdr}")
+    if y_first is None or y_last is None:
+        sample_ten = [(w["text"], round(float(w["cx"]), 3), round(float(w["cy"]), 3)) for w in tenor_words[:25]]
+        diag_parts.append(f"tenor_sample={sample_ten}")
+
+    return usd_fixed_x, sgd_fixed_x, half_w_frac, y_first, y_last, " | ".join(diag_parts)
 
 
 def parse_cell_rate(raw: str) -> Optional[str]:
@@ -280,7 +313,7 @@ def parse_cell_rate(raw: str) -> Optional[str]:
 
 
 def ocr_single_cell(cell_img: Image.Image) -> Optional[str]:
-    prepped = prep_for_ocr(cell_img, upscale=2, contrast=1.5, pad=16)
+    prepped = prep_cell_for_ocr(cell_img, upscale=2, contrast=1.5, pad=16)
     configs = [
         "--psm 7",
         "--psm 7 -c tessedit_char_whitelist=0123456789.",
@@ -303,7 +336,7 @@ def extract_column_from_anchors(
     col_cx: float,
     y_first: float,
     y_last: float,
-    half_w_frac: float = 0.0155,
+    half_w_frac: float,
 ) -> Tuple[Dict[str, str], List[str]]:
     w, h = img.size
     num_rows = len(ORDERED_TENOR_KEYS)
@@ -332,8 +365,8 @@ def extract_usd_sgd_fixed(
     img: Image.Image,
     query_date_str: str,
 ) -> Tuple[str, bool, Dict[str, str], Dict[str, str], str]:
-    rate_date, used_query_date, date_preview = detect_date_from_page(img, query_date_str)
-    usd_x, sgd_x, y_first, y_last, anchor_diag = detect_column_and_row_anchors(img)
+    rate_date, used_query_date = detect_date_from_page(img, query_date_str)
+    usd_x, sgd_x, half_w, y_first, y_last, anchor_diag = detect_column_and_row_anchors(img)
 
     usd_rates: Dict[str, str] = {}
     usd_dbg: List[str] = []
@@ -342,13 +375,14 @@ def extract_usd_sgd_fixed(
 
     if y_first is not None and y_last is not None and y_last > y_first + 0.15:
         if usd_x is not None:
-            usd_rates, usd_dbg = extract_column_from_anchors(img, usd_x, y_first, y_last)
+            usd_rates, usd_dbg = extract_column_from_anchors(img, usd_x, y_first, y_last, half_w)
         if sgd_x is not None:
-            sgd_rates, sgd_dbg = extract_column_from_anchors(img, sgd_x, y_first, y_last)
+            sgd_rates, sgd_dbg = extract_column_from_anchors(img, sgd_x, y_first, y_last, half_w)
 
     diag = (
-        f"img={img.width}x{img.height} | date_preview={date_preview!r} | "
+        f"img={img.width}x{img.height} | "
         f"usd_x={round(usd_x, 4) if usd_x else None} | sgd_x={round(sgd_x, 4) if sgd_x else None} | "
+        f"half_w={round(half_w, 4)} | "
         f"y_rows=({round(y_first, 4) if y_first else None}, {round(y_last, 4) if y_last else None}) | "
         f"{anchor_diag} | usd={usd_dbg} | sgd={sgd_dbg}"
     )
