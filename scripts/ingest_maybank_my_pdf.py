@@ -17,8 +17,8 @@ import pypdfium2 as pdfium
 import pytesseract
 from PIL import Image, ImageEnhance, ImageOps
 
-HARDCODED_PDF_PATH = Path("data/bootstrap/temp-working/FCArates.pdf")
-HARDCODED_DROP_DIR = Path("data/bootstrap/temp-working")
+HARDCODED_PDF_PATH = Path("data/bootstrap/FCArates.pdf")
+HARDCODED_DROP_DIR = Path("data/bootstrap")
 DEFAULT_CSV = Path(os.environ.get("FD_QUOTES_CSV", "data/history/FD_Quotes.csv"))
 
 MIN_REQUIRED_TENORS = 12
@@ -218,7 +218,6 @@ def infer_tenor_row_bounds(tenor_words: List[Dict[str, object]]) -> Tuple[Option
         elif alnum == "year" or alnum == "1year":
             anchors.setdefault(15, []).append(cy)
         elif alnum in ("week", "weeks", "month", "months"):
-            # Look for a leading integer token on the same horizontal band
             same_row_nums = [
                 o for o in tenor_words
                 if abs(float(o["cy"]) - cy) < 0.015
@@ -274,7 +273,6 @@ def detect_column_and_row_anchors(
     half_w_frac = 0.0145
 
     if usd_hdr_x is not None and sgd_hdr_x is not None and sgd_hdr_x > usd_hdr_x + 0.25:
-        # USD spans 3 sub-cols (Call|Fixed|Islamic -> center=3.0); SGD spans 2 sub-cols (Fixed|Islamic -> center=17.5)
         col_w = (sgd_hdr_x - usd_hdr_x) / 14.5
         usd_fixed_x = usd_hdr_x
         sgd_fixed_x = sgd_hdr_x - 0.5 * col_w
