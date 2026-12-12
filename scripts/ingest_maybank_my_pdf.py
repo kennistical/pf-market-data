@@ -17,11 +17,8 @@ import pypdfium2 as pdfium
 import pytesseract
 from PIL import Image, ImageEnhance, ImageOps
 
-DROP_DIRS = [
-    "data/bootstrap/temp-working",
-    "data/history/manual-drop",
-    "data/incoming/maybank-my",
-]
+HARDCODED_PDF_PATH = Path("data/bootstrap/temp-working/FCArates.pdf")
+HARDCODED_DROP_DIR = Path("data/bootstrap/temp-working")
 DEFAULT_CSV = Path(os.environ.get("FD_QUOTES_CSV", "data/history/FD_Quotes.csv"))
 
 CSV_COLUMNS = [
@@ -94,16 +91,22 @@ def get_sgt_now() -> dt.datetime:
         return dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
 
 
-def find_pdfs(explicit_path: Optional[str]) -> List[Path]:
+def resolve_target_pdfs(explicit_path: Optional[str]) -> List[Path]:
+    # 1. Explicit CLI/env override if provided
     if explicit_path:
         p = Path(explicit_path)
         return [p] if p.exists() and p.is_file() else []
-    files: List[Path] = []
-    for folder in DROP_DIRS:
-        p = Path(folder)
-        if p.exists():
-            files.extend(sorted(p.glob("*.pdf")))
-    return files
+
+    # 2. Hardcoded primary path in data/bootstrap/temp-working/FCArates.pdf
+    if HARDCODED_PDF_PATH.exists() and HARDCODED_PDF_PATH.is_file():
+        return [HARDCODED_PDF_PATH]
+
+    # 3. Fallback to any *.pdf inside hardcoded data/bootstrap/temp-working folder
+    if HARDCODED_DROP_DIR.exists():
+        matches = sorted(HARDCODED_DROP_DIR.glob("*.pdf"))
+        return [m for m in matches if m.is_file()]
+
+    return []
 
 
 def render_first_page(pdf_path: Path, scale: float = 3.0) -> Optional[Image.Image]:
@@ -126,11 +129,15 @@ def prep_for_ocr(crop_img: Image.Image) -> Image.Image:
     return contrast.resize((contrast.width * 2, contrast.height * 2), Image.Resampling.LANCZOS)
 
 
-def ocr_crop(crop_img: Image.Image, psm: int = 6) -> str:
+def ocr_crop(crop_img: Image.Image, psm: int = 6, digits_only: bool = False) -> str:
     prepped = prep_for_ocr(crop_img)
-    txt = pytesseract.image_to_string(prepped, config=f"--psm {psm}")
-    if len(re.findall(r"\d+\.\d{2}", txt)) < 6 and psm != 4:
-        txt2 = pytesseract.image_to_string(prepped, config="--psm 4")
+    cfg = f"--psm {psm}"
+    if digits_only:
+        cfg += " -c tessedit_char_whitelist=0123456789."
+    txt = pytesseract.image_to_string(prepped, config=cfg)
+    if len(re.findall(r"\d+\.\d{2}", txt)) < 8 and psm != 4:
+        cfg4 = "--psm 4" + (" -c tessedit_char_whitelist=0123456789." if digits_only else "")
+        txt2 = pytesseract.image_to_string(prepped, config=cfg4)
         if len(re.findall(r"\d+\.\d{2}", txt2)) > len(re.findall(r"\d+\.\d{2}", txt)):
             return txt2
     return txt
@@ -156,8 +163,7 @@ def extract_rates_from_column_text(col_text: str) -> Dict[str, str]:
     rates: List[str] = []
     for val in raw_matches:
         fval = float(val)
-        # Filter out non-rate numbers or zero OCR noise
-        if 0.05 <= fval <= 25.0:
+        if 0.0 <= fval <= 25.0:
             rates.append(f"{fval:.2f}%")
 
     mapped: Dict[str, str] = {}
@@ -172,28 +178,30 @@ def extract_usd_sgd_fixed(
 ) -> Tuple[str, bool, Dict[str, str], Dict[str, str], str]:
     w, h = img.size
 
-    # Date region (top-right above table) with full-page fallback
-    date_crop = img.crop((int(w * 0.62), int(h * 0.21), int(w * 0.86), int(h * 0.27)))
-    date_txt = ocr_crop(date_crop, psm=6)
+    # Date region (top-right blue date box above table) + full-page fallback
+    date_crop = img.crop((int(w * 0.72), int(h * 0.20), int(w * 0.88), int(h * 0.26)))
+    date_txt = ocr_crop(date_crop, psm=6, digits_only=False)
     rate_date, used_query_date = extract_rate_date(date_txt, query_date_str)
     if used_query_date:
-        full_txt = ocr_crop(img, psm=6)
+        full_txt = ocr_crop(img, psm=6, digits_only=False)
         rate_date, used_query_date = extract_rate_date(full_txt, query_date_str)
 
-    # Tighter column crop candidates around USD Fixed and SGD Fixed bands
+    # Tight column crops aligned to FCArates.pdf table layout:
+    # USD Fixed sits around x=0.422..0.456 across y=0.282..0.648
+    # SGD Fixed sits around x=0.752..0.788 across y=0.282..0.648
     usd_candidates = [
-        img.crop((int(w * 0.21), int(h * 0.27), int(w * 0.30), int(h * 0.65))),
-        img.crop((int(w * 0.19), int(h * 0.27), int(w * 0.32), int(h * 0.65))),
+        img.crop((int(w * 0.422), int(h * 0.282), int(w * 0.456), int(h * 0.648))),
+        img.crop((int(w * 0.418), int(h * 0.278), int(w * 0.460), int(h * 0.652))),
     ]
     sgd_candidates = [
-        img.crop((int(w * 0.67), int(h * 0.27), int(w * 0.76), int(h * 0.65))),
-        img.crop((int(w * 0.65), int(h * 0.27), int(w * 0.78), int(h * 0.65))),
+        img.crop((int(w * 0.752), int(h * 0.282), int(w * 0.788), int(h * 0.648))),
+        img.crop((int(w * 0.748), int(h * 0.278), int(w * 0.792), int(h * 0.652))),
     ]
 
     best_usd: Dict[str, str] = {}
     best_usd_raw = ""
     for c in usd_candidates:
-        txt = ocr_crop(c, psm=6)
+        txt = ocr_crop(c, psm=6, digits_only=True)
         parsed = extract_rates_from_column_text(txt)
         if len(parsed) > len(best_usd):
             best_usd = parsed
@@ -202,7 +210,7 @@ def extract_usd_sgd_fixed(
     best_sgd: Dict[str, str] = {}
     best_sgd_raw = ""
     for c in sgd_candidates:
-        txt = ocr_crop(c, psm=6)
+        txt = ocr_crop(c, psm=6, digits_only=True)
         parsed = extract_rates_from_column_text(txt)
         if len(parsed) > len(best_sgd):
             best_sgd = parsed
@@ -279,9 +287,9 @@ def main() -> int:
     args = parser.parse_args()
 
     query_date_str = get_sgt_now().strftime("%d %b %Y")
-    pdfs = find_pdfs(args.pdf or None)
+    pdfs = resolve_target_pdfs(args.pdf or None)
     if not pdfs:
-        print(f"No PDF found in {DROP_DIRS}. Upload FCArates.pdf first and re-run.")
+        print(f"No PDF found at {HARDCODED_PDF_PATH} or in {HARDCODED_DROP_DIR}. Upload FCArates.pdf first and re-run.")
         return 0
 
     rows_to_write: List[Dict[str, str]] = []
