@@ -487,7 +487,7 @@
     </div>
 
     <section class="sections">
-      <!-- 1. FD Quotes (Latest USD & SGD, 20 columns, sortable by tenor rate) -->
+      <!-- 1. FD Quotes (Latest USD & SGD, 20 columns, strictly 1 latest row per Bank + Ccy, sortable by tenor rate) -->
       <article class="section-card" id="sec-fd">
         <div class="section-head">
           <div>
@@ -708,10 +708,25 @@
       ...FD_TENORS,
     ];
 
+    const MONTH_MAP = {
+      jan: 0, january: 0,
+      feb: 1, february: 1,
+      mar: 2, march: 2,
+      apr: 3, april: 3,
+      may: 4,
+      jun: 5, june: 5,
+      jul: 6, july: 6,
+      aug: 7, august: 7,
+      sep: 8, sept: 8, september: 8,
+      oct: 9, october: 9,
+      nov: 10, november: 10,
+      dec: 11, december: 11,
+    };
+
     const fdState = {
       latestRows: [],
       ccyFilter: "ALL",
-      sortTenor: "",     // "" means default sort (Date desc, Bank asc, Ccy asc, Type asc)
+      sortTenor: "",     // "" means default sort (Date desc, Bank asc, Ccy asc)
       sortDir: "desc",   // "desc" (High -> Low) | "asc" (Low -> High)
       sourceUrl: "",
     };
@@ -796,11 +811,32 @@
     function parseDateMs(str) {
       const s = String(str || "").trim();
       if (!s) return -Infinity;
-      const norm = s.replace(/\bSept\b/i, "Sep");
-      const dmySlash = norm.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-      if (dmySlash) {
-        return Date.UTC(Number(dmySlash[3]), Number(dmySlash[2]) - 1, Number(dmySlash[1]));
+
+      // 1. ISO YYYY-MM-DD or YYYY/MM/DD
+      const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (iso) {
+        return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
       }
+
+      // 2. DD Mon YYYY or DD-Mon-YYYY or DD-Mon-YY
+      const dMonY = s.match(/^(\d{1,2})[\s-]+([A-Za-z]+)[\s-]+(\d{2,4})$/);
+      if (dMonY) {
+        const monIdx = MONTH_MAP[dMonY[2].toLowerCase()];
+        if (monIdx !== undefined) {
+          let year = Number(dMonY[3]);
+          if (year < 100) year += 2000;
+          return Date.UTC(year, monIdx, Number(dMonY[1]));
+        }
+      }
+
+      // 3. DD/MM/YYYY or DD-MM-YYYY
+      const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+      if (dmy) {
+        return Date.UTC(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+      }
+
+      // 4. Fallback native parser
+      const norm = s.replace(/\bSept\b/i, "Sep");
       const parsed = Date.parse(norm);
       return Number.isNaN(parsed) ? -Infinity : parsed;
     }
@@ -814,17 +850,28 @@
       return Number.isFinite(n) ? n : null;
     }
 
+    function countPopulatedTenors(row) {
+      let count = 0;
+      for (const t of FD_TENORS) {
+        if (parseRateNum(row[t]) !== null) count++;
+      }
+      return count;
+    }
+
+    function isPromoType(row) {
+      return /promo/i.test(String(row["Type"] || ""));
+    }
+
     function compareFdDefault(a, b) {
       const da = parseDateMs(a["Date Quoted"]);
       const db = parseDateMs(b["Date Quoted"]);
       if (da !== db) return db - da; // latest date first
-      const ba = String(a["Bank"] || "").toLowerCase();
-      const bb = String(b["Bank"] || "").toLowerCase();
+      const ba = String(a["Bank"] || "").trim().replace(/\s+/g, " ").toLowerCase();
+      const bb = String(b["Bank"] || "").trim().replace(/\s+/g, " ").toLowerCase();
       if (ba !== bb) return ba.localeCompare(bb);
-      const ca = String(a["Ccy"] || "").toUpperCase();
-      const cb = String(b["Ccy"] || "").toUpperCase();
-      if (ca !== cb) return ca.localeCompare(cb);
-      return String(a["Type"] || "").toLowerCase().localeCompare(String(b["Type"] || "").toLowerCase());
+      const ca = String(a["Ccy"] || "").trim().toUpperCase();
+      const cb = String(b["Ccy"] || "").trim().toUpperCase();
+      return ca.localeCompare(cb);
     }
 
     function sortFdList(rows) {
@@ -849,18 +896,34 @@
       return copy;
     }
 
+    // Strictly 1 latest row per (Bank, Ccy) -> at most 2 rows per bank (1 USD + 1 SGD)
     function extractLatestFdRows(allRows) {
       const latestMap = new Map();
       for (const r of allRows) {
-        const bank = String(r["Bank"] || "").trim();
+        const bankNorm = String(r["Bank"] || "").trim().replace(/\s+/g, " ").toLowerCase();
         const ccy = String(r["Ccy"] || "").trim().toUpperCase();
-        const type = String(r["Type"] || "").trim();
-        if (!bank || !ccy) continue;
-        const key = `${bank.toLowerCase()}||${ccy}||${type.toLowerCase()}`;
+        if (!bankNorm || !ccy) continue;
+
+        const key = `${bankNorm}||${ccy}`;
         const curMs = parseDateMs(r["Date Quoted"]);
         const prev = latestMap.get(key);
-        if (!prev || curMs > prev.ms) {
+
+        if (!prev) {
           latestMap.set(key, { ms: curMs, row: r });
+          continue;
+        }
+
+        if (curMs > prev.ms) {
+          latestMap.set(key, { ms: curMs, row: r });
+        } else if (curMs === prev.ms) {
+          // Same-day tie-breaker: prefer Promo over Board, then more populated tenors
+          const curPromo = isPromoType(r);
+          const prevPromo = isPromoType(prev.row);
+          if (curPromo && !prevPromo) {
+            latestMap.set(key, { ms: curMs, row: r });
+          } else if (curPromo === prevPromo && countPopulatedTenors(r) > countPopulatedTenors(prev.row)) {
+            latestMap.set(key, { ms: curMs, row: r });
+          }
         }
       }
       return Array.from(latestMap.values()).map(v => v.row);
