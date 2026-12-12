@@ -260,8 +260,30 @@ def append_unique_rows(history_path: Path, new_rows: List[Dict[str, str]]) -> in
 
 
 # ========================= SHARED PARSING HELPERS =========================
+def safe_str(value) -> str:
+    if value is None:
+        return ""
+    try:
+        if pd.isna(value):
+            return ""
+    except Exception:
+        pass
+    return str(value)
+
+
+def safe_join(sep: str, items) -> str:
+    return sep.join(safe_str(x) for x in items if x is not None)
+
+
+def df_to_str_frame(df: pd.DataFrame) -> pd.DataFrame:
+    return df.fillna("").map(safe_str)
+
+
 def tidy_text(value: str | None) -> str:
-    return re.sub(r"\s+", " ", ihtml.unescape(str(value or "")).replace("\xa0", " ").replace("\u200b", " ")).strip()
+    s = safe_str(value)
+    if not s:
+        return ""
+    return re.sub(r"\s+", " ", ihtml.unescape(s).replace("\xa0", " ").replace("\u200b", " ")).strip()
 
 
 def tenor_key(s: str | None) -> Optional[str]:
@@ -892,19 +914,21 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                 h = await page_html("https://www.dbs.com.sg/personal/rates-online/foreign-currency-fixed-deposits.page", wait=9000)
                 best = None
                 for t in tables_from_html(h):
-                    s = t.astype(str)
-                    if not re.search(r"\bUSD\b|US ?Dollar", " ".join(s.values.ravel()), re.I):
+                    s = df_to_str_frame(t)
+                    if not re.search(r"\bUSD\b|US ?Dollar", safe_join(" ", s.values.ravel()), re.I):
                         continue
                     for hr in range(min(3, len(s))):
-                        keys = [tenor_key(x) for x in s.iloc[hr]]
+                        row_hdr = [safe_str(x) for x in s.iloc[hr].tolist()]
+                        keys = [tenor_key(x) for x in row_hdr]
                         if sum(k is not None for k in keys) < 3:
                             continue
                         cands = []
                         for r in range(hr + 1, len(s)):
-                            lab = str(s.iloc[r, 0])
+                            row_vals = [safe_str(x) for x in s.iloc[r].tolist()]
+                            lab = row_vals[0] if row_vals else ""
                             if not is_band_label(lab):
                                 continue
-                            out = clean_usd({k: num_dec(v) for k, v in zip(keys, s.iloc[r]) if k and num_dec(v)})
+                            out = clean_usd({k: num_dec(v) for k, v in zip(keys, row_vals) if k and num_dec(v)})
                             if len(out) >= 5:
                                 cands.append((lab, out))
                         if len(cands) >= 2 and (best is None or len(cands) > len(best)):
@@ -978,13 +1002,14 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                     h = await page_html(mb_url, wait=6000)
                 seen = []
                 for t in tables_from_html(h):
-                    s = t.astype(str)
-                    blob = " ".join(s.values.ravel().tolist())
+                    s = df_to_str_frame(t)
+                    blob = safe_join(" ", s.values.ravel().tolist())
                     hit = s[s.apply(lambda c: c.str.contains("US Dollar", case=False, na=False)).any(axis=1)]
                     for _, rw in hit.iterrows():
-                        vals = [x for x in rw.values if re.fullmatch(r"\d\.\d{2,4}", str(x))]
+                        rw_strs = [safe_str(x) for x in rw.tolist()]
+                        vals = [x for x in rw_strs if re.fullmatch(r"\d\.\d{2,4}", x)]
                         if vals:
-                            tm = re.search(r"tier\s*([123])", " ".join(map(str, rw.values)) + " " + blob, re.I)
+                            tm = re.search(r"tier\s*([123])", safe_join(" ", rw_strs) + " " + blob, re.I)
                             seen.append((int(tm.group(1)) if tm else None, vals))
                 if seen:
                     pick = next((v for n, v in seen if n == MBSG_TIER), seen[-1][1])
