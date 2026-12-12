@@ -182,6 +182,37 @@
       border-color: var(--accent);
     }
 
+    .range-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .range-btn {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .range-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .range-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b111e;
+      font-weight: 700;
+    }
+
     .chart-wrap {
       position: relative;
       height: 410px;
@@ -330,6 +361,23 @@
       </div>
     </section>
 
+    <section class="panel" aria-label="Federal Funds Target Rate History Chart">
+      <div class="panel-header">
+        <h2 class="panel-title">Federal Funds Target Rate &amp; Midpoint (%)</h2>
+        <div class="range-group" id="ffrRangeGroup" role="group" aria-label="Fed Funds Rate Timeframe">
+          <button type="button" class="range-btn" data-range="6M">6M</button>
+          <button type="button" class="range-btn" data-range="1Y">1Y</button>
+          <button type="button" class="range-btn" data-range="2Y">2Y</button>
+          <button type="button" class="range-btn active" data-range="5Y">5Y</button>
+          <button type="button" class="range-btn" data-range="10Y">10Y</button>
+          <button type="button" class="range-btn" data-range="ALL">All</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="fedFundsChart"></canvas>
+      </div>
+    </section>
+
     <section class="panel" aria-label="FOMC Historical Meetings and Decisions">
       <div class="panel-header">
         <h2 class="panel-title">FOMC Meetings &amp; Rate Decisions History</h2>
@@ -371,6 +419,7 @@
   <script>
     const FOMC_CSV_URL = "../data/history/FOMC_Dates_Decisions.csv";
     const FEDWATCH_CSV_URL = "../data/history/FedWatch.csv";
+    const FED_TARGET_CSV_URL = "../data/history/fed_target_rate.csv";
 
     const PALETTE = [
       "#38bdf8",
@@ -387,7 +436,10 @@
 
     let fomcRows = [];
     let fedwatchRows = [];
+    let fedTargetRows = [];
     let fwChart = null;
+    let ffrChart = null;
+    let activeFfrRange = "5Y";
 
     function formatStamp() {
       return new Date().toLocaleString("en-SG", {
@@ -428,14 +480,26 @@
       return Date.UTC(Number(m[3]), mo, Number(m[1]));
     }
 
-    function canonicalMeetingDate(raw) {
-      const ts = parseDateValue(raw);
-      if (ts === null) return String(raw || "").trim();
+    function formatUtcDate(ts) {
       const d = new Date(ts);
       const day = String(d.getUTCDate()).padStart(2, "0");
       const mon = MONTH_NAMES[d.getUTCMonth()];
       const yr = d.getUTCFullYear();
       return `${day}-${mon}-${yr}`;
+    }
+
+    function canonicalMeetingDate(raw) {
+      const ts = parseDateValue(raw);
+      if (ts === null) return String(raw || "").trim();
+      return formatUtcDate(ts);
+    }
+
+    function parseNumericRate(raw) {
+      if (raw === null || raw === undefined) return null;
+      const cleaned = String(raw).replace(/%/g, "").trim();
+      if (!cleaned) return null;
+      const num = Number(cleaned);
+      return Number.isFinite(num) ? num : null;
     }
 
     function splitCSVLine(line) {
@@ -500,6 +564,212 @@
         document.getElementById("cardLatestAction").innerHTML = `${actionBadge(latest["Action"])} <span style="font-size:1.1rem;">${chg}</span>`;
         document.getElementById("cardLatestActionSub").textContent = `${latest["Announcement Date"]} · ${latest["Cycle ID"] || ""}`;
       }
+    }
+
+    function buildUnifiedFedFundsTimeline() {
+      const now = new Date();
+      const todayTs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      const byTs = new Map();
+
+      // Seed historical target range changes from FRED (DFEDTARL / DFEDTARU) when available
+      for (const r of fedTargetRows) {
+        const ts = parseDateValue(r["Effective_Date"] || r["Date"]);
+        if (ts === null || ts > todayTs) continue;
+        const lower = parseNumericRate(r["Target_Lower"]);
+        const upper = parseNumericRate(r["Target_Upper"]);
+        if (lower === null || upper === null) continue;
+        const midpoint = Number(((lower + upper) / 2).toFixed(4));
+        const chgRaw = (r["Change_bps"] || "").trim();
+        const chgNum = Number(chgRaw);
+        const action = !chgRaw || chgNum === 0 ? "" : chgNum > 0 ? "Hike" : "Cut";
+        byTs.set(ts, {
+          ts,
+          dateStr: formatUtcDate(ts),
+          lower,
+          upper,
+          midpoint,
+          action,
+          changeBps: chgRaw,
+          isEvent: true,
+        });
+      }
+
+      // Overlay announced FOMC decisions (including Holds and exact Midpoint values)
+      for (const r of fomcRows) {
+        const actionRaw = (r["Action"] || "").trim();
+        const statusRaw = (r["Announced?"] || "").trim();
+        if (actionRaw.toLowerCase() === "pending" || statusRaw.toLowerCase() === "not announced") {
+          continue;
+        }
+        const ts = parseDateValue(r["Announcement Date"]);
+        if (ts === null || ts > todayTs) continue;
+        const lower = parseNumericRate(r["Target Lower (%)"]);
+        const upper = parseNumericRate(r["Target Upper (%)"]);
+        if (lower === null || upper === null) continue;
+        const midParsed = parseNumericRate(r["Target Midpoint (%)"]);
+        const midpoint = midParsed !== null ? midParsed : Number(((lower + upper) / 2).toFixed(4));
+        byTs.set(ts, {
+          ts,
+          dateStr: formatUtcDate(ts),
+          lower,
+          upper,
+          midpoint,
+          action: actionRaw,
+          changeBps: (r["Change (bps)"] || "").trim(),
+          isEvent: true,
+        });
+      }
+
+      return Array.from(byTs.values()).sort((a, b) => a.ts - b.ts);
+    }
+
+    function renderFedFundsChart(rangeKey = activeFfrRange) {
+      activeFfrRange = rangeKey;
+      const allPoints = buildUnifiedFedFundsTimeline();
+      if (!allPoints.length) return;
+
+      const now = new Date();
+      const todayTs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+
+      let cutoffTs = allPoints[0].ts;
+      if (rangeKey === "6M") {
+        cutoffTs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 6, now.getUTCDate());
+      } else if (rangeKey === "1Y") {
+        cutoffTs = Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate());
+      } else if (rangeKey === "2Y") {
+        cutoffTs = Date.UTC(now.getUTCFullYear() - 2, now.getUTCMonth(), now.getUTCDate());
+      } else if (rangeKey === "5Y") {
+        cutoffTs = Date.UTC(now.getUTCFullYear() - 5, now.getUTCMonth(), now.getUTCDate());
+      } else if (rangeKey === "10Y") {
+        cutoffTs = Date.UTC(now.getUTCFullYear() - 10, now.getUTCMonth(), now.getUTCDate());
+      }
+      cutoffTs = Math.max(cutoffTs, allPoints[0].ts);
+
+      let priorPoint = null;
+      for (const p of allPoints) {
+        if (p.ts <= cutoffTs) {
+          priorPoint = p;
+        } else {
+          break;
+        }
+      }
+
+      const windowPoints = [];
+      if (priorPoint && priorPoint.ts < cutoffTs) {
+        windowPoints.push({
+          ...priorPoint,
+          ts: cutoffTs,
+          dateStr: formatUtcDate(cutoffTs),
+          isEvent: false,
+        });
+      }
+
+      for (const p of allPoints) {
+        if (p.ts >= cutoffTs && p.ts <= todayTs) {
+          windowPoints.push(p);
+        }
+      }
+
+      const lastPt = windowPoints[windowPoints.length - 1];
+      if (lastPt && lastPt.ts < todayTs) {
+        windowPoints.push({
+          ...lastPt,
+          ts: todayTs,
+          dateStr: formatUtcDate(todayTs),
+          isEvent: false,
+        });
+      }
+
+      const labels = windowPoints.map((p) => p.dateStr);
+      const showDots = windowPoints.length <= 120;
+      const pointRadii = windowPoints.map((p) => (p.isEvent && showDots ? 3 : 0));
+
+      const datasets = [
+        {
+          label: "Target Upper (%)",
+          data: windowPoints.map((p) => p.upper),
+          borderColor: "#38bdf8",
+          backgroundColor: "rgba(56, 189, 248, 0.12)",
+          borderWidth: 1.7,
+          stepped: "before",
+          pointRadius: pointRadii,
+          pointHoverRadius: 5,
+          fill: false,
+        },
+        {
+          label: "Target Midpoint (%)",
+          data: windowPoints.map((p) => p.midpoint),
+          borderColor: "#f59e0b",
+          backgroundColor: "rgba(245, 158, 11, 0.16)",
+          borderWidth: 2.6,
+          stepped: "before",
+          pointRadius: pointRadii,
+          pointHoverRadius: 5,
+          fill: false,
+        },
+        {
+          label: "Target Lower (%)",
+          data: windowPoints.map((p) => p.lower),
+          borderColor: "#34d399",
+          backgroundColor: "rgba(56, 189, 248, 0.10)",
+          borderWidth: 1.7,
+          stepped: "before",
+          pointRadius: pointRadii,
+          pointHoverRadius: 5,
+          fill: 0,
+        },
+      ];
+
+      if (ffrChart) {
+        ffrChart.$windowPoints = windowPoints;
+        ffrChart.data.labels = labels;
+        ffrChart.data.datasets = datasets;
+        ffrChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById("fedFundsChart").getContext("2d");
+      ffrChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: "#e2e8f0", usePointStyle: true, boxWidth: 10 },
+            },
+            tooltip: {
+              callbacks: {
+                label: (item) => `${item.dataset.label}: ${Number(item.parsed.y ?? 0).toFixed(3).replace(/0$/, "")}%`,
+                afterBody: (items) => {
+                  if (!items.length || !ffrChart || !ffrChart.$windowPoints) return [];
+                  const pt = ffrChart.$windowPoints[items[0].dataIndex];
+                  if (!pt || !pt.isEvent || !pt.action) return [];
+                  const chgTxt = pt.changeBps ? ` (${pt.changeBps} bps)` : "";
+                  return [`Decision: ${pt.action}${chgTxt}`];
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: { color: "#94a3b8", maxTicksLimit: 12 },
+              grid: { color: "rgba(148, 163, 184, 0.1)" },
+            },
+            y: {
+              beginAtZero: true,
+              ticks: {
+                color: "#94a3b8",
+                callback: (v) => `${Number(v).toFixed(2)}%`,
+              },
+              grid: { color: "rgba(148, 163, 184, 0.1)" },
+            },
+          },
+        },
+      });
+      ffrChart.$windowPoints = windowPoints;
     }
 
     function renderFomcTable() {
@@ -695,6 +965,13 @@
     document.getElementById("meetingSelect").addEventListener("change", (e) => {
       renderFedWatchForMeeting(e.target.value);
     });
+    document.getElementById("ffrRangeGroup").addEventListener("click", (e) => {
+      const btn = e.target.closest(".range-btn");
+      if (!btn) return;
+      document.querySelectorAll("#ffrRangeGroup .range-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderFedFundsChart(btn.dataset.range);
+    });
     document.getElementById("actionFilter").addEventListener("change", renderFomcTable);
     document.getElementById("fomcSearch").addEventListener("input", renderFomcTable);
 
@@ -704,15 +981,19 @@
       metaEl.textContent = `Rendered: ${stamp} | Loading FOMC & FedWatch history...`;
 
       try {
-        const [fomcRes, fwRes] = await Promise.all([
+        const [fomcRes, fwRes, fedTargetText] = await Promise.all([
           fetch(`${FOMC_CSV_URL}?t=${Date.now()}`),
           fetch(`${FEDWATCH_CSV_URL}?t=${Date.now()}`),
+          fetch(`${FED_TARGET_CSV_URL}?t=${Date.now()}`)
+            .then((r) => (r.ok ? r.text() : ""))
+            .catch(() => ""),
         ]);
         if (!fomcRes.ok) throw new Error(`HTTP ${fomcRes.status} loading ${FOMC_CSV_URL}`);
         if (!fwRes.ok) throw new Error(`HTTP ${fwRes.status} loading ${FEDWATCH_CSV_URL}`);
 
         fomcRows = parseCSVObjects(await fomcRes.text());
         fedwatchRows = parseCSVObjects(await fwRes.text());
+        fedTargetRows = fedTargetText ? parseCSVObjects(fedTargetText) : [];
 
         metaEl.textContent =
           `Rendered: ${stamp} | FOMC rows: ${fomcRows.length} · FedWatch rows: ${fedwatchRows.length}`;
@@ -721,6 +1002,7 @@
         renderFomcTable();
         populateMeetingDropdown();
         renderFedWatchForMeeting(document.getElementById("meetingSelect").value);
+        renderFedFundsChart(activeFfrRange);
       } catch (err) {
         showError(`Unable to load FOMC/FedWatch data: ${err.message}`);
         metaEl.textContent = `Rendered: ${stamp} | Failed to load data`;
