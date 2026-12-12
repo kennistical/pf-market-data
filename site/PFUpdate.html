@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Daily Update — PF Market Data</title>
-  <!-- Replace href below with data:image/jpeg;base64,<BASE64_OF_Browser_Icon.jpeg> to embed Browser Icon.jpeg directly -->
   <link
     rel="icon"
     type="image/svg+xml"
@@ -29,6 +28,7 @@
       --warn-bg: rgba(251, 191, 36, 0.14);
       --err: #f87171;
       --err-bg: rgba(248, 113, 113, 0.14);
+      --sort-col-bg: rgba(56, 189, 248, 0.08);
     }
 
     * {
@@ -45,7 +45,7 @@
     }
 
     .container {
-      max-width: 1280px;
+      max-width: 1260px;
       margin: 0 auto;
     }
 
@@ -101,7 +101,7 @@
 
     .subtitle {
       margin: 0 0 24px;
-      max-width: 840px;
+      max-width: 860px;
       font-size: 0.96rem;
       line-height: 1.6;
       color: var(--muted);
@@ -168,15 +168,26 @@
     }
 
     .btn.active-filter {
-      background: rgba(56, 189, 248, 0.22);
+      background: var(--accent);
       border-color: var(--accent);
-      color: var(--accent);
+      color: #06101d;
     }
 
     .btn.row-btn {
       padding: 5px 10px;
       font-size: 0.78rem;
       border-radius: 6px;
+    }
+
+    .btn.collapse-btn {
+      border-color: var(--border);
+      color: var(--muted);
+      padding: 7px 12px;
+      font-size: 0.8rem;
+    }
+
+    .btn.collapse-btn:hover {
+      color: var(--text);
     }
 
     .btn:disabled {
@@ -187,8 +198,53 @@
     .btn-group {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
       align-items: center;
+      gap: 8px;
+    }
+
+    .fd-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: rgba(25, 36, 59, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .fd-control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .select-ctrl {
+      appearance: none;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--pill-border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .select-ctrl:focus {
+      outline: none;
+      border-color: var(--accent);
     }
 
     .sections {
@@ -204,6 +260,16 @@
       padding: 20px;
     }
 
+    .section-card.collapsed .section-head {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .section-card.collapsed .section-body {
+      display: none;
+    }
+
     .section-head {
       display: flex;
       flex-wrap: wrap;
@@ -213,16 +279,6 @@
       margin-bottom: 14px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
-    }
-
-    .section-card.collapsed .section-head {
-      margin-bottom: 0;
-      padding-bottom: 0;
-      border-bottom: none;
-    }
-
-    .section-card.collapsed .section-body {
-      display: none;
     }
 
     .section-title {
@@ -241,18 +297,10 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       margin-bottom: 14px;
       font-size: 0.82rem;
       color: var(--muted);
-    }
-
-    .meta-left {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
     }
 
     .status-pill {
@@ -275,24 +323,6 @@
       color: var(--err);
     }
 
-    .ccy-pill {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 700;
-    }
-
-    .ccy-USD {
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--accent);
-    }
-
-    .ccy-SGD {
-      background: var(--ok-bg);
-      color: var(--ok);
-    }
-
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
@@ -306,7 +336,7 @@
     }
 
     th, td {
-      padding: 9px 11px;
+      padding: 8px 11px;
       text-align: left;
       border-bottom: 1px solid rgba(37, 51, 77, 0.7);
       white-space: nowrap;
@@ -318,6 +348,40 @@
       font-size: 0.76rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
+    }
+
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    th.sortable:hover {
+      color: var(--text);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    th.sorted-active {
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    td.sorted-col {
+      background: var(--sort-col-bg);
+      color: #e0f2fe;
+      font-weight: 600;
+    }
+
+    .sort-arrow {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 0.7rem;
+      opacity: 0.65;
+    }
+
+    th.sorted-active .sort-arrow {
+      opacity: 1;
+      color: var(--accent);
     }
 
     tr:last-child td {
@@ -406,80 +470,83 @@
     <div class="badge">Daily Copy Console</div>
     <h1>PF Market Data Daily Copy Console</h1>
     <p class="subtitle">
-      Reads the latest snapshots from <code>data/history/FD_Quotes.csv</code> and <code>data/current/</code> and formats values
-      so you can copy and paste into your spreadsheet. Blank cells are kept in place so row and column alignment stay intact.
+      Reads the latest snapshots from <code>data/history/FD_Quotes.csv</code> and <code>data/current/</code>,
+      formatting values so you can sort, inspect, and copy directly into your spreadsheet with blank cells preserved.
     </p>
 
     <div class="toolbar">
       <div class="toolbar-meta">
-        Tip: Check status badges before pasting—<code>STALE</code> means the script kept a prior valid value after a scrape error.
+        Tip: Click any tenor header (<code>1D</code>–<code>1Y</code>) in FD Quotes to rank rows by interest rate.
+        <code>STALE</code> badges indicate a prior valid value was kept after a scrape error.
       </div>
       <div class="btn-group">
         <button class="btn" id="expand-all-btn" type="button">Expand All</button>
         <button class="btn" id="collapse-all-btn" type="button">Collapse All</button>
-        <button class="btn primary" id="refresh-btn" type="button">Reload CSVs</button>
+        <button class="btn" id="refresh-btn" type="button">Reload CSVs</button>
       </div>
     </div>
 
     <section class="sections">
-      <!-- 1. FD Quotes (Latest USD & SGD) -->
+      <!-- 1. FD Quotes (Latest USD & SGD, 20 columns, sortable by tenor rate) -->
       <article class="section-card" id="sec-fd">
         <div class="section-head">
           <div>
             <h2 class="section-title">FD Quotes (Latest USD &amp; SGD)</h2>
-            <p class="section-sub" id="src-fd">Source: <code>../data/history/FD_Quotes.csv</code></p>
+            <p class="section-sub" id="src-fd">Source: <code>data/history/FD_Quotes.csv</code></p>
           </div>
           <div class="btn-group">
             <button class="btn primary" id="copy-fd-usd" type="button" disabled>Copy USD</button>
             <button class="btn primary" id="copy-fd-sgd" type="button" disabled>Copy SGD</button>
             <button class="btn" id="copy-fd-visible" type="button" disabled>Copy Visible</button>
             <button class="btn" id="toggle-fd-text" type="button" disabled>Show/Hide Text</button>
-            <button class="btn collapse-toggle" type="button" data-target="sec-fd" aria-expanded="true">Collapse ▾</button>
+            <button class="btn collapse-btn" type="button" data-collapse-target="sec-fd" aria-expanded="true">Collapse ▾</button>
           </div>
         </div>
         <div class="section-body">
-          <div class="section-meta">
-            <div class="meta-left" id="meta-fd"></div>
-            <div class="btn-group" role="group" aria-label="FD Currency Filter">
-              <button class="btn row-btn active-filter fd-ccy-btn" type="button" data-ccy="ALL">All</button>
-              <button class="btn row-btn fd-ccy-btn" type="button" data-ccy="USD">USD</button>
-              <button class="btn row-btn fd-ccy-btn" type="button" data-ccy="SGD">SGD</button>
-              <a class="home-link" href="./FD_Quotes.html" style="padding: 4px 10px; font-size: 0.78rem;">Historical FD Dashboard →</a>
+          <div class="section-meta" id="meta-fd"></div>
+
+          <div class="fd-controls">
+            <div class="fd-control-group" role="group" aria-label="FD Currency Filter">
+              <span class="control-label">Currency:</span>
+              <button class="btn row-btn active-filter" type="button" data-fd-ccy="ALL">All</button>
+              <button class="btn row-btn" type="button" data-fd-ccy="USD">USD</button>
+              <button class="btn row-btn" type="button" data-fd-ccy="SGD">SGD</button>
+            </div>
+
+            <div class="fd-control-group" aria-label="FD Tenor Rate Sorting">
+              <label class="control-label" for="fd-sort-tenor">Sort by Tenor:</label>
+              <select class="select-ctrl" id="fd-sort-tenor">
+                <option value="">Default (Date ↓, Bank ↑)</option>
+                <option value="1D">1D Rate</option>
+                <option value="1W">1W Rate</option>
+                <option value="1M">1M Rate</option>
+                <option value="2M">2M Rate</option>
+                <option value="3M">3M Rate</option>
+                <option value="4M">4M Rate</option>
+                <option value="5M">5M Rate</option>
+                <option value="6M">6M Rate</option>
+                <option value="7M">7M Rate</option>
+                <option value="8M">8M Rate</option>
+                <option value="9M">9M Rate</option>
+                <option value="10M">10M Rate</option>
+                <option value="11M">11M Rate</option>
+                <option value="1Y">1Y Rate</option>
+              </select>
+              <button class="btn row-btn" id="fd-sort-dir-btn" type="button" disabled>High → Low ↓</button>
+              <button class="btn row-btn" id="fd-sort-reset-btn" type="button" disabled>Reset Sort</button>
             </div>
           </div>
+
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Date Quoted</th>
-                  <th>Bank</th>
-                  <th>Ccy</th>
-                  <th>Type</th>
-                  <th class="num">Min Deposit</th>
-                  <th>Valid Until</th>
-                  <th class="num">1D</th>
-                  <th class="num">1W</th>
-                  <th class="num">1M</th>
-                  <th class="num">2M</th>
-                  <th class="num">3M</th>
-                  <th class="num">4M</th>
-                  <th class="num">5M</th>
-                  <th class="num">6M</th>
-                  <th class="num">7M</th>
-                  <th class="num">8M</th>
-                  <th class="num">9M</th>
-                  <th class="num">10M</th>
-                  <th class="num">11M</th>
-                  <th class="num">1Y</th>
-                </tr>
-              </thead>
+              <thead id="thead-fd"></thead>
               <tbody id="tbody-fd">
                 <tr><td colspan="20">Loading…</td></tr>
               </tbody>
             </table>
           </div>
           <div class="fallback-box" id="fb-fd">
-            <textarea id="ta-fd" readonly aria-label="FD Quotes copy text"></textarea>
+            <textarea id="ta-fd" readonly aria-label="FD Quotes TSV copy text"></textarea>
           </div>
         </div>
       </article>
@@ -494,11 +561,11 @@
           <div class="btn-group">
             <button class="btn primary" id="copy-prulink-bid" type="button" disabled>Copy bid_nav</button>
             <button class="btn" id="toggle-prulink-text" type="button" disabled>Show/Hide Text</button>
-            <button class="btn collapse-toggle" type="button" data-target="sec-prulink" aria-expanded="true">Collapse ▾</button>
+            <button class="btn collapse-btn" type="button" data-collapse-target="sec-prulink" aria-expanded="true">Collapse ▾</button>
           </div>
         </div>
         <div class="section-body">
-          <div class="section-meta"><div class="meta-left" id="meta-prulink"></div></div>
+          <div class="section-meta" id="meta-prulink"></div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -532,11 +599,11 @@
           <div class="btn-group">
             <button class="btn primary" id="copy-forex-combined" type="button" disabled>Copy Forex &amp; Metals</button>
             <button class="btn" id="toggle-forex-text" type="button" disabled>Show/Hide Text</button>
-            <button class="btn collapse-toggle" type="button" data-target="sec-forex" aria-expanded="true">Collapse ▾</button>
+            <button class="btn collapse-btn" type="button" data-collapse-target="sec-forex" aria-expanded="true">Collapse ▾</button>
           </div>
         </div>
         <div class="section-body">
-          <div class="section-meta"><div class="meta-left" id="meta-forex"></div></div>
+          <div class="section-meta" id="meta-forex"></div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -561,7 +628,7 @@
         </div>
       </article>
 
-      <!-- 4. Cash_Fund -->
+      <!-- 4. Cash Funds -->
       <article class="section-card" id="sec-cash">
         <div class="section-head">
           <div>
@@ -571,11 +638,11 @@
           <div class="btn-group">
             <button class="btn primary" id="copy-cash-nav" type="button" disabled>Copy nav</button>
             <button class="btn" id="toggle-cash-text" type="button" disabled>Show/Hide Text</button>
-            <button class="btn collapse-toggle" type="button" data-target="sec-cash" aria-expanded="true">Collapse ▾</button>
+            <button class="btn collapse-btn" type="button" data-collapse-target="sec-cash" aria-expanded="true">Collapse ▾</button>
           </div>
         </div>
         <div class="section-body">
-          <div class="section-meta"><div class="meta-left" id="meta-cash"></div></div>
+          <div class="section-meta" id="meta-cash"></div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -630,14 +697,24 @@
       ],
     };
 
-    const FD_COLS = [
-      "Date Quoted", "Bank", "Ccy", "Type", "Min Deposit", "Valid Until",
-      "1D", "1W", "1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M", "9M", "10M", "11M", "1Y"
+    const FD_TENORS = ["1D", "1W", "1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M", "9M", "10M", "11M", "1Y"];
+    const FD_COLUMNS = [
+      "Date Quoted",
+      "Bank",
+      "Ccy",
+      "Type",
+      "Min Deposit",
+      "Valid Until",
+      ...FD_TENORS,
     ];
 
-    const FD_NUM_COLS = new Set([
-      "Min Deposit", "1D", "1W", "1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M", "9M", "10M", "11M", "1Y"
-    ]);
+    const fdState = {
+      latestRows: [],
+      ccyFilter: "ALL",
+      sortTenor: "",     // "" means default sort (Date desc, Bank asc, Ccy asc, Type asc)
+      sortDir: "desc",   // "desc" (High -> Low) | "asc" (Low -> High)
+      sourceUrl: "",
+    };
 
     const clipboardPayload = {
       fdUsd: "",
@@ -647,9 +724,6 @@
       forexCombined: "",
       cashNav: "",
     };
-
-    let fdLatestRows = [];
-    let fdActiveCcy = "ALL";
 
     function parseCsv(text) {
       const rows = [];
@@ -719,11 +793,83 @@
         .replace(/"/g, "&quot;");
     }
 
-    function parseDateMs(s) {
-      if (!s) return 0;
-      const norm = String(s).replace(/\bSept\b/i, "Sep").replace(/-/g, " ").trim();
-      const d = new Date(norm);
-      return isNaN(d.getTime()) ? 0 : d.getTime();
+    function parseDateMs(str) {
+      const s = String(str || "").trim();
+      if (!s) return -Infinity;
+      const norm = s.replace(/\bSept\b/i, "Sep");
+      const dmySlash = norm.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (dmySlash) {
+        return Date.UTC(Number(dmySlash[3]), Number(dmySlash[2]) - 1, Number(dmySlash[1]));
+      }
+      const parsed = Date.parse(norm);
+      return Number.isNaN(parsed) ? -Infinity : parsed;
+    }
+
+    function parseRateNum(str) {
+      const s = String(str ?? "").replace(/,/g, "").replace(/%/g, "").trim();
+      if (!s || s === "-" || s.toLowerCase() === "n/a" || s.toLowerCase() === "na") {
+        return null;
+      }
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function compareFdDefault(a, b) {
+      const da = parseDateMs(a["Date Quoted"]);
+      const db = parseDateMs(b["Date Quoted"]);
+      if (da !== db) return db - da; // latest date first
+      const ba = String(a["Bank"] || "").toLowerCase();
+      const bb = String(b["Bank"] || "").toLowerCase();
+      if (ba !== bb) return ba.localeCompare(bb);
+      const ca = String(a["Ccy"] || "").toUpperCase();
+      const cb = String(b["Ccy"] || "").toUpperCase();
+      if (ca !== cb) return ca.localeCompare(cb);
+      return String(a["Type"] || "").toLowerCase().localeCompare(String(b["Type"] || "").toLowerCase());
+    }
+
+    function sortFdList(rows) {
+      const copy = [...rows];
+      if (!fdState.sortTenor) {
+        copy.sort(compareFdDefault);
+        return copy;
+      }
+      const tenor = fdState.sortTenor;
+      const dir = fdState.sortDir === "asc" ? 1 : -1;
+
+      copy.sort((a, b) => {
+        const ra = parseRateNum(a[tenor]);
+        const rb = parseRateNum(b[tenor]);
+        // Blank / unquoted tenors always sink to the bottom
+        if (ra === null && rb === null) return compareFdDefault(a, b);
+        if (ra === null) return 1;
+        if (rb === null) return -1;
+        if (ra !== rb) return (ra - rb) * dir;
+        return compareFdDefault(a, b);
+      });
+      return copy;
+    }
+
+    function extractLatestFdRows(allRows) {
+      const latestMap = new Map();
+      for (const r of allRows) {
+        const bank = String(r["Bank"] || "").trim();
+        const ccy = String(r["Ccy"] || "").trim().toUpperCase();
+        const type = String(r["Type"] || "").trim();
+        if (!bank || !ccy) continue;
+        const key = `${bank.toLowerCase()}||${ccy}||${type.toLowerCase()}`;
+        const curMs = parseDateMs(r["Date Quoted"]);
+        const prev = latestMap.get(key);
+        if (!prev || curMs > prev.ms) {
+          latestMap.set(key, { ms: curMs, row: r });
+        }
+      }
+      return Array.from(latestMap.values()).map(v => v.row);
+    }
+
+    function fdRowsToTsv(rows) {
+      return rows
+        .map(r => FD_COLUMNS.map(col => r[col] ?? "").join("\t"))
+        .join("\n");
     }
 
     function classifyStatus(st) {
@@ -815,100 +961,128 @@
       throw new Error(errors.join(" | "));
     }
 
-    function rowsToTsv(rows) {
-      return rows
-        .map(r => FD_COLS.map(col => String(r[col] ?? "").replace(/[\t\r\n]+/g, " ")).join("\t"))
-        .join("\n");
+    function renderFdHeader() {
+      const thead = document.getElementById("thead-fd");
+      const cells = FD_COLUMNS.map(col => {
+        const isTenor = FD_TENORS.includes(col);
+        const isNum = isTenor || col === "Min Deposit";
+        if (!isTenor) {
+          return `<th class="${isNum ? "num" : ""}">${escapeHtml(col)}</th>`;
+        }
+        const active = fdState.sortTenor === col;
+        const arrow = active ? (fdState.sortDir === "desc" ? "▼" : "▲") : "⇅";
+        const cls = `num sortable${active ? " sorted-active" : ""}`;
+        const title = `Click to sort by ${col} interest rate`;
+        return `<th class="${cls}" data-sort-tenor="${escapeHtml(col)}" title="${escapeHtml(title)}">${escapeHtml(col)}<span class="sort-arrow">${arrow}</span></th>`;
+      }).join("");
+      thead.innerHTML = `<tr>${cells}</tr>`;
+
+      thead.querySelectorAll("th[data-sort-tenor]").forEach(th => {
+        th.addEventListener("click", () => {
+          const tenor = th.dataset.sortTenor;
+          if (fdState.sortTenor !== tenor) {
+            fdState.sortTenor = tenor;
+            fdState.sortDir = "desc"; // 1st click: Highest rate first
+          } else if (fdState.sortDir === "desc") {
+            fdState.sortDir = "asc";  // 2nd click: Lowest rate first
+          } else {
+            fdState.sortTenor = "";   // 3rd click: Reset to default
+            fdState.sortDir = "desc";
+          }
+          syncFdSortControls();
+          renderFdView();
+        });
+      });
     }
 
-    function renderFdTable() {
+    function syncFdSortControls() {
+      const selectEl = document.getElementById("fd-sort-tenor");
+      const dirBtn = document.getElementById("fd-sort-dir-btn");
+      const resetBtn = document.getElementById("fd-sort-reset-btn");
+
+      selectEl.value = fdState.sortTenor;
+      const hasSort = Boolean(fdState.sortTenor);
+      dirBtn.disabled = !hasSort;
+      resetBtn.disabled = !hasSort;
+      dirBtn.textContent = fdState.sortDir === "desc" ? "High → Low ↓" : "Low → High ↑";
+    }
+
+    function renderFdView() {
+      renderFdHeader();
       const tbody = document.getElementById("tbody-fd");
+      const meta = document.getElementById("meta-fd");
       const ta = document.getElementById("ta-fd");
       const btnUsd = document.getElementById("copy-fd-usd");
       const btnSgd = document.getElementById("copy-fd-sgd");
       const btnVis = document.getElementById("copy-fd-visible");
       const btnToggle = document.getElementById("toggle-fd-text");
 
-      const usdRows = fdLatestRows.filter(r => (r.Ccy || "").toUpperCase() === "USD");
-      const sgdRows = fdLatestRows.filter(r => (r.Ccy || "").toUpperCase() === "SGD");
-      const visible = fdActiveCcy === "ALL"
-        ? fdLatestRows
-        : fdLatestRows.filter(r => (r.Ccy || "").toUpperCase() === fdActiveCcy);
-
-      clipboardPayload.fdUsd = rowsToTsv(usdRows);
-      clipboardPayload.fdSgd = rowsToTsv(sgdRows);
-      clipboardPayload.fdVisible = rowsToTsv(visible);
-      ta.value = clipboardPayload.fdVisible;
-
-      btnUsd.disabled = !usdRows.length;
-      btnSgd.disabled = !sgdRows.length;
-      btnVis.disabled = !visible.length;
-      btnToggle.disabled = !visible.length;
-
-      if (!visible.length) {
-        tbody.innerHTML = `<tr><td colspan="20" class="flag-err">No latest FD quotes found for filter: ${escapeHtml(fdActiveCcy)}.</td></tr>`;
+      const allLatest = fdState.latestRows;
+      if (!allLatest.length) {
+        meta.innerHTML = `<span class="status-pill error">No FD rows</span>`;
+        tbody.innerHTML = `<tr><td colspan="20" class="flag-err">No FD Quotes rows found.</td></tr>`;
+        clipboardPayload.fdUsd = "";
+        clipboardPayload.fdSgd = "";
+        clipboardPayload.fdVisible = "";
+        ta.value = "";
+        btnUsd.disabled = true;
+        btnSgd.disabled = true;
+        btnVis.disabled = true;
+        btnToggle.disabled = true;
         return;
       }
 
+      const usdSorted = sortFdList(allLatest.filter(r => String(r["Ccy"] || "").toUpperCase() === "USD"));
+      const sgdSorted = sortFdList(allLatest.filter(r => String(r["Ccy"] || "").toUpperCase() === "SGD"));
+
+      let visible = allLatest;
+      if (fdState.ccyFilter === "USD") {
+        visible = usdSorted;
+      } else if (fdState.ccyFilter === "SGD") {
+        visible = sgdSorted;
+      } else {
+        visible = sortFdList(allLatest);
+      }
+
+      clipboardPayload.fdUsd = fdRowsToTsv(usdSorted);
+      clipboardPayload.fdSgd = fdRowsToTsv(sgdSorted);
+      clipboardPayload.fdVisible = fdRowsToTsv(visible);
+      ta.value = clipboardPayload.fdVisible;
+
+      btnUsd.disabled = usdSorted.length === 0;
+      btnSgd.disabled = sgdSorted.length === 0;
+      btnVis.disabled = visible.length === 0;
+      btnToggle.disabled = visible.length === 0;
+
+      const latestDateObj = [...allLatest].sort(compareFdDefault)[0];
+      const latestDateStr = latestDateObj ? latestDateObj["Date Quoted"] : "N/A";
+      const sortLabel = fdState.sortTenor
+        ? `Sorted by ${fdState.sortTenor} (${fdState.sortDir === "desc" ? "High → Low" : "Low → High"})`
+        : "Sorted by Date ↓, Bank ↑";
+
+      meta.innerHTML =
+        `<span class="status-pill">${visible.length} shown (${usdSorted.length} USD · ${sgdSorted.length} SGD)</span>` +
+        `<span>Latest quote date: <strong>${escapeHtml(latestDateStr)}</strong></span>` +
+        `<span>· ${escapeHtml(sortLabel)}</span>`;
+
       tbody.innerHTML = visible.map(r => {
-        const tds = FD_COLS.map(col => {
-          const val = r[col] ?? "";
-          if (col === "Ccy") {
-            const c = val.toUpperCase() === "USD" ? "ccy-USD" : "ccy-SGD";
-            return `<td><span class="ccy-pill ${c}">${escapeHtml(val)}</span></td>`;
-          }
-          const cls = FD_NUM_COLS.has(col) ? ' class="num"' : "";
-          return `<td${cls}>${escapeHtml(val)}</td>`;
+        const tds = FD_COLUMNS.map(col => {
+          const isTenor = FD_TENORS.includes(col);
+          const isNum = isTenor || col === "Min Deposit";
+          const isSorted = fdState.sortTenor === col;
+          const cls = `${isNum ? "num" : ""}${isSorted ? " sorted-col" : ""}`.trim();
+          return `<td${cls ? ` class="${cls}"` : ""}>${escapeHtml(r[col] ?? "")}</td>`;
         }).join("");
         return `<tr>${tds}</tr>`;
       }).join("");
     }
 
-    function renderFd(payload) {
-      const { url, rows } = payload;
-      document.getElementById("src-fd").innerHTML = `Source: <code>${escapeHtml(url)}</code>`;
-      const meta = document.getElementById("meta-fd");
-
-      if (!rows.length) {
-        fdLatestRows = [];
-        meta.innerHTML = `<span class="status-pill error">No rows</span>`;
-        renderFdTable();
-        return;
-      }
-
-      const bestDateByKey = new Map();
-      for (const r of rows) {
-        const ms = parseDateMs(r["Date Quoted"]);
-        r._dateMs = ms;
-        const key = `${(r.Bank || "").toLowerCase()}|${(r.Ccy || "").toUpperCase()}`;
-        const prev = bestDateByKey.get(key) ?? -1;
-        if (ms > prev) bestDateByKey.set(key, ms);
-      }
-
-      fdLatestRows = rows
-        .filter(r => {
-          const key = `${(r.Bank || "").toLowerCase()}|${(r.Ccy || "").toUpperCase()}`;
-          return r._dateMs === bestDateByKey.get(key);
-        })
-        .sort((a, b) => {
-          const ccyCmp = (b.Ccy || "").localeCompare(a.Ccy || "");
-          if (ccyCmp !== 0) return ccyCmp; // USD first, then SGD
-          if (a._dateMs !== b._dateMs) return b._dateMs - a._dateMs;
-          return (a.Bank || "").localeCompare(b.Bank || "");
-        });
-
-      const usdCount = fdLatestRows.filter(r => (r.Ccy || "").toUpperCase() === "USD").length;
-      const sgdCount = fdLatestRows.filter(r => (r.Ccy || "").toUpperCase() === "SGD").length;
-      const latestDateObj = fdLatestRows.reduce(
-        (acc, r) => (r._dateMs > acc._dateMs ? r : acc),
-        { _dateMs: 0, "Date Quoted": "N/A" }
-      );
-
-      meta.innerHTML =
-        `<span class="status-pill">${fdLatestRows.length} Latest (${usdCount} USD · ${sgdCount} SGD)</span>` +
-        `<span>Latest Quote Date: ${escapeHtml(latestDateObj["Date Quoted"])} · Total Archived: ${rows.length}</span>`;
-
-      renderFdTable();
+    function renderFdPayload(payload) {
+      fdState.sourceUrl = payload.url;
+      document.getElementById("src-fd").innerHTML = `Source: <code>${escapeHtml(payload.url)}</code>`;
+      fdState.latestRows = extractLatestFdRows(payload.rows);
+      syncFdSortControls();
+      renderFdView();
     }
 
     function renderPrulink(payload) {
@@ -1045,9 +1219,11 @@
       });
     }
 
-    function setSectionCollapsed(sectionEl, collapsed) {
-      sectionEl.classList.toggle("collapsed", collapsed);
-      const btn = sectionEl.querySelector(".collapse-toggle");
+    function setSectionCollapsed(sectionId, collapsed) {
+      const card = document.getElementById(sectionId);
+      if (!card) return;
+      card.classList.toggle("collapsed", collapsed);
+      const btn = card.querySelector(`[data-collapse-target="${sectionId}"]`);
       if (btn) {
         btn.setAttribute("aria-expanded", String(!collapsed));
         btn.textContent = collapsed ? "Expand ▸" : "Collapse ▾";
@@ -1066,7 +1242,7 @@
       ]);
 
       if (fdRes.status === "fulfilled") {
-        renderFd(fdRes.value);
+        renderFdPayload(fdRes.value);
       } else {
         document.getElementById("meta-fd").innerHTML =
           `<span class="status-pill error">Fetch Error</span><span>${escapeHtml(fdRes.reason?.message || fdRes.reason)}</span>`;
@@ -1104,38 +1280,70 @@
       loadedLabel.textContent = `Checked: ${new Date().toLocaleString()}`;
     }
 
-    document.getElementById("refresh-btn").addEventListener("click", loadAll);
+    // Section collapse/expand listeners
+    document.querySelectorAll("[data-collapse-target]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.dataset.collapseTarget;
+        const card = document.getElementById(targetId);
+        if (!card) return;
+        setSectionCollapsed(targetId, !card.classList.contains("collapsed"));
+      });
+    });
 
     document.getElementById("expand-all-btn").addEventListener("click", () => {
-      document.querySelectorAll(".section-card").forEach(sec => setSectionCollapsed(sec, false));
+      ["sec-fd", "sec-prulink", "sec-forex", "sec-cash"].forEach(id => setSectionCollapsed(id, false));
     });
+
     document.getElementById("collapse-all-btn").addEventListener("click", () => {
-      document.querySelectorAll(".section-card").forEach(sec => setSectionCollapsed(sec, true));
+      ["sec-fd", "sec-prulink", "sec-forex", "sec-cash"].forEach(id => setSectionCollapsed(id, true));
     });
-    document.querySelectorAll(".collapse-toggle").forEach(btn => {
+
+    // FD currency filter listeners
+    document.querySelectorAll("[data-fd-ccy]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const sec = document.getElementById(btn.dataset.target);
-        if (!sec) return;
-        setSectionCollapsed(sec, !sec.classList.contains("collapsed"));
+        fdState.ccyFilter = btn.dataset.fdCcy;
+        document.querySelectorAll("[data-fd-ccy]").forEach(b =>
+          b.classList.toggle("active-filter", b.dataset.fdCcy === fdState.ccyFilter)
+        );
+        renderFdView();
       });
     });
 
-    document.querySelectorAll(".fd-ccy-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        fdActiveCcy = btn.dataset.ccy;
-        document.querySelectorAll(".fd-ccy-btn").forEach(b => b.classList.toggle("active-filter", b === btn));
-        renderFdTable();
-      });
+    // FD tenor sort dropdown, direction toggle, and reset listeners
+    document.getElementById("fd-sort-tenor").addEventListener("change", e => {
+      fdState.sortTenor = e.target.value;
+      if (fdState.sortTenor) {
+        fdState.sortDir = "desc";
+      }
+      syncFdSortControls();
+      renderFdView();
     });
+
+    document.getElementById("fd-sort-dir-btn").addEventListener("click", () => {
+      if (!fdState.sortTenor) return;
+      fdState.sortDir = fdState.sortDir === "desc" ? "asc" : "desc";
+      syncFdSortControls();
+      renderFdView();
+    });
+
+    document.getElementById("fd-sort-reset-btn").addEventListener("click", () => {
+      fdState.sortTenor = "";
+      fdState.sortDir = "desc";
+      syncFdSortControls();
+      renderFdView();
+    });
+
+    // Toolbar & copy listeners
+    document.getElementById("refresh-btn").addEventListener("click", loadAll);
 
     document.getElementById("copy-fd-usd").addEventListener("click", () =>
-      copyText(clipboardPayload.fdUsd, "Latest USD FD Quotes")
+      copyText(clipboardPayload.fdUsd, "FD Quotes (USD)")
     );
     document.getElementById("copy-fd-sgd").addEventListener("click", () =>
-      copyText(clipboardPayload.fdSgd, "Latest SGD FD Quotes")
+      copyText(clipboardPayload.fdSgd, "FD Quotes (SGD)")
     );
     document.getElementById("copy-fd-visible").addEventListener("click", () =>
-      copyText(clipboardPayload.fdVisible, `FD Quotes (${fdActiveCcy})`)
+      copyText(clipboardPayload.fdVisible, "FD Quotes (Visible)")
     );
     document.getElementById("toggle-fd-text").addEventListener("click", () =>
       document.getElementById("fb-fd").classList.toggle("open")
@@ -1161,6 +1369,7 @@
       document.getElementById("fb-cash").classList.toggle("open")
     );
 
+    renderFdHeader();
     loadAll();
   </script>
 </body>
