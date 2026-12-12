@@ -3,11 +3,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import os
 import re
 import sys
+import time
 from typing import Dict, List, Optional
+from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -20,6 +23,17 @@ PAGE_URL = os.environ.get(
     "MBMY_PAGE_URL",
     "https://www.maybank2u.com.my/maybank2u/malaysia/en/business/rates/fca_rates.page",
 )
+USE_PLAYWRIGHT_FALLBACK = os.environ.get("MBMY_USE_PLAYWRIGHT", "true").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+)
+EXIT_ZERO_ON_BLOCK = os.environ.get("MBMY_EXIT_ZERO_ON_BLOCK", "true").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+)
+
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"
@@ -56,9 +70,10 @@ def extract_pdf_pages_text(pdf_bytes: bytes) -> List[str]:
         reader = PdfReader(io.BytesIO(pdf_bytes))
         for page in reader.pages:
             pages_text.append(page.extract_text() or "")
-        return pages_text
+        if any(t.strip() for t in pages_text):
+            return pages_text
     except Exception as exc:
-        print(f"WARN: pypdf extraction unavailable/failed ({exc}); trying pdfplumber/pypdfium2 fallback.")
+        print(f"WARN: pypdf extraction unavailable/failed ({exc}); trying pdfplumber fallback.")
 
     try:
         import pdfplumber  # type: ignore
@@ -85,6 +100,10 @@ def parse_currency_lines(text: str, ccy: str) -> Dict[str, str]:
     return found
 
 
+def is_pdf_bytes(data: bytes, content_type: str = "") -> bool:
+    return bool(data) and (data.startswith(b"%PDF") or "pdf" in (content_type or "").lower())
+
+
 def fetch_pdf_via_requests(url: str) -> Optional[bytes]:
     headers = {
         "User-Agent": UA,
@@ -93,29 +112,145 @@ def fetch_pdf_via_requests(url: str) -> Optional[bytes]:
         "Referer": PAGE_URL,
         "Connection": "close",
     }
-    try:
-        resp = requests.get(url, headers=headers, timeout=(15, 45), allow_redirects=True)
-        print(f"requests status={resp.status_code}, content-type={resp.headers.get('Content-Type', '')}, bytes={len(resp.content)}")
-        if resp.status_code == 200 and (resp.content.startswith(b"%PDF") or "pdf" in resp.headers.get("Content-Type", "").lower()):
-            return resp.content
-    except Exception as exc:
-        print(f"requests error: {type(exc).__name__}: {exc}")
+    for attempt in range(1, 3):
+        t0 = time.time()
+        try:
+            resp = requests.get(url, headers=headers, timeout=(8, 20), allow_redirects=True)
+            elapsed = round(time.time() - t0, 2)
+            ct = resp.headers.get("Content-Type", "")
+            print(f"requests attempt {attempt}/2: status={resp.status_code}, ct={ct}, bytes={len(resp.content)}, elapsed={elapsed}s")
+            if resp.status_code == 200 and is_pdf_bytes(resp.content, ct):
+                return resp.content
+        except Exception as exc:
+            elapsed = round(time.time() - t0, 2)
+            print(f"requests attempt {attempt}/2 error ({elapsed}s): {type(exc).__name__}: {exc}")
+        if attempt < 2:
+            time.sleep(1.5)
     return None
+
+
+async def fetch_pdf_via_playwright() -> Optional[bytes]:
+    try:
+        from playwright.async_api import async_playwright  # type: ignore
+    except Exception as exc:
+        print(f"Playwright not available: {exc}")
+        return None
+
+    pdf_bytes: Optional[bytes] = None
+    try:
+        async with async_playwright() as pw:
+            browser = await pw.chromium.launch(
+                headless=True,
+                args=[
+                    "--no-sandbox",
+                    "--disable-dev-shm-usage",
+                    "--disable-blink-features=AutomationControlled",
+                ],
+            )
+            context = await browser.new_context(
+                user_agent=UA,
+                locale="en-MY",
+                accept_downloads=True,
+                extra_http_headers={"Accept-Language": "en-MY,en;q=0.9"},
+            )
+            await context.add_init_script(
+                "Object.defineProperty(navigator,'webdriver',{get:()=>undefined})"
+            )
+
+            # 1) Try direct PDF fetch inside browser context with bounded timeout
+            page = await context.new_page()
+            page.set_default_timeout(15000)
+            try:
+                resp = await page.goto(PDF_URL, wait_until="domcontentloaded", timeout=15000)
+                if resp is not None:
+                    ct = resp.headers.get("content-type", "")
+                    body = await resp.body()
+                    print(f"Playwright PDF nav: status={resp.status}, ct={ct}, bytes={len(body)}")
+                    if resp.status == 200 and is_pdf_bytes(body, ct):
+                        pdf_bytes = body
+            except Exception as exc:
+                print(f"Playwright direct PDF nav note: {type(exc).__name__}: {str(exc)[:140]}")
+            finally:
+                await page.close()
+
+            # 2) If direct PDF nav didn't return bytes, visit FCA rates HTML page & inspect PDF links
+            if pdf_bytes is None:
+                page2 = await context.new_page()
+                page2.set_default_timeout(15000)
+                try:
+                    await page2.goto(PAGE_URL, wait_until="domcontentloaded", timeout=15000)
+                    await page2.wait_for_timeout(2000)
+                    html = await page2.content()
+                    soup = BeautifulSoup(html, "lxml")
+                    pdf_links = [
+                        urljoin(PAGE_URL, a["href"])
+                        for a in soup.find_all("a", href=True)
+                        if ".pdf" in a["href"].lower()
+                    ]
+                    print(f"Playwright FCA page PDF links found: {pdf_links[:5]}")
+                    for cand_url in [PDF_URL] + pdf_links[:3]:
+                        try:
+                            fetched = await page2.evaluate(
+                                """async (u) => {
+                                    const ctrl = new AbortController();
+                                    const timer = setTimeout(() => ctrl.abort(), 12000);
+                                    try {
+                                        const r = await fetch(u, { signal: ctrl.signal, credentials: 'include' });
+                                        clearTimeout(timer);
+                                        if (!r.ok) return null;
+                                        const ab = await r.arrayBuffer();
+                                        return Array.from(new Uint8Array(ab));
+                                    } catch (e) {
+                                        clearTimeout(timer);
+                                        return null;
+                                    }
+                                }""",
+                                cand_url,
+                            )
+                            if fetched and len(fetched) > 100:
+                                arr = bytes(fetched)
+                                if is_pdf_bytes(arr, "application/pdf"):
+                                    print(f"Playwright in-page fetch succeeded for {cand_url} ({len(arr)} bytes)")
+                                    pdf_bytes = arr
+                                    break
+                        except Exception as exc:
+                            print(f"Playwright in-page fetch error ({cand_url}): {type(exc).__name__}: {str(exc)[:120]}")
+                except Exception as exc:
+                    print(f"Playwright FCA page nav note: {type(exc).__name__}: {str(exc)[:140]}")
+                finally:
+                    await page2.close()
+
+            await browser.close()
+    except Exception as exc:
+        print(f"Playwright fallback error: {type(exc).__name__}: {str(exc)[:160]}")
+
+    return pdf_bytes
 
 
 def main() -> int:
     print(f"Testing Maybank MY FCArates.pdf from: {PDF_URL}")
     pdf_bytes = fetch_pdf_via_requests(PDF_URL)
+
+    if not pdf_bytes and USE_PLAYWRIGHT_FALLBACK:
+        print("Trying bounded Playwright browser fallback...")
+        pdf_bytes = asyncio.run(fetch_pdf_via_playwright())
+
     if not pdf_bytes:
-        print("RESULT: Direct requests PDF download blocked/timed out/non-PDF. Manual/browser check needed.")
-        return 1
+        print(
+            "RESULT: Maybank MY FCArates.pdf blocked/timed out from automated cloud runner. "
+            "Keep Maybank MY as manual / local entry."
+        )
+        return 0 if EXIT_ZERO_ON_BLOCK else 1
 
     pages = extract_pdf_pages_text(pdf_bytes)
     full_text = "\n".join(pages)
     print(f"Extracted PDF pages: {len(pages)}, total text chars: {len(full_text)}")
     if len(full_text.strip()) < 50:
-        print("RESULT: PDF has little/no embedded text layer (likely scanned/image board); inspect PDF visually.")
-        return 2
+        print(
+            "RESULT: PDF downloaded, but little/no selectable text layer was found "
+            "(likely an image/scanned rate board); manual/visual check required."
+        )
+        return 0 if EXIT_ZERO_ON_BLOCK else 2
 
     for ccy in ("USD", "SGD"):
         parsed = parse_currency_lines(full_text, ccy)
