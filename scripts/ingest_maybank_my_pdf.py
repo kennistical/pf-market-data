@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render uploaded Maybank MY FCArates.pdf, run OCR, and write USD/SGD Fixed rates to FD_Quotes.csv."""
+"""Render uploaded Maybank MY FCArates.pdf, run focused OCR crops, and write USD/SGD Fixed rates to FD_Quotes.csv."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 import pypdfium2 as pdfium
 import pytesseract
-from PIL import Image, ImageEnhance, ImageOps
+from PIL import Image, ImageOps
 
 HARDCODED_PDF_PATH = Path("data/bootstrap/temp-working/FCArates.pdf")
 HARDCODED_DROP_DIR = Path("data/bootstrap/temp-working")
@@ -103,7 +103,7 @@ def resolve_target_pdfs(explicit_path: Optional[str]) -> List[Path]:
     return []
 
 
-def render_first_page(pdf_path: Path, scale: float = 3.0) -> Optional[Image.Image]:
+def render_first_page(pdf_path: Path, scale: float = 2.5) -> Optional[Image.Image]:
     doc = pdfium.PdfDocument(str(pdf_path))
     try:
         if len(doc) == 0:
@@ -117,10 +117,16 @@ def render_first_page(pdf_path: Path, scale: float = 3.0) -> Optional[Image.Imag
         doc.close()
 
 
-def prep_for_ocr(img: Image.Image) -> Image.Image:
-    gray = ImageOps.grayscale(img)
-    contrast = ImageEnhance.Contrast(gray).enhance(1.5)
-    return contrast.resize((int(contrast.width * 1.5), int(contrast.height * 1.5)), Image.Resampling.LANCZOS)
+def ocr_region(crop_img: Image.Image) -> str:
+    gray = ImageOps.grayscale(crop_img)
+    txt6 = pytesseract.image_to_string(gray, config="--psm 6")
+    txt4 = pytesseract.image_to_string(gray, config="--psm 4")
+    # Fix common OCR decimal/digit quirks like "4,50" -> "4.50"
+    norm6 = re.sub(r"(\d),(\d{2})\b", r"\1.\2", txt6)
+    norm4 = re.sub(r"(\d),(\d{2})\b", r"\1.\2", txt4)
+    if len(re.findall(r"\b\d{1,2}\.\d{2}\b", norm4)) > len(re.findall(r"\b\d{1,2}\.\d{2}\b", norm6)):
+        return norm4
+    return norm6
 
 
 def extract_rate_date(text: str, query_date_str: str) -> Tuple[str, bool]:
@@ -137,85 +143,46 @@ def extract_rate_date(text: str, query_date_str: str) -> Tuple[str, bool]:
     return query_date_str, True
 
 
+def parse_tenor_rates(raw_text: str) -> Dict[str, str]:
+    found = re.findall(r"\b(\d{1,2}\.\d{2})\b", raw_text)
+    rates: List[str] = []
+    for item in found:
+        val = float(item)
+        if 0.0 <= val <= 25.0:
+            rates.append(f"{val:.2f}%")
+    mapped: Dict[str, str] = {}
+    for idx, r_val in enumerate(rates[: len(ORDERED_TENOR_KEYS)]):
+        mapped[ORDERED_TENOR_KEYS[idx]] = r_val
+    return mapped
+
+
 def extract_usd_sgd_fixed(
     img: Image.Image,
     query_date_str: str,
 ) -> Tuple[str, bool, Dict[str, str], Dict[str, str], str]:
     w, h = img.size
 
-    # Crop header + full rate table area where date, tenor labels, USD, and SGD live
-    table_crop = img.crop((int(w * 0.28), int(h * 0.19), int(w * 0.90), int(h * 0.68)))
-    prepped = prep_for_ocr(table_crop)
+    date_crop = img.crop((int(w * 0.70), int(h * 0.20), int(w * 0.89), int(h * 0.27)))
+    date_txt = ocr_region(date_crop)
+    rate_date, used_query_date = extract_rate_date(date_txt, query_date_str)
+    if used_query_date:
+        top_band_txt = ocr_region(img.crop((int(w * 0.28), int(h * 0.18), int(w * 0.90), int(h * 0.28))))
+        rate_date, used_query_date = extract_rate_date(top_band_txt, query_date_str)
 
-    full_ocr_text = pytesseract.image_to_string(prepped, config="--psm 6")
-    rate_date, used_query_date = extract_rate_date(full_ocr_text, query_date_str)
+    usd_crop = img.crop((int(w * 0.415), int(h * 0.28), int(w * 0.465), int(h * 0.66)))
+    sgd_crop = img.crop((int(w * 0.745), int(h * 0.28), int(w * 0.798), int(h * 0.66)))
 
-    data = pytesseract.image_to_data(prepped, config="--psm 6", output_type=pytesseract.Output.DICT)
-    words = []
-    for i in range(len(data["text"])):
-        tok = (data["text"][i] or "").strip()
-        if not tok:
-            continue
-        x = int(data["left"][i])
-        y = int(data["top"][i])
-        ww = int(data["width"][i])
-        hh = int(data["height"][i])
-        words.append(
-            {
-                "text": tok,
-                "lower": tok.lower(),
-                "x": x,
-                "y": y,
-                "cx": x + ww / 2.0,
-                "cy": y + hh / 2.0,
-            }
-        )
+    usd_txt = ocr_region(usd_crop)
+    sgd_txt = ocr_region(sgd_crop)
 
-    cw, ch = prepped.size
-    rate_re = re.compile(r"^\d{1,2}\.\d{2}$")
-    numeric_tokens = []
-    for w_item in words:
-        if rate_re.match(w_item["text"]):
-            fval = float(w_item["text"])
-            if 0.05 <= fval <= 25.0:
-                numeric_tokens.append((w_item["cy"], w_item["cx"], f"{fval:.2f}%"))
+    usd_rates = parse_tenor_rates(usd_txt)
+    sgd_rates = parse_tenor_rates(sgd_txt)
 
-    # Group row numbers top-to-bottom by Y band
-    numeric_tokens.sort(key=lambda t: (t[0], t[1]))
-    rows_by_y: List[List[Tuple[float, float, str]]] = []
-    for item in numeric_tokens:
-        if not rows_by_y or abs(item[0] - rows_by_y[-1][0][0]) > max(12.0, ch * 0.015):
-            rows_by_y.append([item])
-        else:
-            rows_by_y[-1].append(item)
-
-    # Filter to main table rows (those that have multiple currency columns)
-    data_rows = [sorted(r, key=lambda t: t[1]) for r in rows_by_y if len(r) >= 6]
-
-    usd_rates: Dict[str, str] = {}
-    sgd_rates: Dict[str, str] = {}
-
-    # In each horizontal row across the table:
-    # USD Fixed is near the left-center of the table (~0.25..0.35 of cropped width)
-    # SGD Fixed is near the right side of the table (~0.70..0.85 of cropped width)
-    for idx, row_items in enumerate(data_rows[: len(ORDERED_TENOR_KEYS)]):
-        tenor_key = ORDERED_TENOR_KEYS[idx]
-        usd_cands = [t for t in row_items if 0.22 * cw <= t[1] <= 0.36 * cw]
-        sgd_cands = [t for t in row_items if 0.68 * cw <= t[1] <= 0.86 * cw]
-        if usd_cands:
-            usd_rates[tenor_key] = usd_cands[0][2]
-        if sgd_cands:
-            sgd_rates[tenor_key] = sgd_cands[0][2]
-
-    date_matches = re.findall(
-        r"\b\d{1,2}[-/\s](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[-/\s]\d{4}\b",
-        full_ocr_text,
-        re.I,
-    )
-    sample_nums = [t[2] for t in data_rows[0]] if data_rows else []
     diag = (
-        f"date_matches={date_matches} | data_rows={len(data_rows)} | "
-        f"usd_count={len(usd_rates)} | sgd_count={len(sgd_rates)} | row0_nums={sample_nums}"
+        f"date_ocr={date_txt.strip()!r} | "
+        f"usd_count={len(usd_rates)} | sgd_count={len(sgd_rates)} | "
+        f"usd_lines={usd_txt.strip().splitlines()[:6]} | "
+        f"sgd_lines={sgd_txt.strip().splitlines()[:6]}"
     )
     return rate_date, used_query_date, usd_rates, sgd_rates, diag
 
@@ -290,7 +257,7 @@ def main() -> int:
     rows_to_write: List[Dict[str, str]] = []
     for pdf_path in pdfs:
         print(f"Rendering {pdf_path}...")
-        img = render_first_page(pdf_path, scale=3.0)
+        img = render_first_page(pdf_path, scale=2.5)
         if img is None:
             print(f"WARN: Empty PDF {pdf_path}")
             continue
