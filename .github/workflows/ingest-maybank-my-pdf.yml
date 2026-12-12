@@ -41,7 +41,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/history/FD_Quotes.csv data/history/manual-drop data/bootstrap/temp-working 2>/dev/null || true
+          git add -A -- data/history/FD_Quotes.csv
+          git add -A -- data/bootstrap/temp-working
+          if [ -d data/history/manual-drop ]; then
+            git add -A -- data/history/manual-drop
+          fi
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
