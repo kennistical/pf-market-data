@@ -7,8 +7,10 @@ import asyncio
 import io
 import os
 import re
+import subprocess
 import sys
 import time
+import urllib.request
 from typing import Dict, List, Optional
 from urllib.parse import urljoin
 
@@ -118,7 +120,10 @@ def fetch_pdf_via_requests(url: str) -> Optional[bytes]:
             resp = requests.get(url, headers=headers, timeout=(8, 20), allow_redirects=True)
             elapsed = round(time.time() - t0, 2)
             ct = resp.headers.get("Content-Type", "")
-            print(f"requests attempt {attempt}/2: status={resp.status_code}, ct={ct}, bytes={len(resp.content)}, elapsed={elapsed}s")
+            print(
+                f"requests attempt {attempt}/2: status={resp.status_code}, "
+                f"ct={ct}, bytes={len(resp.content)}, elapsed={elapsed}s"
+            )
             if resp.status_code == 200 and is_pdf_bytes(resp.content, ct):
                 return resp.content
         except Exception as exc:
@@ -126,6 +131,58 @@ def fetch_pdf_via_requests(url: str) -> Optional[bytes]:
             print(f"requests attempt {attempt}/2 error ({elapsed}s): {type(exc).__name__}: {exc}")
         if attempt < 2:
             time.sleep(1.5)
+    return None
+
+
+def fetch_pdf_via_urllib_and_curl(url: str) -> Optional[bytes]:
+    t0 = time.time()
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": UA,
+                "Accept": "application/pdf,*/*;q=0.8",
+                "Accept-Language": "en-MY,en;q=0.9",
+                "Referer": PAGE_URL,
+            },
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = resp.read()
+            ct = resp.headers.get("Content-Type", "")
+            print(f"urllib ({round(time.time() - t0, 2)}s): status={resp.status}, ct={ct}, bytes={len(data)}")
+            if is_pdf_bytes(data, ct):
+                return data
+    except Exception as exc:
+        print(f"urllib error ({round(time.time() - t0, 2)}s): {type(exc).__name__}: {exc}")
+
+    t1 = time.time()
+    try:
+        proc = subprocess.run(
+            [
+                "curl",
+                "-sS",
+                "-L",
+                "--http1.1",
+                "--connect-timeout",
+                "8",
+                "--max-time",
+                "20",
+                "-A",
+                UA,
+                "-e",
+                PAGE_URL,
+                url,
+            ],
+            capture_output=True,
+            timeout=25,
+        )
+        out = proc.stdout or b""
+        err = (proc.stderr or b"").decode("utf-8", errors="ignore").strip()
+        print(f"curl --http1.1 ({round(time.time() - t1, 2)}s): rc={proc.returncode}, bytes={len(out)}, err={err[:140]}")
+        if proc.returncode == 0 and is_pdf_bytes(out, ""):
+            return out
+    except Exception as exc:
+        print(f"curl --http1.1 error ({round(time.time() - t1, 2)}s): {type(exc).__name__}: {exc}")
     return None
 
 
@@ -145,19 +202,20 @@ async def fetch_pdf_via_playwright() -> Optional[bytes]:
                     "--no-sandbox",
                     "--disable-dev-shm-usage",
                     "--disable-blink-features=AutomationControlled",
+                    "--disable-http2",
                 ],
             )
             context = await browser.new_context(
                 user_agent=UA,
                 locale="en-MY",
                 accept_downloads=True,
+                ignore_https_errors=True,
                 extra_http_headers={"Accept-Language": "en-MY,en;q=0.9"},
             )
             await context.add_init_script(
                 "Object.defineProperty(navigator,'webdriver',{get:()=>undefined})"
             )
 
-            # 1) Try direct PDF fetch inside browser context with bounded timeout
             page = await context.new_page()
             page.set_default_timeout(15000)
             try:
@@ -165,20 +223,19 @@ async def fetch_pdf_via_playwright() -> Optional[bytes]:
                 if resp is not None:
                     ct = resp.headers.get("content-type", "")
                     body = await resp.body()
-                    print(f"Playwright PDF nav: status={resp.status}, ct={ct}, bytes={len(body)}")
+                    print(f"Playwright (--disable-http2) PDF nav: status={resp.status}, ct={ct}, bytes={len(body)}")
                     if resp.status == 200 and is_pdf_bytes(body, ct):
                         pdf_bytes = body
             except Exception as exc:
-                print(f"Playwright direct PDF nav note: {type(exc).__name__}: {str(exc)[:140]}")
+                print(f"Playwright (--disable-http2) direct PDF nav note: {type(exc).__name__}: {str(exc)[:140]}")
             finally:
                 await page.close()
 
-            # 2) If direct PDF nav didn't return bytes, visit FCA rates HTML page & inspect PDF links
             if pdf_bytes is None:
                 page2 = await context.new_page()
                 page2.set_default_timeout(15000)
                 try:
-                    await page2.goto(PAGE_URL, wait_until="domcontentloaded", timeout=15000)
+                    resp2 = await page2.goto(PAGE_URL, wait_until="domcontentloaded", timeout=15000)
                     await page2.wait_for_timeout(2000)
                     html = await page2.content()
                     soup = BeautifulSoup(html, "lxml")
@@ -187,36 +244,12 @@ async def fetch_pdf_via_playwright() -> Optional[bytes]:
                         for a in soup.find_all("a", href=True)
                         if ".pdf" in a["href"].lower()
                     ]
-                    print(f"Playwright FCA page PDF links found: {pdf_links[:5]}")
-                    for cand_url in [PDF_URL] + pdf_links[:3]:
-                        try:
-                            fetched = await page2.evaluate(
-                                """async (u) => {
-                                    const ctrl = new AbortController();
-                                    const timer = setTimeout(() => ctrl.abort(), 12000);
-                                    try {
-                                        const r = await fetch(u, { signal: ctrl.signal, credentials: 'include' });
-                                        clearTimeout(timer);
-                                        if (!r.ok) return null;
-                                        const ab = await r.arrayBuffer();
-                                        return Array.from(new Uint8Array(ab));
-                                    } catch (e) {
-                                        clearTimeout(timer);
-                                        return null;
-                                    }
-                                }""",
-                                cand_url,
-                            )
-                            if fetched and len(fetched) > 100:
-                                arr = bytes(fetched)
-                                if is_pdf_bytes(arr, "application/pdf"):
-                                    print(f"Playwright in-page fetch succeeded for {cand_url} ({len(arr)} bytes)")
-                                    pdf_bytes = arr
-                                    break
-                        except Exception as exc:
-                            print(f"Playwright in-page fetch error ({cand_url}): {type(exc).__name__}: {str(exc)[:120]}")
+                    print(
+                        f"Playwright (--disable-http2) FCA page status="
+                        f"{resp2.status if resp2 else 'None'}, pdf_links={pdf_links[:5]}"
+                    )
                 except Exception as exc:
-                    print(f"Playwright FCA page nav note: {type(exc).__name__}: {str(exc)[:140]}")
+                    print(f"Playwright (--disable-http2) FCA page nav note: {type(exc).__name__}: {str(exc)[:140]}")
                 finally:
                     await page2.close()
 
@@ -231,8 +264,12 @@ def main() -> int:
     print(f"Testing Maybank MY FCArates.pdf from: {PDF_URL}")
     pdf_bytes = fetch_pdf_via_requests(PDF_URL)
 
+    if not pdf_bytes:
+        print("Trying urllib & curl --http1.1 fallback...")
+        pdf_bytes = fetch_pdf_via_urllib_and_curl(PDF_URL)
+
     if not pdf_bytes and USE_PLAYWRIGHT_FALLBACK:
-        print("Trying bounded Playwright browser fallback...")
+        print("Trying Playwright (--disable-http2) browser fallback...")
         pdf_bytes = asyncio.run(fetch_pdf_via_playwright())
 
     if not pdf_bytes:
