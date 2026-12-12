@@ -190,6 +190,31 @@ def write_csv_rows(path: Path, fieldnames: List[str], rows: List[Dict[str, str]]
             writer.writerow({col: r.get(col, "") for col in fieldnames})
 
 
+def sort_fd_rows(rows: List[Dict[str, str]]) -> List[Dict[str, str]]:
+    """Sort rows by Date Quoted (latest first), then Bank (A-Z), then Ccy (A-Z), then Type (A-Z)."""
+
+    def _sort_key(row: Dict[str, str]):
+        d = parse_any_date(row.get("Date Quoted", ""))
+        if d is not None:
+            # Latest first: 0 for valid dates, -d.toordinal() sorts descending (newest date smallest ordinal)
+            date_group = 0
+            date_order = -d.toordinal()
+        else:
+            # Fallback if unparseable date string exists: group after valid dates, reverse-lexicographic
+            date_group = 1
+            date_order = row.get("Date Quoted", "").strip().lower()
+
+        bank = row.get("Bank", "").strip().lower()
+        ccy = row.get("Ccy", "").strip().upper()
+        rtype = row.get("Type", "").strip().lower()
+
+        if date_group == 0:
+            return (0, date_order, "", bank, ccy, rtype)
+        return (1, 0, date_order, bank, ccy, rtype)
+
+    return sorted(rows, key=_sort_key)
+
+
 def merge_bootstrap_into_history(bootstrap_path: Path, history_path: Path) -> int:
     """Merge bootstrap rows into history without overwriting existing history rows or creating dups."""
     history_path.parent.mkdir(parents=True, exist_ok=True)
@@ -224,8 +249,7 @@ def merge_bootstrap_into_history(bootstrap_path: Path, history_path: Path) -> in
         merged_count += 1
 
     if merged_count > 0 or not history_path.exists():
-        # Preserve chronological order by placing older bootstrap rows before newer history rows
-        combined = to_prepend + h_rows
+        combined = sort_fd_rows(to_prepend + h_rows)
         write_csv_rows(history_path, fieldnames, combined)
         print(f"Merged {merged_count} unique bootstrap row(s) from {bootstrap_path} into {history_path}")
     else:
@@ -255,7 +279,7 @@ def append_unique_rows(history_path: Path, new_rows: List[Dict[str, str]]) -> in
         added += 1
 
     if added > 0:
-        write_csv_rows(history_path, fieldnames, existing_rows)
+        write_csv_rows(history_path, fieldnames, sort_fd_rows(existing_rows))
     return added
 
 
