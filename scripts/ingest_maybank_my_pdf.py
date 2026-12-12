@@ -119,7 +119,7 @@ def render_first_page(pdf_path: Path, scale: float = 3.0) -> Optional[Image.Imag
 
 def prep_cell(cell_img: Image.Image) -> Image.Image:
     gray = ImageOps.grayscale(cell_img)
-    high_contrast = ImageEnhance.Contrast(gray).enhance(1.8)
+    high_contrast = ImageEnhance.Contrast(gray).enhance(1.7)
     return high_contrast.resize(
         (max(1, high_contrast.width * 3), max(1, high_contrast.height * 3)),
         Image.Resampling.LANCZOS,
@@ -142,13 +142,11 @@ def extract_rate_date(text: str, query_date_str: str) -> Tuple[str, bool]:
 
 def parse_cell_rate(raw: str) -> Optional[str]:
     txt = (raw or "").strip().replace(",", ".")
-    # Direct XX.XX match
     m = re.search(r"\b(\d{1,2}\.\d{2})\b", txt)
     if m:
         val = float(m.group(1))
         if 0.05 <= val <= 25.0:
             return f"{val:.2f}%"
-    # Fallback when OCR drops the decimal dot in a 3-digit rate like "420" -> "4.20" or "190" -> "1.90"
     digits_only = re.sub(r"[^0-9]", "", txt)
     if len(digits_only) == 3:
         val = float(f"{digits_only[0]}.{digits_only[1:]}")
@@ -174,24 +172,23 @@ def extract_column_tenors(
     img: Image.Image,
     x0_frac: float,
     x1_frac: float,
-    y_top_frac: float = 0.292,
-    y_bot_frac: float = 0.642,
+    y_top_frac: float = 0.285,
+    y_bot_frac: float = 0.650,
 ) -> Tuple[Dict[str, str], List[str]]:
     w, h = img.size
     num_rows = len(ORDERED_TENOR_KEYS)
-    x0 = int(w * x0_frac)
-    x1 = int(w * x1_frac)
-    y_top = int(h * y_top_frac)
-    y_bot = int(h * y_bot_frac)
+    x0 = max(0, int(w * x0_frac))
+    x1 = min(w, int(w * x1_frac))
+    y_top = max(0, int(h * y_top_frac))
+    y_bot = min(h, int(h * y_bot_frac))
     row_h = (y_bot - y_top) / float(num_rows)
 
     rates: Dict[str, str] = {}
     debug_vals: List[str] = []
 
     for idx, tenor_key in enumerate(ORDERED_TENOR_KEYS):
-        # Slight vertical padding to avoid touching horizontal row grid lines
-        ry0 = int(y_top + idx * row_h + row_h * 0.14)
-        ry1 = int(y_top + (idx + 1) * row_h - row_h * 0.14)
+        ry0 = int(y_top + idx * row_h + row_h * 0.12)
+        ry1 = int(y_top + (idx + 1) * row_h - row_h * 0.12)
         cell = img.crop((x0, ry0, x1, ry1))
         val = ocr_single_cell(cell)
         if val is not None:
@@ -203,41 +200,92 @@ def extract_column_tenors(
     return rates, debug_vals
 
 
+def detect_ccy_x_hints(img: Image.Image) -> Tuple[Optional[float], Optional[float]]:
+    w, h = img.size
+    hdr_crop = ImageOps.grayscale(img.crop((int(w * 0.28), int(h * 0.22), int(w * 0.90), int(h * 0.30))))
+    try:
+        data = pytesseract.image_to_data(hdr_crop, config="--psm 6", output_type=pytesseract.Output.DICT)
+    except Exception:
+        return None, None
+
+    usd_x: Optional[float] = None
+    sgd_x: Optional[float] = None
+    cw = float(hdr_crop.width)
+    for i in range(len(data["text"])):
+        tok = (data["text"][i] or "").strip().lower()
+        if not tok:
+            continue
+        cx = (int(data["left"][i]) + int(data["width"][i]) / 2.0) / cw
+        if tok == "usd" and usd_x is None:
+            usd_x = 0.28 + cx * 0.62
+        elif tok == "sgd" and sgd_x is None:
+            sgd_x = 0.28 + cx * 0.62
+    return usd_x, sgd_x
+
+
 def extract_usd_sgd_fixed(
     img: Image.Image,
     query_date_str: str,
 ) -> Tuple[str, bool, Dict[str, str], Dict[str, str], str]:
     w, h = img.size
 
-    date_crop = prep_cell(img.crop((int(w * 0.70), int(h * 0.20), int(w * 0.90), int(h * 0.265))))
+    date_crop = prep_cell(img.crop((int(w * 0.68), int(h * 0.19), int(w * 0.90), int(h * 0.27))))
     date_txt = pytesseract.image_to_string(date_crop, config="--psm 6")
     rate_date, used_query_date = extract_rate_date(date_txt, query_date_str)
     if used_query_date:
         full_txt = pytesseract.image_to_string(ImageOps.grayscale(img), config="--psm 6")
         rate_date, used_query_date = extract_rate_date(full_txt, query_date_str)
 
-    # From FCArates.pdf layout (image_55cc2d.png):
-    # USD Fixed sits around x=0.422..0.456; SGD Fixed sits around x=0.752..0.788
-    usd_rates, usd_dbg = extract_column_tenors(img, x0_frac=0.422, x1_frac=0.456)
-    sgd_rates, sgd_dbg = extract_column_tenors(img, x0_frac=0.752, x1_frac=0.788)
+    usd_hint, sgd_hint = detect_ccy_x_hints(img)
 
-    # If a column strip was slightly shifted horizontally, try a slightly wider band around the center
-    if len(usd_rates) < 8:
-        usd_w, usd_wd = extract_column_tenors(img, x0_frac=0.415, x1_frac=0.465)
-        if len(usd_w) > len(usd_rates):
-            usd_rates, usd_dbg = usd_w, usd_wd
+    # Build candidate horizontal bands for USD Fixed and SGD Fixed
+    usd_bands: List[Tuple[float, float]] = []
+    if usd_hint is not None:
+        # On Maybank MY table, Fixed is the second sub-column under USD (~+0.025 to +0.055 right of 'USD')
+        usd_bands.append((usd_hint + 0.015, usd_hint + 0.055))
+        usd_bands.append((usd_hint - 0.005, usd_hint + 0.035))
+    usd_bands.extend([
+        (0.415, 0.455),
+        (0.425, 0.465),
+        (0.405, 0.445),
+    ])
 
-    if len(sgd_rates) < 8:
-        sgd_w, sgd_wd = extract_column_tenors(img, x0_frac=0.745, x1_frac=0.795)
-        if len(sgd_w) > len(sgd_rates):
-            sgd_rates, sgd_dbg = sgd_w, sgd_wd
+    sgd_bands: List[Tuple[float, float]] = []
+    if sgd_hint is not None:
+        sgd_bands.append((sgd_hint - 0.020, sgd_hint + 0.025))
+        sgd_bands.append((sgd_hint - 0.035, sgd_hint + 0.010))
+    sgd_bands.extend([
+        (0.745, 0.785),
+        (0.755, 0.795),
+        (0.735, 0.775),
+    ])
+
+    best_usd: Dict[str, str] = {}
+    best_usd_dbg: List[str] = []
+    for x0f, x1f in usd_bands:
+        r_map, dbg = extract_column_tenors(img, x0f, x1f)
+        if len(r_map) > len(best_usd):
+            best_usd = r_map
+            best_usd_dbg = dbg
+        if len(best_usd) >= 12:
+            break
+
+    best_sgd: Dict[str, str] = {}
+    best_sgd_dbg: List[str] = []
+    for x0f, x1f in sgd_bands:
+        r_map, dbg = extract_column_tenors(img, x0f, x1f)
+        if len(r_map) > len(best_sgd):
+            best_sgd = r_map
+            best_sgd_dbg = dbg
+        if len(best_sgd) >= 12:
+            break
 
     diag = (
-        f"date_ocr={date_txt.strip()!r} | "
-        f"usd_count={len(usd_rates)} | sgd_count={len(sgd_rates)} | "
-        f"usd_rows={usd_dbg[:6]}... | sgd_rows={sgd_dbg[:6]}..."
+        f"date_ocr={date_txt.strip()!r} | usd_hint={usd_hint} | sgd_hint={sgd_hint} | "
+        f"usd_count={len(best_usd)} | sgd_count={len(best_sgd)} | "
+        f"usd_rows={best_usd_dbg[:6]}... | sgd_rows={best_sgd_dbg[:6]}..."
     )
-    return rate_date, used_query_date, usd_rates, sgd_rates, diag
+    return rate_date, used_query_date, best_usd, best_sgd, diag
 
 
 def build_row(
