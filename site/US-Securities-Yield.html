@@ -267,6 +267,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 18px;
+      margin-bottom: 18px;
     }
 
     .chart-header {
@@ -295,6 +296,170 @@
       width: 100%;
     }
 
+    .curve-chart-wrap {
+      position: relative;
+      height: 360px;
+      width: 100%;
+    }
+
+    .curve-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .curve-date-status {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .curve-selected-date {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .curve-spread-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .curve-snap-note {
+      font-size: 0.76rem;
+      color: var(--warn);
+    }
+
+    .curve-picker-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .curve-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="date"].curve-date-input {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      color-scheme: dark;
+      outline: none;
+    }
+
+    input[type="date"].curve-date-input:focus {
+      border-color: var(--accent);
+    }
+
+    .tool-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      background: var(--surface);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tool-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .slider-box {
+      margin-bottom: 14px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"].curve-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].curve-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #06101d;
+      cursor: pointer;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].curve-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"].curve-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #06101d;
+      cursor: pointer;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
     .error-banner {
       display: none;
       margin-bottom: 16px;
@@ -308,7 +473,7 @@
     }
 
     .footer-note {
-      margin-top: 14px;
+      margin-top: 4px;
       font-size: 0.78rem;
       color: var(--muted);
       line-height: 1.5;
@@ -320,6 +485,9 @@
       }
       .chart-wrap {
         height: 320px;
+      }
+      .curve-chart-wrap {
+        height: 290px;
       }
       .meta-info {
         text-align: left;
@@ -383,6 +551,46 @@
       </div>
     </section>
 
+    <section class="chart-panel" aria-label="US Treasury Yield Curve Across Time">
+      <div class="chart-header">
+        <h2 class="chart-title">US Treasury Yield Curve Snapshot &amp; Evolution (%)</h2>
+        <div class="chart-note">Drag the timeline slider or pick a calendar date to inspect the yield curve across maturities</div>
+      </div>
+
+      <div class="curve-toolbar">
+        <div class="curve-date-status">
+          <span class="curve-selected-date" id="curveSelectedDate">--</span>
+          <span id="curveShapeBadge"></span>
+          <span class="curve-spread-meta" id="curveSpreadMeta">--</span>
+          <span class="curve-snap-note" id="curveSnapNote"></span>
+        </div>
+
+        <div class="curve-picker-group">
+          <label class="curve-label" for="curveDateInput">Jump to Date:</label>
+          <input type="date" id="curveDateInput" class="curve-date-input" />
+          <button type="button" class="tool-btn" id="prevCurveBtn" title="Previous trading day">◀ Prev</button>
+          <button type="button" class="tool-btn" id="nextCurveBtn" title="Next trading day">Next ▶</button>
+          <button type="button" class="tool-btn" id="playCurveBtn" title="Animate yield curve across time">▶ Play</button>
+          <button type="button" class="tool-btn" id="lockYAxisBtn" title="Lock vertical scale to compare absolute rate levels across decades">Lock Y-Axis: Off</button>
+        </div>
+      </div>
+
+      <div class="slider-box">
+        <div class="slider-row">
+          <input type="range" id="curveSlider" class="curve-slider" min="0" max="0" step="1" value="0" aria-label="Yield curve timeline slider" />
+        </div>
+        <div class="slider-ticks">
+          <span id="sliderMinLabel">--</span>
+          <span id="sliderMidLabel">--</span>
+          <span id="sliderMaxLabel">--</span>
+        </div>
+      </div>
+
+      <div class="curve-chart-wrap">
+        <canvas id="yieldCurveSnapshotChart"></canvas>
+      </div>
+    </section>
+
     <div class="footer-note">
       Source: <code>../data/history/ust_yields.csv</code> (read-only). Latest vs. prior observation compares the latest non-null value against the immediately preceding non-null observation per tenor. Curve spreads are computed in basis points (1% = 100 bp) without interpolation or forward-filling.
     </div>
@@ -402,9 +610,16 @@
       { key: "y30", label: "30Y", color: "#f472b6" },
     ];
 
+    const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
     let allRows = [];
     let activeRange = "1Y";
     let ustChart = null;
+    let curveSnapshotChart = null;
+    let selectedCurveIdx = 0;
+    let lockYAxis = false;
+    let globalMaxYield = 10;
+    let playTimer = null;
 
     function formatStamp() {
       return new Date().toLocaleString("en-SG", {
@@ -416,6 +631,15 @@
         second: "2-digit",
         hour12: false,
       });
+    }
+
+    function formatDisplayDate(isoDate) {
+      if (!isoDate) return "--";
+      const parts = isoDate.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return isoDate;
+      const day = String(parts[2]).padStart(2, "0");
+      const mon = MONTH_NAMES[parts[1] - 1] || "";
+      return `${day}-${mon}-${parts[0]}`;
     }
 
     function showError(msg) {
@@ -687,6 +911,276 @@
       });
     }
 
+    function findClosestRowIndex(isoDate) {
+      if (!allRows.length || !isoDate) return { idx: 0, exact: false };
+      if (isoDate <= allRows[0].date) {
+        return { idx: 0, exact: isoDate === allRows[0].date };
+      }
+      const lastIdx = allRows.length - 1;
+      if (isoDate >= allRows[lastIdx].date) {
+        return { idx: lastIdx, exact: isoDate === allRows[lastIdx].date };
+      }
+
+      let lo = 0;
+      let hi = lastIdx;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const cmp = allRows[mid].date.localeCompare(isoDate);
+        if (cmp === 0) return { idx: mid, exact: true };
+        if (cmp < 0) lo = mid + 1;
+        else hi = mid - 1;
+      }
+      return { idx: Math.max(0, hi), exact: false };
+    }
+
+    function updateCurveMetadataUI(idx, snapNote = "") {
+      const row = allRows[idx];
+      if (!row) return;
+
+      document.getElementById("curveSelectedDate").textContent =
+        `${formatDisplayDate(row.date)} (${row.date})`;
+      document.getElementById("curveSnapNote").textContent = snapNote;
+
+      const s2s10Bp = (row.y10 !== null && row.y2 !== null) ? (row.y10 - row.y2) * 100 : null;
+      const s3m10Bp = (row.y10 !== null && row.m3 !== null) ? (row.y10 - row.m3) * 100 : null;
+
+      const badgeEl = document.getElementById("curveShapeBadge");
+      if (s2s10Bp === null && s3m10Bp === null) {
+        badgeEl.innerHTML = "";
+      } else {
+        const primaryInverted = s2s10Bp !== null ? s2s10Bp < 0 : (s3m10Bp !== null && s3m10Bp < 0);
+        const anyInverted = (s2s10Bp !== null && s2s10Bp < 0) || (s3m10Bp !== null && s3m10Bp < 0);
+        if (primaryInverted) {
+          badgeEl.innerHTML = `<span class="badge inverted">INVERTED</span>`;
+        } else if (anyInverted) {
+          badgeEl.innerHTML = `<span class="badge flat">WATCH</span>`;
+        } else {
+          badgeEl.innerHTML = `<span class="badge normal">NORMAL</span>`;
+        }
+      }
+
+      const p10_2 = s2s10Bp !== null ? `10Y−2Y: ${s2s10Bp >= 0 ? "+" : ""}${s2s10Bp.toFixed(0)} bp` : "10Y−2Y: N/A";
+      const p10_3 = s3m10Bp !== null ? `10Y−3M: ${s3m10Bp >= 0 ? "+" : ""}${s3m10Bp.toFixed(0)} bp` : "10Y−3M: N/A";
+      document.getElementById("curveSpreadMeta").textContent =
+        `${p10_2} · ${p10_3} · Obs ${idx + 1} of ${allRows.length}`;
+    }
+
+    function renderYieldCurveSnapshot(idx) {
+      if (typeof Chart === "undefined" || !allRows.length) return;
+      const row = allRows[idx];
+      const latestRow = allRows[allRows.length - 1];
+      if (!row) return;
+
+      const labels = TENORS.map((t) => t.label);
+      const selectedData = TENORS.map((t) => row[t.key]);
+      const latestData = TENORS.map((t) => latestRow[t.key]);
+
+      const datasets = [
+        {
+          label: `Selected (${row.date})`,
+          data: selectedData,
+          borderColor: "#38bdf8",
+          backgroundColor: "rgba(56, 189, 248, 0.14)",
+          pointBackgroundColor: TENORS.map((t) => t.color),
+          pointBorderColor: "#0b111e",
+          pointBorderWidth: 1.5,
+          pointRadius: 5.5,
+          pointHoverRadius: 7.5,
+          borderWidth: 2.8,
+          tension: 0.25,
+          fill: true,
+          spanGaps: true,
+        },
+        {
+          label: `Latest (${latestRow.date})`,
+          data: latestData,
+          borderColor: "rgba(148, 163, 184, 0.55)",
+          backgroundColor: "transparent",
+          borderDash: [5, 5],
+          pointRadius: 2.5,
+          pointHoverRadius: 4.5,
+          borderWidth: 1.5,
+          tension: 0.25,
+          fill: false,
+          spanGaps: true,
+        },
+      ];
+
+      const yMax = lockYAxis ? globalMaxYield : undefined;
+
+      if (curveSnapshotChart) {
+        curveSnapshotChart.data.labels = labels;
+        curveSnapshotChart.data.datasets = datasets;
+        curveSnapshotChart.options.scales.y.max = yMax;
+        curveSnapshotChart.update("none");
+        return;
+      }
+
+      const ctx = document.getElementById("yieldCurveSnapshotChart").getContext("2d");
+      curveSnapshotChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: "#e2e8f0", usePointStyle: true, boxWidth: 10 },
+            },
+            tooltip: {
+              callbacks: {
+                title: (items) => (items.length ? `${items[0].label} Treasury Maturity` : ""),
+                label: (item) => {
+                  const v = item.parsed.y;
+                  return v === null || v === undefined
+                    ? `${item.dataset.label}: --`
+                    : `${item.dataset.label}: ${Number(v).toFixed(2)}%`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: { color: "#e2e8f0", font: { weight: "600" } },
+              grid: { color: "rgba(148, 163, 184, 0.1)" },
+            },
+            y: {
+              beginAtZero: true,
+              max: yMax,
+              ticks: {
+                color: "#94a3b8",
+                callback: (val) => `${Number(val).toFixed(2)}%`,
+              },
+              grid: { color: "rgba(148, 163, 184, 0.1)" },
+            },
+          },
+        },
+      });
+    }
+
+    function selectCurveIndex(idx, snapNote = "") {
+      if (!allRows.length) return;
+      const clamped = Math.max(0, Math.min(allRows.length - 1, idx));
+      selectedCurveIdx = clamped;
+
+      const slider = document.getElementById("curveSlider");
+      const dateInput = document.getElementById("curveDateInput");
+      slider.value = String(clamped);
+      dateInput.value = allRows[clamped].date;
+
+      document.getElementById("prevCurveBtn").disabled = clamped <= 0;
+      document.getElementById("nextCurveBtn").disabled = clamped >= allRows.length - 1;
+
+      updateCurveMetadataUI(clamped, snapNote);
+      renderYieldCurveSnapshot(clamped);
+    }
+
+    function stopCurvePlayback() {
+      if (playTimer !== null) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      const playBtn = document.getElementById("playCurveBtn");
+      playBtn.textContent = "▶ Play";
+      playBtn.classList.remove("active");
+    }
+
+    function toggleCurvePlayback() {
+      if (playTimer !== null) {
+        stopCurvePlayback();
+        return;
+      }
+      if (!allRows.length) return;
+
+      if (selectedCurveIdx >= allRows.length - 1) {
+        selectCurveIndex(0);
+      }
+
+      const playBtn = document.getElementById("playCurveBtn");
+      playBtn.textContent = "⏸ Pause";
+      playBtn.classList.add("active");
+
+      // Scale step size so a full playback finishes in ~12–15 seconds regardless of history length
+      const stepSize = Math.max(1, Math.round(allRows.length / 260));
+      playTimer = setInterval(() => {
+        if (selectedCurveIdx >= allRows.length - 1) {
+          stopCurvePlayback();
+          return;
+        }
+        selectCurveIndex(Math.min(allRows.length - 1, selectedCurveIdx + stepSize));
+      }, 55);
+    }
+
+    function initYieldCurveControls() {
+      if (!allRows.length) return;
+
+      let maxSeen = 0;
+      for (const r of allRows) {
+        for (const t of TENORS) {
+          const v = r[t.key];
+          if (typeof v === "number" && Number.isFinite(v) && v > maxSeen) {
+            maxSeen = v;
+          }
+        }
+      }
+      globalMaxYield = maxSeen > 0 ? Math.ceil(maxSeen) : 10;
+
+      const firstDate = allRows[0].date;
+      const midDate = allRows[Math.floor((allRows.length - 1) / 2)].date;
+      const lastDate = allRows[allRows.length - 1].date;
+
+      const slider = document.getElementById("curveSlider");
+      slider.min = "0";
+      slider.max = String(allRows.length - 1);
+      slider.value = String(allRows.length - 1);
+
+      const dateInput = document.getElementById("curveDateInput");
+      dateInput.min = firstDate;
+      dateInput.max = lastDate;
+      dateInput.value = lastDate;
+
+      document.getElementById("sliderMinLabel").textContent = formatDisplayDate(firstDate);
+      document.getElementById("sliderMidLabel").textContent = formatDisplayDate(midDate);
+      document.getElementById("sliderMaxLabel").textContent = formatDisplayDate(lastDate);
+
+      selectCurveIndex(allRows.length - 1);
+    }
+
+    document.getElementById("curveSlider").addEventListener("input", (e) => {
+      stopCurvePlayback();
+      selectCurveIndex(Number(e.target.value));
+    });
+
+    document.getElementById("curveDateInput").addEventListener("change", (e) => {
+      stopCurvePlayback();
+      const chosen = e.target.value;
+      if (!chosen) return;
+      const { idx, exact } = findClosestRowIndex(chosen);
+      const note = exact ? "" : `No quote on ${chosen} · Showing nearest trading day (${allRows[idx].date})`;
+      selectCurveIndex(idx, note);
+    });
+
+    document.getElementById("prevCurveBtn").addEventListener("click", () => {
+      stopCurvePlayback();
+      selectCurveIndex(selectedCurveIdx - 1);
+    });
+
+    document.getElementById("nextCurveBtn").addEventListener("click", () => {
+      stopCurvePlayback();
+      selectCurveIndex(selectedCurveIdx + 1);
+    });
+
+    document.getElementById("playCurveBtn").addEventListener("click", toggleCurvePlayback);
+
+    document.getElementById("lockYAxisBtn").addEventListener("click", (e) => {
+      lockYAxis = !lockYAxis;
+      const btn = e.currentTarget;
+      btn.textContent = lockYAxis ? `Lock Y-Axis: On (${globalMaxYield}%)` : "Lock Y-Axis: Off";
+      btn.classList.toggle("active", lockYAxis);
+      renderYieldCurveSnapshot(selectedCurveIdx);
+    });
+
     function refreshView() {
       renderChart(filterByRange(allRows, activeRange));
     }
@@ -719,6 +1213,7 @@
         renderSignals(allRows);
         renderCards(allRows);
         refreshView();
+        initYieldCurveControls();
       } catch (err) {
         showError(`Unable to load US Treasury yields: ${err.message}`);
         metaEl.textContent = `Rendered: ${stamp} | Failed to load US Treasury yields`;
