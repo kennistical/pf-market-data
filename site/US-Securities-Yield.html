@@ -153,6 +153,12 @@
       border: 1px solid rgba(245, 158, 11, 0.35);
     }
 
+    .badge.steep {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
     .signal-detail {
       font-size: 0.82rem;
       color: var(--muted);
@@ -460,6 +466,112 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .interp-box {
+      margin-top: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+    }
+
+    .interp-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .interp-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .interp-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    .interp-pattern-name {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .interp-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .metric-chip {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      background: rgba(11, 17, 30, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .interp-summary {
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .textbook-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .textbook-card {
+      background: rgba(11, 17, 30, 0.65);
+      border: 1px solid rgba(37, 51, 77, 0.95);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .textbook-card-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .textbook-tag {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--muted);
+      background: rgba(148, 163, 184, 0.12);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .textbook-card-body {
+      font-size: 0.81rem;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+
     .error-banner {
       display: none;
       margin-bottom: 16px;
@@ -589,6 +701,41 @@
       <div class="curve-chart-wrap">
         <canvas id="yieldCurveSnapshotChart"></canvas>
       </div>
+
+      <div class="interp-box" id="curveInterpretationBox" aria-label="Automated Yield Curve Textbook Interpretation">
+        <div class="interp-header">
+          <div class="interp-title-group">
+            <span class="interp-kicker">Curve Pattern Diagnosis</span>
+            <span class="interp-pattern-name" id="interpPatternName">--</span>
+            <span id="interpRegimeBadge"></span>
+          </div>
+          <div class="interp-metrics" id="interpMetrics"></div>
+        </div>
+        <div class="interp-summary" id="interpSummary">Select a date on the timeline to inspect its yield curve geometry and textbook implications.</div>
+        <div class="textbook-grid">
+          <div class="textbook-card">
+            <div class="textbook-card-title">
+              <span>1) State of Economy</span>
+              <span class="textbook-tag">Textbook View</span>
+            </div>
+            <div class="textbook-card-body" id="tbEconomy">--</div>
+          </div>
+          <div class="textbook-card">
+            <div class="textbook-card-title">
+              <span>2) Bond Investors</span>
+              <span class="textbook-tag">Textbook View</span>
+            </div>
+            <div class="textbook-card-body" id="tbBonds">--</div>
+          </div>
+          <div class="textbook-card">
+            <div class="textbook-card-title">
+              <span>3) Stock Market</span>
+              <span class="textbook-tag">Textbook View</span>
+            </div>
+            <div class="textbook-card-body" id="tbStocks">--</div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <div class="footer-note">
@@ -611,6 +758,86 @@
     ];
 
     const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    const TEXTBOOK_PATTERNS = {
+      steep: {
+        name: "Steep Upward-Sloping Curve",
+        badgeClass: "steep",
+        badgeText: "STEEP",
+        economy:
+          "Typically emerges during early-cycle economic recovery following a recession. Monetary policy remains accommodative at the short end while long-term yields rise to price in accelerating GDP growth and higher future inflation expectations (Pure Expectations & Liquidity Preference theories).",
+        bonds:
+          "Short-dated Treasury bills offer low yields with minimal interest-rate sensitivity, whereas longer maturities offer higher coupon income and roll-down return—though long-duration holders face capital-loss (duration) risk if accelerating growth pushes yields higher.",
+        stocks:
+          "Historically constructive for equities, especially cyclical sectors (financials, industrials, materials, consumer discretionary) and banks that benefit from wide borrow-short / lend-long net interest margins and rebounding corporate earnings.",
+      },
+      normal: {
+        name: "Normal Upward-Sloping Curve",
+        badgeClass: "normal",
+        badgeText: "NORMAL",
+        economy:
+          "Associated with steady mid-cycle economic expansion, balanced aggregate demand, and well-anchored inflation expectations where lenders demand a positive term premium to commit capital over longer horizons.",
+        bonds:
+          "Rewards extending duration moderately along the curve to capture positive term spread and carry, offering a balanced trade-off between yield enhancement and interest-rate risk across short, intermediate, and long maturities.",
+        stocks:
+          "Supportive backdrop for broad equity participation; predictable discount rates and steady earnings expansion favor balanced exposure across growth and value/cyclical equities.",
+      },
+      flat: {
+        name: "Flat Yield Curve",
+        badgeClass: "flat",
+        badgeText: "FLAT",
+        economy:
+          "Represents a late-cycle macro inflection point or period of heightened policy uncertainty—typically occurring after cumulative central bank rate hikes slow growth expectations, or as a transitional bridge between normal and inverted curves.",
+        bonds:
+          "Offers minimal incremental yield compensation for assuming long-term duration risk; textbook fixed-income positioning favors shorter-to-intermediate maturities where yield per unit of duration is highest.",
+        stocks:
+          "Signals maturing corporate profit margins and tighter financial conditions; equity leadership often narrows toward high-quality, strong-balance-sheet companies and defensive sectors while bank lending margins compress.",
+      },
+      inverted: {
+        name: "Deep / Full Inverted Yield Curve",
+        badgeClass: "inverted",
+        badgeText: "INVERTED",
+        economy:
+          "Classic textbook leading indicator of an impending economic slowdown or recession. Restrictive central bank policy pushes short-term rates above neutral while long-term investors lock in lower yields in anticipation of weaker growth, disinflation, and eventual rate cuts.",
+        bonds:
+          "Front-end bills provide peak current income with low volatility, while locking in intermediate-to-long duration captures capital appreciation if slowing growth triggers a subsequent rate-cutting cycle.",
+        stocks:
+          "Historically a cautionary macro warning for equities—tight liquidity and slowing credit creation pressure cyclical and leveraged businesses, prompting defensive rotation (utilities, healthcare, consumer staples) ahead of earnings deceleration.",
+      },
+      partial_front: {
+        name: "Partially Inverted Curve (Front-End Policy Hump)",
+        badgeClass: "flat",
+        badgeText: "KINKED",
+        economy:
+          "Reflects a restrictive policy-rate peak where money-market yields sit above the 2-year note, signaling bond-market expectations for near-term central bank rate cuts over the next 6–24 months while longer-run growth and inflation keep long yields elevated.",
+        bonds:
+          "Money-market bills offer the highest immediate yield but face elevated reinvestment risk once easing begins; intermediate maturities (2Y–5Y) already reflect anticipated policy cuts.",
+        stocks:
+          "Equities balance tight current financing costs against anticipated monetary relief; rate-sensitive growth, housing, and real-estate equities respond acutely to shifts in front-to-belly rate expectations.",
+      },
+      partial_belly: {
+        name: "Partially Inverted Curve (Belly Inversion)",
+        badgeClass: "flat",
+        badgeText: "KINKED",
+        economy:
+          "Signals tightening financial conditions and decelerating medium-term growth expectations in the 2Y–10Y sector, while positive ultra-long term premia (30Y) or an un-inverted money-market front end prevent a uniform downward slope across all maturities.",
+        bonds:
+          "Creates localized roll-down dislocations in the 2Y–10Y belly; fixed-income allocation weighs front-end liquidity and carry against duration protection in the 10Y–30Y segment.",
+        stocks:
+          "Introduces cross-currents between slowing cyclical momentum and resilient long-term nominal growth expectations, favoring quality earnings and disciplined valuation multiples.",
+      },
+      humped: {
+        name: "Humped / Bow-Shaped Yield Curve",
+        badgeClass: "flat",
+        badgeText: "HUMPED",
+        economy:
+          "Indicates market expectations that interest rates or inflation pressures will rise in the intermediate 3–5 year window before subsiding over a longer horizon—often observed around shifting monetary policy cycles or medium-term supply/demand imbalances.",
+        bonds:
+          "Intermediate maturities (3Y–5Y) offer peak yield and roll-down potential if the belly normalizes, creating distinct risk-return trade-offs between intermediate bullet portfolios and short-plus-long barbell allocations.",
+        stocks:
+          "Reflects transitional uncertainty around medium-term borrowing costs; companies facing 3–5 year debt refinancing walls face higher hurdles than cash-rich large-cap firms.",
+      },
+    };
 
     let allRows = [];
     let activeRange = "1Y";
@@ -933,6 +1160,171 @@
       return { idx: Math.max(0, hi), exact: false };
     }
 
+    function describeRateRegime(y10Val) {
+      if (y10Val === null || y10Val === undefined) return "";
+      if (y10Val < 1.5) return `Zero-Lower-Bound / Ultra-Low Rate Regime (10Y at ${y10Val.toFixed(2)}%)`;
+      if (y10Val < 3.5) return `Low-to-Moderate Rate Regime (10Y at ${y10Val.toFixed(2)}%)`;
+      if (y10Val < 5.5) return `Elevated Rate Regime (10Y at ${y10Val.toFixed(2)}%)`;
+      return `High-Rate Regime (10Y at ${y10Val.toFixed(2)}%)`;
+    }
+
+    function computeDailyShiftLabel(idx) {
+      if (idx <= 0 || idx >= allRows.length) return null;
+      const cur = allRows[idx];
+      const prev = allRows[idx - 1];
+
+      const shortKey = cur.y2 !== null && prev.y2 !== null
+        ? "y2"
+        : cur.y1 !== null && prev.y1 !== null
+        ? "y1"
+        : cur.m3 !== null && prev.m3 !== null
+        ? "m3"
+        : null;
+      const longKey = cur.y10 !== null && prev.y10 !== null
+        ? "y10"
+        : cur.y5 !== null && prev.y5 !== null
+        ? "y5"
+        : null;
+
+      if (!shortKey || !longKey) return null;
+
+      const dShort = (cur[shortKey] - prev[shortKey]) * 100;
+      const dLong = (cur[longKey] - prev[longKey]) * 100;
+      const dSpread = dLong - dShort;
+
+      if (Math.abs(dShort) < 1 && Math.abs(dLong) < 1) {
+        return "1D Move: Unchanged (<1 bp)";
+      }
+      if (Math.abs(dSpread) < 1.5) {
+        return dLong > 0 ? "1D Move: Parallel Bear Shift" : "1D Move: Parallel Bull Shift";
+      }
+      if (dSpread > 0) {
+        return Math.abs(dShort) >= Math.abs(dLong) && dShort < 0
+          ? "1D Move: Bull Steepener"
+          : "1D Move: Bear Steepener";
+      }
+      return Math.abs(dLong) >= Math.abs(dShort) && dLong < 0
+        ? "1D Move: Bull Flattener"
+        : "1D Move: Bear Flattener";
+    }
+
+    function classifyYieldCurve(row) {
+      const m3 = row.m3;
+      const y1 = row.y1;
+      const y2 = row.y2;
+      const y5 = row.y5;
+      const y10 = row.y10;
+      const y30 = row.y30;
+
+      // Fallback short anchor for pre-1976 dates before 2Y (DGS2) begins
+      const shortAnchor = y2 !== null ? y2 : (y1 !== null ? y1 : m3);
+      const shortLabel = y2 !== null ? "2Y" : (y1 !== null ? "1Y" : "3M");
+
+      const sShort10 = (y10 !== null && shortAnchor !== null) ? (y10 - shortAnchor) * 100 : null;
+      const s3m10 = (y10 !== null && m3 !== null) ? (y10 - m3) * 100 : null;
+      const s3m2y = (y2 !== null && m3 !== null) ? (y2 - m3) * 100 : null;
+      const s10_30 = (y30 !== null && y10 !== null) ? (y30 - y10) * 100 : null;
+      const bellyCurvature = (y5 !== null && shortAnchor !== null && y10 !== null)
+        ? (y5 - (shortAnchor + y10) / 2) * 100
+        : null;
+
+      let patternKey = "normal";
+
+      if (sShort10 === null && s3m10 === null) {
+        patternKey = "normal";
+      } else {
+        const primarySlope = sShort10 !== null ? sShort10 : s3m10;
+        const moneySlope = s3m10 !== null ? s3m10 : primarySlope;
+
+        if (primarySlope < -15 && moneySlope < -15) {
+          patternKey = "inverted";
+        } else if (s3m2y !== null && s3m2y < -20 && (sShort10 === null || sShort10 >= -15)) {
+          patternKey = "partial_front";
+        } else if ((primarySlope < -15 && moneySlope >= -15) || (primarySlope < -15 && s10_30 !== null && s10_30 > 20)) {
+          patternKey = "partial_belly";
+        } else if (bellyCurvature !== null && bellyCurvature > 25 && Math.abs(primarySlope) <= 50) {
+          patternKey = "humped";
+        } else if (Math.abs(primarySlope) <= 25 && Math.abs(moneySlope) <= 35) {
+          patternKey = "flat";
+        } else if (primarySlope > 150 || moneySlope > 200) {
+          patternKey = "steep";
+        } else {
+          patternKey = "normal";
+        }
+      }
+
+      const activeTenors = TENORS.filter((t) => row[t.key] !== null);
+      const minTenor = activeTenors.length
+        ? activeTenors.reduce((a, b) => (row[b.key] < row[a.key] ? b : a))
+        : null;
+      const maxTenor = activeTenors.length
+        ? activeTenors.reduce((a, b) => (row[b.key] > row[a.key] ? b : a))
+        : null;
+
+      const regimeNote = describeRateRegime(y10);
+      const rangeSummary = (minTenor && maxTenor)
+        ? `Yields span from ${minTenor.label} (${row[minTenor.key].toFixed(2)}%) at the trough to ${maxTenor.label} (${row[maxTenor.key].toFixed(2)}%) at the peak`
+        : "";
+      const fallbackNote = y2 === null
+        ? ` (pre-1976 history uses ${shortLabel} as the short policy anchor)`
+        : "";
+
+      const summary = [regimeNote, rangeSummary].filter(Boolean).join(" · ") + (rangeSummary ? "." : "") + fallbackNote;
+
+      return {
+        pattern: TEXTBOOK_PATTERNS[patternKey],
+        summary,
+        sShort10,
+        shortLabel,
+        s3m10,
+        s10_30,
+        bellyCurvature,
+      };
+    }
+
+    function renderCurveInterpretation(idx) {
+      const row = allRows[idx];
+      if (!row) return;
+
+      const analysis = classifyYieldCurve(row);
+      const shiftLabel = computeDailyShiftLabel(idx);
+      const p = analysis.pattern;
+
+      document.getElementById("interpPatternName").textContent = p.name;
+      document.getElementById("interpRegimeBadge").innerHTML =
+        `<span class="badge ${p.badgeClass}">${p.badgeText}</span>`;
+      document.getElementById("interpSummary").textContent = analysis.summary;
+
+      const chips = [];
+      if (analysis.sShort10 !== null) {
+        const s = analysis.sShort10;
+        chips.push(`10Y−${analysis.shortLabel}: ${s >= 0 ? "+" : ""}${s.toFixed(0)} bp`);
+      }
+      if (analysis.s3m10 !== null) {
+        const s = analysis.s3m10;
+        chips.push(`10Y−3M: ${s >= 0 ? "+" : ""}${s.toFixed(0)} bp`);
+      }
+      if (analysis.s10_30 !== null) {
+        const s = analysis.s10_30;
+        chips.push(`30Y−10Y: ${s >= 0 ? "+" : ""}${s.toFixed(0)} bp`);
+      }
+      if (analysis.bellyCurvature !== null) {
+        const b = analysis.bellyCurvature;
+        chips.push(`5Y Belly: ${b >= 0 ? "+" : ""}${b.toFixed(0)} bp`);
+      }
+      if (shiftLabel) {
+        chips.push(shiftLabel);
+      }
+
+      document.getElementById("interpMetrics").innerHTML = chips
+        .map((txt) => `<span class="metric-chip">${txt}</span>`)
+        .join("");
+
+      document.getElementById("tbEconomy").textContent = p.economy;
+      document.getElementById("tbBonds").textContent = p.bonds;
+      document.getElementById("tbStocks").textContent = p.stocks;
+    }
+
     function updateCurveMetadataUI(idx, snapNote = "") {
       const row = allRows[idx];
       if (!row) return;
@@ -1074,6 +1466,7 @@
 
       updateCurveMetadataUI(clamped, snapNote);
       renderYieldCurveSnapshot(clamped);
+      renderCurveInterpretation(clamped);
     }
 
     function stopCurvePlayback() {
