@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Seed crypto_price_history.csv from bootstrap CSVs and merge daily FMP prices.
 
+Metadata: Daily closing prices for BTC and ETH (one row per Date, newest first).
 Bootstrap: data/bootstrap/BTCUSD.csv, data/bootstrap/ETHUSD.csv (optional seed inputs)
 Source:    https://financialmodelingprep.com/stable/historical-price-eod/light
 Key:       FMP API key read from environment variable FMP_API_KEY
 Output:    data/history/crypto_price_history.csv (default OUT_DIR=data/history)
-Columns:   Date,Symbol,Close (keyed by Date,Symbol via store.merge_keyed)
+Columns:   Date,BTC,ETH (keyed by Date via store.merge_master)
 """
 
 import csv
@@ -26,8 +27,7 @@ OUT_FILE = "crypto_price_history.csv"
 CORR_FILE = "_corrections_fmp.csv"
 API_KEY = os.environ.get("FMP_API_KEY", "").strip()
 
-HEADER = ["Date", "Symbol", "Close"]
-KEY_COLS = ["Date", "Symbol"]
+HEADER = ["Date", "BTC", "ETH"]
 
 TIMEOUT_SECONDS = 30
 MAX_ATTEMPTS = 3
@@ -36,6 +36,7 @@ DEFAULT_LOOKBACK_DAYS = 14
 SYMBOLS = [
     {
         "symbol": "BTCUSD",
+        "column": "BTC",
         "bootstrap_file": "BTCUSD.csv",
         "stale_days": 3,
         "lo": Decimal("0.001"),
@@ -43,6 +44,7 @@ SYMBOLS = [
     },
     {
         "symbol": "ETHUSD",
+        "column": "ETH",
         "bootstrap_file": "ETHUSD.csv",
         "stale_days": 3,
         "lo": Decimal("0.001"),
@@ -202,57 +204,64 @@ def main():
         lookback_days = DEFAULT_LOOKBACK_DAYS
 
     today_utc = datetime.now(timezone.utc).date()
-    merged_rows = {}
+    wide_rows = {}
     errors = []
 
-    for cfg in SYMBOLS:
-        sym = cfg["symbol"]
-        try:
-            boot_map = load_bootstrap_symbol(cfg)
-            if boot_map:
-                for obs_date, close_str in boot_map.items():
-                    merged_rows[(obs_date.isoformat(), sym)] = {"Close": close_str}
-                latest_boot = max(boot_map)
-                # Align FMP fetch window with the bootstrap latest date (with a 2-day overlap)
-                from_date = min(
-                    today_utc - timedelta(days=lookback_days),
-                    latest_boot - timedelta(days=2),
-                )
+    def ensure_date_entry(d_iso):
+        if d_iso not in wide_rows:
+            wide_rows[d_iso] = {"BTC": "", "ETH": ""}
+        return wide_rows[d_iso]
+
+    with requests.Session() as session:
+        session.headers.update({"User-Agent": "pf-market-data/1.0"})
+
+        for cfg in SYMBOLS:
+            sym = cfg["symbol"]
+            col = cfg["column"]
+            try:
+                boot_map = load_bootstrap_symbol(cfg)
+                if boot_map:
+                    for obs_date, close_str in boot_map.items():
+                        ensure_date_entry(obs_date.isoformat())[col] = close_str
+                    latest_boot = max(boot_map)
+                    from_date = min(
+                        today_utc - timedelta(days=lookback_days),
+                        latest_boot - timedelta(days=2),
+                    )
+                    print(
+                        f"BOOT OK {sym} -> {col}: {len(boot_map)} rows ({min(boot_map)} to {latest_boot})"
+                    )
+                else:
+                    from_date = today_utc - timedelta(days=lookback_days)
+                    print(f"BOOT SKIP {sym}: no bootstrap CSV found; fetching lookback from {from_date}")
+
+                fmp_map = fetch_symbol(session, sym, from_date=from_date, to_date=today_utc)
+                check_values(cfg, fmp_map)
+
+                newest = max(fmp_map)
+                if newest < date.today() - timedelta(days=cfg["stale_days"]):
+                    raise JobError(
+                        f"{sym}: newest FMP observation {newest} is older than {cfg['stale_days']} days"
+                    )
+
+                for obs_date, price_str in fmp_map.items():
+                    ensure_date_entry(obs_date.isoformat())[col] = price_str
+
                 print(
-                    f"BOOT OK {sym}: {len(boot_map)} rows ({min(boot_map)} to {latest_boot})"
+                    f"FMP  OK {sym} -> {col}: {len(fmp_map)} rows ({min(fmp_map)} to {max(fmp_map)})"
                 )
-            else:
-                from_date = today_utc - timedelta(days=lookback_days)
-                print(f"BOOT SKIP {sym}: no bootstrap CSV found; fetching lookback from {from_date}")
+            except JobError as exc:
+                errors.append(f"{sym}: {redact(exc)}")
+                print(f"FAIL {sym}: {redact(exc)}")
 
-            fmp_map = fetch_symbol(session := globals().get("_session") or requests.Session(), sym, from_date=from_date, to_date=today_utc)
-            globals()["_session"] = session
-            check_values(cfg, fmp_map)
-
-            newest = max(fmp_map)
-            if newest < date.today() - timedelta(days=cfg["stale_days"]):
-                raise JobError(
-                    f"{sym}: newest FMP observation {newest} is older than {cfg['stale_days']} days"
-                )
-
-            for obs_date, price_str in fmp_map.items():
-                merged_rows[(obs_date.isoformat(), sym)] = {"Close": price_str}
-
-            print(
-                f"FMP  OK {sym}: {len(fmp_map)} rows ({min(fmp_map)} to {max(fmp_map)})"
-            )
-        except JobError as exc:
-            errors.append(f"{sym}: {redact(exc)}")
-            print(f"FAIL {sym}: {redact(exc)}")
-
-    if errors or not merged_rows:
+    if errors or not wide_rows:
         sys.exit(
             f"Aborted writing {OUT_FILE} due to fetch/validation errors: "
             + ("; ".join(errors) if errors else "no rows fetched")
         )
 
     try:
-        summary = store.merge_keyed(OUT_DIR, OUT_FILE, HEADER, KEY_COLS, merged_rows, CORR_FILE)
+        summary = store.merge_master(OUT_DIR, OUT_FILE, HEADER, wide_rows, CORR_FILE)
     except store.StoreError as exc:
         sys.exit(f"FAIL store merge for {OUT_FILE}: {redact(exc)}")
 
@@ -262,7 +271,7 @@ def main():
         f"oldest {summary['oldest']}, newest {summary['newest']}; "
         f"added {summary['added']}, filled {summary['filled']}, "
         f"corrected {summary['corrected']}, "
-        f"stored keys not in source (kept) {summary['not_in_source']}"
+        f"stored dates not in source (kept) {summary['not_in_source']}"
     )
     if summary["corrected"]:
         print(f"     NOTE {summary['corrected']} stored value(s) updated; see {CORR_FILE}")
