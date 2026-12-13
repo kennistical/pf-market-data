@@ -1,0 +1,58 @@
+name: Fetch FMP series
+
+on:
+  schedule:
+    # Daily at 00:30 UTC (08:30 SGT) — 30 min after the 00:00 UTC crypto daily close
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+    inputs:
+      lookback_days:
+        description: "Lookback window in days (default: 14)"
+        required: false
+        default: "14"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fmp-group
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Fetch FMP series
+        env:
+          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+          FMP_LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '14' }}
+        run: python scripts/fetch_fmp.py
+
+      - name: Commit updated CSVs
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in data/history/crypto_price_history.csv data/history/_corrections_fmp.csv; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Update FMP crypto history (BTCUSD, ETHUSD)"
+            git pull --rebase
+            git push
+          fi
