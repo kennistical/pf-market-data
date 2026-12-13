@@ -176,7 +176,7 @@
       <section class="panel">
         <div class="panel-header">
           <h2 class="panel-title">US Policy &amp; Short/Medium Treasury Rates</h2>
-          <div class="panel-note">True missing observations remain gaps</div>
+          <div class="panel-note">Fed midpoint carried forward between FOMC changes · True missing Treasury observations remain gaps</div>
         </div>
         <div class="chart-wrap"><canvas id="overviewChart"></canvas></div>
       </section>
@@ -1105,18 +1105,26 @@
 
       const uDates = Array.from(new Set([...state.ust.map((r) => r.date), ...state.fed.map((r) => r.date)])).sort();
       const uMap = Object.fromEntries(state.ust.map((r) => [r.date, r]));
-      const fMap = Object.fromEntries(state.fed.map((r) => [r.date, r]));
-      const merged = uDates.map((d) => ({
-        date: d,
-        fedMid: fMap[d]?.mid ?? null,
-        m3: uMap[d]?.m3 ?? null,
-        m6: uMap[d]?.m6 ?? null,
-        y1: uMap[d]?.y1 ?? null,
-        y2: uMap[d]?.y2 ?? null,
-      }));
+      const firstFedDate = state.fed.length ? state.fed[0].date : "9999-12-31";
+      const pre2008Fed = fomcInfo.pastDecisions
+        .filter((d) => d.mid !== null && d.iso < firstFedDate)
+        .map((d) => ({ date: d.iso, mid: d.mid }));
+      const fedTimeline = [...pre2008Fed, ...state.fed.filter((r) => r.mid !== null)]
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const merged = uDates.map((d) => {
+        const activeFed = latestOnOrBefore(fedTimeline, "mid", d);
+        return {
+          date: d,
+          fedMid: activeFed ? activeFed.value : null,
+          m3: uMap[d]?.m3 ?? null,
+          m6: uMap[d]?.m6 ?? null,
+          y1: uMap[d]?.y1 ?? null,
+          y2: uMap[d]?.y2 ?? null,
+        };
+      });
       const ovR = filterRange(merged, state.ovRange);
       drawChart("ov", "overviewChart", ovR.map((r) => r.date), [
-        { label: "Fed Target Midpoint", data: ovR.map((r) => r.fedMid), borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
+        { label: "Fed Target Midpoint", data: ovR.map((r) => r.fedMid), borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, stepped: true, spanGaps: false, unit: "%", dec: 2 },
         { label: "US 3M Treasury", data: ovR.map((r) => r.m3), borderColor: "#10b981", backgroundColor: "#10b981", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
         { label: "US 6M Treasury", data: ovR.map((r) => r.m6), borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
         { label: "US 2Y Treasury", data: ovR.map((r) => r.y2), borderColor: "#a78bfa", backgroundColor: "#a78bfa", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
@@ -1203,7 +1211,7 @@
 
       const fdR = filterRange(merged, state.fdRange);
       drawChart("sr", "shortRateChart", fdR.map((r) => r.date), [
-        { label: "Fed Midpoint", data: fdR.map((r) => r.fedMid), borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
+        { label: "Fed Midpoint", data: fdR.map((r) => r.fedMid), borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, stepped: true, spanGaps: false, unit: "%", dec: 2 },
         { label: "3M", data: fdR.map((r) => r.m3), borderColor: "#10b981", backgroundColor: "#10b981", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
         { label: "6M", data: fdR.map((r) => r.m6), borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
         { label: "1Y", data: fdR.map((r) => r.y1), borderColor: "#a78bfa", backgroundColor: "#a78bfa", borderWidth: 2, pointRadius: 0, tension: 0.1, spanGaps: false, unit: "%", dec: 2 },
