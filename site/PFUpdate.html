@@ -487,7 +487,46 @@
     </div>
 
     <section class="sections">
-      <!-- 1. FD Quotes (Latest USD & SGD, 20 columns, strictly 1 latest row per Bank + Ccy, sortable by tenor rate) -->
+      <!-- 1. Forex & Metals -->
+      <article class="section-card" id="sec-forex">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Forex &amp; Metals</h2>
+            <p class="section-sub" id="src-forex">Source: <code>../data/current/latest_forex_metals.csv</code></p>
+          </div>
+          <div class="btn-group">
+            <button class="btn primary" id="copy-forex-combined" type="button" disabled>Copy Forex &amp; Metals</button>
+            <button class="btn" id="toggle-forex-text" type="button" disabled>Show/Hide Text</button>
+            <button class="btn collapse-btn" type="button" data-collapse-target="sec-forex" aria-expanded="true">Collapse ▾</button>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="section-meta" id="meta-forex"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>Label</th>
+                  <th class="num">bank_sell</th>
+                  <th class="num">bank_buy</th>
+                  <th>source_ts</th>
+                  <th>captured_at_sgt</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-forex">
+                <tr><td colspan="7">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="fallback-box" id="fb-forex">
+            <textarea id="ta-forex" readonly aria-label="Forex and metals combined copy text"></textarea>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. FD Quotes (Latest USD & SGD, 20 columns, strictly 1 latest row per Bank + Ccy, sortable by tenor rate) -->
       <article class="section-card" id="sec-fd">
         <div class="section-head">
           <div>
@@ -551,84 +590,7 @@
         </div>
       </article>
 
-      <!-- 2. PRULink -->
-      <article class="section-card" id="sec-prulink">
-        <div class="section-head">
-          <div>
-            <h2 class="section-title">PRULink Funds</h2>
-            <p class="section-sub" id="src-prulink">Source: <code>data/current/latest_prulink_nav.csv</code></p>
-          </div>
-          <div class="btn-group">
-            <button class="btn primary" id="copy-prulink-bid" type="button" disabled>Copy bid_nav</button>
-            <button class="btn" id="toggle-prulink-text" type="button" disabled>Show/Hide Text</button>
-            <button class="btn collapse-btn" type="button" data-collapse-target="sec-prulink" aria-expanded="true">Collapse ▾</button>
-          </div>
-        </div>
-        <div class="section-body">
-          <div class="section-meta" id="meta-prulink"></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Cell</th>
-                  <th>Fund Name</th>
-                  <th class="num">bid_nav</th>
-                  <th>nav_date</th>
-                  <th>captured_at_sgt</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-prulink">
-                <tr><td colspan="6">Loading…</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="fallback-box" id="fb-prulink">
-            <textarea id="ta-prulink" readonly aria-label="PRULink bid_nav copy text"></textarea>
-          </div>
-        </div>
-      </article>
-
-      <!-- 3. Forex -->
-      <article class="section-card" id="sec-forex">
-        <div class="section-head">
-          <div>
-            <h2 class="section-title">Forex &amp; Metals</h2>
-            <p class="section-sub" id="src-forex">Source: <code>../data/current/latest_forex_metals.csv</code></p>
-          </div>
-          <div class="btn-group">
-            <button class="btn primary" id="copy-forex-combined" type="button" disabled>Copy Forex &amp; Metals</button>
-            <button class="btn" id="toggle-forex-text" type="button" disabled>Show/Hide Text</button>
-            <button class="btn collapse-btn" type="button" data-collapse-target="sec-forex" aria-expanded="true">Collapse ▾</button>
-          </div>
-        </div>
-        <div class="section-body">
-          <div class="section-meta" id="meta-forex"></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Row</th>
-                  <th>Label</th>
-                  <th class="num">bank_sell</th>
-                  <th class="num">bank_buy</th>
-                  <th>source_ts</th>
-                  <th>captured_at_sgt</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-forex">
-                <tr><td colspan="7">Loading…</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="fallback-box" id="fb-forex">
-            <textarea id="ta-forex" readonly aria-label="Forex and metals combined copy text"></textarea>
-          </div>
-        </div>
-      </article>
-
-      <!-- 4. Cash Funds -->
+      <!-- 3. Cash Funds -->
       <article class="section-card" id="sec-cash">
         <div class="section-head">
           <div>
@@ -667,6 +629,44 @@
           </div>
         </div>
       </article>
+
+      <!-- 4. PRULink Funds -->
+      <article class="section-card" id="sec-prulink">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">PRULink Funds</h2>
+            <p class="section-sub" id="src-prulink">Source: <code>data/current/latest_prulink_nav.csv</code></p>
+          </div>
+          <div class="btn-group">
+            <button class="btn primary" id="copy-prulink-bid" type="button" disabled>Copy bid_nav</button>
+            <button class="btn" id="toggle-prulink-text" type="button" disabled>Show/Hide Text</button>
+            <button class="btn collapse-btn" type="button" data-collapse-target="sec-prulink" aria-expanded="true">Collapse ▾</button>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="section-meta" id="meta-prulink"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cell</th>
+                  <th>Fund Name</th>
+                  <th class="num">bid_nav</th>
+                  <th>nav_date</th>
+                  <th>captured_at_sgt</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-prulink">
+                <tr><td colspan="6">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="fallback-box" id="fb-prulink">
+            <textarea id="ta-prulink" readonly aria-label="PRULink bid_nav copy text"></textarea>
+          </div>
+        </div>
+      </article>
     </section>
 
     <p class="footer-note">
@@ -702,10 +702,10 @@
       "Date Quoted",
       "Bank",
       "Ccy",
+      ...FD_TENORS,
+      "Valid Until",
       "Type",
       "Min Deposit",
-      "Valid Until",
-      ...FD_TENORS,
     ];
 
     const MONTH_MAP = {
@@ -850,6 +850,15 @@
       return Number.isFinite(n) ? n : null;
     }
 
+    function formatFdCellValue(col, rawVal) {
+      const val = rawVal ?? "";
+      if (!FD_TENORS.includes(col)) return val;
+      const s = String(val).trim();
+      if (!s) return "";
+      const n = parseRateNum(s);
+      return n === null ? s : n.toFixed(2);
+    }
+
     function countPopulatedTenors(row) {
       let count = 0;
       for (const t of FD_TENORS) {
@@ -931,7 +940,7 @@
 
     function fdRowsToTsv(rows) {
       return rows
-        .map(r => FD_COLUMNS.map(col => r[col] ?? "").join("\t"))
+        .map(r => FD_COLUMNS.map(col => formatFdCellValue(col, r[col])).join("\t"))
         .join("\n");
     }
 
@@ -1134,7 +1143,8 @@
           const isNum = isTenor || col === "Min Deposit";
           const isSorted = fdState.sortTenor === col;
           const cls = `${isNum ? "num" : ""}${isSorted ? " sorted-col" : ""}`.trim();
-          return `<td${cls ? ` class="${cls}"` : ""}>${escapeHtml(r[col] ?? "")}</td>`;
+          const cellText = formatFdCellValue(col, r[col]);
+          return `<td${cls ? ` class="${cls}"` : ""}>${escapeHtml(cellText)}</td>`;
         }).join("");
         return `<tr>${tds}</tr>`;
       }).join("");
@@ -1354,11 +1364,11 @@
     });
 
     document.getElementById("expand-all-btn").addEventListener("click", () => {
-      ["sec-fd", "sec-prulink", "sec-forex", "sec-cash"].forEach(id => setSectionCollapsed(id, false));
+      ["sec-forex", "sec-fd", "sec-cash", "sec-prulink"].forEach(id => setSectionCollapsed(id, false));
     });
 
     document.getElementById("collapse-all-btn").addEventListener("click", () => {
-      ["sec-fd", "sec-prulink", "sec-forex", "sec-cash"].forEach(id => setSectionCollapsed(id, true));
+      ["sec-forex", "sec-fd", "sec-cash", "sec-prulink"].forEach(id => setSectionCollapsed(id, true));
     });
 
     // FD currency filter listeners
