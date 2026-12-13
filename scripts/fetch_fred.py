@@ -4,7 +4,8 @@
 Source:   https://api.stlouisfed.org/fred/series/observations  (one call per series)
 Key:      free FRED API key, read from the environment variable FRED_API_KEY
 Outputs:  data/history/ust_yields.csv, fed_target_rate.csv, crude_oil.csv, us_cpi.csv,
-          us_core_pce.csv, and _corrections_fred.csv (only when FRED revises a stored value)
+          us_core_pce.csv, djia.csv, sp500.csv, nasdaqcom.csv, and _corrections_fred.csv
+          (only when FRED revises a stored value)
 Schedule: weekdays 22:13 UTC (about 6:13 AM SGT next day), see .github/workflows/fred_group.yml
 
 How history works
@@ -65,6 +66,21 @@ JOBS = [
         "file": "us_core_pce.csv", "kind": "wide", "date_header": "Date",
         "series": [("PCEPILFE", "US_Core_PCE")],
         "stale_days": 100, "lo": Decimal("1"), "hi": Decimal("1000"),
+    },
+    {
+        "file": "djia.csv", "kind": "wide", "date_header": "Date",
+        "series": [("DJIA", "DJIA")],
+        "stale_days": 10, "lo": Decimal("100"), "hi": Decimal("250000"),
+    },
+    {
+        "file": "sp500.csv", "kind": "wide", "date_header": "Date",
+        "series": [("SP500", "SP500")],
+        "stale_days": 10, "lo": Decimal("10"), "hi": Decimal("50000"),
+    },
+    {
+        "file": "nasdaqcom.csv", "kind": "wide", "date_header": "Date",
+        "series": [("NASDAQCOM", "NASDAQCOM")],
+        "stale_days": 10, "lo": Decimal("10"), "hi": Decimal("100000"),
     },
 ]
 
