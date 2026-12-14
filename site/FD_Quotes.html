@@ -51,8 +51,9 @@
     .home-link {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 14px;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
       border-radius: 999px;
       font-size: 0.85rem;
       font-weight: 600;
@@ -305,7 +306,13 @@
 <body>
   <main class="container">
     <div class="top-bar">
-      <a class="home-link" href="./index.html">← Back to Dashboards</a>
+      <a class="home-link" href="./index.html" aria-label="Home" title="Home">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V20h14V9.5" />
+          <path d="M9.5 20v-6h5v6" />
+        </svg>
+      </a>
       <div class="meta-pills">
         <span class="meta-pill" id="latestDatePill">Latest Quote Date: --</span>
         <span class="meta-pill" id="loadedAtPill">Loaded: --</span>
@@ -315,7 +322,7 @@
 
     <h1>USD &amp; SGD Fixed Deposit Historical Quotes</h1>
     <p class="subtitle">
-      Consolidated historical bank quotes from <code>data/history/FD_Quotes.csv</code>. Filter by currency, bank, tenor, or quote date, and click any column header to sort.
+      Consolidated historical bank quotes from <code>FD_Quotes.csv</code>. Filter by currency, bank, tenor, or quote date, and click any column header to sort.
     </p>
 
     <div class="error-banner" id="errorBanner"></div>
@@ -430,9 +437,8 @@
 
   <script>
     const CSV_CANDIDATES = [
-      "../data/history/FD_Quotes.csv",
-      "./data/history/FD_Quotes.csv",
-      "https://raw.githubusercontent.com/kennistical/pf-market-data/main/data/history/FD_Quotes.csv"
+      "./FD_Quotes.csv",
+      "FD_Quotes.csv"
     ];
 
     const TENORS = ["1D","1W","1M","2M","3M","4M","5M","6M","7M","8M","9M","10M","11M","1Y"];
@@ -667,7 +673,7 @@
         render();
         const now = new Date().toLocaleString("en-SG", { timeZone: "Asia/Singapore", hour12: false });
         document.getElementById("loadedAtPill").textContent = `Loaded: ${now} SGT`;
-        document.getElementById("sourcePill").textContent = `Source: ${url.includes("raw.githubusercontent") ? "GitHub Raw" : url}`;
+        document.getElementById("sourcePill").textContent = `Source: ${url}`;
       } catch (err) {
         errEl.textContent = err.message;
         errEl.style.display = "block";
