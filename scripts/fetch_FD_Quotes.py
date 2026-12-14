@@ -151,17 +151,24 @@ def should_run_today(today: dt.date, fomc_path: Path) -> Tuple[bool, str]:
 
 
 # ========================= CSV MERGE & DEDUP =========================
+def standardize_bank_label(bank: str | None) -> str:
+    cleaned = re.sub(r"\s+", " ", str(bank or "")).strip()
+    if cleaned.lower() == "dbs":
+        return "DBS SG"
+    return cleaned
+
+
 def canonical_key(row: Dict[str, str]) -> Tuple[str, str, str, str]:
     return (
         norm_date_key(row.get("Date Quoted", "")),
-        row.get("Bank", "").strip().lower(),
+        standardize_bank_label(row.get("Bank", "")).lower(),
         row.get("Ccy", "").strip().upper(),
         row.get("Type", "").strip().lower(),
     )
 
 
 def maybank_my_key(row: Dict[str, str]) -> Optional[Tuple[str, str, str]]:
-    bank = row.get("Bank", "").strip().lower()
+    bank = standardize_bank_label(row.get("Bank", "")).lower()
     if bank != "maybank my":
         return None
     return (
@@ -196,15 +203,13 @@ def sort_fd_rows(rows: List[Dict[str, str]]) -> List[Dict[str, str]]:
     def _sort_key(row: Dict[str, str]):
         d = parse_any_date(row.get("Date Quoted", ""))
         if d is not None:
-            # Latest first: 0 for valid dates, -d.toordinal() sorts descending (newest date smallest ordinal)
             date_group = 0
             date_order = -d.toordinal()
         else:
-            # Fallback if unparseable date string exists: group after valid dates, reverse-lexicographic
             date_group = 1
             date_order = row.get("Date Quoted", "").strip().lower()
 
-        bank = row.get("Bank", "").strip().lower()
+        bank = standardize_bank_label(row.get("Bank", "")).lower()
         ccy = row.get("Ccy", "").strip().upper()
         rtype = row.get("Type", "").strip().lower()
 
@@ -215,21 +220,44 @@ def sort_fd_rows(rows: List[Dict[str, str]]) -> List[Dict[str, str]]:
     return sorted(rows, key=_sort_key)
 
 
+def _normalize_and_dedup_rows(
+    fieldnames: List[str], rows: List[Dict[str, str]]
+) -> List[Dict[str, str]]:
+    """Normalize 'DBS' -> 'DBS SG' and deduplicate rows by canonical_key while filling blanks."""
+    merged_by_key: Dict[Tuple[str, str, str, str], Dict[str, str]] = {}
+    for raw in rows:
+        item = {col: (raw.get(col) or "") for col in fieldnames}
+        item["Bank"] = standardize_bank_label(item.get("Bank", ""))
+        ck = canonical_key(item)
+        if ck not in merged_by_key:
+            merged_by_key[ck] = item
+        else:
+            existing = merged_by_key[ck]
+            for col in fieldnames:
+                if not (existing.get(col) or "").strip() and (item.get(col) or "").strip():
+                    existing[col] = item[col]
+    return sort_fd_rows(list(merged_by_key.values()))
+
+
 def merge_bootstrap_into_history(bootstrap_path: Path, history_path: Path) -> int:
     """Merge bootstrap rows into history without overwriting existing history rows or creating dups."""
     history_path.parent.mkdir(parents=True, exist_ok=True)
-    h_fields, h_rows = read_csv_rows(history_path)
+    h_fields, h_raw_rows = read_csv_rows(history_path)
     fieldnames = h_fields if h_fields else list(CSV_COLUMNS)
+    h_rows = _normalize_and_dedup_rows(fieldnames, h_raw_rows)
 
     if not bootstrap_path.exists() or bootstrap_path.stat().st_size == 0:
-        if not history_path.exists():
-            write_csv_rows(history_path, fieldnames, [])
+        if not history_path.exists() or h_rows != h_raw_rows:
+            write_csv_rows(history_path, fieldnames, h_rows)
         return 0
 
-    _, b_rows = read_csv_rows(bootstrap_path)
-    if not b_rows:
+    _, b_raw_rows = read_csv_rows(bootstrap_path)
+    if not b_raw_rows:
+        if h_rows != h_raw_rows:
+            write_csv_rows(history_path, fieldnames, h_rows)
         return 0
 
+    b_rows = _normalize_and_dedup_rows(fieldnames, b_raw_rows)
     seen_keys = {canonical_key(r) for r in h_rows}
     seen_mbmy = {k for r in h_rows if (k := maybank_my_key(r)) is not None}
 
@@ -248,26 +276,25 @@ def merge_bootstrap_into_history(bootstrap_path: Path, history_path: Path) -> in
             seen_mbmy.add(mk)
         merged_count += 1
 
-    if merged_count > 0 or not history_path.exists():
-        combined = sort_fd_rows(to_prepend + h_rows)
+    combined = sort_fd_rows(to_prepend + h_rows)
+    if merged_count > 0 or not history_path.exists() or combined != h_raw_rows:
         write_csv_rows(history_path, fieldnames, combined)
-        print(f"Merged {merged_count} unique bootstrap row(s) from {bootstrap_path} into {history_path}")
+        if merged_count > 0:
+            print(f"Merged {merged_count} unique bootstrap row(s) from {bootstrap_path} into {history_path}")
+        elif combined != h_raw_rows:
+            print(f"Normalized & sorted {len(combined)} row(s) in {history_path}")
     else:
-        sorted_existing = sort_fd_rows(h_rows)
-        if sorted_existing != h_rows:
-            write_csv_rows(history_path, fieldnames, sorted_existing)
-            print(f"Sorted existing {len(sorted_existing)} row(s) in {history_path}")
-        else:
-            print(f"Bootstrap merge check: 0 new rows needed (all bootstrap records already present in {history_path})")
+        print(f"Bootstrap merge check: 0 new rows needed (all bootstrap records already present in {history_path})")
     return merged_count
 
 
 def append_unique_rows(history_path: Path, new_rows: List[Dict[str, str]]) -> int:
-    fieldnames, existing_rows = read_csv_rows(history_path)
+    fieldnames, raw_existing = read_csv_rows(history_path)
+    existing_rows = _normalize_and_dedup_rows(fieldnames, raw_existing)
+
     if not new_rows:
-        sorted_existing = sort_fd_rows(existing_rows)
-        if sorted_existing != existing_rows:
-            write_csv_rows(history_path, fieldnames, sorted_existing)
+        if existing_rows != raw_existing:
+            write_csv_rows(history_path, fieldnames, existing_rows)
         return 0
 
     seen_keys = {canonical_key(r) for r in existing_rows}
@@ -275,20 +302,22 @@ def append_unique_rows(history_path: Path, new_rows: List[Dict[str, str]]) -> in
 
     added = 0
     for nr in new_rows:
-        if nr.get("Bank", "").strip() in SKIP_AUTO_BANKS:
+        normalized_nr = {col: str(nr.get(col, "")) for col in fieldnames}
+        normalized_nr["Bank"] = standardize_bank_label(normalized_nr.get("Bank", ""))
+        if normalized_nr.get("Bank", "").strip() in SKIP_AUTO_BANKS:
             continue
-        ck = canonical_key(nr)
-        mk = maybank_my_key(nr)
+        ck = canonical_key(normalized_nr)
+        mk = maybank_my_key(normalized_nr)
         if ck in seen_keys or (mk is not None and mk in seen_mbmy):
             continue
-        existing_rows.append({col: str(nr.get(col, "")) for col in fieldnames})
+        existing_rows.append(normalized_nr)
         seen_keys.add(ck)
         if mk is not None:
             seen_mbmy.add(mk)
         added += 1
 
     sorted_final = sort_fd_rows(existing_rows)
-    if added > 0 or sorted_final != existing_rows:
+    if added > 0 or sorted_final != raw_existing:
         write_csv_rows(history_path, fieldnames, sorted_final)
     return added
 
@@ -441,7 +470,7 @@ def build_csv_row(
 ) -> Dict[str, str]:
     row = {col: "" for col in CSV_COLUMNS}
     row["Date Quoted"] = date_quoted
-    row["Bank"] = bank
+    row["Bank"] = standardize_bank_label(bank)
     row["Ccy"] = ccy
     row["Type"] = rate_type
     row["Min Deposit"] = str(min_deposit) if min_deposit != "" else ""
