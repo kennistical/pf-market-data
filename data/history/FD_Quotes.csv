@@ -11,6 +11,7 @@ Date Quoted,Bank,Ccy,Type,Min Deposit,Valid Until,1D,1W,1M,2M,3M,4M,5M,6M,7M,8M,
 14 Dec 2026,OCBC SG,USD,Board rate,500000,,,,4.08%,4.17%,4.10%,,,4.30%,,4.01%,4.30%,,,4.54%,"OCBC FC Time Deposit; tier 'Above $500,000'; as at 14 Dec 2026; value date 16/12/2026",ACTIVE,KEEP
 14 Dec 2026,SC SG,SGD,Priority Banking fresh-funds promotion,25000,16 Dec 2026,,,,,,2.2000%,,,,,,,,,Priority Banking fresh-funds SGD promo; valid 09 Dec 2026 to 16 Dec 2026,ACTIVE,KEEP
 14 Dec 2026,SC SG,USD,Promo / special,25000,31 Dec 2026,,,,,,,,,,,,,,4.40%,"USD TD promo, fresh funds, Priority tier (date sourced from query/run date)",ACTIVE,KEEP
+14 Dec 2026,UOB SG,SGD,Board / promotion rate,,,,,,,,,,1.7000%,,,,1.7000%,,1.7000%,UOB SGD page table 'Base Promotional Interest rate' (date sourced from query/run date),ACTIVE,KEEP
 14 Dec 2026,UOB SG,USD,Board rate,250000,,,3.15%,3.91%,4.03%,4.05%,,,3.99%,,,,,,4.03%,"Online FCFD feed; band '250,000 - 499,999'",ACTIVE,KEEP
 12 Dec 2026,Bank of East Asia,USD,Board rate,10000,,,3.32%,3.67%,3.77%,3.97%,,,4.17%,,,,,,4.47%,FCFD board; USD10K min (date sourced from query/run date),ACTIVE,KEEP
 12 Dec 2026,CIMB SG,USD,Promo / special,10000,,,,3.80%,,4.00%,,,4.40%,,,,,,4.60%,"Exclusive Online Promotion; min 10,000 units (date sourced from query/run date)",ACTIVE,KEEP
