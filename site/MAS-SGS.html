@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MAS SGS &amp; T-Bill Yields</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -160,9 +161,10 @@
     }
 
     .stat-sub {
-      margin-top: 5px;
+      margin-top: 6px;
       font-size: 0.72rem;
-      color: #64748b;
+      line-height: 1.4;
+      color: var(--muted);
     }
 
     .controls-row {
@@ -314,7 +316,7 @@
           <div class="stat-value" id="val-TBILL_6M">--</div>
           <div class="stat-delta" id="chg-TBILL_6M">--</div>
         </div>
-        <div class="stat-sub" id="prev-TBILL_6M">vs prev auction: --</div>
+        <div class="stat-sub" id="prev-TBILL_6M">Latest: -- · vs prev auction: --</div>
       </div>
 
       <div class="stat-card">
@@ -323,7 +325,7 @@
           <div class="stat-value" id="val-TBILL_1Y">--</div>
           <div class="stat-delta" id="chg-TBILL_1Y">--</div>
         </div>
-        <div class="stat-sub" id="prev-TBILL_1Y">vs prev auction: --</div>
+        <div class="stat-sub" id="prev-TBILL_1Y">Latest: -- · vs prev auction: --</div>
       </div>
     </section>
 
@@ -335,7 +337,7 @@
           <div class="stat-value" id="val-SGS_2Y">--</div>
           <div class="stat-delta" id="chg-SGS_2Y">--</div>
         </div>
-        <div class="stat-sub" id="prev-SGS_2Y">vs prev auction: --</div>
+        <div class="stat-sub" id="prev-SGS_2Y">Latest: -- · vs prev auction: --</div>
       </div>
 
       <div class="stat-card">
@@ -344,7 +346,7 @@
           <div class="stat-value" id="val-SGS_5Y">--</div>
           <div class="stat-delta" id="chg-SGS_5Y">--</div>
         </div>
-        <div class="stat-sub" id="prev-SGS_5Y">vs prev auction: --</div>
+        <div class="stat-sub" id="prev-SGS_5Y">Latest: -- · vs prev auction: --</div>
       </div>
 
       <div class="stat-card">
@@ -353,7 +355,7 @@
           <div class="stat-value" id="val-SGS_7Y">--</div>
           <div class="stat-delta" id="chg-SGS_7Y">--</div>
         </div>
-        <div class="stat-sub" id="prev-SGS_7Y">vs prev auction: --</div>
+        <div class="stat-sub" id="prev-SGS_7Y">Latest: -- · vs prev auction: --</div>
       </div>
 
       <div class="stat-card anchor-card">
@@ -362,7 +364,7 @@
           <div class="stat-value" id="val-SGS_10Y">--</div>
           <div class="stat-delta" id="chg-SGS_10Y">--</div>
         </div>
-        <div class="stat-sub" id="prev-SGS_10Y">vs prev auction: --</div>
+        <div class="stat-sub" id="prev-SGS_10Y">Latest: -- · vs prev auction: --</div>
       </div>
 
       <div class="stat-card">
@@ -371,7 +373,7 @@
           <div class="stat-value" id="val-SGS_15Y">--</div>
           <div class="stat-delta" id="chg-SGS_15Y">--</div>
         </div>
-        <div class="stat-sub" id="prev-SGS_15Y">vs prev auction: --</div>
+        <div class="stat-sub" id="prev-SGS_15Y">Latest: -- · vs prev auction: --</div>
       </div>
 
       <div class="stat-card">
@@ -380,7 +382,7 @@
           <div class="stat-value" id="val-SGS_20Y">--</div>
           <div class="stat-delta" id="chg-SGS_20Y">--</div>
         </div>
-        <div class="stat-sub" id="prev-SGS_20Y">vs prev auction: --</div>
+        <div class="stat-sub" id="prev-SGS_20Y">Latest: -- · vs prev auction: --</div>
       </div>
 
       <div class="stat-card">
@@ -389,7 +391,7 @@
           <div class="stat-value" id="val-SGS_30Y">--</div>
           <div class="stat-delta" id="chg-SGS_30Y">--</div>
         </div>
-        <div class="stat-sub" id="prev-SGS_30Y">vs prev auction: --</div>
+        <div class="stat-sub" id="prev-SGS_30Y">Latest: -- · vs prev auction: --</div>
       </div>
     </section>
 
@@ -401,6 +403,9 @@
         <button class="ctrl-btn" data-range="1Y">1Y</button>
         <button class="ctrl-btn" data-range="2Y">2Y</button>
         <button class="ctrl-btn" data-range="5Y">5Y</button>
+        <button class="ctrl-btn" data-range="10Y">10Y</button>
+        <button class="ctrl-btn" data-range="15Y">15Y</button>
+        <button class="ctrl-btn" data-range="20Y">20Y</button>
         <button class="ctrl-btn active" data-range="All">All</button>
       </div>
 
@@ -644,7 +649,7 @@
         if (!latest) {
           valEl.textContent = "--";
           chgEl.textContent = "--";
-          prevEl.textContent = "vs prev auction: --";
+          prevEl.textContent = "Latest: -- · vs prev auction: --";
           continue;
         }
 
@@ -652,7 +657,7 @@
 
         if (!prev || prev.value === 0) {
           chgEl.textContent = "N/A";
-          prevEl.textContent = "vs prev auction: --";
+          prevEl.textContent = `Latest: ${latest.date} · vs prev auction: --`;
           continue;
         }
 
@@ -666,7 +671,7 @@
           chgEl.classList.add("neg");
         }
 
-        prevEl.textContent = `vs ${prev.date}: ${prev.value.toFixed(2)}%`;
+        prevEl.textContent = `Latest: ${latest.date} · vs ${prev.date}: ${prev.value.toFixed(2)}%`;
       }
     }
 
@@ -684,6 +689,9 @@
       else if (range === "1Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
       else if (range === "2Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
       else if (range === "5Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
+      else if (range === "10Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
+      else if (range === "15Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 15);
+      else if (range === "20Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 20);
 
       const cutoffStr = cutoff.toISOString().slice(0, 10);
       const filtered = rows.filter((r) => r.date >= cutoffStr);
