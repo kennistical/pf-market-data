@@ -364,7 +364,6 @@ def tenor_key(s: str | None) -> Optional[str]:
     t = re.sub(r"\s+", " ", str(s or "")).strip()
     if not t:
         return None
-    # Handle bare unit labels like "Day", "Week", "Month", "Year" (used in CIMB MY tables)
     if re.fullmatch(r"(?:day|days)", t, re.I):
         return "1D"
     if re.fullmatch(r"(?:week|weeks|wk|wks)", t, re.I):
@@ -873,12 +872,42 @@ def parse_ocbc_sgd_online(h: str) -> Dict[str, Tuple[float, str]]:
     return found if all(k in found for k in ("6M", "1Y")) else {}
 
 
-def parse_bea_sgd_table(text: str) -> Dict[str, float]:
-    t = tidy_text(text)
+def parse_bea_sgd_html(h: str) -> Dict[str, float]:
+    """Extract BEA SGD FD rates for the 250,000-499,999 tier across tables or text."""
+    for tbl in tables_from_html(h, displayed_only=False):
+        s = tbl.astype(str).fillna("").reset_index(drop=True)
+        hdr_rows: List[List[str]] = []
+        if isinstance(tbl.columns, pd.MultiIndex):
+            for lvl in range(tbl.columns.nlevels):
+                hdr_rows.append([tidy_text(x) for x in tbl.columns.get_level_values(lvl)])
+        else:
+            hdr_rows.append([tidy_text(x) for x in tbl.columns])
+        for hr in range(min(4, len(s))):
+            hdr_rows.append([tidy_text(x) for x in s.iloc[hr].tolist()])
+
+        t_col = None
+        for hrow in hdr_rows:
+            t_col = next(
+                (i for i, x in enumerate(hrow) if re.search(r"250,000(?:\.\d+)?\s*[-–—to]+\s*\$?\s*499,999", x, re.I)),
+                None,
+            )
+            if t_col is not None:
+                break
+
+        if t_col is not None:
+            cand: Dict[str, float] = {}
+            for ri in range(len(s)):
+                row_vals = [tidy_text(x) for x in s.iloc[ri].tolist()]
+                tk = tenor_key(row_vals[0]) if row_vals else None
+                rt = rate_pct_sgd(row_vals[t_col]) if tk and t_col < len(row_vals) else None
+                if tk and rt is not None:
+                    cand[tk] = rt
+            if len(cand) >= 4:
+                return clean_sgd(cand)
+
+    t = tidy_text(BeautifulSoup(h, "lxml").get_text(" ", strip=True))
     head = re.search(r"Deposit\s+Amount\s*/\s*Rate\s*\(%\s*p\.a\.\)", t, re.I)
-    if not head:
-        return {}
-    after = t[head.end() :]
+    after = t[head.end() :] if head else t
     first = re.search(r"\b1\s+months?\b", after, re.I)
     if not first:
         return {}
@@ -1183,7 +1212,13 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
         )
         await ctx.add_init_script("Object.defineProperty(navigator,'webdriver',{get:()=>undefined})")
 
-        async def page_html(url: str, wait: int = 7000, wait_for: Optional[str] = None, capture_json: bool = False):
+        async def page_html(
+            url: str,
+            wait: int = 7000,
+            wait_for: Optional[str] = None,
+            capture_json: bool = False,
+            include_frames: bool = False,
+        ):
             p = await ctx.new_page()
             captured: List[dict] = []
             if capture_json:
@@ -1205,6 +1240,16 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                         pass
                 await p.wait_for_timeout(wait)
                 html_out = await p.content()
+                if include_frames:
+                    frames_html: List[str] = [html_out]
+                    for fr in p.frames:
+                        try:
+                            f_html = await fr.content()
+                            if f_html and f_html not in frames_html:
+                                frames_html.append(f_html)
+                        except Exception:
+                            pass
+                    return frames_html
                 return (html_out, captured) if capture_json else html_out
             finally:
                 await p.close()
@@ -1228,13 +1273,11 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
         if mode in ("all", "usd"):
             print("Running USD automated extractors...")
 
-            # 1. OCBC SG USD (direct HTTPS)
             ocbc_usd = extract_ocbc_usd(today, query_date_str)
             if ocbc_usd:
                 collected.append(ocbc_usd)
                 print("  [USD OCBC SG] OK")
 
-            # 2. UOB SG USD
             try:
                 j = await fetch_json_in_page(
                     "https://www.uobgroup.com/online-rates/foreign-currency-fixed-deposits.page",
@@ -1265,7 +1308,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [USD UOB SG] FAILED: {e}")
 
-            # 3. DBS SG USD
             try:
                 h = await page_html("https://www.dbs.com.sg/personal/rates-online/foreign-currency-fixed-deposits.page", wait=9000)
                 best = None
@@ -1309,7 +1351,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [USD DBS SG] FAILED: {e}")
 
-            # 4. Bank of East Asia USD
             try:
                 h = await page_html(
                     "https://www.hkbea.com.sg/html/en/beasg-rates-foreign-currency-fixed-deposit-rates.html",
@@ -1349,7 +1390,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [USD Bank of East Asia] FAILED: {e}")
 
-            # 5. Maybank SG USD
             try:
                 mb_url = "https://sslsecure.maybank.com.sg/cgi-bin/mbs/JSPscripts/mbb_rates/islamicFCTD_rate.jsp"
                 try:
@@ -1386,7 +1426,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [USD Maybank SG] FAILED: {e}")
 
-            # 6. CIMB SG USD
             try:
                 h = await page_html(
                     "https://www.cimb.com.sg/en/personal/banking-with-us/accounts/fixed-deposit/cimb-foreign-currency-fixed-deposit-account.html"
@@ -1413,7 +1452,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [USD CIMB SG] FAILED: {e}")
 
-            # 7. CIMB MY USD
             try:
                 cimb_my_url = "https://www.cimb.com.my/en/personal/help-support/rates-charges/interest-rates-charges/interest-rates/fixed-deposit-account.html"
                 h = await page_html(cimb_my_url, wait=9000, wait_for="table")
@@ -1450,7 +1488,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [USD CIMB MY] FAILED: {e}")
 
-            # 8. Citibank SG USD
             try:
                 h = await page_html(
                     "https://www.citibank.com.sg/wealth-management/citigold/privilges-and-offers/promotions/",
@@ -1489,7 +1526,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [USD Citibank SG] FAILED: {e}")
 
-            # 9. SC SG USD
             try:
                 h = await page_html("https://www.sc.com/sg/save/time-deposits/foreign-currency-time-deposits/", wait=8000)
                 txt = tidy_text(BeautifulSoup(h, "lxml").get_text(" ", strip=True))
@@ -1515,7 +1551,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [USD SC SG] FAILED: {e}")
 
-            # 10. BOC SG USD
             try:
                 h_idx = await page_html("https://www.bankofchina.com/sg/bocinfo/bi3/bi31/")
                 pages = boc_newest_pages(h_idx)
@@ -1541,11 +1576,10 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [USD BOC SG] FAILED: {e}")
 
-        # ---------------- SGD EXTRACTORS (v1.7.2 + screenshot fixes) ----------------
+        # ---------------- SGD EXTRACTORS ----------------
         if mode in ("all", "sgd"):
             print("Running SGD automated extractors...")
 
-            # 1. UOB SG SGD (Playwright JSON/XHR + table/text fallback)
             try:
                 h, captured = await page_html(
                     "https://www.uob.com.sg/personal/save/fixed-deposits/singapore-dollar-fixed-deposit.page",
@@ -1606,7 +1640,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [SGD UOB SG] FAILED: {e}")
 
-            # 2. DBS SG SGD (S$500,000-S$999,999 exact band parser)
             try:
                 h = await page_html(
                     "https://www.dbs.com.sg/personal/rates-online/fixed-deposit-rate-singapore-dollar.page",
@@ -1632,7 +1665,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [SGD DBS SG] FAILED: {e}")
 
-            # 3. OCBC SG SGD (Online promotion)
             try:
                 try:
                     h = http_get("https://www.ocbc.com/personal-banking/deposits/fixed-deposit-account", timeout=30).text
@@ -1658,34 +1690,30 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [SGD OCBC SG] FAILED: {e}")
 
-            # 4. Bank of East Asia SGD (Playwright rendered page + S$250K-S$499,999 tier)
+            # 4. Bank of East Asia SGD (inspect main page + all child frames + direct include)
             try:
                 bea_url = "https://www.hkbea.com.sg/html/en/beasg-rates-sgd-fixed-deposit-rates-include.html"
+                bea_candidates: List[str] = []
                 try:
-                    h_bea = await page_html(bea_url, wait=8000, wait_for="table")
+                    bea_candidates.extend(await page_html(bea_url, wait=8000, wait_for="table", include_frames=True))
                 except Exception:
-                    h_bea = http_get(bea_url, timeout=30).text
-                body = tidy_text(BeautifulSoup(h_bea, "lxml").get_text(" ", strip=True))
-                rates = parse_bea_sgd_table(body)
-                if not rates:
-                    for tbl in tables_from_html(h_bea, displayed_only=False):
-                        s = tbl.astype(str).fillna("").reset_index(drop=True)
-                        hdr_cells = [tidy_text(x) for x in (tbl.columns.get_level_values(-1) if isinstance(tbl.columns, pd.MultiIndex) else tbl.columns)]
-                        if not any(re.search(r"250,000", x) for x in hdr_cells) and len(s) > 0:
-                            hdr_cells = [tidy_text(x) for x in s.iloc[0].tolist()]
-                        t_col = next((i for i, x in enumerate(hdr_cells) if re.search(r"250,000\s*[-–—to]+\s*499,999", x, re.I)), None)
-                        if t_col is not None:
-                            cand: Dict[str, float] = {}
-                            for ri in range(len(s)):
-                                row_vals = [tidy_text(x) for x in s.iloc[ri].tolist()]
-                                tk = tenor_key(row_vals[0]) if row_vals else None
-                                rt = rate_pct_sgd(row_vals[t_col]) if tk and t_col < len(row_vals) else None
-                                if tk and rt is not None:
-                                    cand[tk] = rt
-                            if len(cand) >= 4:
-                                rates = clean_sgd(cand)
-                                break
+                    pass
+                try:
+                    bea_candidates.append(http_get(bea_url, timeout=30).text)
+                except Exception:
+                    pass
+
+                rates: Dict[str, float] = {}
+                winning_html = ""
+                for candidate_html in bea_candidates:
+                    r_try = parse_bea_sgd_html(candidate_html)
+                    if len(r_try) >= 4:
+                        rates = r_try
+                        winning_html = candidate_html
+                        break
+
                 if rates:
+                    body = tidy_text(BeautifulSoup(winning_html, "lxml").get_text(" ", strip=True))
                     m_asat = re.search(r"\(As\s+at\s+(\d{1,2}-[A-Za-z]{3}-\d{4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})", body, re.I)
                     ad = parse_any_date(m_asat.group(1)) if m_asat else None
                     dq = ad.strftime("%d %b %Y") if ad else query_date_str
@@ -1706,7 +1734,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [SGD Bank of East Asia] FAILED: {e}")
 
-            # 5. BOC SG SGD
             try:
                 h_idx = await page_html("https://www.bankofchina.com/sg/bocinfo/bi3/bi31/")
                 pages = boc_newest_pages(h_idx)
@@ -1736,7 +1763,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [SGD BOC SG] FAILED: {e}")
 
-            # 6. CIMB MY SGD (handles Day/Week/Month + header columns + text fallback)
             try:
                 h = await page_html(
                     "https://www.cimb.com.my/en/personal/help-support/rates-charges/interest-rates-charges/interest-rates/fixed-deposit-account.html",
@@ -1814,7 +1840,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [SGD CIMB MY] FAILED: {e}")
 
-            # 7. Citibank SG SGD
             try:
                 h = await page_html(
                     "https://www.citibank.com.sg/wealth-management/citigold/privilges-and-offers/promotions/",
@@ -1854,7 +1879,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [SGD Citibank SG] FAILED: {e}")
 
-            # 8. SC SG SGD (Priority Banking, footnote markers normalized, valid window enforced)
             try:
                 h = await page_html("https://www.sc.com/sg/save/time-deposits/singapore-dollar-time-deposit/", wait=7000)
                 t = tidy_text(BeautifulSoup(h, "lxml").get_text(" ", strip=True))
@@ -1892,7 +1916,6 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [SGD SC SG] FAILED: {e}")
 
-            # 9. CIMB SG SGD (sgd-fixed-deposit-rates.html promo page)
             try:
                 h = await page_html(
                     "https://www.cimb.com.sg/en/personal/help-support/rates-charges/rates/sgd-fixed-deposit-rates.html",
@@ -1937,7 +1960,6 @@ def main() -> int:
     print(f"Starting FD quote pipeline (mode={args.mode}, force={args.force}, run={run_ts_sgt})")
     print(f"Skipping automated cloud scrape for: {sorted(SKIP_AUTO_BANKS)}")
 
-    # Always ensure bootstrap rows are cleanly merged into history without duplicates
     merge_bootstrap_into_history(BOOTSTRAP_CSV, HISTORY_CSV)
 
     if not args.force:
