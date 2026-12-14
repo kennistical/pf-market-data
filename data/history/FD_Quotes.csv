@@ -1,4 +1,5 @@
 Date Quoted,Bank,Ccy,Type,Min Deposit,Valid Until,1D,1W,1M,2M,3M,4M,5M,6M,7M,8M,9M,10M,11M,1Y,Conditions / Notes,Status,Retention
+14 Dec 2026,Bank of East Asia,SGD,Board rate,250000,,,,0.2500%,0.2500%,0.3750%,0.3750%,0.3750%,0.4375%,0.4375%,0.4375%,0.5000%,0.5000%,0.5000%,0.5000%,"Official BEA SGD FD rate table; S$250,000-S$499,999 tier",ACTIVE,KEEP
 14 Dec 2026,Bank of East Asia,USD,Board rate,10000,,,3.32%,3.67%,3.77%,3.97%,,,4.17%,,,,,,4.47%,FCFD board; USD10K min (date sourced from query/run date),ACTIVE,KEEP
 14 Dec 2026,BOC SG,SGD,Promotion / special,500,13 Dec 2026,,,1.1000%,1.2000%,1.6000%,,1.5000%,1.7000%,,,1.7000%,,,1.7000%,Newest dated publication 2026-12-14; SGD table; https://www.bankofchina.com/sg/bocinfo/bi3/bi31/202612/t20261214_25712225.html,ACTIVE,KEEP
 14 Dec 2026,BOC SG,USD,Promo / special,2000,13 Dec 2026,,,3.80%,,4.00%,,,4.40%,,,4.30%,,,4.60%,Promo board 14 Dec 2026; https://www.bankofchina.com/sg/bocinfo/bi3/bi31/202612/t20261214_25712225.html,ACTIVE,KEEP
