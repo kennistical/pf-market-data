@@ -559,24 +559,24 @@
       const snapDates = Array.from(new Set(fwRows.map((r) => r.snapIso))).sort();
       const latestSnap = snapDates.length ? snapDates[snapDates.length - 1] : null;
 
-      let forwardProjections = [];
-      if (latestSnap) {
-        const snapRows = fwRows.filter((r) => r.snapIso === latestSnap);
+      function getForwardProjectionsForSnap(snapIso, baseMid) {
+        if (!snapIso) return [];
+        const snapRows = fwRows.filter((r) => r.snapIso === snapIso);
         const mtgIsos = Array.from(new Set(snapRows.map((r) => r.mtgIso)))
-          .filter((m) => m >= latestSnap)
+          .filter((m) => m >= snapIso)
           .sort()
           .slice(0, 2);
 
-        forwardProjections = mtgIsos.map((mIso, idx) => {
+        return mtgIsos.map((mIso, idx) => {
           const bins = snapRows
             .filter((r) => r.mtgIso === mIso)
             .sort((a, b) => a.lowBp - b.lowBp);
           const modal = bins.reduce((best, cur) => (!best || cur.prob > best.prob ? cur : best), null);
           const totalProb = bins.reduce((s, b) => s + b.prob, 0) || 100;
           const expMid = bins.reduce((s, b) => s + (b.prob / totalProb) * ((b.lowBp + b.highBp) / 200), 0);
-          const expShiftBp = currentMid !== null ? (expMid - currentMid) * 100 : null;
+          const expShiftBp = baseMid !== null ? (expMid - baseMid) * 100 : null;
           const modalMid = modal ? (modal.lowBp + modal.highBp) / 200 : null;
-          const modalShiftBp = (modalMid !== null && currentMid !== null) ? (modalMid - currentMid) * 100 : null;
+          const modalShiftBp = (modalMid !== null && baseMid !== null) ? (modalMid - baseMid) * 100 : null;
           const daysAway = daysDiff(cutoffRef, mIso);
           return {
             index: idx + 1,
@@ -594,6 +594,7 @@
         });
       }
 
+      const forwardProjections = getForwardProjectionsForSnap(latestSnap, currentMid);
       const mtg2Proj = forwardProjections.length ? forwardProjections[forwardProjections.length - 1] : null;
       const fwd2ShiftBp = mtg2Proj ? mtg2Proj.expShiftBp : null;
       let fwdDirection = "UNAVAILABLE";
@@ -603,9 +604,19 @@
           : "HOLD / BALANCED";
       }
 
+      function getFwd2ShiftOnOrBefore(targetIso, baseMidAtTarget) {
+        const eligibleSnaps = snapDates.filter((s) => s <= targetIso);
+        if (!eligibleSnaps.length) return null;
+        const snap = eligibleSnaps[eligibleSnaps.length - 1];
+        const projs = getForwardProjectionsForSnap(snap, baseMidAtTarget);
+        const lastP = projs.length ? projs[projs.length - 1] : null;
+        return lastP ? lastP.expShiftBp : null;
+      }
+
       return {
         parsedFomc, pastDecisions, latestDecision, currentMid,
-        nextTwoMeetings, latestSnap, forwardProjections, fwd2ShiftBp, fwdDirection
+        nextTwoMeetings, latestSnap, forwardProjections, fwd2ShiftBp, fwdDirection,
+        getFwd2ShiftOnOrBefore
       };
     }
 
@@ -635,8 +646,8 @@
       const days = daysDiff(startObs.date, last.date);
       return { status: "INVERTED YIELD CURVE", spreadBp: bp, date: last.date, detail: `INVERTED YIELD CURVE · 10Y−3M: ${bp.toFixed(0)} bp · Ongoing since: ${startObs.date} · Duration: ${days} calendar days` };
     }
-    function calcFD(ust, fed) {
-      const y3 = latestValid(ust, "m3"), y6 = latestValid(ust, "m6"), y1 = latestValid(ust, "y1"), y2 = latestValid(ust, "y2"), f = latestValid(fed, "mid");
+    function calcFD(ust, fedTimeline) {
+      const y3 = latestValid(ust, "m3"), y6 = latestValid(ust, "m6"), y1 = latestValid(ust, "y1"), y2 = latestValid(ust, "y2"), f = latestValid(fedTimeline, "mid");
       if (!y6 || !f || !y2 || !y3) {
         return { available: false, env: "UNAVAILABLE", label: "USD duration assessment unavailable.", hurdle: y3 ? y3.value - 0.2 : null, y3, y6, y1, y2, f };
       }
@@ -656,8 +667,8 @@
         y3, y6, y1, y2, f
       };
     }
-    function calcCurveInf(ust, fed, cpi, pce) {
-      const y2 = latestValid(ust, "y2"), y10 = latestValid(ust, "y10"), y3 = latestValid(ust, "m3"), y6 = latestValid(ust, "m6"), f = latestValid(fed, "mid");
+    function calcCurveInf(ust, fedTimeline, cpi, pce) {
+      const y2 = latestValid(ust, "y2"), y10 = latestValid(ust, "y10"), y3 = latestValid(ust, "m3"), y6 = latestValid(ust, "m6"), f = latestValid(fedTimeline, "mid");
       const cpiV = latestValid(cpi, "yoy"), pceV = latestValid(pce, "yoy");
       let slope2s10s = null, shape = "Unavailable";
       if (y2 && y10) {
@@ -759,8 +770,8 @@
     }
 
     // --- MULTI-INDEX EQUITY & SCORECARD ANALYTICS ---
-    function analyzeIndex(rows, label) {
-      const valid = rows.filter((r) => typeof r.close === "number" && Number.isFinite(r.close));
+    function analyzeIndex(rows, label, asOfDate = null) {
+      const valid = rows.filter((r) => typeof r.close === "number" && Number.isFinite(r.close) && (!asOfDate || r.date <= asOfDate));
       if (!valid.length) return { label, available: false };
       const last = valid[valid.length - 1];
       const p1m = latestOnOrBefore(valid, "close", addMonths(last.date, -1));
@@ -779,6 +790,10 @@
       const ma50 = valid.length >= 50 ? valid.slice(-50).reduce((s, r) => s + r.close, 0) / 50 : null;
       const ma200 = valid.length >= 200 ? valid.slice(-200).reduce((s, r) => s + r.close, 0) / 200 : null;
 
+      const distMa21 = (ma21 && ma21 !== 0) ? (last.value / ma21 - 1) * 100 : null;
+      const distMa50 = (ma50 && ma50 !== 0) ? (last.value / ma50 - 1) * 100 : null;
+      const distMa200 = (ma200 && ma200 !== 0) ? (last.value / ma200 - 1) * 100 : null;
+
       let trend = "MIXED / CONSOLIDATING";
       if (ma21 !== null && ma50 !== null && ma200 !== null) {
         if (last.value > ma21 && last.value > ma50 && last.value > ma200 && ma50 > ma200) trend = "STRONG UPTREND";
@@ -792,68 +807,53 @@
         label, available: true, valid,
         date: last.date, close: last.value,
         chg1m, chg3m, chg12m, hi12m, dd12m,
-        ma21, ma50, ma200, trend
+        ma21, ma50, ma200,
+        distMa21, distMa50, distMa200,
+        trend
       };
     }
 
-    function calcEquityEntry(sp, dj, ndq, ust, cpi, fd, fomcInfo) {
-      if (!sp.available) {
-        return { available: false, regime: "DATA PENDING", score: null };
-      }
-      // Pillar 1: S&P 500 Trend & MA alignment (0-100)
+    function scoreEquitySnapshot(spIdx, y10Val, realCashVal, rateShiftBp) {
       let p1 = 50;
-      if (sp.ma21 !== null && sp.ma50 !== null && sp.ma200 !== null) {
-        if (sp.close > sp.ma21 && sp.close > sp.ma50 && sp.close > sp.ma200 && sp.ma50 > sp.ma200) p1 = 90;
-        else if (sp.close > sp.ma50 && sp.close > sp.ma200) p1 = 75;
-        else if (sp.close > sp.ma200) p1 = 55;
-        else if (sp.close > sp.ma21 && sp.close > sp.ma50) p1 = 45;
-        else if (sp.close > sp.ma21) p1 = 35;
+      if (spIdx.ma21 !== null && spIdx.ma50 !== null && spIdx.ma200 !== null) {
+        if (spIdx.close > spIdx.ma21 && spIdx.close > spIdx.ma50 && spIdx.close > spIdx.ma200 && spIdx.ma50 > spIdx.ma200) p1 = 90;
+        else if (spIdx.close > spIdx.ma50 && spIdx.close > spIdx.ma200) p1 = 75;
+        else if (spIdx.close > spIdx.ma200) p1 = 55;
+        else if (spIdx.close > spIdx.ma21 && spIdx.close > spIdx.ma50) p1 = 45;
+        else if (spIdx.close > spIdx.ma21) p1 = 35;
         else p1 = 20;
       }
 
-      // Pillar 2: 12M Drawdown Valuation Cushion (0-100)
       let p2 = 50;
-      if (sp.dd12m !== null) {
-        if (sp.dd12m <= -20) p2 = 95;
-        else if (sp.dd12m <= -15) p2 = 85;
-        else if (sp.dd12m <= -10) p2 = 75;
-        else if (sp.dd12m <= -5) p2 = 60;
-        else if (sp.dd12m <= -2) p2 = 45;
+      if (spIdx.dd12m !== null) {
+        if (spIdx.dd12m <= -20) p2 = 95;
+        else if (spIdx.dd12m <= -15) p2 = 85;
+        else if (spIdx.dd12m <= -10) p2 = 75;
+        else if (spIdx.dd12m <= -5) p2 = 60;
+        else if (spIdx.dd12m <= -2) p2 = 45;
         else p2 = 30;
       }
 
-      // Pillar 3: US 10Y Competition (50%) + Cash Real-Return Hurdle (50%)
-      const y10 = latestValid(ust, "y10");
-      const y3 = latestValid(ust, "m3");
-      const cpiV = latestValid(cpi, "yoy");
-      const realCash = (y3 && cpiV) ? (y3.value - cpiV.value) : null;
-
-      let y10Score = 50, y10Label = "Unavailable";
-      if (y10) {
-        y10Label = `${y10.value.toFixed(2)}%`;
-        if (y10.value < 3.5) { y10Score = 85; y10Label += " · Low yield competition"; }
-        else if (y10.value < 4.0) { y10Score = 70; y10Label += " · Moderate yield competition"; }
-        else if (y10.value < 4.5) { y10Score = 55; y10Label += " · Balanced yield competition"; }
-        else if (y10.value < 5.0) { y10Score = 40; y10Label += " · Elevated yield competition"; }
-        else { y10Score = 25; y10Label += " · High yield competition"; }
+      let y10Score = 50;
+      if (y10Val !== null) {
+        if (y10Val < 3.5) y10Score = 85;
+        else if (y10Val < 4.0) y10Score = 70;
+        else if (y10Val < 4.5) y10Score = 55;
+        else if (y10Val < 5.0) y10Score = 40;
+        else y10Score = 25;
       }
 
-      let cashScore = 50, cashLabel = "Unavailable";
-      if (realCash !== null) {
-        cashLabel = `${realCash >= 0 ? "+" : ""}${realCash.toFixed(2)} pp`;
-        if (realCash < 0) { cashScore = 85; cashLabel += " · Negative real cash yield"; }
-        else if (realCash < 1.0) { cashScore = 65; cashLabel += " · Modest real cash hurdle"; }
-        else if (realCash < 2.0) { cashScore = 45; cashLabel += " · Meaningful real cash hurdle"; }
-        else { cashScore = 30; cashLabel += " · High risk-free real cash hurdle"; }
+      let cashScore = 50;
+      if (realCashVal !== null) {
+        if (realCashVal < 0) cashScore = 85;
+        else if (realCashVal < 1.0) cashScore = 65;
+        else if (realCashVal < 2.0) cashScore = 45;
+        else cashScore = 30;
       }
       const p3 = Math.round((y10Score + cashScore) / 2);
 
-      // Pillar 4: FOMC / FedWatch Forward 2-Meeting Rate Path (0-100)
-      let p4 = 50, fedPathLabel = "Unavailable";
-      const rateShiftBp = fomcInfo.fwd2ShiftBp !== null ? fomcInfo.fwd2ShiftBp : (fd.available ? fd.fedBp : null);
-      const shiftSrc = fomcInfo.fwd2ShiftBp !== null ? "FedWatch 2-mtg" : "6M−Fed mid";
+      let p4 = 50;
       if (rateShiftBp !== null) {
-        fedPathLabel = `${rateShiftBp >= 0 ? "+" : ""}${rateShiftBp.toFixed(0)} bp (${shiftSrc})`;
         if (rateShiftBp <= -25) p4 = 85;
         else if (rateShiftBp <= -10) p4 = 70;
         else if (rateShiftBp < 10) p4 = 55;
@@ -862,6 +862,75 @@
       }
 
       const combined = Math.round(0.25 * p1 + 0.25 * p2 + 0.25 * p3 + 0.25 * p4);
+      return { p1, p2, p3, p4, combined };
+    }
+
+    function calcEquityEntry(sp, dj, ndq, spRaw, ust, fedTimeline, cpi, fd, fomcInfo) {
+      if (!sp.available) {
+        return { available: false, regime: "DATA PENDING", score: null };
+      }
+
+      const y10 = latestValid(ust, "y10");
+      const y3 = latestValid(ust, "m3");
+      const cpiV = latestValid(cpi, "yoy");
+      const realCash = (y3 && cpiV) ? (y3.value - cpiV.value) : null;
+
+      let y10Label = "Unavailable";
+      if (y10) {
+        y10Label = `${y10.value.toFixed(2)}%`;
+        if (y10.value < 3.5) y10Label += " · Low yield competition";
+        else if (y10.value < 4.0) y10Label += " · Moderate yield competition";
+        else if (y10.value < 4.5) y10Label += " · Balanced yield competition";
+        else if (y10.value < 5.0) y10Label += " · Elevated yield competition";
+        else y10Label += " · High yield competition";
+      }
+
+      let cashLabel = "Unavailable";
+      if (realCash !== null) {
+        cashLabel = `${realCash >= 0 ? "+" : ""}${realCash.toFixed(2)} pp`;
+        if (realCash < 0) cashLabel += " · Negative real cash yield";
+        else if (realCash < 1.0) cashLabel += " · Modest real cash hurdle";
+        else if (realCash < 2.0) cashLabel += " · Meaningful real cash hurdle";
+        else cashLabel += " · High risk-free real cash hurdle";
+      }
+
+      const rateShiftBp = fomcInfo.fwd2ShiftBp !== null ? fomcInfo.fwd2ShiftBp : (fd.available ? fd.fedBp : null);
+      const shiftSrc = fomcInfo.fwd2ShiftBp !== null ? "FedWatch 2-mtg" : "6M−Fed mid";
+      const fedPathLabel = rateShiftBp !== null
+        ? `${rateShiftBp >= 0 ? "+" : ""}${rateShiftBp.toFixed(0)} bp (${shiftSrc})`
+        : "Unavailable";
+
+      const curScores = scoreEquitySnapshot(sp, y10 ? y10.value : null, realCash, rateShiftBp);
+
+      // Compute 1M-ago composite score & pillar deltas
+      const t1m = addMonths(sp.date, -1);
+      const sp1m = analyzeIndex(spRaw, "S&P 500", t1m);
+      const y10_1m = latestOnOrBefore(ust, "y10", t1m);
+      const y3_1m = latestOnOrBefore(ust, "m3", t1m);
+      const m6_1m = latestOnOrBefore(ust, "m6", t1m);
+      const fed_1m = latestOnOrBefore(fedTimeline, "mid", t1m);
+      const cpi_1m = latestOnOrBefore(cpi, "yoy", t1m);
+      const realCash1m = (y3_1m && cpi_1m) ? (y3_1m.value - cpi_1m.value) : null;
+      const fwShift1m = (fed_1m && fomcInfo.getFwd2ShiftOnOrBefore)
+        ? fomcInfo.getFwd2ShiftOnOrBefore(t1m, fed_1m.value)
+        : null;
+      const rateShift1m = fwShift1m !== null
+        ? fwShift1m
+        : ((m6_1m && fed_1m) ? (m6_1m.value - fed_1m.value) * 100 : null);
+
+      let score1mAgo = null;
+      let scoreDelta1m = null;
+      if (sp1m.available) {
+        const prevScores = scoreEquitySnapshot(sp1m, y10_1m ? y10_1m.value : null, realCash1m, rateShift1m);
+        score1mAgo = prevScores.combined;
+        scoreDelta1m = curScores.combined - score1mAgo;
+      }
+
+      const y10Chg1mBp = (y10 && y10_1m) ? (y10.value - y10_1m.value) * 100 : null;
+      const realCashChg1mPp = (realCash !== null && realCash1m !== null) ? (realCash - realCash1m) : null;
+      const rateShiftChg1mBp = (rateShiftBp !== null && rateShift1m !== null) ? (rateShiftBp - rateShift1m) : null;
+
+      const combined = curScores.combined;
       let regime = "NEUTRAL / CAUTIOUS", actionNote = "Patience & small staged tranches only; wait for moving-average stabilisation or clearer rate peak.";
       if (combined >= 70) {
         regime = "CONSTRUCTIVE";
@@ -880,9 +949,11 @@
 
       return {
         available: true,
-        p1, p2, p3, p4,
+        p1: curScores.p1, p2: curScores.p2, p3: curScores.p3, p4: curScores.p4,
         y10Label, cashLabel, fedPathLabel,
-        combined, regime, actionNote, breadthNote
+        y10Chg1mBp, realCashChg1mPp, rateShiftChg1mBp,
+        combined, score1mAgo, scoreDelta1m,
+        regime, actionNote, breadthNote
       };
     }
 
@@ -1007,6 +1078,15 @@
       if (v === null || v === undefined || Number.isNaN(v)) return "--";
       return `${v >= 0 ? "+" : ""}${v.toFixed(dec)}%`;
     }
+    function fmtBp(v) {
+      if (v === null || v === undefined || Number.isNaN(v)) return "--";
+      const r = Math.round(v);
+      return `${r >= 0 ? "+" : ""}${r} bp`;
+    }
+    function fmtPp(v, dec = 2) {
+      if (v === null || v === undefined || Number.isNaN(v)) return "--";
+      return `${v >= 0 ? "+" : ""}${v.toFixed(dec)} pp`;
+    }
     function fmtNum(v, dec = 2) {
       if (v === null || v === undefined || Number.isNaN(v)) return "--";
       return Number(v).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -1018,21 +1098,38 @@
       if (s >= 40) return "#f59e0b";
       return "#fb7185";
     }
+    function getSeriesDeltas(rows, field, latestHit, scale = 1) {
+      if (!latestHit) return { d1m: null, d3m: null };
+      const p1m = latestOnOrBefore(rows, field, addMonths(latestHit.date, -1));
+      const p3m = latestOnOrBefore(rows, field, addMonths(latestHit.date, -3));
+      return {
+        d1m: (p1m && p1m.date < latestHit.date) ? (latestHit.value - p1m.value) * scale : null,
+        d3m: (p3m && p3m.date < latestHit.date) ? (latestHit.value - p3m.value) * scale : null,
+      };
+    }
 
     function render() {
       const ref = state.refDate;
-      const fLast = latestValid(state.fed, "mid"), cpiL = latestValid(state.cpi, "yoy"), pceL = latestValid(state.pce, "yoy");
+      const fomcInfo = calcFomcAndFedWatch(state.fomc, state.fedwatch, state.fed, ref);
+
+      const firstFedDate = state.fed.length ? state.fed[0].date : "9999-12-31";
+      const pre2008Fed = fomcInfo.pastDecisions
+        .filter((d) => d.mid !== null && d.iso < firstFedDate)
+        .map((d) => ({ date: d.iso, mid: d.mid }));
+      const fedTimeline = [...pre2008Fed, ...state.fed.filter((r) => r.mid !== null)]
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const fLast = latestValid(fedTimeline, "mid"), cpiL = latestValid(state.cpi, "yoy"), pceL = latestValid(state.pce, "yoy");
       const m3L = latestValid(state.ust, "m3"), m6L = latestValid(state.ust, "m6"), y2L = latestValid(state.ust, "y2"), y10L = latestValid(state.ust, "y10");
       const a7 = calcA7(state.ust);
-      const fd = calcFD(state.ust, state.fed);
-      const ci = calcCurveInf(state.ust, state.fed, state.cpi, state.pce);
+      const fd = calcFD(state.ust, fedTimeline);
+      const ci = calcCurveInf(state.ust, fedTimeline, state.cpi, state.pce);
       const fxC = calcFxCtx(state.fx, state.ust, state.sora);
-      const fomcInfo = calcFomcAndFedWatch(state.fomc, state.fedwatch, state.fed, ref);
       const bankQuotes = calcFdBankQuotes(state.fdQuotes, state.fdScope, fd.hurdle);
       const sp = analyzeIndex(state.sp500, "S&P 500");
       const dj = analyzeIndex(state.djia, "DJIA");
       const ndq = analyzeIndex(state.nasdaq, "NASDAQ Composite");
-      const eqEntry = calcEquityEntry(sp, dj, ndq, state.ust, state.cpi, fd, fomcInfo);
+      const eqEntry = calcEquityEntry(sp, dj, ndq, state.sp500, state.ust, fedTimeline, state.cpi, fd, fomcInfo);
 
       if (fomcInfo.latestDecision) {
         const ld = fomcInfo.latestDecision;
@@ -1044,20 +1141,74 @@
         document.getElementById("fomcStatus").textContent = "FOMC calendar not connected.";
       }
 
+      // Historical deltas for Overview cards A1-A7
+      const prevFedStep = fedTimeline.length >= 2 ? fedTimeline[fedTimeline.length - 2] : null;
+      const fedStepBp = (fLast && prevFedStep) ? (fLast.value - prevFedStep.mid) * 100 : null;
+      const cpiD = getSeriesDeltas(state.cpi, "yoy", cpiL, 1);
+      const m3D = getSeriesDeltas(state.ust, "m3", m3L, 100);
+      const m6D = getSeriesDeltas(state.ust, "m6", m6L, 100);
+      const y2D = getSeriesDeltas(state.ust, "y2", y2L, 100);
+      const y10D = getSeriesDeltas(state.ust, "y10", y10L, 100);
+
+      let a7Chg1mBp = null, a7Chg3mBp = null;
+      if (a7.spreadBp !== null && a7.date) {
+        const p10_1m = latestOnOrBefore(state.ust, "y10", addMonths(a7.date, -1));
+        const p3_1m = latestOnOrBefore(state.ust, "m3", addMonths(a7.date, -1));
+        if (p10_1m && p3_1m) a7Chg1mBp = a7.spreadBp - (p10_1m.value - p3_1m.value) * 100;
+        const p10_3m = latestOnOrBefore(state.ust, "y10", addMonths(a7.date, -3));
+        const p3_3m = latestOnOrBefore(state.ust, "m3", addMonths(a7.date, -3));
+        if (p10_3m && p3_3m) a7Chg3mBp = a7.spreadBp - (p10_3m.value - p3_3m.value) * 100;
+      }
+
       const ovCards = [
-        { k: "A1: Fed Target Midpoint", v: fLast ? `${fLast.value.toFixed(2)}%` : "Unavailable", s: fLast ? `Effective: ${fLast.date}` : "No data", m: fomcInfo.fwd2ShiftBp !== null ? `FedWatch 2-mtg shift: ${fomcInfo.fwd2ShiftBp >= 0 ? "+" : ""}${fomcInfo.fwd2ShiftBp.toFixed(0)} bp` : "Midpoint of lower/upper target" },
-        { k: "A2: US CPI YoY", v: cpiL ? `${cpiL.value >= 0 ? "+" : ""}${cpiL.value.toFixed(2)}%` : "Unavailable", s: cpiL ? `Obs: ${cpiL.date}${staleBadge(cpiL.date, ref, STALENESS.cpi)}` : "No data", m: "YoY vs matching month 1Y earlier" },
-        { k: "A3: US 3M Treasury", v: m3L ? `${m3L.value.toFixed(2)}%` : "Unavailable", s: m3L ? `Obs: ${m3L.date}${staleBadge(m3L.date, ref, STALENESS.ust)}` : "No data", m: fd.hurdle !== null ? `Public FD hurdle (3M − 0.20%): ${fd.hurdle.toFixed(2)}%` : "" },
-        { k: "A4: US 6M Treasury", v: m6L ? `${m6L.value.toFixed(2)}%` : "Unavailable", s: m6L ? `Obs: ${m6L.date}${staleBadge(m6L.date, ref, STALENESS.ust)}` : "No data", m: fd.available ? `vs Fed mid: ${fd.fedBp >= 0 ? "+" : ""}${fd.fedBp.toFixed(0)} bp` : "" },
-        { k: "A5: US 2Y Treasury", v: y2L ? `${y2L.value.toFixed(2)}%` : "Unavailable", s: y2L ? `Obs: ${y2L.date}${staleBadge(y2L.date, ref, STALENESS.ust)}` : "No data", m: fd.available ? `2Y − 3M: ${fd.slopeBp >= 0 ? "+" : ""}${fd.slopeBp.toFixed(0)} bp` : "" },
-        { k: "A6: US 10Y Treasury", v: y10L ? `${y10L.value.toFixed(2)}%` : "Unavailable", s: y10L ? `Obs: ${y10L.date}${staleBadge(y10L.date, ref, STALENESS.ust)}` : "No data", m: ci.slope2s10s !== null ? `10Y − 2Y: ${ci.slope2s10s >= 0 ? "+" : ""}${ci.slope2s10s.toFixed(0)} bp` : "" },
-        { k: "A7: 10Y−3M Curve & Inversion", v: a7.spreadBp !== null ? `${a7.spreadBp >= 0 ? "+" : ""}${a7.spreadBp.toFixed(0)} bp` : "Unavailable", s: a7.detail, m: a7.date ? `As of ${a7.date}${staleBadge(a7.date, ref, STALENESS.ust)}` : "" },
+        {
+          k: "A1: Fed Target Midpoint",
+          v: fLast ? `${fLast.value.toFixed(2)}%` : "Unavailable",
+          s: fLast ? `Eff: ${fLast.date}${prevFedStep ? ` · Prior: ${prevFedStep.mid.toFixed(2)}% (${fmtBp(fedStepBp)})` : ""}` : "No data",
+          m: fomcInfo.fwd2ShiftBp !== null ? `FedWatch 2-mtg shift: ${fmtBp(fomcInfo.fwd2ShiftBp)}` : "Midpoint of lower/upper target"
+        },
+        {
+          k: "A2: US CPI YoY",
+          v: cpiL ? `${cpiL.value >= 0 ? "+" : ""}${cpiL.value.toFixed(2)}%` : "Unavailable",
+          s: cpiL ? `Obs: ${cpiL.date}${staleBadge(cpiL.date, ref, STALENESS.cpi)}` : "No data",
+          m: `1M: ${fmtPp(cpiD.d1m)} · 3M: ${fmtPp(cpiD.d3m)}`
+        },
+        {
+          k: "A3: US 3M Treasury",
+          v: m3L ? `${m3L.value.toFixed(2)}%` : "Unavailable",
+          s: m3L ? `Obs: ${m3L.date}${staleBadge(m3L.date, ref, STALENESS.ust)} · 1M: ${fmtBp(m3D.d1m)} · 3M: ${fmtBp(m3D.d3m)}` : "No data",
+          m: fd.hurdle !== null ? `Public FD hurdle (3M − 0.20%): ${fd.hurdle.toFixed(2)}%` : ""
+        },
+        {
+          k: "A4: US 6M Treasury",
+          v: m6L ? `${m6L.value.toFixed(2)}%` : "Unavailable",
+          s: m6L ? `Obs: ${m6L.date}${staleBadge(m6L.date, ref, STALENESS.ust)} · 1M: ${fmtBp(m6D.d1m)} · 3M: ${fmtBp(m6D.d3m)}` : "No data",
+          m: fd.available ? `vs Fed mid: ${fmtBp(fd.fedBp)}` : ""
+        },
+        {
+          k: "A5: US 2Y Treasury",
+          v: y2L ? `${y2L.value.toFixed(2)}%` : "Unavailable",
+          s: y2L ? `Obs: ${y2L.date}${staleBadge(y2L.date, ref, STALENESS.ust)} · 1M: ${fmtBp(y2D.d1m)} · 3M: ${fmtBp(y2D.d3m)}` : "No data",
+          m: fd.available ? `2Y − 3M: ${fmtBp(fd.slopeBp)}` : ""
+        },
+        {
+          k: "A6: US 10Y Treasury",
+          v: y10L ? `${y10L.value.toFixed(2)}%` : "Unavailable",
+          s: y10L ? `Obs: ${y10L.date}${staleBadge(y10L.date, ref, STALENESS.ust)} · 1M: ${fmtBp(y10D.d1m)} · 3M: ${fmtBp(y10D.d3m)}` : "No data",
+          m: ci.slope2s10s !== null ? `10Y − 2Y: ${fmtBp(ci.slope2s10s)}` : ""
+        },
+        {
+          k: "A7: 10Y−3M Curve & Inversion",
+          v: a7.spreadBp !== null ? `${a7.spreadBp >= 0 ? "+" : ""}${a7.spreadBp.toFixed(0)} bp` : "Unavailable",
+          s: a7.detail,
+          m: a7.date ? `As of ${a7.date}${staleBadge(a7.date, ref, STALENESS.ust)} · 1M: ${fmtBp(a7Chg1mBp)} · 3M: ${fmtBp(a7Chg3mBp)}` : ""
+        },
       ];
       document.getElementById("overviewCards").innerHTML = ovCards.map((c) => `<div class="stat-card"><div class="stat-label">${c.k}</div><div class="stat-value">${c.v}</div><div class="stat-sub">${c.s}</div><div class="stat-meta">${c.m}</div></div>`).join("");
 
       document.getElementById("regimeStrip").innerHTML = [
         { k: "Market-Implied Fed Path", v: fd.available ? fd.fedPath : "Unavailable" },
-        { k: "CME FedWatch (Next 2 Mtgs)", v: fomcInfo.fwd2ShiftBp !== null ? `${fomcInfo.fwdDirection} (${fomcInfo.fwd2ShiftBp >= 0 ? "+" : ""}${fomcInfo.fwd2ShiftBp.toFixed(0)} bp)` : "Unavailable" },
+        { k: "CME FedWatch (Next 2 Mtgs)", v: fomcInfo.fwd2ShiftBp !== null ? `${fomcInfo.fwdDirection} (${fmtBp(fomcInfo.fwd2ShiftBp)})` : "Unavailable" },
         { k: "Short-End Curve (2Y−3M)", v: fd.available ? fd.shortSlope : "Unavailable" },
         { k: "Equity Entry Score", v: eqEntry.available ? `${eqEntry.combined}/100 · ${eqEntry.regime}` : "DATA PENDING" },
       ].map((b) => `<div class="regime-box"><div class="regime-key">${b.k}</div><div class="regime-val">${b.v}</div></div>`).join("");
@@ -1090,7 +1241,7 @@
             <div class="fomc-box-title">Forward Meeting #${fp.index} · ${fp.mtgLabel}${fp.daysAway !== null ? ` (${fp.daysAway}d)` : ""}</div>
             <div class="fomc-box-main">Modal: ${fp.modalRangePct} (${fp.modalProb !== null ? `${fp.modalProb.toFixed(1)}%` : "--"})</div>
             <div class="fomc-box-detail">
-              Expected Mid: <strong>${fp.expMid.toFixed(2)}%</strong> (${fp.expShiftBp !== null ? `${fp.expShiftBp >= 0 ? "+" : ""}${fp.expShiftBp.toFixed(0)} bp` : "--"} vs current)
+              Expected Mid: <strong>${fp.expMid.toFixed(2)}%</strong> (${fp.expShiftBp !== null ? fmtBp(fp.expShiftBp) : "--"} vs current)
               ${barsHtml}
             </div>
           </div>
@@ -1105,12 +1256,6 @@
 
       const uDates = Array.from(new Set([...state.ust.map((r) => r.date), ...state.fed.map((r) => r.date)])).sort();
       const uMap = Object.fromEntries(state.ust.map((r) => [r.date, r]));
-      const firstFedDate = state.fed.length ? state.fed[0].date : "9999-12-31";
-      const pre2008Fed = fomcInfo.pastDecisions
-        .filter((d) => d.mid !== null && d.iso < firstFedDate)
-        .map((d) => ({ date: d.iso, mid: d.mid }));
-      const fedTimeline = [...pre2008Fed, ...state.fed.filter((r) => r.mid !== null)]
-        .sort((a, b) => a.date.localeCompare(b.date));
       const merged = uDates.map((d) => {
         const activeFed = latestOnOrBefore(fedTimeline, "mid", d);
         return {
@@ -1142,12 +1287,12 @@
         : "Active USD bank FD quotes unavailable.";
 
       const bullets = [
-        `6M minus Fed midpoint: ${fd.available ? `${fd.fedBp >= 0 ? "+" : ""}${fd.fedBp.toFixed(0)} bp (${fd.fedPath})` : "Unavailable"} · CME FedWatch next 2 meetings: ${fomcInfo.fwd2ShiftBp !== null ? `${fomcInfo.fwd2ShiftBp >= 0 ? "+" : ""}${fomcInfo.fwd2ShiftBp.toFixed(0)} bp (${fomcInfo.fwdDirection})` : "Unavailable"}`,
-        `2Y minus 3M short-end slope: ${fd.available ? `${fd.slopeBp >= 0 ? "+" : ""}${fd.slopeBp.toFixed(0)} bp (${fd.shortSlope})` : "Unavailable"}`,
+        `6M minus Fed midpoint: ${fd.available ? `${fmtBp(fd.fedBp)} (${fd.fedPath})` : "Unavailable"} · CME FedWatch next 2 meetings: ${fomcInfo.fwd2ShiftBp !== null ? `${fmtBp(fomcInfo.fwd2ShiftBp)} (${fomcInfo.fwdDirection})` : "Unavailable"}`,
+        `2Y minus 3M short-end slope: ${fd.available ? `${fmtBp(fd.slopeBp)} (${fd.shortSlope})` : "Unavailable"}`,
         `A7 10Y−3M curve status: ${a7.detail}`,
-        `Treasury tenor pickup: 3M→6M ${fd.available ? `${fd.p36 >= 0 ? "+" : ""}${fd.p36.toFixed(0)} bp (${fd.p36Cls})` : "Unavailable"}; 6M→1Y ${fd.available && fd.p61 !== null ? `${fd.p61 >= 0 ? "+" : ""}${fd.p61.toFixed(0)} bp (${fd.p61Cls})` : "Unavailable"}`,
+        `Treasury tenor pickup: 3M→6M ${fd.available ? `${fmtBp(fd.p36)} (${fd.p36Cls})` : "Unavailable"}; 6M→1Y ${fd.available && fd.p61 !== null ? `${fmtBp(fd.p61)} (${fd.p61Cls})` : "Unavailable"}`,
         bankQuoteSummary,
-        `Simple ex-post real-rate proxy (3M − CPI YoY): ${ci.r3 !== null ? `${ci.r3 >= 0 ? "+" : ""}${ci.r3.toFixed(2)} pp (${ci.r3Cls})` : "Unavailable"}`,
+        `Simple ex-post real-rate proxy (3M − CPI YoY): ${ci.r3 !== null ? `${fmtPp(ci.r3)} (${ci.r3Cls})` : "Unavailable"}`,
       ];
       const eqSummaryLine = eqEntry.available
         ? `<strong>Equity-entry status:</strong> Combined score <strong>${eqEntry.combined}/100 (${eqEntry.regime})</strong> — S&amp;P 500 at ${fmtNum(sp.close)} (${fmtPct(sp.dd12m)} from 12M high; ${eqEntry.breadthNote}). ${eqEntry.actionNote}`
@@ -1159,8 +1304,8 @@
 
       // TAB 2: USD FD DURATION
       document.getElementById("fdSignalCards").innerHTML = `
-        <div class="stat-card"><div class="stat-label">USD FD Duration Environment</div><div class="stat-value">${fd.available ? `${fd.env} · ${fd.label}` : fd.label}</div><div class="stat-sub">Direct 1 (6M − Fed mid): ${fd.available ? `${fd.fedBp >= 0 ? "+" : ""}${fd.fedBp.toFixed(0)} bp (${fd.fedPath})` : "Unavailable"} · FedWatch 2-mtg: ${fomcInfo.fwd2ShiftBp !== null ? `${fomcInfo.fwd2ShiftBp >= 0 ? "+" : ""}${fomcInfo.fwd2ShiftBp.toFixed(0)} bp` : "--"}</div><div class="stat-meta">Direct 2 (2Y − 3M): ${fd.available ? `${fd.slopeBp >= 0 ? "+" : ""}${fd.slopeBp.toFixed(0)} bp (${fd.shortSlope})` : "Unavailable"}</div></div>
-        <div class="stat-card"><div class="stat-label">Public FD Reference Hurdle &amp; Tenor Pickup</div><div class="stat-value">${fd.hurdle !== null ? `${fd.hurdle.toFixed(2)}%` : "Unavailable"}</div><div class="stat-sub">3M→6M: ${fd.available ? `${fd.p36 >= 0 ? "+" : ""}${fd.p36.toFixed(0)} bp (${fd.p36Cls})` : "Unavailable"} · 6M→1Y: ${fd.available && fd.p61 !== null ? `${fd.p61 >= 0 ? "+" : ""}${fd.p61.toFixed(0)} bp (${fd.p61Cls})` : "Unavailable"}</div><div class="stat-meta">Benchmarked below against latest active bank USD FD quotes from FD_Quotes.csv.</div></div>
+        <div class="stat-card"><div class="stat-label">USD FD Duration Environment</div><div class="stat-value">${fd.available ? `${fd.env} · ${fd.label}` : fd.label}</div><div class="stat-sub">Direct 1 (6M − Fed mid): ${fd.available ? `${fmtBp(fd.fedBp)} (${fd.fedPath})` : "Unavailable"} · FedWatch 2-mtg: ${fomcInfo.fwd2ShiftBp !== null ? fmtBp(fomcInfo.fwd2ShiftBp) : "--"}</div><div class="stat-meta">Direct 2 (2Y − 3M): ${fd.available ? `${fmtBp(fd.slopeBp)} (${fd.shortSlope})` : "Unavailable"}</div></div>
+        <div class="stat-card"><div class="stat-label">Public FD Reference Hurdle &amp; Tenor Pickup</div><div class="stat-value">${fd.hurdle !== null ? `${fd.hurdle.toFixed(2)}%` : "Unavailable"}</div><div class="stat-sub">3M→6M: ${fd.available ? `${fmtBp(fd.p36)} (${fd.p36Cls})` : "Unavailable"} · 6M→1Y: ${fd.available && fd.p61 !== null ? `${fmtBp(fd.p61)} (${fd.p61Cls})` : "Unavailable"}</div><div class="stat-meta">Benchmarked below against latest active bank USD FD quotes from FD_Quotes.csv.</div></div>
       `;
 
       document.getElementById("fdBankTenorCards").innerHTML = bankQuotes.bestByTenor.map((t) => {
@@ -1168,7 +1313,7 @@
           return `<div class="stat-card"><div class="stat-label">Best ${t.label}</div><div class="stat-value">Unavailable</div><div class="stat-sub">No active quote</div><div class="stat-meta">--</div></div>`;
         }
         const spStr = t.spreadVsHurdleBp !== null
-          ? `<span class="${t.spreadVsHurdleBp >= 0 ? "pos-txt" : "neg-txt"}">${t.spreadVsHurdleBp >= 0 ? "+" : ""}${t.spreadVsHurdleBp.toFixed(0)} bp vs hurdle</span>`
+          ? `<span class="${t.spreadVsHurdleBp >= 0 ? "pos-txt" : "neg-txt"}">${fmtBp(t.spreadVsHurdleBp)} vs hurdle</span>`
           : "";
         const minStr = t.best.minDeposit ? `Min ${Number(t.best.minDeposit).toLocaleString()} USD` : "Min N/S";
         return `<div class="stat-card"><div class="stat-label">Best ${t.label}</div><div class="stat-value">${t.best.rate.toFixed(2)}%</div><div class="stat-sub"><strong>${t.best.bank}</strong> · ${spStr}</div><div class="stat-meta">${t.best.type} · ${minStr} (${t.best.dateQuoted})</div></div>`;
@@ -1201,7 +1346,7 @@
                 <td class="num">${fmtRateCell(r.r6M, fd.hurdle)}</td>
                 <td class="num">${fmtRateCell(r.r9M, fd.hurdle)}</td>
                 <td class="num">${fmtRateCell(r.r1Y, fd.hurdle)}</td>
-                <td class="num ${diff1Y !== null ? (diff1Y >= 0 ? "pos-txt" : "neg-txt") : ""}">${diff1Y !== null ? `${diff1Y >= 0 ? "+" : ""}${diff1Y.toFixed(0)} bp` : "--"}</td>
+                <td class="num ${diff1Y !== null ? (diff1Y >= 0 ? "pos-txt" : "neg-txt") : ""}">${diff1Y !== null ? fmtBp(diff1Y) : "--"}</td>
                 <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;" title="${r.notes.replace(/"/g, "&quot;")}">${r.notes || "--"}</td>
               </tr>`;
             }).join("") || `<tr><td colspan="11">No active USD FD quotes available</td></tr>`}
@@ -1243,27 +1388,71 @@
       }).join("");
       document.getElementById("curveExplorerTable").innerHTML = `<table><thead><tr><th>Horizon</th><th>Actual Obs Date</th>${tLbls.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${expBody || `<tr><td colspan="8">No data</td></tr>`}</tbody></table>`;
 
-      document.getElementById("curveShapePanel").innerHTML = `<h2 class="panel-title">Curve Shape &amp; 3M Movement (Contextual)</h2><p class="synth-copy"><strong>10Y − 2Y slope:</strong> ${ci.slope2s10s !== null ? `${ci.slope2s10s >= 0 ? "+" : ""}${ci.slope2s10s.toFixed(0)} bp (${ci.shape})` : "Unavailable"}</p><p class="synth-copy"><strong>10Y − 3M reference (A7):</strong> ${a7.spreadBp !== null ? `${a7.spreadBp >= 0 ? "+" : ""}${a7.spreadBp.toFixed(0)} bp (${a7.status})` : "Unavailable"}</p><p class="synth-copy"><strong>3-Month Curve Movement:</strong> ${ci.move}</p><p class="stat-meta">3M changes — 2Y: ${ci.d2 !== null ? `${ci.d2 >= 0 ? "+" : ""}${ci.d2.toFixed(0)} bp` : "--"}, 10Y: ${ci.d10 !== null ? `${ci.d10 >= 0 ? "+" : ""}${ci.d10.toFixed(0)} bp` : "--"}, 2s10s: ${ci.dSpread !== null ? `${ci.dSpread >= 0 ? "+" : ""}${ci.dSpread.toFixed(0)} bp` : "--"}. Contextual only.</p>`;
+      document.getElementById("curveShapePanel").innerHTML = `<h2 class="panel-title">Curve Shape &amp; 3M Movement (Contextual)</h2><p class="synth-copy"><strong>10Y − 2Y slope:</strong> ${ci.slope2s10s !== null ? `${fmtBp(ci.slope2s10s)} (${ci.shape})` : "Unavailable"}</p><p class="synth-copy"><strong>10Y − 3M reference (A7):</strong> ${a7.spreadBp !== null ? `${fmtBp(a7.spreadBp)} (${a7.status})` : "Unavailable"}</p><p class="synth-copy"><strong>3-Month Curve Movement:</strong> ${ci.move}</p><p class="stat-meta">3M changes — 2Y: ${fmtBp(ci.d2)}, 10Y: ${fmtBp(ci.d10)}, 2s10s: ${fmtBp(ci.dSpread)}. Contextual only.</p>`;
 
-      const fmtR = (v, cls) => v !== null ? `${v >= 0 ? "+" : ""}${v.toFixed(2)} pp · ${cls}` : "Unavailable";
+      const fmtR = (v, cls) => v !== null ? `${fmtPp(v)} · ${cls}` : "Unavailable";
       document.getElementById("realReturnPanel").innerHTML = `<h2 class="panel-title">Inflation &amp; Simple Ex-Post Real-Rate Proxy</h2><p class="synth-copy"><strong>3M − CPI YoY (Simple ex-post real-rate proxy):</strong> ${fmtR(ci.r3, ci.r3Cls)}</p><p class="synth-copy"><strong>6M − CPI YoY (Simple ex-post real-rate proxy):</strong> ${fmtR(ci.r6, ci.r6Cls)}</p><p class="synth-copy"><strong>10Y − CPI YoY (Simple ex-post real-rate proxy):</strong> ${fmtR(ci.r10, ci.r10Cls)}</p><p class="synth-copy"><strong>Fed midpoint − Core PCE YoY (Simple ex-post real-rate proxy):</strong> ${fmtR(ci.rFed, ci.rFedCls)}</p><p class="stat-meta">Simple ex-post real-rate proxy only — not realised investment returns, market-implied real yields, TIPS yields, or forecasts.</p>`;
 
       // TAB 3: EQUITY ENTRY
       if (!sp.available) {
         document.getElementById("equityTopCards").innerHTML = `<div class="stat-card"><div class="stat-label">Equity Entry</div><div class="stat-value">Unavailable</div><div class="stat-sub">sp500.csv not loaded</div></div>`;
       } else {
+        const scoreDeltaHtml = eqEntry.scoreDelta1m !== null
+          ? `<span class="${eqEntry.scoreDelta1m > 0 ? "pos-txt" : eqEntry.scoreDelta1m < 0 ? "neg-txt" : ""}">(${eqEntry.scoreDelta1m >= 0 ? "+" : ""}${eqEntry.scoreDelta1m} pts vs 1M ago: ${eqEntry.score1mAgo})</span>`
+          : "";
+
         document.getElementById("equityTopCards").innerHTML = [
-          { k: "Combined Equity-Entry Score", v: `${eqEntry.combined} / 100`, s: `Regime: <strong>${eqEntry.regime}</strong>`, m: eqEntry.breadthNote },
-          { k: "S&P 500 Latest Close", v: fmtNum(sp.close), s: `Obs: ${sp.date}${staleBadge(sp.date, ref, STALENESS.eq)}`, m: `1M: ${fmtPct(sp.chg1m)} · 12M: ${fmtPct(sp.chg12m)}` },
-          { k: "12M High & Drawdown", v: fmtPct(sp.dd12m), s: `Trailing 12M High: ${fmtNum(sp.hi12m)}`, m: `3M change: ${fmtPct(sp.chg3m)}` },
-          { k: "S&P 500 Moving Averages", v: sp.trend, s: `MA21: ${fmtNum(sp.ma21)} · MA50: ${fmtNum(sp.ma50)}`, m: `MA200: ${fmtNum(sp.ma200)}` },
+          {
+            k: "Combined Equity-Entry Score",
+            v: `${eqEntry.combined} / 100`,
+            s: `Regime: <strong>${eqEntry.regime}</strong> ${scoreDeltaHtml}`,
+            m: eqEntry.breadthNote
+          },
+          {
+            k: "S&P 500 Latest Close",
+            v: fmtNum(sp.close),
+            s: `Obs: ${sp.date}${staleBadge(sp.date, ref, STALENESS.eq)}`,
+            m: `1M: ${fmtPct(sp.chg1m)} · 3M: ${fmtPct(sp.chg3m)} · 12M: ${fmtPct(sp.chg12m)}`
+          },
+          {
+            k: "12M High & Drawdown",
+            v: fmtPct(sp.dd12m),
+            s: `Trailing 12M High: ${fmtNum(sp.hi12m)}`,
+            m: `1M return: ${fmtPct(sp.chg1m)} · 3M return: ${fmtPct(sp.chg3m)}`
+          },
+          {
+            k: "S&P 500 Moving Averages",
+            v: sp.trend,
+            s: `MA50: ${fmtNum(sp.ma50)} (${fmtPct(sp.distMa50)}) · MA200: ${fmtNum(sp.ma200)} (${fmtPct(sp.distMa200)})`,
+            m: `MA21: ${fmtNum(sp.ma21)} (${fmtPct(sp.distMa21)})`
+          },
         ].map((c) => `<div class="stat-card"><div class="stat-label">${c.k}</div><div class="stat-value">${c.v}</div><div class="stat-sub">${c.s}</div><div class="stat-meta">${c.m}</div></div>`).join("");
 
         const pillars = [
-          { title: "1. Equity Trend & MAs (25%)", score: eqEntry.p1, sub: sp.trend, meta: `Close ${fmtNum(sp.close)} vs MA50 ${fmtNum(sp.ma50)} / MA200 ${fmtNum(sp.ma200)}` },
-          { title: "2. 12M Drawdown Cushion (25%)", score: eqEntry.p2, sub: `${fmtPct(sp.dd12m)} from 12M high`, meta: `Deeper pullbacks raise long-term entry cushion` },
-          { title: "3. 10Y & Cash Real Hurdle (25%)", score: eqEntry.p3, sub: `US 10Y: ${eqEntry.y10Label}`, meta: `Cash real return (3M−CPI): ${eqEntry.cashLabel}` },
-          { title: "4. FOMC / FedWatch Path (25%)", score: eqEntry.p4, sub: eqEntry.fedPathLabel, meta: `Easing lowers discount rate; hiking pressures multiples` },
+          {
+            title: "1. Equity Trend & MAs (25%)",
+            score: eqEntry.p1,
+            sub: `${sp.trend} · vs MA200: ${fmtPct(sp.distMa200)}`,
+            meta: `Close ${fmtNum(sp.close)} · vs MA21 ${fmtPct(sp.distMa21)} · vs MA50 ${fmtPct(sp.distMa50)}`
+          },
+          {
+            title: "2. 12M Drawdown Cushion (25%)",
+            score: eqEntry.p2,
+            sub: `${fmtPct(sp.dd12m)} from 12M high (${fmtNum(sp.hi12m)})`,
+            meta: `1M: ${fmtPct(sp.chg1m)} · 3M: ${fmtPct(sp.chg3m)} · Deeper pullbacks raise entry cushion`
+          },
+          {
+            title: "3. 10Y & Cash Real Hurdle (25%)",
+            score: eqEntry.p3,
+            sub: `US 10Y: ${eqEntry.y10Label}`,
+            meta: `Real cash (3M−CPI): ${eqEntry.cashLabel} · 1M Δ: 10Y ${fmtBp(eqEntry.y10Chg1mBp)}, Cash ${fmtPp(eqEntry.realCashChg1mPp)}`
+          },
+          {
+            title: "4. FOMC / FedWatch Path (25%)",
+            score: eqEntry.p4,
+            sub: eqEntry.fedPathLabel,
+            meta: `1M path shift: ${fmtBp(eqEntry.rateShiftChg1mBp)} · Easing lowers discount rate`
+          },
         ];
         document.getElementById("equityPillarCards").innerHTML = pillars.map((p) => `
           <div class="stat-card">
@@ -1321,7 +1510,8 @@
               <tr>
                 <th>Index</th><th>Obs Date</th><th class="num">Latest Close</th>
                 <th class="num">1M</th><th class="num">3M</th><th class="num">12M</th>
-                <th class="num">12M Drawdown</th><th class="num">MA50</th><th class="num">MA200</th><th>Trend Regime</th>
+                <th class="num">12M Drawdown</th><th class="num">MA50</th><th class="num">vs MA50</th>
+                <th class="num">MA200</th><th class="num">vs MA200</th><th>Trend Regime</th>
               </tr>
             </thead>
             <tbody>
@@ -1334,7 +1524,9 @@
                 <td class="num ${x.chg12m >= 0 ? "pos-txt" : "neg-txt"}">${fmtPct(x.chg12m)}</td>
                 <td class="num ${x.dd12m <= -10 ? "warn-txt" : ""}">${fmtPct(x.dd12m)}</td>
                 <td class="num">${fmtNum(x.ma50)}</td>
+                <td class="num ${x.distMa50 !== null ? (x.distMa50 >= 0 ? "pos-txt" : "neg-txt") : ""}">${fmtPct(x.distMa50)}</td>
                 <td class="num">${fmtNum(x.ma200)}</td>
+                <td class="num ${x.distMa200 !== null ? (x.distMa200 >= 0 ? "pos-txt" : "neg-txt") : ""}">${fmtPct(x.distMa200)}</td>
                 <td>${x.trend}</td>
               </tr>`).join("")}
             </tbody>
@@ -1346,8 +1538,8 @@
       document.getElementById("fxContextCards").innerHTML = [
         { k: "D1: Latest USD/SGD", v: fxC.last ? fxC.last.value.toFixed(4) : "Unavailable", s: fxC.last ? `Date: ${fxC.last.date}${staleBadge(fxC.last.date, ref, STALENESS.fx)}` : "No data", m: `3M change: ${fxC.chg3m !== null ? `${fxC.chg3m >= 0 ? "+" : ""}${(fxC.chg3m * 100).toFixed(2)}%` : "--"}` },
         { k: "D2: Trailing 1Y Percentile & Band", v: fxC.band, s: fxC.pct !== null ? `1Y Percentile: ${(fxC.pct * 100).toFixed(1)}%` : "Unavailable", m: (fxC.low1Y !== null && fxC.high1Y !== null) ? `Low: ${fxC.low1Y.toFixed(4)} · High: ${fxC.high1Y.toFixed(4)}` : "" },
-        { k: "D3: US 2Y minus 6M SORA", v: fxC.carryBp !== null ? `${fxC.carryBp >= 0 ? "+" : ""}${fxC.carryBp.toFixed(0)} bp` : "Unavailable", s: fxC.carryLvl, m: (fxC.y2 && fxC.s6) ? `2Y: ${fxC.y2.date}${staleBadge(fxC.y2.date, ref, STALENESS.ust)} · 6M SORA: ${fxC.s6.date}${staleBadge(fxC.s6.date, ref, STALENESS.sora)}` : "" },
-        { k: "D4: 3M Carry Direction & Trend", v: fxC.carryDir, s: `Trend: ${fxC.trend}`, m: fomcInfo.fwd2ShiftBp !== null ? `3M carry shift: ${fxC.carryChgBp >= 0 ? "+" : ""}${fxC.carryChgBp.toFixed(0)} bp · FedWatch 2-mtg: ${fomcInfo.fwd2ShiftBp >= 0 ? "+" : ""}${fomcInfo.fwd2ShiftBp.toFixed(0)} bp` : (fxC.carryChgBp !== null ? `3M carry shift: ${fxC.carryChgBp >= 0 ? "+" : ""}${fxC.carryChgBp.toFixed(0)} bp` : "") },
+        { k: "D3: US 2Y minus 6M SORA", v: fxC.carryBp !== null ? fmtBp(fxC.carryBp) : "Unavailable", s: fxC.carryLvl, m: (fxC.y2 && fxC.s6) ? `2Y: ${fxC.y2.date}${staleBadge(fxC.y2.date, ref, STALENESS.ust)} · 6M SORA: ${fxC.s6.date}${staleBadge(fxC.s6.date, ref, STALENESS.sora)}` : "" },
+        { k: "D4: 3M Carry Direction & Trend", v: fxC.carryDir, s: `Trend: ${fxC.trend}`, m: fomcInfo.fwd2ShiftBp !== null ? `3M carry shift: ${fmtBp(fxC.carryChgBp)} · FedWatch 2-mtg: ${fmtBp(fomcInfo.fwd2ShiftBp)}` : (fxC.carryChgBp !== null ? `3M carry shift: ${fmtBp(fxC.carryChgBp)}` : "") },
       ].map((c) => `<div class="stat-card"><div class="stat-label">${c.k}</div><div class="stat-value">${c.v}</div><div class="stat-sub">${c.s}</div><div class="stat-meta">${c.m}</div></div>`).join("");
 
       const fxF = filterRange(fxC.valid, state.fxRange);
@@ -1379,7 +1571,7 @@
       ], "Spread (bp)");
 
       const fwFxNote = fomcInfo.fwd2ShiftBp !== null
-        ? `<p class="synth-copy"><strong>Forward FOMC Rate-Differential Context:</strong> CME FedWatch currently prices a <strong>${fomcInfo.fwd2ShiftBp >= 0 ? "+" : ""}${fomcInfo.fwd2ShiftBp.toFixed(0)} bp</strong> expected Fed target shift across the next two FOMC meetings (${fomcInfo.forwardProjections.map((p) => p.mtgLabel).join(" &amp; ")}), reinforcing ${fomcInfo.fwd2ShiftBp > 0 ? "USD yield support" : fomcInfo.fwd2ShiftBp < 0 ? "potential USD carry compression" : "rate-differential stability"}.</p>`
+        ? `<p class="synth-copy"><strong>Forward FOMC Rate-Differential Context:</strong> CME FedWatch currently prices a <strong>${fmtBp(fomcInfo.fwd2ShiftBp)}</strong> expected Fed target shift across the next two FOMC meetings (${fomcInfo.forwardProjections.map((p) => p.mtgLabel).join(" &amp; ")}), reinforcing ${fomcInfo.fwd2ShiftBp > 0 ? "USD yield support" : fomcInfo.fwd2ShiftBp < 0 ? "potential USD carry compression" : "rate-differential stability"}.</p>`
         : "";
       document.getElementById("fxStatementPanel").innerHTML = `<h2 class="panel-title">Deterministic USD/SGD Interpretation</h2><p class="synth-copy">${fxC.stmt}</p>${fwFxNote}`;
 
