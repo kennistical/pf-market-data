@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SGD Cash &amp; Money Market Funds</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -22,6 +23,7 @@
       --pos: #34d399;
       --neg: #fb7185;
       --flat: #94a3b8;
+      --gold: #fbbf24;
     }
 
     * {
@@ -48,7 +50,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .title-group {
@@ -95,77 +97,6 @@
       font-size: 0.85rem;
       color: var(--muted);
       text-align: right;
-    }
-
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    .stat-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 18px;
-    }
-
-    .stat-label {
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--text);
-      margin-bottom: 8px;
-      line-height: 1.35;
-    }
-
-    .stat-main {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .stat-value {
-      font-size: 1.45rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .stat-delta {
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.12);
-      color: var(--flat);
-      white-space: nowrap;
-    }
-
-    .stat-delta.pos {
-      background: rgba(52, 211, 153, 0.14);
-      color: var(--pos);
-    }
-
-    .stat-delta.neg {
-      background: rgba(251, 113, 133, 0.14);
-      color: var(--neg);
-    }
-
-    .stat-sub {
-      margin-top: 8px;
-      font-size: 0.74rem;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-
-    .stat-sub-muted {
-      margin-top: 3px;
-      font-size: 0.72rem;
-      color: #64748b;
-      line-height: 1.4;
     }
 
     .controls-row {
@@ -219,7 +150,7 @@
       align-items: baseline;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .chart-title {
@@ -233,9 +164,136 @@
       color: var(--muted);
     }
 
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(37, 51, 77, 0.75);
+    }
+
+    @media (min-width: 1060px) {
+      .cards-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    .stat-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .stat-card.rank-top {
+      border-color: rgba(251, 191, 36, 0.45);
+      box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.18);
+    }
+
+    .stat-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .stat-fund-title {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .fund-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      margin-top: 3px;
+      flex-shrink: 0;
+    }
+
+    .rank-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .rank-badge.rank-1 {
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.32rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--flat);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta.pos {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+
+    .stat-delta.neg {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+
+    .stat-sub {
+      margin-top: 7px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sub-muted {
+      margin-top: 2px;
+      font-size: 0.71rem;
+      color: #64748b;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+    }
+
     .chart-wrap {
       position: relative;
-      height: 440px;
+      height: 430px;
       width: 100%;
     }
 
@@ -305,8 +363,6 @@
 
     <div class="error-banner" id="errorBanner"></div>
 
-    <section class="cards-grid" id="cardsGrid" aria-label="Latest SGD Cash & Money Market Fund NAVs"></section>
-
     <div class="controls-row">
       <div class="btn-group" role="group" aria-label="Timeframe selector">
         <button class="ctrl-btn" data-range="1M">1M</button>
@@ -326,9 +382,12 @@
 
     <section class="chart-panel">
       <div class="chart-header">
-        <h2 class="chart-title" id="chartTitle">Historical NAV (SGD)</h2>
-        <div class="chart-note" id="chartNote">Click legend items to show/hide funds · True missing values remain gaps</div>
+        <h2 class="chart-title" id="chartTitle">Historical NAV (SGD) · 1Y</h2>
+        <div class="chart-note" id="chartNote">Ranked #1 (best) to #5 (worst) over 1Y · Click legend items to show/hide funds</div>
       </div>
+
+      <div class="cards-grid" id="cardsGrid" aria-label="Ranked SGD Cash & Money Market Fund Performance"></div>
+
       <div class="chart-wrap">
         <canvas id="cashFundsChart"></canvas>
       </div>
@@ -405,6 +464,14 @@
       errEl.textContent = msg;
     }
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function splitCSVLine(line) {
       const result = [];
       let current = "";
@@ -441,23 +508,6 @@
       }
       const n = Number(cleaned);
       return Number.isFinite(n) ? n : null;
-    }
-
-    function buildFundCardsSkeleton() {
-      const grid = document.getElementById("cardsGrid");
-      grid.innerHTML = FUND_CONFIG.map(
-        (fund) => `
-        <div class="stat-card">
-          <div class="stat-label">${fund.name}</div>
-          <div class="stat-main">
-            <div class="stat-value" id="val-${fund.id}">--</div>
-            <div class="stat-delta" id="chg-${fund.id}">--</div>
-          </div>
-          <div class="stat-sub" id="latest-date-${fund.id}">Latest NAV date: --</div>
-          <div class="stat-sub-muted" id="prev-distinct-${fund.id}">Prev distinct NAV: --</div>
-        </div>
-      `
-      ).join("");
     }
 
     function parseCSV(text) {
@@ -525,64 +575,116 @@
       return { rows, headers, sampleRow: lastCols };
     }
 
-    function getLatestAndPreviousDistinct(rows, fundId) {
+    function getPeriodStartAndLatest(rows, fundId) {
+      let start = null;
       let latest = null;
-      let prevDistinct = null;
+
+      for (let i = 0; i < rows.length; i++) {
+        const val = rows[i][fundId];
+        if (typeof val === "number" && Number.isFinite(val)) {
+          start = { value: val, date: rows[i].date };
+          break;
+        }
+      }
 
       for (let i = rows.length - 1; i >= 0; i--) {
         const val = rows[i][fundId];
         if (typeof val === "number" && Number.isFinite(val)) {
-          if (!latest) {
-            latest = { value: val, date: rows[i].date };
-          } else if (val !== latest.value) {
-            prevDistinct = { value: val, date: rows[i].date };
-            break;
-          }
+          latest = { value: val, date: rows[i].date };
+          break;
         }
       }
 
-      return { latest, prevDistinct };
+      return { start, latest };
     }
 
-    function updateCards(rows) {
-      for (const fund of FUND_CONFIG) {
-        const valEl = document.getElementById(`val-${fund.id}`);
-        const chgEl = document.getElementById(`chg-${fund.id}`);
-        const latestDateEl = document.getElementById(`latest-date-${fund.id}`);
-        const prevDistinctEl = document.getElementById(`prev-distinct-${fund.id}`);
-
-        const { latest, prevDistinct } = getLatestAndPreviousDistinct(rows, fund.id);
-        chgEl.classList.remove("pos", "neg");
-
-        if (!latest) {
-          valEl.textContent = "--";
-          chgEl.textContent = "--";
-          latestDateEl.textContent = "Latest NAV date: --";
-          prevDistinctEl.textContent = "Prev distinct NAV: --";
-          continue;
+    function rankFundsForPeriod(visibleRows) {
+      const evaluated = FUND_CONFIG.map((fund, defaultIndex) => {
+        const { start, latest } = getPeriodStartAndLatest(visibleRows, fund.id);
+        let pctChange = null;
+        if (start && latest && start.value !== 0) {
+          pctChange = ((latest.value - start.value) / Math.abs(start.value)) * 100;
         }
+        return {
+          fund,
+          defaultIndex,
+          start,
+          latest,
+          pctChange,
+        };
+      });
 
-        valEl.textContent = latest.value.toFixed(6);
-        latestDateEl.textContent = `Latest NAV date: ${latest.date}`;
-
-        if (!prevDistinct || prevDistinct.value === 0) {
-          chgEl.textContent = "N/A";
-          prevDistinctEl.textContent = "Prev distinct NAV: None in history";
-          continue;
+      evaluated.sort((a, b) => {
+        const aValid = typeof a.pctChange === "number" && Number.isFinite(a.pctChange);
+        const bValid = typeof b.pctChange === "number" && Number.isFinite(b.pctChange);
+        if (aValid && bValid) {
+          if (b.pctChange !== a.pctChange) return b.pctChange - a.pctChange;
+          return a.defaultIndex - b.defaultIndex;
         }
+        if (aValid) return -1;
+        if (bValid) return 1;
+        return a.defaultIndex - b.defaultIndex;
+      });
 
-        const pctChange = ((latest.value - prevDistinct.value) / Math.abs(prevDistinct.value)) * 100;
-        const sign = pctChange > 0 ? "+" : "";
-        chgEl.textContent = `${sign}${pctChange.toFixed(2)}%`;
+      return evaluated.map((item, idx) => ({
+        ...item,
+        rank: idx + 1,
+      }));
+    }
 
-        if (pctChange > 0) {
-          chgEl.classList.add("pos");
-        } else if (pctChange < 0) {
-          chgEl.classList.add("neg");
-        }
+    function renderRankedCards(rankedFunds) {
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = rankedFunds
+        .map(({ fund, start, latest, pctChange, rank }) => {
+          const isTop = rank === 1 && typeof pctChange === "number";
+          const rankClass = isTop ? "rank-badge rank-1" : "rank-badge";
+          const cardClass = isTop ? "stat-card rank-top" : "stat-card";
 
-        prevDistinctEl.textContent = `Prev distinct: ${prevDistinct.value.toFixed(6)} (${prevDistinct.date})`;
-      }
+          let latestText = "--";
+          let deltaText = "--";
+          let deltaClass = "stat-delta";
+          let latestDateText = "Latest: --";
+          let compareText = `vs ${activeRange} start: --`;
+
+          if (latest) {
+            latestText = latest.value.toFixed(6);
+            latestDateText = `Latest: ${latest.date}`;
+
+            if (typeof pctChange === "number" && Number.isFinite(pctChange) && start) {
+              const sign = pctChange > 0 ? "+" : "";
+              deltaText = `${sign}${pctChange.toFixed(2)}%`;
+              if (pctChange > 0) deltaClass += " pos";
+              else if (pctChange < 0) deltaClass += " neg";
+              compareText = `vs ${start.date}: ${start.value.toFixed(6)}`;
+            } else {
+              deltaText = "N/A";
+              compareText = `vs ${activeRange} start: --`;
+            }
+          }
+
+          return `
+            <div class="${cardClass}" data-fund-id="${escapeHtml(fund.id)}">
+              <div>
+                <div class="stat-header">
+                  <div class="stat-fund-title">
+                    <span class="fund-dot" style="background:${fund.color};"></span>
+                    <span>${escapeHtml(fund.name)}</span>
+                  </div>
+                  <span class="${rankClass}" title="Performance rank for ${escapeHtml(activeRange)}">#${rank}</span>
+                </div>
+                <div class="stat-main">
+                  <div class="stat-value">${latestText}</div>
+                  <div class="${deltaClass}">${deltaText}</div>
+                </div>
+              </div>
+              <div>
+                <div class="stat-sub">${latestDateText}</div>
+                <div class="stat-sub-muted">${compareText}</div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
     }
 
     function filterByRange(rows, range) {
@@ -638,7 +740,7 @@
       return seriesByFundId;
     }
 
-    function renderChart(rows) {
+    function renderChart(rows, rankedFunds) {
       if (typeof Chart === "undefined") {
         showDebug("Chart.js failed to load (Chart is undefined). Check network/script blocker.");
         return;
@@ -646,21 +748,23 @@
 
       const titleEl = document.getElementById("chartTitle");
       const noteEl = document.getElementById("chartNote");
+      const rangeLabel = activeRange === "All" ? "All History" : activeRange;
 
       if (activeMode === "indexed") {
-        titleEl.textContent = `Indexed Performance (Start = 100) · ${activeRange}`;
+        titleEl.textContent = `Indexed Performance (Start = 100) · ${rangeLabel}`;
         noteEl.textContent =
-          "Each fund's first available NAV in selected timeframe = 100.00 · Click legend to toggle funds · True nulls remain gaps";
+          `Cards ranked #1 (best) to #5 (worst) over ${rangeLabel} · First available NAV in window = 100.00 · Click legend to toggle funds`;
       } else {
-        titleEl.textContent = `Historical NAV (SGD) · ${activeRange}`;
+        titleEl.textContent = `Historical NAV (SGD) · ${rangeLabel}`;
         noteEl.textContent =
-          "Actual recorded CSV NAV values · Click legend to toggle funds · True nulls remain gaps";
+          `Cards ranked #1 (best) to #5 (worst) over ${rangeLabel} · Actual recorded CSV NAV values · Click legend to toggle funds`;
       }
 
       const labels = rows.map((r) => r.date);
       const seriesByFundId = computeSeriesForMode(rows, activeMode);
 
-      const datasets = FUND_CONFIG.map((fund) => ({
+      const orderedFunds = rankedFunds.map((item) => item.fund);
+      const datasets = orderedFunds.map((fund) => ({
         fundId: fund.id,
         label: fund.name,
         data: seriesByFundId[fund.id],
@@ -770,7 +874,9 @@
 
     function refreshView() {
       const visibleRows = filterByRange(allRows, activeRange);
-      renderChart(visibleRows);
+      const rankedFunds = rankFundsForPeriod(visibleRows);
+      renderRankedCards(rankedFunds);
+      renderChart(visibleRows, rankedFunds);
     }
 
     document.querySelectorAll("[data-range]").forEach((btn) => {
@@ -792,8 +898,6 @@
     });
 
     async function init() {
-      buildFundCardsSkeleton();
-
       const metaEl = document.getElementById("metaInfo");
       const covEl = document.getElementById("coverageSummary");
       const stamp = formatRenderedStamp();
@@ -825,7 +929,6 @@
           return;
         }
 
-        updateCards(allRows);
         refreshView();
       } catch (err) {
         showDebug(`Unable to load cash funds NAV data: ${err.message}`);
