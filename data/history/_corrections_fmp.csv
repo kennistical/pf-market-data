@@ -1,0 +1,5 @@
+File,Date,Column,Old,New,Run_UTC
+crypto_price_history.csv,2026-11-29,BTC,59961.14,59340.92,2026-12-14 02:19
+crypto_price_history.csv,2026-11-29,ETH,1654.87,1637.366,2026-12-14 02:19
+crypto_price_history.csv,2026-12-13,BTC,47782.48,47612.03,2026-12-14 02:19
+crypto_price_history.csv,2026-12-13,ETH,1480.28,1469.63,2026-12-14 02:19
