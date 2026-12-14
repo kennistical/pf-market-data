@@ -873,7 +873,35 @@ def parse_ocbc_sgd_online(h: str) -> Dict[str, Tuple[float, str]]:
 
 
 def parse_bea_sgd_html(h: str) -> Dict[str, float]:
-    """Extract BEA SGD FD rates for the 250,000-499,999 tier across tables or text."""
+    """Extract BEA SGD FD rates for the 250,000-499,999 tier across DOM tables, DataFrames, or text."""
+    soup = BeautifulSoup(h, "lxml")
+
+    # 1. Direct DOM table inspection (handles rowspan/colspan headers cleanly)
+    for tbl in soup.find_all("table"):
+        t_col: Optional[int] = None
+        for tr in tbl.find_all("tr"):
+            cells = [tidy_text(c.get_text(" ", strip=True)) for c in tr.find_all(["th", "td"])]
+            for idx, txt in enumerate(cells):
+                if re.search(r"250,000(?:\.\d+)?\s*[-–—to]+\s*\$?\s*499,999", txt, re.I):
+                    t_col = idx
+                    break
+            if t_col is not None:
+                break
+
+        if t_col is not None:
+            cand: Dict[str, float] = {}
+            for tr in tbl.find_all("tr"):
+                cells = [tidy_text(c.get_text(" ", strip=True)) for c in tr.find_all(["th", "td"])]
+                if not cells or len(cells) <= t_col:
+                    continue
+                tk = tenor_key(cells[0]) or next((tenor_key(x) for x in cells[:2] if tenor_key(x)), None)
+                rt = rate_pct_sgd(cells[t_col]) if tk else None
+                if tk and rt is not None:
+                    cand[tk] = rt
+            if len(cand) >= 4:
+                return clean_sgd(cand)
+
+    # 2. pandas DataFrame fallback
     for tbl in tables_from_html(h, displayed_only=False):
         s = tbl.astype(str).fillna("").reset_index(drop=True)
         hdr_rows: List[List[str]] = []
@@ -895,7 +923,7 @@ def parse_bea_sgd_html(h: str) -> Dict[str, float]:
                 break
 
         if t_col is not None:
-            cand: Dict[str, float] = {}
+            cand = {}
             for ri in range(len(s)):
                 row_vals = [tidy_text(x) for x in s.iloc[ri].tolist()]
                 tk = tenor_key(row_vals[0]) if row_vals else None
@@ -905,7 +933,8 @@ def parse_bea_sgd_html(h: str) -> Dict[str, float]:
             if len(cand) >= 4:
                 return clean_sgd(cand)
 
-    t = tidy_text(BeautifulSoup(h, "lxml").get_text(" ", strip=True))
+    # 3. Rendered text fallback
+    t = tidy_text(soup.get_text(" ", strip=True))
     head = re.search(r"Deposit\s+Amount\s*/\s*Rate\s*\(%\s*p\.a\.\)", t, re.I)
     after = t[head.end() :] if head else t
     first = re.search(r"\b1\s+months?\b", after, re.I)
@@ -926,7 +955,7 @@ def parse_bea_sgd_html(h: str) -> Dict[str, float]:
     for i, m in enumerate(matches):
         seg = data[m.end() : (matches[i + 1].start() if i + 1 < len(matches) else len(data))]
         vals = re.findall(r"(?<![\w.])(?:\d+\.\d{1,4}|\d+)(?![\w.])", seg)
-        if len(vals) != len(bands):
+        if len(vals) < len(bands) or target_idx >= len(vals):
             continue
         tk, rt = tenor_key(m.group(0)), rate_pct_sgd(vals[target_idx])
         if tk and rt is not None:
@@ -1690,18 +1719,22 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [SGD OCBC SG] FAILED: {e}")
 
-            # 4. Bank of East Asia SGD (inspect main page + all child frames + direct include)
+            # 4. Bank of East Asia SGD (inspect all frames + candidate BEA URLs + DOM/DF/text parsing)
             try:
-                bea_url = "https://www.hkbea.com.sg/html/en/beasg-rates-sgd-fixed-deposit-rates-include.html"
+                bea_urls = [
+                    "https://www.hkbea.com.sg/html/en/beasg-rates-sgd-fixed-deposit-rates-include.html",
+                    "https://www.hkbea.com.sg/html/en/beasg-rates-sgd-fixed-deposit-rates.html",
+                ]
                 bea_candidates: List[str] = []
-                try:
-                    bea_candidates.extend(await page_html(bea_url, wait=8000, wait_for="table", include_frames=True))
-                except Exception:
-                    pass
-                try:
-                    bea_candidates.append(http_get(bea_url, timeout=30).text)
-                except Exception:
-                    pass
+                for b_url in bea_urls:
+                    try:
+                        bea_candidates.extend(await page_html(b_url, wait=8000, wait_for="table", include_frames=True))
+                    except Exception:
+                        pass
+                    try:
+                        bea_candidates.append(http_get(b_url, timeout=30).text)
+                    except Exception:
+                        pass
 
                 rates: Dict[str, float] = {}
                 winning_html = ""
