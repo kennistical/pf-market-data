@@ -59,6 +59,17 @@ CSV_COLUMNS = [
 TENORS = ["1D", "1W", "1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M", "9M", "10M", "11M", "1Y"]
 SKIP_AUTO_BANKS = {"Maybank MY", "RHB SG"}
 
+# Parked reference from SGD FD Quotes Master v1.7.2 (not emitted into live CSV rows)
+MAYBANK_SG_INDEXED_REFERENCE = {
+    "source_url": "https://www.maybank2u.com.sg/en/promotions/deposits/sgd-time-deposit.page",
+    "reviewed_date": dt.date(2026, 11, 13),
+    "rates_percent": {"6M": 2.10, "9M": 1.90, "1Y": 2.10},
+    "minimum_sgd": 20000,
+    "eligibility": "Individual customers only",
+    "section": "Standalone Time Deposit and Term Deposit-i",
+    "status": "INDEXED SNAPSHOT ONLY - NOT LIVE / NOT AUTO-REFRESHED",
+}
+
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"
@@ -431,11 +442,14 @@ def clean_sgd(d: Dict[str, float]) -> Dict[str, float]:
     }
 
 
-def tables_from_html(h: str) -> List[pd.DataFrame]:
+def tables_from_html(h: str, displayed_only: bool = True) -> List[pd.DataFrame]:
     try:
-        return pd.read_html(io.StringIO(h))
+        return pd.read_html(io.StringIO(h), displayed_only=displayed_only)
     except Exception:
-        return []
+        try:
+            return pd.read_html(io.StringIO(h))
+        except Exception:
+            return []
 
 
 def http_get(url: str, timeout: int = 45, verify: bool = True) -> requests.Response:
@@ -881,6 +895,217 @@ def parse_bea_sgd_table(text: str) -> Dict[str, float]:
     return out if {"1M", "3M", "6M", "9M", "1Y"}.issubset(out) else {}
 
 
+# ========================= SGD v1.7.2 PARSER HELPERS =========================
+def reject_suspicious_sgd_vector(rates: Dict[str, float]) -> Dict[str, float]:
+    rr = clean_sgd(rates)
+    if len(rr) >= 5 and len({round(float(v), 5) for v in rr.values()}) == 1:
+        return {}
+    return rr
+
+
+def amount_numbers_sgd(label: str) -> List[float]:
+    out: List[float] = []
+    for m in re.finditer(r"(?:S\$|SGD\s*)?([\d][\d,']*(?:\.\d+)?)\s*(K|M)?\b", str(label), re.I):
+        raw, suf = m.group(1), (m.group(2) or "").upper()
+        pre = str(label)[max(0, m.start() - 5) : m.start()]
+        grouped = "," in raw or "'" in raw
+        prefixed = bool(re.search(r"S\$|SGD\s*$", pre, re.I))
+        n = float(raw.replace(",", "").replace("'", ""))
+        if suf == "K":
+            n *= 1000.0
+        elif suf == "M":
+            n *= 1000000.0
+        elif n < 1000 and not (prefixed or grouped):
+            continue
+        if n >= 1000:
+            out.append(n)
+    return out
+
+
+def match_sgd_band(label: str, target: Optional[Tuple[float, Optional[float]]]) -> bool:
+    s = tidy_text(label).replace("'", ",").replace("–", "-").replace("—", "-").lower()
+    if not target:
+        return True
+    lo, hi = target
+    nums = amount_numbers_sgd(s)
+    if not nums:
+        return False
+    if hi is None:
+        return min(nums) >= lo or (re.search(r"above|and above|or more|onwards", s) and max(nums) == lo)
+    if len(nums) >= 2:
+        return abs(min(nums) - lo) <= max(1.0, lo * 0.002) and abs(max(nums) - hi) <= max(1.0, hi * 0.002)
+    return abs(nums[0] - lo) <= max(1.0, lo * 0.002) and bool(re.search(r"up to|below|under|first|less than", s))
+
+
+def walk_json_records(obj):
+    if isinstance(obj, dict):
+        yield obj
+        for value in obj.values():
+            yield from walk_json_records(value)
+    elif isinstance(obj, list):
+        for value in obj:
+            yield from walk_json_records(value)
+
+
+def rates_from_json_record(record: dict, depth: int = 0) -> Dict[str, float]:
+    out: Dict[str, float] = {}
+    if not isinstance(record, dict) or depth > 4:
+        return out
+    for key, value in record.items():
+        k = tenor_key(key)
+        v = rate_pct_sgd(value)
+        if k and v is not None:
+            out[k] = v
+        if isinstance(value, dict):
+            out.update(rates_from_json_record(value, depth + 1))
+        elif isinstance(value, list):
+            for child in value:
+                if isinstance(child, dict):
+                    out.update(rates_from_json_record(child, depth + 1))
+                    tenor_value = next((tenor_key(x) for x in child.values() if isinstance(x, str) and tenor_key(x)), None)
+                    rate_value = next((rate_pct_sgd(x) for x in child.values() if rate_pct_sgd(x) is not None), None)
+                    if tenor_value and rate_value is not None:
+                        out[tenor_value] = rate_value
+    return clean_sgd(out)
+
+
+def json_sgd_records(payload) -> List[Tuple[str, Dict[str, float]]]:
+    found: List[Tuple[str, Dict[str, float]]] = []
+    for record in walk_json_records(payload):
+        values = [str(v) for v in record.values() if isinstance(v, (str, int, float))]
+        if not any(re.fullmatch(r"\s*SGD\s*", v, re.I) for v in values):
+            continue
+        rr = rates_from_json_record(record)
+        if len(rr) >= 3:
+            label = " ".join(
+                v
+                for v in values
+                if re.search(r"above|and above|or more|onwards|below|under|less than|up to|first|next|\bto\b|[-–—]|band|tier", v, re.I)
+                and amount_numbers_sgd(v)
+            )
+            found.append((label[:180] or "SGD record - tier not labelled", rr))
+    return found
+
+
+def parse_sgd_tenor_grid(h: str, allow_implicit_currency: bool = True, min_tenors: int = 3) -> List[Dict[str, object]]:
+    parsed: List[Dict[str, object]] = []
+    for table in tables_from_html(h, displayed_only=False):
+        s = table.astype(str).fillna("").reset_index(drop=True)
+        flat = " ".join(s.values.ravel().tolist())
+        currency_hit = bool(re.search(r"\bSGD\b|S\$|Singapore\s+Dollar", flat, re.I))
+        if not currency_hit and not allow_implicit_currency:
+            continue
+
+        col_headers = [
+            str(x) for x in (table.columns.get_level_values(-1) if isinstance(table.columns, pd.MultiIndex) else table.columns)
+        ]
+        col_keys = [tenor_key(x) for x in col_headers]
+        if sum(x is not None for x in col_keys) >= min_tenors:
+            for ri in range(len(s)):
+                vals = [str(x) for x in s.iloc[ri].tolist()]
+                label = " | ".join(vals[: max(1, min(3, len(vals)))])
+                rates = clean_sgd({col_keys[ci]: rate_pct_sgd(vals[ci]) for ci in range(len(col_keys)) if col_keys[ci] and ci < len(vals) and rate_pct_sgd(vals[ci]) is not None})
+                if len(rates) >= min_tenors:
+                    parsed.append({"rates": rates, "tier": label[:180]})
+
+        for hr in range(min(5, len(s))):
+            keys = [tenor_key(x) for x in s.iloc[hr].tolist()]
+            if sum(x is not None for x in keys) < min_tenors:
+                continue
+            for ri in range(hr + 1, len(s)):
+                vals = [str(x) for x in s.iloc[ri].tolist()]
+                label = " | ".join(vals[: max(1, min(3, len(vals)))])
+                rates = clean_sgd({keys[ci]: rate_pct_sgd(vals[ci]) for ci in range(len(keys)) if keys[ci] and ci < len(vals) and rate_pct_sgd(vals[ci]) is not None})
+                if len(rates) >= min_tenors:
+                    parsed.append({"rates": rates, "tier": label[:180]})
+
+        if s.shape[1] >= 2:
+            first = [tenor_key(x) for x in s.iloc[:, 0].tolist()]
+            if sum(x is not None for x in first) >= min_tenors:
+                headers = [str(x) for x in list(s.columns)]
+                for ci in range(1, s.shape[1]):
+                    col_label = headers[ci] if ci < len(headers) else ""
+                    rates = clean_sgd({first[ri]: rate_pct_sgd(s.iloc[ri, ci]) for ri in range(len(first)) if first[ri] and rate_pct_sgd(s.iloc[ri, ci]) is not None})
+                    if len(rates) >= min_tenors:
+                        parsed.append({"rates": rates, "tier": col_label[:180]})
+
+    uniq: List[Dict[str, object]] = []
+    seen = set()
+    for item in parsed:
+        sig = tuple(sorted(item["rates"].items()))
+        if sig not in seen:
+            uniq.append(item)
+            seen.add(sig)
+    return uniq
+
+
+def parse_sgd_tenor_rate_pairs(text: str, window: int = 5000) -> Dict[str, float]:
+    t = tidy_text(text)
+    m = re.search(r"\bSGD\b|S\$|Singapore\s+Dollar", t, re.I)
+    seg = t[m.start() : m.start() + window] if m else t[:window]
+    pairs = re.findall(r"(\d{1,2}\s*(?:month|mth|week|day|year)s?)\s*(?:fixed\s*deposit)?[^\d%]{0,45}(\d{1,2}(?:\.\d{1,3})?)\s*%", seg, re.I)
+    if not pairs:
+        pairs = re.findall(r"(\d{1,2}\s*(?:month|mth|week|day|year)s?)\s*[^\d]{0,30}(\d{1,2}\.\d{1,3})", seg, re.I)
+    out: Dict[str, float] = {}
+    for tn, rv in pairs:
+        k = tenor_key(tn)
+        v = rate_pct_sgd(rv)
+        if k and v is not None and k not in out:
+            out[k] = v
+    return clean_sgd(out)
+
+
+def parse_dbs_sgd_exact_grid(h: str) -> Optional[Dict[str, object]]:
+    """DBS SGD grid parser targeting S$500,000-S$999,999 across row/column layouts."""
+    target = (500000.0, 999999.0)
+    best: Optional[Dict[str, object]] = None
+    for table in tables_from_html(h, displayed_only=False):
+        s = table.astype(str).fillna("").reset_index(drop=True)
+        headers = [str(x) for x in (table.columns.get_level_values(-1) if isinstance(table.columns, pd.MultiIndex) else table.columns)]
+        header_keys = [tenor_key(x) for x in headers]
+        if sum(k is not None for k in header_keys) >= 5:
+            for ri in range(len(s)):
+                vals = [str(x) for x in s.iloc[ri].tolist()]
+                label = " | ".join(vals[: max(1, min(3, len(vals)))])
+                if not match_sgd_band(label, target):
+                    continue
+                rr = reject_suspicious_sgd_vector(
+                    {header_keys[ci]: rate_pct_sgd(vals[ci]) for ci in range(len(header_keys)) if header_keys[ci] and ci < len(vals) and rate_pct_sgd(vals[ci]) is not None}
+                )
+                if len(rr) >= 5 and (best is None or len(rr) > len(best["rates"])):
+                    best = {"rates": rr, "tier": label[:180]}
+
+        for hr in range(min(5, len(s))):
+            keys = [tenor_key(x) for x in s.iloc[hr].tolist()]
+            if sum(k is not None for k in keys) < 5:
+                continue
+            for ri in range(hr + 1, len(s)):
+                vals = [str(x) for x in s.iloc[ri].tolist()]
+                label = " | ".join(vals[: max(1, min(3, len(vals)))])
+                if not match_sgd_band(label, target):
+                    continue
+                rr = reject_suspicious_sgd_vector(
+                    {keys[ci]: rate_pct_sgd(vals[ci]) for ci in range(len(keys)) if keys[ci] and ci < len(vals) and rate_pct_sgd(vals[ci]) is not None}
+                )
+                if len(rr) >= 5 and (best is None or len(rr) > len(best["rates"])):
+                    best = {"rates": rr, "tier": label[:180]}
+
+        if s.shape[1] >= 2:
+            first = [tenor_key(x) for x in s.iloc[:, 0].tolist()]
+            if sum(x is not None for x in first) >= 5:
+                for ci in range(1, s.shape[1]):
+                    col_label = headers[ci] if ci < len(headers) else ""
+                    col_blob = col_label + " " + " ".join(str(x) for x in s.iloc[: min(2, len(s)), ci].tolist())
+                    if not match_sgd_band(col_blob, target):
+                        continue
+                    rr = reject_suspicious_sgd_vector(
+                        {first[ri]: rate_pct_sgd(s.iloc[ri, ci]) for ri in range(len(first)) if first[ri] and rate_pct_sgd(s.iloc[ri, ci]) is not None}
+                    )
+                    if len(rr) >= 5 and (best is None or len(rr) > len(best["rates"])):
+                        best = {"rates": rr, "tier": col_blob[:180]}
+    return best
+
+
 # ========================= ASYNC PLAYWRIGHT SCRAPER =========================
 async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dict[str, str]]:
     collected: List[Dict[str, str]] = []
@@ -902,8 +1127,19 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
         )
         await ctx.add_init_script("Object.defineProperty(navigator,'webdriver',{get:()=>undefined})")
 
-        async def page_html(url: str, wait: int = 7000, wait_for: Optional[str] = None) -> str:
+        async def page_html(url: str, wait: int = 7000, wait_for: Optional[str] = None, capture_json: bool = False):
             p = await ctx.new_page()
+            captured: List[dict] = []
+            if capture_json:
+                async def on_response(resp):
+                    ct = (resp.headers or {}).get("content-type", "")
+                    if "json" in ct.lower():
+                        try:
+                            payload = await resp.json()
+                            captured.append({"url": resp.url, "json": payload})
+                        except Exception:
+                            pass
+                p.on("response", on_response)
             try:
                 await p.goto(url, wait_until="domcontentloaded", timeout=90000)
                 if wait_for:
@@ -912,7 +1148,8 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                     except Exception:
                         pass
                 await p.wait_for_timeout(wait)
-                return await p.content()
+                html_out = await p.content()
+                return (html_out, captured) if capture_json else html_out
             finally:
                 await p.close()
 
@@ -1248,11 +1485,98 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [USD BOC SG] FAILED: {e}")
 
-        # ---------------- SGD EXTRACTORS ----------------
+        # ---------------- SGD EXTRACTORS (v1.7.2 + existing) ----------------
         if mode in ("all", "sgd"):
             print("Running SGD automated extractors...")
 
-            # 1. OCBC SG SGD (Online promotion)
+            # 1. UOB SG SGD (Playwright JSON/XHR + table/text fallback)
+            try:
+                h, captured = await page_html(
+                    "https://www.uob.com.sg/personal/save/fixed-deposits/singapore-dollar-fixed-deposit.page",
+                    wait=9000,
+                    capture_json=True,
+                )
+                uob_sgd_emitted = False
+                json_rows: List[Tuple[str, Dict[str, float]]] = []
+                for item in captured:
+                    json_rows.extend(json_sgd_records(item.get("json")))
+                if json_rows:
+                    for label, rr in json_rows[:2]:
+                        collected.append(
+                            build_csv_row(
+                                query_date_str,
+                                "UOB SG",
+                                "SGD",
+                                "Board rate",
+                                rr,
+                                notes=f"UOB SGD XHR/JSON feed ({label}) (date sourced from query/run date)",
+                            )
+                        )
+                        uob_sgd_emitted = True
+                if not uob_sgd_emitted:
+                    grids = parse_sgd_tenor_grid(h, allow_implicit_currency=True, min_tenors=3)
+                    if grids:
+                        best_grid = max(grids, key=lambda x: len(x["rates"]))
+                        collected.append(
+                            build_csv_row(
+                                query_date_str,
+                                "UOB SG",
+                                "SGD",
+                                "Board / promotion rate",
+                                best_grid["rates"],
+                                notes=f"UOB SGD page table '{best_grid['tier']}' (date sourced from query/run date)",
+                            )
+                        )
+                        uob_sgd_emitted = True
+                if not uob_sgd_emitted:
+                    txt_sgd = tidy_text(BeautifulSoup(h, "lxml").get_text(" ", strip=True))
+                    tx = parse_sgd_tenor_rate_pairs(txt_sgd)
+                    if len(tx) >= 3:
+                        collected.append(
+                            build_csv_row(
+                                query_date_str,
+                                "UOB SG",
+                                "SGD",
+                                "Board / promotion rate",
+                                tx,
+                                notes="UOB SGD page rendered text (date sourced from query/run date)",
+                            )
+                        )
+                        uob_sgd_emitted = True
+                if uob_sgd_emitted:
+                    print("  [SGD UOB SG] OK")
+                else:
+                    print("  [SGD UOB SG] NO QUALIFYING DATA")
+            except Exception as e:
+                print(f"  [SGD UOB SG] FAILED: {e}")
+
+            # 2. DBS SG SGD (S$500,000-S$999,999 exact band parser)
+            try:
+                h = await page_html(
+                    "https://www.dbs.com.sg/personal/rates-online/fixed-deposit-rate-singapore-dollar.page",
+                    wait=9000,
+                    wait_for="table",
+                )
+                dbs_sgd = parse_dbs_sgd_exact_grid(h)
+                if dbs_sgd:
+                    collected.append(
+                        build_csv_row(
+                            query_date_str,
+                            "DBS SG",
+                            "SGD",
+                            "Board rate",
+                            dbs_sgd["rates"],
+                            min_deposit="500000",
+                            notes=f"DBS SGD exact tier '{dbs_sgd['tier']}' (date sourced from query/run date)",
+                        )
+                    )
+                    print("  [SGD DBS SG] OK")
+                else:
+                    print("  [SGD DBS SG] NO QUALIFYING DATA")
+            except Exception as e:
+                print(f"  [SGD DBS SG] FAILED: {e}")
+
+            # 3. OCBC SG SGD (Online promotion)
             try:
                 try:
                     h = http_get("https://www.ocbc.com/personal-banking/deposits/fixed-deposit-account", timeout=30).text
@@ -1273,10 +1597,12 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                         )
                     )
                     print("  [SGD OCBC SG] OK")
+                else:
+                    print("  [SGD OCBC SG] NO QUALIFYING DATA")
             except Exception as e:
                 print(f"  [SGD OCBC SG] FAILED: {e}")
 
-            # 2. Bank of East Asia SGD (S$250K-S$499,999)
+            # 4. Bank of East Asia SGD (S$250K-S$499,999)
             try:
                 bea_url = "https://www.hkbea.com.sg/html/en/beasg-rates-sgd-fixed-deposit-rates-include.html"
                 body = tidy_text(BeautifulSoup(http_get(bea_url, timeout=30).text, "lxml").get_text(" ", strip=True))
@@ -1297,13 +1623,16 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                         )
                     )
                     print("  [SGD Bank of East Asia] OK")
+                else:
+                    print("  [SGD Bank of East Asia] NO QUALIFYING DATA")
             except Exception as e:
                 print(f"  [SGD Bank of East Asia] FAILED: {e}")
 
-            # 3. BOC SG SGD
+            # 5. BOC SG SGD
             try:
                 h_idx = await page_html("https://www.bankofchina.com/sg/bocinfo/bi3/bi31/")
                 pages = boc_newest_pages(h_idx)
+                boc_ok = False
                 if pages:
                     pub_d, u = pages[0]
                     h2 = await page_html(u)
@@ -1323,10 +1652,13 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                             )
                         )
                         print("  [SGD BOC SG] OK")
+                        boc_ok = True
+                if not boc_ok:
+                    print("  [SGD BOC SG] NO QUALIFYING DATA")
             except Exception as e:
                 print(f"  [SGD BOC SG] FAILED: {e}")
 
-            # 4. CIMB MY SGD
+            # 6. CIMB MY SGD
             try:
                 h = await page_html(
                     "https://www.cimb.com.my/en/personal/help-support/rates-charges/interest-rates-charges/interest-rates/fixed-deposit-account.html",
@@ -1370,10 +1702,12 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                         )
                     )
                     print("  [SGD CIMB MY] OK")
+                else:
+                    print("  [SGD CIMB MY] NO QUALIFYING DATA")
             except Exception as e:
                 print(f"  [SGD CIMB MY] FAILED: {e}")
 
-            # 5. Citibank SG SGD
+            # 7. Citibank SG SGD
             try:
                 h = await page_html(
                     "https://www.citibank.com.sg/wealth-management/citigold/privilges-and-offers/promotions/",
@@ -1408,16 +1742,19 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                             break
                     if done:
                         break
+                if not done:
+                    print("  [SGD Citibank SG] NO QUALIFYING DATA")
             except Exception as e:
                 print(f"  [SGD Citibank SG] FAILED: {e}")
 
-            # 6. SC SG SGD (Priority Banking, valid window enforced)
+            # 8. SC SG SGD (Priority Banking, footnote markers normalized, valid window enforced)
             try:
                 h = await page_html("https://www.sc.com/sg/save/time-deposits/singapore-dollar-time-deposit/", wait=7000)
                 t = tidy_text(BeautifulSoup(h, "lxml").get_text(" ", strip=True))
                 t = re.sub(r"[\u00B9\u00B2\u00B3\u2070-\u2079]", "", t)
                 t = re.sub(r"(Fresh\s+Funds)\s*\d*\s+(Time\s+Deposit\s+Promotion)\s*\d*", r"\1 \2", t, flags=re.I)
                 mk = re.search(r"Fresh\s+Funds\s+Time\s+Deposit\s+Promotion", t, re.I)
+                sc_ok = False
                 if mk:
                     reg = t[mk.start() : mk.start() + 4200]
                     dm = re.search(r"(\d{1,2}\s+[A-Za-z]+\s+20\d{2})\s*(?:-|–|—|to)\s*(\d{1,2}\s+[A-Za-z]+\s+20\d{2})", reg, re.I)
@@ -1442,10 +1779,13 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                                 )
                             )
                             print("  [SGD SC SG] OK")
+                            sc_ok = True
+                if not sc_ok:
+                    print("  [SGD SC SG] NO QUALIFYING DATA")
             except Exception as e:
                 print(f"  [SGD SC SG] FAILED: {e}")
 
-            # 7. CIMB SG SGD (Preferred Banking)
+            # 9. CIMB SG SGD (Preferred Banking)
             try:
                 h = await page_html(
                     "https://www.cimb.com.sg/en/personal/banking-with-us/accounts/fixed-deposit/cimb-sgd-fixed-deposit-account.html",
@@ -1468,6 +1808,8 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                         )
                     )
                     print("  [SGD CIMB SG] OK")
+                else:
+                    print("  [SGD CIMB SG] NO QUALIFYING DATA")
             except Exception as e:
                 print(f"  [SGD CIMB SG] FAILED: {e}")
 
