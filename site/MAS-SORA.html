@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MAS SORA Rates Trend</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -152,8 +153,9 @@
 
     .stat-sub {
       margin-top: 6px;
-      font-size: 0.75rem;
-      color: #64748b;
+      font-size: 0.74rem;
+      line-height: 1.4;
+      color: var(--muted);
     }
 
     .controls-row {
@@ -252,7 +254,7 @@
           <div class="stat-value" id="val-on">--</div>
           <div class="stat-delta" id="chg-on">--</div>
         </div>
-        <div class="stat-sub" id="prev-on">vs prev: --</div>
+        <div class="stat-sub" id="prev-on">Latest: -- · vs prev: --</div>
       </div>
 
       <div class="stat-card">
@@ -261,7 +263,7 @@
           <div class="stat-value" id="val-1m">--</div>
           <div class="stat-delta" id="chg-1m">--</div>
         </div>
-        <div class="stat-sub" id="prev-1m">vs prev: --</div>
+        <div class="stat-sub" id="prev-1m">Latest: -- · vs prev: --</div>
       </div>
 
       <div class="stat-card">
@@ -270,7 +272,7 @@
           <div class="stat-value" id="val-3m">--</div>
           <div class="stat-delta" id="chg-3m">--</div>
         </div>
-        <div class="stat-sub" id="prev-3m">vs prev: --</div>
+        <div class="stat-sub" id="prev-3m">Latest: -- · vs prev: --</div>
       </div>
 
       <div class="stat-card">
@@ -279,7 +281,7 @@
           <div class="stat-value" id="val-6m">--</div>
           <div class="stat-delta" id="chg-6m">--</div>
         </div>
-        <div class="stat-sub" id="prev-6m">vs prev: --</div>
+        <div class="stat-sub" id="prev-6m">Latest: -- · vs prev: --</div>
       </div>
     </section>
 
@@ -291,6 +293,8 @@
         <button class="range-btn active" data-range="1Y">1Y</button>
         <button class="range-btn" data-range="2Y">2Y</button>
         <button class="range-btn" data-range="5Y">5Y</button>
+        <button class="range-btn" data-range="10Y">10Y</button>
+        <button class="range-btn" data-range="15Y">15Y</button>
         <button class="range-btn" data-range="ALL">All</button>
       </div>
     </div>
@@ -488,7 +492,7 @@
         if (!latest) {
           valEl.textContent = "--";
           chgEl.textContent = "--";
-          prevEl.textContent = "vs prev: --";
+          prevEl.textContent = "Latest: -- · vs prev: --";
           continue;
         }
 
@@ -496,7 +500,7 @@
 
         if (!prev || prev.value === 0) {
           chgEl.textContent = "N/A";
-          prevEl.textContent = "vs prev: --";
+          prevEl.textContent = `Latest: ${latest.date} · vs prev: --`;
           continue;
         }
 
@@ -510,7 +514,7 @@
           chgEl.classList.add("neg");
         }
 
-        prevEl.textContent = `vs ${prev.date}: ${prev.value.toFixed(4)}%`;
+        prevEl.textContent = `Latest: ${latest.date} · vs ${prev.date}: ${prev.value.toFixed(4)}%`;
       }
     }
 
@@ -528,6 +532,8 @@
       else if (range === "1Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
       else if (range === "2Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
       else if (range === "5Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
+      else if (range === "10Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
+      else if (range === "15Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 15);
 
       const cutoffStr = cutoff.toISOString().slice(0, 10);
       const filtered = rows.filter((r) => r.date >= cutoffStr);
