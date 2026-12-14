@@ -61,20 +61,19 @@
     .home-link {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
       text-decoration: none;
-      color: var(--accent);
-      background: var(--pill-bg);
-      border: 1px solid var(--pill-border);
+      color: #ffffff;
+      background: var(--surface);
+      border: 1px solid var(--border);
       transition: background-color 0.15s ease, border-color 0.15s ease;
     }
 
     .home-link:hover {
-      background: rgba(56, 189, 248, 0.2);
+      background: var(--surface-2);
       border-color: var(--accent);
     }
 
@@ -463,14 +462,19 @@
 <body>
   <main class="container">
     <div class="topbar">
-      <a class="home-link" href="./index.html">← Back to Dashboards</a>
+      <a class="home-link" href="./index.html" aria-label="Home" title="Home">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 3.1 2.5 11.4c-.4.3-.2 1 .4 1H5v7.6c0 .6.4 1 1 1h4.5v-6h3v6H18c.6 0 1-.4 1-1v-7.6h2.1c.6 0 .8-.7.4-1L12 3.1z" />
+        </svg>
+      </a>
       <span class="toolbar-meta" id="page-loaded-at">Loading latest CSVs…</span>
     </div>
 
     <div class="badge">Daily Copy Console</div>
     <h1>PF Market Data Daily Copy Console</h1>
     <p class="subtitle">
-      Reads the latest snapshots from <code>data/history/FD_Quotes.csv</code> and <code>data/current/</code>,
+      Reads the latest snapshots from <code>FD_Quotes.csv</code>, <code>latest_forex_metals.csv</code>,
+      <code>Cash_Funds_Historical_NAV.csv</code>, and <code>latest_prulink_nav.csv</code>,
       formatting values so you can sort, inspect, and copy directly into your spreadsheet with blank cells preserved.
     </p>
 
@@ -492,7 +496,7 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">Forex &amp; Metals</h2>
-            <p class="section-sub" id="src-forex">Source: <code>../data/current/latest_forex_metals.csv</code></p>
+            <p class="section-sub" id="src-forex">Source: <code>latest_forex_metals.csv</code></p>
           </div>
           <div class="btn-group">
             <button class="btn primary" id="copy-forex-combined" type="button" disabled>Copy Forex &amp; Metals</button>
@@ -508,15 +512,16 @@
                 <tr>
                   <th>Row</th>
                   <th>Label</th>
-                  <th class="num">bank_sell</th>
-                  <th class="num">bank_buy</th>
+                  <th class="num">Bank Sell</th>
+                  <th class="num">Bank Buy</th>
+                  <th class="num">Est. Spot</th>
                   <th>source_ts</th>
                   <th>captured_at_sgt</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody id="tbody-forex">
-                <tr><td colspan="7">Loading…</td></tr>
+                <tr><td colspan="8">Loading…</td></tr>
               </tbody>
             </table>
           </div>
@@ -531,7 +536,7 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">FD Quotes (Latest USD &amp; SGD)</h2>
-            <p class="section-sub" id="src-fd">Source: <code>data/history/FD_Quotes.csv</code></p>
+            <p class="section-sub" id="src-fd">Source: <code>FD_Quotes.csv</code></p>
           </div>
           <div class="btn-group">
             <button class="btn primary" id="copy-fd-usd" type="button" disabled>Copy USD</button>
@@ -595,7 +600,7 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">Cash Funds</h2>
-            <p class="section-sub" id="src-cash">Source: <code>data/current/Cash_Funds_Historical_NAV.csv</code></p>
+            <p class="section-sub" id="src-cash">Source: <code>Cash_Funds_Historical_NAV.csv</code></p>
           </div>
           <div class="btn-group">
             <button class="btn primary" id="copy-cash-nav" type="button" disabled>Copy nav</button>
@@ -635,7 +640,7 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">PRULink Funds</h2>
-            <p class="section-sub" id="src-prulink">Source: <code>data/current/latest_prulink_nav.csv</code></p>
+            <p class="section-sub" id="src-prulink">Source: <code>latest_prulink_nav.csv</code></p>
           </div>
           <div class="btn-group">
             <button class="btn primary" id="copy-prulink-bid" type="button" disabled>Copy bid_nav</button>
@@ -670,7 +675,7 @@
     </section>
 
     <p class="footer-note">
-      Read-only view over <code>data/history/FD_Quotes.csv</code> and <code>data/current/</code>.
+      Read-only view over <code>FD_Quotes.csv</code>, <code>latest_forex_metals.csv</code>, <code>Cash_Funds_Historical_NAV.csv</code>, and <code>latest_prulink_nav.csv</code>.
     </p>
   </main>
 
@@ -848,6 +853,29 @@
       }
       const n = Number(s);
       return Number.isFinite(n) ? n : null;
+    }
+
+    function parseQuoteNum(str) {
+      const s = String(str ?? "").replace(/,/g, "").trim();
+      if (!s || s === "-" || s.toLowerCase() === "n/a" || s.toLowerCase() === "na") {
+        return null;
+      }
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function getDecimalPlaces(str) {
+      const m = String(str ?? "").trim().match(/\.(\d+)/);
+      return m ? m[1].length : 0;
+    }
+
+    function computeEstSpot(sellStr, buyStr) {
+      const sellNum = parseQuoteNum(sellStr);
+      const buyNum = parseQuoteNum(buyStr);
+      if (sellNum === null || buyNum === null) return "";
+      const mid = (sellNum + buyNum) / 2;
+      const decimals = Math.max(getDecimalPlaces(sellStr), getDecimalPlaces(buyStr), 2);
+      return mid.toFixed(Math.min(decimals, 6));
     }
 
     function formatFdCellValue(col, rawVal) {
@@ -1152,15 +1180,15 @@
 
     function renderFdPayload(payload) {
       fdState.sourceUrl = payload.url;
-      document.getElementById("src-fd").innerHTML = `Source: <code>${escapeHtml(payload.url)}</code>`;
+      document.getElementById("src-fd").innerHTML = "Source: <code>FD_Quotes.csv</code>";
       fdState.latestRows = extractLatestFdRows(payload.rows);
       syncFdSortControls();
       renderFdView();
     }
 
     function renderPrulink(payload) {
-      const { url, rows } = payload;
-      document.getElementById("src-prulink").innerHTML = `Source: <code>${escapeHtml(url)}</code>`;
+      const { rows } = payload;
+      document.getElementById("src-prulink").innerHTML = "Source: <code>latest_prulink_nav.csv</code>";
       const tbody = document.getElementById("tbody-prulink");
       const meta = document.getElementById("meta-prulink");
       const btnCopy = document.getElementById("copy-prulink-bid");
@@ -1197,8 +1225,8 @@
     }
 
     function renderForex(payload) {
-      const { url, rows } = payload;
-      document.getElementById("src-forex").innerHTML = `Source: <code>${escapeHtml(url)}</code>`;
+      const { rows } = payload;
+      document.getElementById("src-forex").innerHTML = "Source: <code>latest_forex_metals.csv</code>";
       const tbody = document.getElementById("tbody-forex");
       const meta = document.getElementById("meta-forex");
       const btnCombined = document.getElementById("copy-forex-combined");
@@ -1207,7 +1235,7 @@
 
       meta.innerHTML = summarizeSection(rows);
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="flag-err">No Forex rows found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="flag-err">No Forex rows found.</td></tr>`;
         clipboardPayload.forexCombined = "";
         btnCombined.disabled = true;
         btnToggle.disabled = true;
@@ -1224,12 +1252,14 @@
 
       tbody.innerHTML = rows.map(r => {
         const st = classifyStatus(r.status);
+        const estSpot = computeEstSpot(r.bank_sell, r.bank_buy);
         return `
           <tr>
             <td>${escapeHtml(r.row)}</td>
             <td>${escapeHtml(r.label)}</td>
             <td class="num">${escapeHtml(r.bank_sell)}</td>
             <td class="num">${escapeHtml(r.bank_buy)}</td>
+            <td class="num">${escapeHtml(estSpot)}</td>
             <td>${escapeHtml(r.source_ts)}</td>
             <td>${escapeHtml(r.captured_at_sgt)}</td>
             <td class="${st.cls}">${escapeHtml(st.label)}</td>
@@ -1239,8 +1269,8 @@
     }
 
     function renderCash(payload) {
-      const { url, rows } = payload;
-      document.getElementById("src-cash").innerHTML = `Source: <code>${escapeHtml(url)}</code>`;
+      const { rows } = payload;
+      document.getElementById("src-cash").innerHTML = "Source: <code>Cash_Funds_Historical_NAV.csv</code>";
       const tbody = document.getElementById("tbody-cash");
       const meta = document.getElementById("meta-cash");
       const btnCopy = document.getElementById("copy-cash-nav");
@@ -1338,7 +1368,7 @@
         document.getElementById("meta-forex").innerHTML =
           `<span class="status-pill error">Fetch Error</span><span>${escapeHtml(fxRes.reason?.message || fxRes.reason)}</span>`;
         document.getElementById("tbody-forex").innerHTML =
-          `<tr><td colspan="7" class="flag-err">${escapeHtml(fxRes.reason?.message || fxRes.reason)}</td></tr>`;
+          `<tr><td colspan="8" class="flag-err">${escapeHtml(fxRes.reason?.message || fxRes.reason)}</td></tr>`;
       }
 
       if (cashRes.status === "fulfilled") {
@@ -1426,7 +1456,7 @@
       copyText(clipboardPayload.prulinkBid, "PRULink bid_nav")
     );
     document.getElementById("copy-forex-combined").addEventListener("click", () =>
-      copyText(clipboardPayload.forexCombined, "Forex & Metals (bank_sell & bank_buy)")
+      copyText(clipboardPayload.forexCombined, "Forex & Metals (Bank Sell & Bank Buy)")
     );
     document.getElementById("copy-cash-nav").addEventListener("click", () =>
       copyText(clipboardPayload.cashNav, "Cash Funds nav")
