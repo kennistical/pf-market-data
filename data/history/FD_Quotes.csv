@@ -33,6 +33,7 @@ Date Quoted,Bank,Ccy,Type,Min Deposit,Valid Until,1D,1W,1M,2M,3M,4M,5M,6M,7M,8M,
 11 Dec 2026,CIMB SG,USD,Promo / special,"10,000",,,,3.80%,,4.00%,,,4.40%,,,,,,4.60%,"Exclusive Online Promotion; min 10,000 units; from 1 Nov 2026",Valid,Keep (newest)
 11 Dec 2026,Citibank SG,SGD,Citigold promotion,,,,,,,1.65%,,,2.10%,,,1.80%,,,,"Citigold segment; verify customer eligibility, fresh-funds requirements and campaign-specific terms.",Valid,Keep (newest)
 11 Dec 2026,Citibank SG,USD,Promo / special,"5,000",,,,,,4.00%,,,4.50%,,,,,,,New funds only; USD TD promo; Citigold,Valid,Keep (newest)
+11 Dec 2026,DBS,USD,Board rate,"500,000",,,,4.15%,4.22%,4.19%,,,4.60%,,,,,,4.70%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Valid,Keep (newest)
 11 Dec 2026,DBS SG,SGD,Board rate,"500,000",,,,0.05%,0.05%,0.15%,0.25%,0.40%,0.80%,0.95%,1.00%,1.00%,1.00%,1.00%,1.00%,DBS exact tier visible in rendered text; cross-check rate row before placement.,Valid,Keep (newest)
 11 Dec 2026,DBS SG,USD,Board rate,"500,000",,,,4.15%,4.22%,4.19%,,,4.60%,,,,,,4.70%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Valid,Keep (newest)
 11 Dec 2026,Maybank MY,SGD,Fixed,,,1.65%,1.80%,1.90%,2.05%,2.10%,2.05%,2.00%,2.00%,1.95%,1.90%,1.90%,1.90%,1.85%,1.85%,"Manual PDF OCR (Fixed col only; Date=Printed on PDF; 2 weeks=1.85%, 3 weeks=1.90%)",ACTIVE,KEEP
@@ -51,6 +52,7 @@ Date Quoted,Bank,Ccy,Type,Min Deposit,Valid Until,1D,1W,1M,2M,3M,4M,5M,6M,7M,8M,
 8 Dec 2026,CIMB SG,SGD,Preferred Banking rate,,,,,,,1.40%,,,2.25%,,,2.25%,,,2.35%,Preferred Banking option only; eligibility and minimum deposit must be confirmed.,Valid,Redundant
 8 Dec 2026,Citibank SG,SGD,Citigold promotion,,,,,,,1.65%,,,2.10%,,,1.80%,,,,"Citigold segment; verify customer eligibility, fresh-funds requirements and campaign-specific terms.",Valid,Redundant
 8 Dec 2026,Citibank SG,USD,Promo / special,"5,000",,,,,,4.00%,,,4.50%,,,,,,,New funds only; USD TD promo; Citigold,Valid,Redundant
+8 Dec 2026,DBS,USD,Board rate,"500,000",,,,4.14%,4.21%,4.17%,,,4.57%,,,,,,4.67%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Valid,Keep
 8 Dec 2026,DBS SG,SGD,Board rate,"500,000",,,,0.05%,0.05%,0.15%,0.25%,0.40%,0.80%,0.95%,1.00%,1.00%,1.00%,1.00%,1.00%,DBS exact tier visible in rendered text; cross-check rate row before placement.,Valid,Redundant
 8 Dec 2026,DBS SG,USD,Board rate,"500,000",,,,4.14%,4.21%,4.17%,,,4.57%,,,,,,4.67%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Valid,Keep
 8 Dec 2026,Maybank MY,SGD,Board rate,,,1.40%,1.45%,1.85%,2.05%,2.10%,2.05%,2.00%,1.95%,1.95%,1.90%,1.90%,1.90%,1.85%,1.85%,Maybank MY Deposit Counter Rates screenshot (8-Dec-2026); Fixed column; Overnight mapped to 1D; 2W 1.60%; 3W 1.65%; min deposit not shown,Valid,Keep
@@ -66,6 +68,7 @@ Date Quoted,Bank,Ccy,Type,Min Deposit,Valid Until,1D,1W,1M,2M,3M,4M,5M,6M,7M,8M,
 04 Dec 2026,CIMB MY,USD,Board rate,,,3.50%,3.55%,4.05%,4.30%,4.50%,4.50%,4.50%,4.60%,4.60%,4.60%,4.65%,4.65%,4.65%,4.70%,"FCFD board, effective 4 December 2026",ACTIVE,KEEP
 1 Dec 2026,Bank of East Asia,USD,Board rate,"10,000",,,3.07%,3.42%,3.62%,3.92%,,,4.12%,,,,,,4.42%,FCFD board; USD10K min; band 'United States Dollar USD USD10K/20K 3.07 3.42 3.62 3.92 4.12',Expired,Keep
 1 Dec 2026,Citibank SG,USD,Promo / special,"5,000",,,,,,4.00%,,,4.50%,,,,,,,New funds only; USD TD promo; Citigold,Expired,Redundant
+1 Dec 2026,DBS,USD,Board rate,"500,000",,,,3.99%,4.13%,4.09%,,,4.48%,,,,,,4.58%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Expired,Keep
 1 Dec 2026,DBS SG,USD,Board rate,"500,000",,,,3.99%,4.13%,4.09%,,,4.48%,,,,,,4.58%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Expired,Keep
 1 Dec 2026,Maybank SG,USD,Board rate,"100,000",,,,3.55%,3.75%,3.85%,,,4.00%,,,,,,,"FCY Term Deposit-i Tier 3; min USD 100,000",Expired,Keep
 1 Dec 2026,SC SG,USD,Promo / special,"25,000",8 Dec 2026,,,,,,,,,,,,,,4.40%,"USD TD promo, fresh funds, Priority tier; min USD 25,000; placement window to 8 Dec 2026; tiers seen: Rates applied 4.40%",Expired,Keep
@@ -77,6 +80,7 @@ Date Quoted,Bank,Ccy,Type,Min Deposit,Valid Until,1D,1W,1M,2M,3M,4M,5M,6M,7M,8M,
 22 Nov 2026,BOC SG,USD,Promo / special,"2,000",,,,3.80%,,4.00%,,,4.40%,,,4.30%,,,4.60%,Promo board 16 Nov 2026; https://www.bankofchina.com/sg/bocinfo/bi3/bi31/202611/t20261116_25705938.html,Expired,Keep
 22 Nov 2026,CIMB MY,USD,Board rate,,,3.50%,3.55%,3.90%,4.10%,4.37%,4.40%,4.40%,4.48%,4.50%,4.50%,4.55%,4.55%,4.60%,4.70%,"FCFD board, effective 30 October 2026; min deposit not shown",Expired,Keep
 22 Nov 2026,CIMB SG,USD,Promo / special,"10,000",,,,3.70%,,4.00%,,,4.20%,,,,,,4.50%,"Exclusive Online Promotion; min 10,000 units; from 1 Nov 2026",Expired,Keep
+22 Nov 2026,DBS,USD,Board rate,"500,000",,,,3.96%,4.13%,4.11%,,,4.54%,,,,,,4.64%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Expired,Keep
 22 Nov 2026,DBS SG,USD,Board rate,"500,000",,,,3.96%,4.13%,4.11%,,,4.54%,,,,,,4.64%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Expired,Keep
 22 Nov 2026,Maybank SG,USD,Board rate,"100,000",,,,3.55%,3.75%,3.90%,,,4.05%,,,,,,,"FCY Term Deposit-i Tier 3; min USD 100,000",Expired,Keep
 22 Nov 2026,OCBC SG,USD,Board rate,"500,000",,,,3.66%,3.85%,3.92%,,,3.90%,,3.90%,3.99%,,,3.89%,"OCBC FC Time Deposit; tier 'Above $500,000'; page as at 21 Nov 2026; value date 24/11/2026",Expired,Keep
@@ -84,32 +88,38 @@ Date Quoted,Bank,Ccy,Type,Min Deposit,Valid Until,1D,1W,1M,2M,3M,4M,5M,6M,7M,8M,
 22 Nov 2026,UOB SG,USD,Board rate,"250,000",,,2.88%,3.72%,3.86%,3.91%,,,3.86%,,,,,,3.91%,"Online FCFD feed; band '250,000 - 499,999'; as at 20 November 2026 05:25:56 PM",Expired,Keep
 13 Nov 2026,Bank of East Asia,USD,Board rate,"10,000",,,3.07%,3.42%,3.59%,3.87%,,,3.92%,,,,,,4.32%,FCFD board; USD10K min; band 'United States Dollar USD USD10K/20K 3.07 3.42 3.59 3.87 3.92',Expired,Keep
 13 Nov 2026,BOC SG,USD,Promo / special,"2,000",,,,3.80%,,4.00%,,,4.40%,,,4.30%,,,4.60%,Promo board 10 Nov 2026; https://www.bankofchina.com/sg/bocinfo/bi3/bi31/202611/t20261110_25704413.html,Expired,Keep
+13 Nov 2026,DBS,USD,Board rate,"500,000",,,,3.89%,4.02%,4.04%,,,4.45%,,,,,,4.55%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Expired,Keep
 13 Nov 2026,DBS SG,USD,Board rate,"500,000",,,,3.89%,4.02%,4.04%,,,4.45%,,,,,,4.55%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Expired,Keep
 13 Nov 2026,Maybank SG,USD,Board rate,"100,000",,,,3.55%,3.65%,3.75%,,,3.95%,,,,,,,"FCY Term Deposit-i Tier 3; min USD 100,000",Expired,Keep
 13 Nov 2026,SC SG,USD,Promo / special,"25,000",19 Nov 2026,,,,,,,,,,,,,,4.40%,"USD TD promo, fresh funds, Priority tier; min USD 25,000; placement window to 19 Nov 2026; tiers seen: Rates applied 4.40%",Expired,Keep
 6 Nov 2026,BOC SG,USD,Promo / special,"200,000",,,,3.80%,,4.00%,,,4.50%,,,4.30%,,,4.65%,Promo board 02 Nov 2026; https://www.bankofchina.com/sg/bocinfo/bi3/bi31/202611/t20261102_25701554.html,Expired,Keep
+6 Nov 2026,DBS,USD,Board rate,"500,000",,,,3.80%,3.92%,3.92%,,,4.29%,,,,,,4.39%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Expired,Keep
 6 Nov 2026,DBS SG,USD,Board rate,"500,000",,,,3.80%,3.92%,3.92%,,,4.29%,,,,,,4.39%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Expired,Keep
 6 Nov 2026,Maybank MY,USD,Board rate,,,3.75%,3.82%,4.00%,4.20%,4.25%,4.30%,4.32%,4.35%,4.37%,4.40%,4.45%,4.47%,4.50%,4.55%,Deposit Counter Rates board; Overnight mapped to 1D,Expired,Keep
 6 Nov 2026,Maybank SG,USD,Board rate,"100,000",,,,3.50%,3.60%,3.65%,,,3.75%,,,,,,,"FCY Term Deposit-i Tier 3; min USD 100,000",Expired,Keep
 6 Nov 2026,SC SG,USD,Promo / special,"25,000",11 Nov 2026,,,,,,,,,,,,,,4.40%,"USD TD promo, fresh funds, Priority tier; min USD 25,000; placement window to 11 Nov 2026; tiers seen: Rates applied 4.40%",Expired,Keep
 6 Nov 2026,UOB SG,USD,Board rate,"250,000",,,2.87%,3.57%,3.73%,3.74%,,,3.63%,,,,,,3.62%,"Online FCFD feed; band '250,000 - 499,999'; as at 06 November 2026 11:46:12 AM",Expired,Keep
 3 Nov 2026,CIMB MY,USD,Promo / special,,4 Nov 2026,,,,,4.40%,,,,,,,,,,RM appealed for a deviation from the published 4.37% for 3M. Reverted 4.4% (+0.03% from Board Rates).,Expired,Keep (newest)
+2 Nov 2026,DBS,USD,Board rate,"500,000",,,,3.80%,3.91%,3.90%,,,4.29%,,,,,,4.39%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Expired,Keep
 2 Nov 2026,DBS SG,USD,Board rate,"500,000",,,,3.80%,3.91%,3.90%,,,4.29%,,,,,,4.39%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Expired,Keep
 2 Nov 2026,SC SG,USD,Promo / special,"25,000",2 Nov 2026,,,,,,,,,,,,,,4.40%,"USD TD promo, fresh funds, Priority tier; min USD 25,000; placement window to 2 Nov 2026; tiers seen: Rates applied 4.40%",Expired,Keep
 2 Nov 2026,UOB SG,USD,Board rate,"250,000",,,2.87%,3.58%,3.73%,3.75%,,,3.68%,,,,,,3.73%,"Online FCFD feed; band '250,000 - 499,999'; as at 02 November 2026 04:35:51 PM",Expired,Keep
 1 Nov 2026,BOC SG,USD,Promo / special,"200,000",1 Nov 2026,,,3.80%,,4.00%,,,4.50%,,,4.30%,,,4.65%,Promo board 26 Oct 2026; https://www.bankofchina.com/sg/bocinfo/bi3/bi31/202610/t20261026_25699946.html,Expired,Keep
 1 Nov 2026,CIMB SG,USD,Promo / special,"10,000",,,,3.80%,,4.00%,,,4.40%,,,,,,4.60%,"Exclusive Online Promotion; min 10,000 units; from 1 Nov 2026",Expired,Keep
+1 Nov 2026,DBS,USD,Board rate,"500,000",,,,3.81%,3.92%,3.92%,,,4.32%,,,,,,4.42%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Expired,Keep
 1 Nov 2026,DBS SG,USD,Board rate,"500,000",,,,3.81%,3.92%,3.92%,,,4.32%,,,,,,4.42%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank",Expired,Keep
 1 Nov 2026,RHB SG,USD,Promo / special,"5,000",,,,,,4.00%,,,4.20%,,,,,,4.60%,"USD promotion; min USD 5,000; rates read from screenshot",Expired,Keep (newest)
 1 Nov 2026,UOB SG,USD,Board rate,"250,000",,,2.88%,3.54%,3.66%,3.69%,,,3.63%,,,,,,3.67%,"Online FCFD feed; band '250,000 - 499,999'; as at 30 October 2026 04:36:00 PM",Expired,Keep
 31 Oct 2026,CIMB SG,USD,Board rate,"10,000",,,,,,3.70%,,,4.00%,,,,,,4.20%,"Online FCFD rates; min 10,000 units",Expired,Keep (newest)
 31 Oct 2026,SC SG,USD,Promo / special,"25,000",2 Nov 2026,,,,,,,,,,,,,,4.40%,"USD TD promo, fresh funds, Priority tier; min USD 25,000; placement window to 2 Nov 2026; tiers seen: Priority 4.40%",Expired,Keep
+30 Oct 2026,DBS,USD,Board rate,"250,000",,,,3.81%,3.92%,3.92%,,,4.32%,,,,,,4.42%,"Top band USD 250k-500k, capped at 500k - ask the rate for the full ~USD 600k pot; 1D/1W not offered",Expired,Keep
 30 Oct 2026,DBS SG,USD,Board rate,"250,000",,,,3.81%,3.92%,3.92%,,,4.32%,,,,,,4.42%,"Top band USD 250k-500k, capped at 500k - ask the rate for the full ~USD 600k pot; 1D/1W not offered",Expired,Keep
 30 Oct 2026,Maybank MY,USD,Board rate,,,3.75%,3.82%,4.00%,4.20%,4.25%,4.30%,4.32%,4.35%,4.37%,4.40%,4.45%,4.47%,4.50%,4.55%,Deposit Counter Rates board; Fixed USD column; published 30 Oct 2026; min deposit not shown,Expired,Keep
 25 Oct 2026,CIMB MY,USD,Board rate,,,,,3.90%,4.10%,4.20%,,,4.30%,,,4.35%,,,4.50%,"Board headed ""Effective 25 Sep 20.."" (year cut off, assumed 2026); min deposit not shown",Expired,Keep
 25 Oct 2026,Citibank SG,USD,Promo / special,"5,000",,,,,,4.00%,,,4.50%,,,,,,,"New funds only; USD 5,000 to <5,000,000; no Citigold split shown",Expired,Keep
 25 Oct 2026,RHB SG,USD,Board rate,"5,000",,,,,,4.00%,,,4.20%,,,,,,4.60%,,Expired,Keep (newest)
 25 Oct 2026,SC SG,USD,Promo / special,"25,000",27 Oct 2026,,,,,,,,,,,,,,4.40%,"Priority Banking tier (Personal 4.30%, Priority Private 4.60%); fresh funds only; placement window 9-27 Oct 2026",Expired,Keep
+23 Oct 2026,DBS,USD,Board rate,"250,000",,,,3.84%,3.94%,3.92%,,,4.34%,,,,,,4.44%,Top amount band USD 250k-500k; lower bands pay 0.10-0.30% less,Expired,Keep
 23 Oct 2026,DBS SG,USD,Board rate,"250,000",,,,3.84%,3.94%,3.92%,,,4.34%,,,,,,4.44%,Top amount band USD 250k-500k; lower bands pay 0.10-0.30% less,Expired,Keep
 23 Oct 2026,Maybank MY,USD,Board rate,,,,,4.00%,4.30%,4.35%,,,4.45%,,,4.55%,,,4.65%,"Deposit Counter Rates board; low-res image, rates read by eye (1Y confirmed by you); min deposit not shown",Expired,Keep
 23 Oct 2026,UOB SG,USD,Board rate,"250,000",,,,3.57%,3.67%,3.71%,,,3.66%,,,,,,3.74%,"Band USD 250,000-499,999; smaller bands pay up to 0.30% less",Expired,Keep
