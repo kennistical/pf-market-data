@@ -943,7 +943,7 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             except Exception as e:
                 print(f"  [USD UOB SG] FAILED: {e}")
 
-            # 3. DBS USD
+            # 3. DBS SG USD
             try:
                 h = await page_html("https://www.dbs.com.sg/personal/rates-online/foreign-currency-fixed-deposits.page", wait=9000)
                 best = None
@@ -975,7 +975,7 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                     collected.append(
                         build_csv_row(
                             query_date_str,
-                            "DBS",
+                            "DBS SG",
                             "USD",
                             "Board rate",
                             {k: v * 100.0 for k, v in out.items()},
@@ -983,9 +983,9 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                             notes="FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank (date sourced from query/run date)",
                         )
                     )
-                    print("  [USD DBS] OK")
+                    print("  [USD DBS SG] OK")
             except Exception as e:
-                print(f"  [USD DBS] FAILED: {e}")
+                print(f"  [USD DBS SG] FAILED: {e}")
 
             # 4. Bank of East Asia USD
             try:
