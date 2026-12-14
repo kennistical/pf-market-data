@@ -52,19 +52,19 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 36px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--accent);
-      background: var(--pill-bg);
-      border: 1px solid var(--pill-border);
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      color: #ffffff;
+      background: var(--surface);
+      border: 1px solid var(--border);
       text-decoration: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
     }
 
     .home-link:hover {
-      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      background: var(--surface-2);
     }
 
     .meta-pills {
@@ -307,10 +307,8 @@
   <main class="container">
     <div class="top-bar">
       <a class="home-link" href="./index.html" aria-label="Home" title="Home">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 10.5L12 3l9 7.5" />
-          <path d="M5 9.5V20h14V9.5" />
-          <path d="M9.5 20v-6h5v6" />
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 3.1 2.5 11.4c-.4.3-.2 1 .4 1H5v7.6c0 .6.4 1 1 1h4.5v-6h3v6H18c.6 0 1-.4 1-1v-7.6h2.1c.6 0 .8-.7.4-1L12 3.1z" />
         </svg>
       </a>
       <div class="meta-pills">
@@ -437,8 +435,8 @@
 
   <script>
     const CSV_CANDIDATES = [
-      "./FD_Quotes.csv",
-      "FD_Quotes.csv"
+      "../data/history/FD_Quotes.csv",
+      "./data/history/FD_Quotes.csv"
     ];
 
     const TENORS = ["1D","1W","1M","2M","3M","4M","5M","6M","7M","8M","9M","10M","11M","1Y"];
@@ -667,13 +665,13 @@
       const errEl = document.getElementById("errorBanner");
       errEl.style.display = "none";
       try {
-        const { text, url } = await fetchFirstCsv();
+        const { text } = await fetchFirstCsv();
         allRows = parseCsv(text);
         populateFilters();
         render();
         const now = new Date().toLocaleString("en-SG", { timeZone: "Asia/Singapore", hour12: false });
         document.getElementById("loadedAtPill").textContent = `Loaded: ${now} SGT`;
-        document.getElementById("sourcePill").textContent = `Source: ${url}`;
+        document.getElementById("sourcePill").textContent = "Source: FD_Quotes.csv";
       } catch (err) {
         errEl.textContent = err.message;
         errEl.style.display = "block";
