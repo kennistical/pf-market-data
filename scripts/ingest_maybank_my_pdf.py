@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render uploaded Maybank MY FCArates.pdf, dynamically anchor columns/rows, and write USD/SGD Fixed rates to FD_Quotes.csv."""
+"""Render Maybank MY FCArates.pdf, dynamically anchor columns/rows, and write USD/SGD Fixed rates to FD_Quotes.csv."""
 
 from __future__ import annotations
 
@@ -91,6 +91,12 @@ def get_sgt_now() -> dt.datetime:
         return dt.datetime.now(ZoneInfo("Asia/Singapore"))
     except Exception:
         return dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+
+
+def parse_bool_env(val: Optional[str], default: bool = True) -> bool:
+    if val is None or str(val).strip() == "":
+        return default
+    return str(val).strip().lower() in ("1", "true", "yes", "on")
 
 
 def resolve_target_pdfs(explicit_path: Optional[str]) -> List[Path]:
@@ -407,7 +413,7 @@ def build_row(
             notes_parts.append(f"{extra}={tenor_rates[extra]}")
     date_note = "Date=Query Date (SGT)" if used_query_date else "Date=Printed on PDF"
     extra_str = f"; {', '.join(notes_parts)}" if notes_parts else ""
-    row["Conditions / Notes"] = f"Manual PDF OCR (Fixed col only; {date_note}{extra_str})"
+    row["Conditions / Notes"] = f"Automated PDF OCR (Fixed col only; {date_note}{extra_str})"
     row["Status"] = "ACTIVE"
     row["Retention"] = "KEEP"
     return row
@@ -446,12 +452,25 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="OCR Maybank MY PDF into FD_Quotes.csv")
     parser.add_argument("--pdf", default=os.environ.get("MBMY_PDF_PATH", ""), help="Optional PDF path")
     parser.add_argument("--csv", default=str(DEFAULT_CSV), help="Target CSV path")
+    parser.add_argument(
+        "--delete-pdf",
+        dest="delete_pdf",
+        action="store_true",
+        default=parse_bool_env(os.environ.get("MBMY_DELETE_PDF"), default=True),
+        help="Delete processed PDF file after successful CSV upsert",
+    )
+    parser.add_argument(
+        "--keep-pdf",
+        dest="delete_pdf",
+        action="store_false",
+        help="Keep processed PDF file after successful CSV upsert",
+    )
     args = parser.parse_args()
 
     query_date_str = get_sgt_now().strftime("%d %b %Y")
     pdfs = resolve_target_pdfs(args.pdf or None)
     if not pdfs:
-        print(f"No PDF found at {HARDCODED_PDF_PATH} or in {HARDCODED_DROP_DIR}. Upload FCArates.pdf first and re-run.")
+        print(f"No PDF found at {HARDCODED_PDF_PATH} or in {HARDCODED_DROP_DIR}. Nothing to ingest.")
         return 0
 
     rows_to_write: List[Dict[str, str]] = []
@@ -484,9 +503,12 @@ def main() -> int:
     if rows_to_write:
         upsert_csv(Path(args.csv), rows_to_write)
         print(f"Updated {args.csv} with {len(rows_to_write)} Maybank MY rows.")
-        for pdf_path in processed_pdfs:
-            pdf_path.unlink(missing_ok=True)
-            print(f"Deleted processed PDF: {pdf_path}")
+        if args.delete_pdf:
+            for pdf_path in processed_pdfs:
+                pdf_path.unlink(missing_ok=True)
+                print(f"Deleted processed PDF: {pdf_path}")
+        else:
+            print("Keeping processed PDF(s) (--keep-pdf / MBMY_DELETE_PDF=false).")
 
     return 0
 
