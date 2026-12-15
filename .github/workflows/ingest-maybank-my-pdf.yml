@@ -5,13 +5,8 @@ on:
     - cron: "0 2 * * 1-5" # 10:00 AM SGT (02:00 UTC) Mon-Fri
   workflow_dispatch:
     inputs:
-      pdf_url:
-        description: "Direct PDF URL (defaults to Maybank MY FCArates.pdf)"
-        required: false
-        default: "https://www.maybank2u.com.my/iwov-resources/pdf/personal/rates/FCArates.pdf"
-        type: string
       pdf_path:
-        description: "Optional local/repo PDF path override (leave blank to use downloaded PDF or data/bootstrap/ fallback)"
+        description: "Optional specific path to uploaded PDF (leave blank to auto-detect in data/bootstrap/)"
         required: false
         default: ""
         type: string
@@ -20,7 +15,7 @@ permissions:
   contents: write
 
 jobs:
-  download-and-ocr-maybank-my:
+  ocr-maybank-my:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -34,81 +29,18 @@ jobs:
       - name: Install system OCR & Python packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends curl tesseract-ocr libtesseract-dev
+          sudo apt-get install -y --no-install-recommends tesseract-ocr libtesseract-dev
           python -m pip install --upgrade pip
           pip install pypdfium2 pillow pytesseract
 
-      - name: Download Maybank MY FCArates.pdf to runner temp
-        id: download_pdf
-        env:
-          PDF_URL: ${{ inputs.pdf_url || 'https://www.maybank2u.com.my/iwov-resources/pdf/personal/rates/FCArates.pdf' }}
-          PDF_PATH_INPUT: ${{ inputs.pdf_path }}
-          TMP_PDF_PATH: "/tmp/FCArates.pdf"
-        run: |
-          set -euo pipefail
-          if [ -n "${PDF_PATH_INPUT}" ]; then
-            echo "Using explicit pdf_path input: ${PDF_PATH_INPUT}"
-            echo "active_pdf=${PDF_PATH_INPUT}" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          is_valid_pdf() {
-            [ -s "$1" ] && head -c 4 "$1" | grep -q "%PDF"
-          }
-
-          rm -f "${TMP_PDF_PATH}"
-          if curl -fSL --http1.1 --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 45 \
-            -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
-            -H "Referer: https://www.maybank2u.com.my/" \
-            -H "Accept: application/pdf,application/octet-stream,*/*" \
-            -H "Accept-Language: en-US,en;q=0.9" \
-            -H "Connection: close" \
-            -o "${TMP_PDF_PATH}" "${PDF_URL}" && is_valid_pdf "${TMP_PDF_PATH}"; then
-            echo "Downloaded valid PDF via curl (--http1.1) to ${TMP_PDF_PATH} ($(wc -c < "${TMP_PDF_PATH}") bytes)"
-            echo "active_pdf=${TMP_PDF_PATH}" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          rm -f "${TMP_PDF_PATH}"
-          if python - <<'PY'
-          import os, urllib.request
-
-          url = os.environ["PDF_URL"]
-          out = os.environ["TMP_PDF_PATH"]
-          req = urllib.request.Request(
-              url,
-              headers={
-                  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-                  "Referer": "https://www.maybank2u.com.my/",
-                  "Accept": "application/pdf,application/octet-stream,*/*",
-                  "Accept-Language": "en-US,en;q=0.9",
-              },
-          )
-          with urllib.request.urlopen(req, timeout=45) as resp:
-              data = resp.read()
-          if not data.startswith(b"%PDF"):
-              raise SystemExit(1)
-          with open(out, "wb") as f:
-              f.write(data)
-          PY
-          then
-            echo "Downloaded valid PDF via Python to ${TMP_PDF_PATH} ($(wc -c < "${TMP_PDF_PATH}") bytes)"
-            echo "active_pdf=${TMP_PDF_PATH}" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          rm -f "${TMP_PDF_PATH}"
-          echo "::warning::Direct download failed or returned non-PDF from ${PDF_URL}; falling back to local/drop-folder PDF resolution."
-          echo "active_pdf=" >> "$GITHUB_OUTPUT"
-
       - name: Run Maybank MY PDF ingestion script
         env:
-          MBMY_PDF_PATH: ${{ steps.download_pdf.outputs.active_pdf }}
-          MBMY_PDF_FILE: ${{ steps.download_pdf.outputs.active_pdf }}
+          MBMY_PDF_PATH: ${{ inputs.pdf_path }}
+          MBMY_PDF_FILE: ${{ inputs.pdf_path }}
           MBMY_DELETE_PDF: "true"
         run: python scripts/ingest_maybank_my_pdf.py
 
-      - name: Commit updated FD_Quotes.csv and clean drop folder
+      - name: Commit updated FD_Quotes.csv and remove processed PDF
         env:
           MBMY_PDF_PATH: ${{ inputs.pdf_path }}
         run: |
