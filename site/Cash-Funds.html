@@ -316,15 +316,6 @@
       margin-bottom: 0;
     }
 
-    .status-footer code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.88em;
-      padding: 1px 6px;
-      border-radius: 5px;
-      background: rgba(148, 163, 184, 0.14);
-      color: #e2e8f0;
-    }
-
     .error-banner {
       display: none;
       margin-bottom: 16px;
@@ -383,7 +374,7 @@
     <section class="chart-panel">
       <div class="chart-header">
         <h2 class="chart-title" id="chartTitle">Historical NAV (SGD) · 1Y</h2>
-        <div class="chart-note" id="chartNote">Ranked #1 (best) to #5 (worst) over 1Y · Click legend items to show/hide funds</div>
+        <div class="chart-note" id="chartNote">Cards ranked #1 (best) to #5 (worst) over 1Y · Click legend to toggle funds</div>
       </div>
 
       <div class="cards-grid" id="cardsGrid" aria-label="Ranked SGD Cash & Money Market Fund Performance"></div>
@@ -396,10 +387,10 @@
     <footer class="status-footer" id="statusFooter" aria-label="Dataset Coverage and Notes">
       <p id="coverageSummary">Coverage: Loading dataset coverage...</p>
       <p>
-        Source: <code>../data/history/Cash_Funds_NAV.csv</code> (read-only display; CSV schema, date ordering/keys, and recorded values are never modified).
+        Data note: Read-only historical NAV display; underlying dataset values are not modified by this view.
       </p>
       <p>
-        Carry-forward &amp; publication note: <code>Cash_Funds_NAV.csv</code> contains unchanged/carried entries across weekends, public holidays, or non-trading days as recorded in the dataset. Because the CSV contains only <code>NAV date</code> and fund NAV columns without separate publication/trading indicators, an unchanged value on a later row cannot be distinguished from the dataset alone as either a genuine unchanged published NAV or a forward-filled carry, and no new publication event is implied.
+        Carry-forward &amp; publication note: The historical dataset contains unchanged/carried entries across weekends, public holidays, or non-trading days as recorded. Because the dataset records only valuation dates and fund NAV figures without separate publication or trading-day indicators, an unchanged value on a later date cannot be distinguished from the data alone as either a genuine unchanged published NAV or a forward-filled carry, and no new publication event is implied.
       </p>
     </footer>
   </main>
@@ -757,7 +748,7 @@
       } else {
         titleEl.textContent = `Historical NAV (SGD) · ${rangeLabel}`;
         noteEl.textContent =
-          `Cards ranked #1 (best) to #5 (worst) over ${rangeLabel} · Actual recorded CSV NAV values · Click legend to toggle funds`;
+          `Cards ranked #1 (best) to #5 (worst) over ${rangeLabel} · Click legend to toggle funds`;
       }
 
       const labels = rows.map((r) => r.date);
@@ -905,13 +896,13 @@
 
       try {
         const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${CSV_URL}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} while retrieving NAV data`);
         const text = await res.text();
         const parsed = parseCSV(text);
         allRows = parsed.rows;
 
         if (!allRows.length) {
-          throw new Error("No valid rows found in Cash_Funds_NAV.csv.");
+          throw new Error("No valid NAV rows found in dataset.");
         }
 
         const firstDate = allRows[0].date;
@@ -933,7 +924,7 @@
       } catch (err) {
         showDebug(`Unable to load cash funds NAV data: ${err.message}`);
         metaEl.textContent = `Rendered: ${stamp} | Failed to load cash funds NAV history`;
-        covEl.textContent = "Coverage: Unable to load Cash_Funds_NAV.csv.";
+        covEl.textContent = "Coverage: Unable to load historical NAV dataset.";
       }
     }
 
