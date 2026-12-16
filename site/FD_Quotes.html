@@ -359,7 +359,7 @@
       color: var(--muted);
       font-weight: 700;
       text-align: left;
-      padding: 10px 10px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       cursor: pointer;
       user-select: none;
@@ -377,9 +377,10 @@
     }
 
     tbody td {
-      padding: 9px 10px;
+      padding: 10px 12px;
       border-bottom: 1px solid rgba(37, 51, 77, 0.55);
       color: var(--text);
+      vertical-align: top;
     }
 
     tbody tr:hover {
@@ -404,12 +405,34 @@
       color: var(--sgd);
     }
 
+    thead th.notes-col {
+      min-width: 460px;
+    }
+
     .notes-cell {
-      max-width: 320px;
+      min-width: 460px;
+      max-width: 600px;
       white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
       color: var(--muted);
-      font-size: 0.78rem;
-      line-height: 1.35;
+      font-size: 0.80rem;
+      line-height: 1.4;
+      padding-right: 18px;
+    }
+
+    thead th.type-col {
+      min-width: 210px;
+      padding-left: 16px;
+    }
+
+    .type-cell {
+      min-width: 210px;
+      max-width: 260px;
+      white-space: normal;
+      line-height: 1.38;
+      padding-left: 16px;
+      color: var(--text);
     }
 
     .error-banner {
@@ -636,6 +659,13 @@
       return isNaN(n) ? null : n;
     }
 
+    function formatRateDisplay(rawVal) {
+      const n = parseRateNum(rawVal);
+      if (n === null) return "";
+      const trimmed = n.toFixed(4).replace(/(\.\d{2}\d*?)0+$/, "$1");
+      return `${trimmed}%`;
+    }
+
     function extractDisplayDate(row) {
       const notes = String(row["Conditions / Notes"] || "");
       const m = notes.match(
@@ -670,6 +700,8 @@
         const th = document.createElement("th");
         th.textContent = col + (sortCol === col ? (sortDir === "asc" ? " ▲" : " ▼") : "");
         if (col === activeTenor) th.classList.add("active-tenor");
+        if (col === "Conditions / Notes") th.classList.add("notes-col");
+        if (col === "Type") th.classList.add("type-col");
         th.addEventListener("click", () => {
           if (sortCol === col) sortDir = sortDir === "asc" ? "desc" : "asc";
           else { sortCol = col; sortDir = TENORS.includes(col) || col === "Date Quoted" ? "desc" : "asc"; }
@@ -747,10 +779,7 @@
 
         winners.sort((a, b) => (b._dateMs - a._dateMs) || (a.Bank || "").localeCompare(b.Bank || ""));
         const primary = winners[0];
-        const rawRate = (primary[tenor] || "").trim();
-        const displayRate = rawRate.endsWith("%")
-          ? rawRate
-          : `${bestVal.toFixed(ccy === "USD" ? 2 : 4)}%`;
+        const displayRate = formatRateDisplay(bestVal);
 
         const uniqueBanks = [...new Set(winners.map(w => w.Bank).filter(Boolean))];
         const bankText = uniqueBanks.length === 1
@@ -848,8 +877,15 @@
           if (col === "Conditions / Notes") {
             return `<td class="notes-cell">${escapeHtml(val)}</td>`;
           }
-          const activeCls = col === tenor ? ' class="active-tenor"' : "";
-          return `<td${activeCls}>${escapeHtml(val || "—")}</td>`;
+          if (col === "Type") {
+            return `<td class="type-cell">${escapeHtml(val || "—")}</td>`;
+          }
+          if (TENORS.includes(col)) {
+            const formattedRate = formatRateDisplay(val);
+            const activeCls = col === tenor ? ' class="active-tenor"' : "";
+            return `<td${activeCls}>${escapeHtml(formattedRate || "—")}</td>`;
+          }
+          return `<td>${escapeHtml(val || "—")}</td>`;
         }).join("");
         return `<tr>${tds}</tr>`;
       }).join("");
