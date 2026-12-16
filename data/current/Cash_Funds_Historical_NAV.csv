@@ -1,6 +1,6 @@
 excel_col,fund_name,isin,nav,nav_date,source,captured_at_sgt,status
-C,Fullerton SGD Cash Fund A,SG9999005961,1.23711,2026-12-11,Fullerton SG (http),2026-12-11 20:17:31 SGT,STALE (kept prior) | FAILED: no fresh quote today (using history)
-D,Eastspring Cash A Fund,SG9999003511,1.232548,2026-12-14,Eastspring SG,2026-12-16 09:35:12 SGT,OK
-E,United SGD Money Market A1,SGXZ56370984,1.1276,2026-12-14,UOBAM SG,2026-12-16 09:35:12 SGT,OK
-F,Philip Money Market SGD,SG9999005987,1.3591,2026-12-15,POEMS (SG9999005987),2026-12-16 09:35:12 SGT,OK
-G,LionGlobal SGD Money Market A,SG9999002760,1.5074,2026-12-14,LionGlobal SG,2026-12-16 09:35:12 SGT,OK
+C,Fullerton SGD Cash Fund A,SG9999005961,1.2374,2026-12-15,POEMS (SG9999005961),2026-12-16 10:16:34 SGT,OK
+D,Eastspring Cash A Fund,SG9999003511,1.232548,2026-12-14,Eastspring SG,2026-12-16 09:35:12 SGT,"STALE (kept prior) | FAILED: TimeoutError: Page.goto: Timeout 60000ms exceeded. Call log: - navigating to ""https://www.eastspring.com/sg/funds"""
+E,United SGD Money Market A1,SGXZ56370984,1.1276,2026-12-14,UOBAM SG,2026-12-16 10:16:34 SGT,OK
+F,Philip Money Market SGD,SG9999005987,1.3591,2026-12-15,POEMS (SG9999005987),2026-12-16 10:16:34 SGT,OK
+G,LionGlobal SGD Money Market A,SG9999002760,1.5074,2026-12-14,LionGlobal SG,2026-12-16 10:16:34 SGT,OK
