@@ -974,4 +974,436 @@ async def fetch_usd_quotes(date_str: str, run_ts_sgt: str) -> List[Dict[str, str
     try:
         url = "https://www.ocbc.com/personal-banking/deposits/fixed-deposit-account"
         h, _ = await render_page_playwright(url, expand_keywords=("Foreign Currency", "Time Deposit"))
-        rates = parse_usd_tenor_grid(h,
+        rates = parse_usd_tenor_grid(h, require_usd=True)
+        if len(rates) >= 3:
+            rows.append(build_csv_row(date_str, "OCBC SG", "USD", "Promo / special", rates, "5,000", "", f"OCBC USD Time Deposit (retrieved {run_ts_sgt})"))
+            print("[USD OCBC SG] OK")
+        else:
+            print("[USD OCBC SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[USD OCBC SG] FAILED: {e}")
+
+    # 2. UOB SG (USD)
+    try:
+        url = "https://www.uob.com.sg/personal/save/fixed-deposits/foreign-currency-fixed-deposit.page"
+        h, _ = await render_page_playwright(url, expand_keywords=("US Dollar", "USD"))
+        rates = parse_usd_tenor_grid(h, amount=USD_AMOUNT, require_usd=True)
+        if len(rates) >= 3:
+            rows.append(build_csv_row(date_str, "UOB SG", "USD", "Board rate", rates, "250,000", "", f"UOB USD FD top band >=250k (retrieved {run_ts_sgt})"))
+            print("[USD UOB SG] OK")
+        else:
+            print("[USD UOB SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[USD UOB SG] FAILED: {e}")
+
+    # 3. DBS SG (USD)
+    try:
+        url = "https://www.dbs.com.sg/personal/rates-online/foreign-currency-fixed-deposit.page"
+        resp = http_get(url)
+        rates = parse_usd_tenor_grid(resp.text, amount=USD_AMOUNT, require_usd=True)
+        if len(rates) >= 3:
+            rows.append(build_csv_row(date_str, "DBS SG", "USD", "Board rate", rates, "500,000", "", f"DBS USD FD board rate (retrieved {run_ts_sgt})"))
+            print("[USD DBS SG] OK")
+        else:
+            print("[USD DBS SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[USD DBS SG] FAILED: {e}")
+
+    # 4. Bank of East Asia (USD)
+    try:
+        url = "https://www.hkbea.com.sg/html/en/beasg-rates-fcy-fixed-deposit-rates-include.html"
+        resp = http_get(url)
+        rates = parse_usd_tenor_grid(resp.text, amount=USD_AMOUNT, require_usd=True)
+        if len(rates) >= 3:
+            rows.append(build_csv_row(date_str, "Bank of East Asia", "USD", "Board rate", rates, "10,000", "", f"BEA USD FD rate (retrieved {run_ts_sgt})"))
+            print("[USD Bank of East Asia] OK")
+        else:
+            print("[USD Bank of East Asia] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[USD Bank of East Asia] FAILED: {e}")
+
+    # 5. Maybank SG (USD)
+    try:
+        url = "https://www.maybank2u.com.sg/en/rates/deposits/foreign-currency-time-deposit.page"
+        h, _ = await render_page_playwright(url, expand_keywords=("US Dollar", "USD"))
+        rates = parse_usd_tenor_grid(h, amount=USD_AMOUNT, require_usd=True)
+        if len(rates) >= 3:
+            rows.append(build_csv_row(date_str, "Maybank SG", "USD", "Board rate", rates, "100,000", "", f"Maybank SG USD Time Deposit Tier 3 (retrieved {run_ts_sgt})"))
+            print("[USD Maybank SG] OK")
+        else:
+            print("[USD Maybank SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[USD Maybank SG] FAILED: {e}")
+
+    # 6. CIMB SG (USD)
+    try:
+        url = "https://www.cimb.com.sg/en/personal/help-support/rates-charges/rates/foreign-currency-fixed-deposit-rates.html"
+        h, _ = await render_page_playwright(url, expand_keywords=("USD", "Foreign Currency"))
+        rates = parse_usd_tenor_grid(h, amount=USD_AMOUNT, require_usd=True)
+        if len(rates) >= 3:
+            rows.append(build_csv_row(date_str, "CIMB SG", "USD", "Promo / special", rates, "10,000", "", f"CIMB SG USD FD rate (retrieved {run_ts_sgt})"))
+            print("[USD CIMB SG] OK")
+        else:
+            print("[USD CIMB SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[USD CIMB SG] FAILED: {e}")
+
+    # 7. Citibank SG (USD)
+    try:
+        url = "https://www.citibank.com.sg/wealth-management/citigold/privilges-and-offers/promotions/"
+        h, _ = await render_page_playwright(url, expand_keywords=("Time Deposit", "USD"))
+        rates = parse_usd_tenor_grid(h, amount=USD_AMOUNT, require_usd=True)
+        if len(rates) >= 2:
+            rows.append(build_csv_row(date_str, "Citibank SG", "USD", "Promo / special", rates, "5,000", "", f"Citibank SG USD Citigold promo (retrieved {run_ts_sgt})"))
+            print("[USD Citibank SG] OK")
+        else:
+            print("[USD Citibank SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[USD Citibank SG] FAILED: {e}")
+
+    # 8. SC SG (USD)
+    try:
+        url = "https://www.sc.com/sg/save/time-deposits/foreign-currency-time-deposit/"
+        h, _ = await render_page_playwright(url, expand_keywords=("US Dollar", "USD"))
+        rates = parse_usd_tenor_grid(h, amount=USD_AMOUNT, require_usd=True)
+        if len(rates) >= 2:
+            rows.append(build_csv_row(date_str, "SC SG", "USD", "Promo / special", rates, "25,000", "", f"SC SG USD Time Deposit (retrieved {run_ts_sgt})"))
+            print("[USD SC SG] OK")
+        else:
+            print("[USD SC SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[USD SC SG] FAILED: {e}")
+
+    # 9. BOC SG (USD)
+    try:
+        url = "https://www.bankofchina.com/sg/bocinfo/bi3/bi31/"
+        resp = http_get(url)
+        soup = BeautifulSoup(resp.text, "lxml")
+        sub_url = url
+        for a in soup.find_all("a", href=True):
+            if re.search(r"fixed\s+deposit|time\s+deposit|usd|foreign\s+currency", tidy_text(a.get_text()), re.I):
+                sub_url = urljoin(url, a["href"])
+                break
+        sub_resp = http_get(sub_url)
+        rates = parse_usd_tenor_grid(sub_resp.text, amount=USD_AMOUNT, require_usd=True)
+        if len(rates) >= 3:
+            rows.append(build_csv_row(date_str, "BOC SG", "USD", "Promo / special", rates, "2,000", "", f"BOC SG USD FD rate (retrieved {run_ts_sgt})"))
+            print("[USD BOC SG] OK")
+        else:
+            print("[USD BOC SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[USD BOC SG] FAILED: {e}")
+
+    return rows
+
+
+# ========================= SGD EXTRACTORS (v1.7.2) =========================
+def parse_dbs_sgd_exact_grid(html_text: str) -> Dict[str, float]:
+    """DBS SGD exact band parser for S$500,000 - S$999,999 (allows valid uniform 0.05%-5.00% board rates)."""
+    best: Dict[str, float] = {}
+    for raw_df in tables_from_html(html_text or ""):
+        df = df_to_str_frame(raw_df).reset_index(drop=True)
+        if df.shape[1] < 2:
+            continue
+        col_hdrs = [safe_str(x) for x in (raw_df.columns.get_level_values(-1) if isinstance(raw_df.columns, pd.MultiIndex) else raw_df.columns)]
+        col0_keys = [tenor_key(x) for x in df.iloc[:, 0].tolist()]
+        if sum(k is not None for k in col0_keys) >= 5:
+            target_ci = None
+            for ci, h in enumerate(col_hdrs):
+                nums = band_amounts_sgd(h)
+                if len(nums) >= 2 and abs(min(nums) - 500000) < 1 and 999000 <= max(nums) <= 1000000:
+                    target_ci = ci
+                    break
+            if target_ci is not None:
+                cand: Dict[str, float] = {}
+                for ri, tk in enumerate(col0_keys):
+                    if tk and target_ci < df.shape[1]:
+                        v = rate_pct_sgd(df.iloc[ri, target_ci])
+                        if v is not None:
+                            cand[tk] = v
+                cand = clean_sgd(cand)
+                if len(cand) > len(best):
+                    best = cand
+    return best
+
+
+def band_amounts_sgd(lab: str) -> List[float]:
+    return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", tidy_text(lab))]
+
+
+def parse_bea_sgd_html(html_text: str) -> Dict[str, float]:
+    """Extract Bank of East Asia SGD S$250,000 - $499,999.99 column via DOM <tr>/<th>/<td> lookup."""
+    soup = BeautifulSoup(html_text or "", "lxml")
+    best: Dict[str, float] = {}
+    for tbl in soup.find_all("table"):
+        rows_cells = [
+            [tidy_text(c.get_text(" ", strip=True)) for c in tr.find_all(["th", "td"])]
+            for tr in tbl.find_all("tr")
+        ]
+        rows_cells = [r for r in rows_cells if any(r)]
+        if len(rows_cells) < 4:
+            continue
+        target_ci = None
+        hdr_row = 0
+        for ri in range(min(3, len(rows_cells))):
+            for ci, cell in enumerate(rows_cells[ri]):
+                nums = band_amounts_sgd(cell)
+                if len(nums) >= 2 and abs(min(nums) - 250000) < 1 and 499998 <= max(nums) <= 500001:
+                    target_ci = ci
+                    hdr_row = ri
+                    break
+            if target_ci is not None:
+                break
+        if target_ci is None:
+            continue
+        cand: Dict[str, float] = {}
+        for r in rows_cells[hdr_row + 1 :]:
+            tk = tenor_key(r[0]) if r else None
+            if tk and target_ci < len(r):
+                v = rate_pct_sgd(r[target_ci])
+                if v is not None:
+                    cand[tk] = v
+        cand = clean_sgd(cand)
+        if len(cand) > len(best):
+            best = cand
+    return best
+
+
+def parse_cimb_sg_sgd_html(html_text: str) -> Dict[str, float]:
+    """Extract CIMB SG Preferred Banking Online Promo S$10,000+ rates from sgd-fixed-deposit-rates.html."""
+    soup = BeautifulSoup(html_text or "", "lxml")
+    best: Dict[str, float] = {}
+    for tbl in soup.find_all("table"):
+        rows_cells = [
+            [tidy_text(c.get_text(" ", strip=True)) for c in tr.find_all(["th", "td"])]
+            for tr in tbl.find_all("tr")
+        ]
+        rows_cells = [r for r in rows_cells if any(r)]
+        if len(rows_cells) < 3:
+            continue
+        pref_ci = None
+        hdr_row = 0
+        for ri in range(min(3, len(rows_cells))):
+            for ci, cell in enumerate(rows_cells[ri]):
+                if re.search(r"Preferred\s+Banking", cell, re.I):
+                    pref_ci = ci
+                    hdr_row = ri
+                    break
+            if pref_ci is not None:
+                break
+        if pref_ci is None:
+            continue
+        cand: Dict[str, float] = {}
+        for r in rows_cells[hdr_row + 1 :]:
+            tk = tenor_key(r[0]) if r else None
+            if tk and pref_ci < len(r):
+                v = rate_pct_sgd(r[pref_ci])
+                if v is not None:
+                    cand[tk] = v
+        cand = clean_sgd(cand)
+        if len(cand) > len(best):
+            best = cand
+    return best
+
+
+def parse_generic_sgd_table(html_text: str, preferred_band: Optional[Tuple[float, float]] = None) -> Dict[str, float]:
+    best: Dict[str, float] = {}
+    for raw_df in tables_from_html(html_text or ""):
+        df = df_to_str_frame(raw_df).reset_index(drop=True)
+        if df.shape[1] < 2:
+            continue
+        col_hdrs = [safe_str(x) for x in (raw_df.columns.get_level_values(-1) if isinstance(raw_df.columns, pd.MultiIndex) else raw_df.columns)]
+        col0_keys = [tenor_key(x) for x in df.iloc[:, 0].tolist()]
+        if sum(k is not None for k in col0_keys) < 3:
+            continue
+        target_ci = 1
+        if preferred_band is not None:
+            lo_t, hi_t = preferred_band
+            for ci, h in enumerate(col_hdrs):
+                nums = band_amounts_sgd(h)
+                if nums and abs(min(nums) - lo_t) < 1 and (hi_t is None or abs(max(nums) - hi_t) < 2):
+                    target_ci = ci
+                    break
+        cand: Dict[str, float] = {}
+        for ri, tk in enumerate(col0_keys):
+            if tk and target_ci < df.shape[1]:
+                v = rate_pct_sgd(df.iloc[ri, target_ci])
+                if v is not None:
+                    cand[tk] = v
+        cand = clean_sgd(cand)
+        if len(cand) > len(best):
+            best = cand
+    return best
+
+
+async def fetch_sgd_quotes(date_str: str, run_ts_sgt: str) -> List[Dict[str, str]]:
+    rows: List[Dict[str, str]] = []
+
+    # 1. UOB SG (SGD)
+    try:
+        url = "https://www.uob.com.sg/personal/save/fixed-deposits/singapore-dollar-fixed-deposit.page"
+        h, _ = await render_page_playwright(url, expand_keywords=("Singapore Dollar", "Fixed Deposit"))
+        rates = parse_generic_sgd_table(h)
+        if len(rates) >= 3:
+            rows.append(build_csv_row(date_str, "UOB SG", "SGD", "Board rate", rates, "", "", f"UOB SGD Fixed Deposit (retrieved {run_ts_sgt})"))
+            print("[SGD UOB SG] OK")
+        else:
+            print("[SGD UOB SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[SGD UOB SG] FAILED: {e}")
+
+    # 2. DBS SG (SGD)
+    try:
+        url = "https://www.dbs.com.sg/personal/rates-online/fixed-deposit-rate-singapore-dollar.page"
+        resp = http_get(url)
+        rates = parse_dbs_sgd_exact_grid(resp.text)
+        if len(rates) >= 5:
+            rows.append(build_csv_row(date_str, "DBS SG", "SGD", "Board rate", rates, "500,000", "", f"DBS SGD FD S$500k-S$999,999 tier (retrieved {run_ts_sgt})"))
+            print("[SGD DBS SG] OK")
+        else:
+            print("[SGD DBS SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[SGD DBS SG] FAILED: {e}")
+
+    # 3. OCBC SG (SGD)
+    try:
+        url = "https://www.ocbc.com/personal-banking/deposits/fixed-deposit-account"
+        h, _ = await render_page_playwright(url, expand_keywords=("Singapore Dollar", "Online"))
+        rates = parse_generic_sgd_table(h)
+        if len(rates) >= 3:
+            rows.append(build_csv_row(date_str, "OCBC SG", "SGD", "Promo / special", rates, "20,000", "", f"OCBC SGD Online FD rate (retrieved {run_ts_sgt})"))
+            print("[SGD OCBC SG] OK")
+        else:
+            print("[SGD OCBC SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[SGD OCBC SG] FAILED: {e}")
+
+    # 4. Bank of East Asia (SGD)
+    try:
+        url = "https://www.hkbea.com.sg/html/en/beasg-rates-sgd-fixed-deposit-rates-include.html"
+        h, _ = await render_page_playwright(url)
+        rates = parse_bea_sgd_html(h)
+        if len(rates) >= 3:
+            rows.append(build_csv_row(date_str, "Bank of East Asia", "SGD", "Board rate", rates, "250,000", "", f"BEA SGD FD S$250k-S$499,999.99 tier (retrieved {run_ts_sgt})"))
+            print("[SGD Bank of East Asia] OK")
+        else:
+            print("[SGD Bank of East Asia] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[SGD Bank of East Asia] FAILED: {e}")
+
+    # 5. BOC SG (SGD)
+    try:
+        url = "https://www.bankofchina.com/sg/bocinfo/bi3/bi31/"
+        resp = http_get(url)
+        soup = BeautifulSoup(resp.text, "lxml")
+        sub_url = url
+        for a in soup.find_all("a", href=True):
+            if re.search(r"sgd|singapore\s+dollar|fixed\s+deposit", tidy_text(a.get_text()), re.I):
+                sub_url = urljoin(url, a["href"])
+                break
+        sub_resp = http_get(sub_url)
+        rates = parse_generic_sgd_table(sub_resp.text)
+        if len(rates) >= 3:
+            rows.append(build_csv_row(date_str, "BOC SG", "SGD", "Promotion / special", rates, str(BOC_SGD_AMOUNT), "", f"BOC SG SGD FD rate (retrieved {run_ts_sgt})"))
+            print("[SGD BOC SG] OK")
+        else:
+            print("[SGD BOC SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[SGD BOC SG] FAILED: {e}")
+
+    # 6. Citibank SG (SGD)
+    try:
+        url = "https://www.citibank.com.sg/wealth-management/citigold/privilges-and-offers/promotions/"
+        h, _ = await render_page_playwright(url, expand_keywords=("Time Deposit", "SGD"))
+        rates = parse_generic_sgd_table(h)
+        if len(rates) >= 2:
+            rows.append(build_csv_row(date_str, "Citibank SG", "SGD", "Citigold promotion", rates, "", "", f"Citibank SG Citigold SGD promo (retrieved {run_ts_sgt})"))
+            print("[SGD Citibank SG] OK")
+        else:
+            print("[SGD Citibank SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[SGD Citibank SG] FAILED: {e}")
+
+    # 7. SC SG (SGD)
+    try:
+        url = "https://www.sc.com/sg/save/time-deposits/singapore-dollar-time-deposit/"
+        h, _ = await render_page_playwright(url, expand_keywords=("Priority", "Fresh Funds"))
+        rates = parse_generic_sgd_table(h)
+        if len(rates) >= 2:
+            rows.append(build_csv_row(date_str, "SC SG", "SGD", "Promo / special", rates, "25,000", "", f"SC SG Priority Banking SGD promo (retrieved {run_ts_sgt})"))
+            print("[SGD SC SG] OK")
+        else:
+            print("[SGD SC SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[SGD SC SG] FAILED: {e}")
+
+    # 8. CIMB SG (SGD)
+    try:
+        url = "https://www.cimb.com.sg/en/personal/help-support/rates-charges/rates/sgd-fixed-deposit-rates.html"
+        h, _ = await render_page_playwright(url, expand_keywords=("Preferred Banking", "Online"))
+        rates = parse_cimb_sg_sgd_html(h)
+        if len(rates) >= 3:
+            rows.append(build_csv_row(date_str, "CIMB SG", "SGD", "Preferred Banking rate", rates, "10,000", "", f"CIMB SG Preferred Banking Online Promo S$10,000+ (retrieved {run_ts_sgt})"))
+            print("[SGD CIMB SG] OK")
+        else:
+            print("[SGD CIMB SG] NO QUALIFYING DATA")
+    except Exception as e:
+        print(f"[SGD CIMB SG] FAILED: {e}")
+
+    return rows
+
+
+# ========================= PIPELINE ENTRYPOINT =========================
+async def scrape_all(mode: str, date_str: str, run_ts_sgt: str) -> List[Dict[str, str]]:
+    collected: List[Dict[str, str]] = []
+
+    # Shared CIMB MY FCFD scrape (returns both USD and SGD from the same board)
+    cimb_my_usd, cimb_my_sgd = await fetch_cimb_my_quotes(date_str, run_ts_sgt)
+
+    if mode in ("all", "usd"):
+        print("Running USD automated extractors...")
+        usd_rows = await fetch_usd_quotes(date_str, run_ts_sgt)
+        if cimb_my_usd is not None:
+            usd_rows.append(cimb_my_usd)
+        collected.extend(usd_rows)
+
+    if mode in ("all", "sgd"):
+        print("Running SGD automated extractors...")
+        sgd_rows = await fetch_sgd_quotes(date_str, run_ts_sgt)
+        if cimb_my_sgd is not None:
+            sgd_rows.append(cimb_my_sgd)
+        collected.extend(sgd_rows)
+
+    return [r for r in collected if r.get("Bank", "").strip() not in SKIP_AUTO_BANKS]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Fetch USD & SGD FD quotes into history CSV")
+    parser.add_argument("--mode", choices=["all", "usd", "sgd"], default="all")
+    parser.add_argument("--force", action="store_true", help="Bypass FOMC/Friday schedule gate")
+    args = parser.parse_args()
+
+    now_sgt = get_sgt_now()
+    today_sgt = now_sgt.date()
+    date_str = now_sgt.strftime("%d %b %Y")
+    run_ts_sgt = now_sgt.strftime("%Y-%m-%d %H:%M SGT")
+
+    if not args.force:
+        ok, reason = should_run_today(today_sgt, FOMC_CSV)
+        if not ok:
+            print(f"Schedule gate skipped run ({today_sgt}): {reason}")
+            return 0
+        print(f"Schedule gate passed ({today_sgt}): {reason}")
+
+    print(f"Starting FD quote pipeline (mode={args.mode}, force={args.force}, run={run_ts_sgt})")
+    print(f"Skipping automated cloud scrape for: {sorted(SKIP_AUTO_BANKS)}")
+
+    merge_bootstrap_into_history(BOOTSTRAP_CSV, HISTORY_CSV)
+    scraped = asyncio.run(scrape_all(args.mode, date_str, run_ts_sgt))
+    added = append_unique_rows(HISTORY_CSV, scraped)
+    print(f"Completed. Scraped rows: {len(scraped)} | New unique rows added to {HISTORY_CSV}: {added}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
