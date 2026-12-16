@@ -1,5 +1,19 @@
 Date Quoted,Bank,Ccy,Type,Min Deposit,Valid Until,1D,1W,1M,2M,3M,4M,5M,6M,7M,8M,9M,10M,11M,1Y,Conditions / Notes,Status,Retention
+16 Dec 2026,Bank of East Asia,SGD,Board rate,250000,,,,0.2500%,0.2500%,0.3750%,0.3750%,0.3750%,0.4375%,0.4375%,0.4375%,0.5000%,0.5000%,0.5000%,0.5000%,"Official BEA SGD FD rate table; S$250,000-S$499,999 tier",ACTIVE,KEEP
+16 Dec 2026,Bank of East Asia,USD,Board rate,10000,,,3.32%,3.67%,3.77%,3.97%,,,4.17%,,,,,,4.47%,FCFD board; USD10K min (date sourced from query/run date),ACTIVE,KEEP
+16 Dec 2026,CIMB SG,SGD,Preferred Banking online promo,10000,,,,,,1.4000%,,,2.2500%,,,2.2500%,,,2.3500%,"CIMB SG Preferred Banking online promo; S$10,000+ (date sourced from query/run date)",ACTIVE,KEEP
+16 Dec 2026,CIMB SG,USD,Promo / special,10000,,,,3.80%,,4.00%,,,4.40%,,,,,,4.60%,"Exclusive Online Promotion; min 10,000 units (date sourced from query/run date)",ACTIVE,KEEP
+16 Dec 2026,Citibank SG,SGD,Citigold promotion,,,,,,,1.6500%,,,2.1000%,,,1.8000%,,,,Citigold segment SGD promo (date sourced from query/run date),ACTIVE,KEEP
+16 Dec 2026,Citibank SG,USD,Promo / special,5000,,,,,,4.00%,,,4.50%,,,,,,,New funds only; USD TD promo; Citigold (date sourced from query/run date),ACTIVE,KEEP
 16 Dec 2026,DBS SG,SGD,Board rate,"500,000",,,,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,"DBS SGD FD S$500k-S$999,999 tier (retrieved 2026-12-16 12:19 SGT)",ACTIVE,KEEP
+16 Dec 2026,DBS SG,USD,Board rate,500000,,,,4.15%,4.23%,4.20%,,,4.62%,,,,,,4.72%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank (date sourced from query/run date)",ACTIVE,KEEP
+16 Dec 2026,Maybank SG,USD,Board rate,100000,,,,3.85%,4.05%,4.20%,,,4.20%,,,,,,,"FCY Term Deposit-i Tier 3; min USD 100,000 (date sourced from query/run date)",ACTIVE,KEEP
+16 Dec 2026,OCBC SG,SGD,Online promotion,20000,,,,,,,,,1.6500%,,,,,,1.9500%,Official OCBC SGD Time Deposit promotion; Online channel only (date sourced from query/run date),ACTIVE,KEEP
+16 Dec 2026,OCBC SG,USD,Board rate,500000,,,,4.08%,4.18%,4.11%,,,4.29%,,3.98%,4.27%,,,4.48%,"OCBC FC Time Deposit; tier 'Above $500,000'; as at 16 Dec 2026; value date 18/12/2026",ACTIVE,KEEP
+16 Dec 2026,SC SG,SGD,Priority Banking fresh-funds promotion,25000,16 Dec 2026,,,,,,2.2000%,,,,,,,,,Priority Banking fresh-funds SGD promo; valid 09 Dec 2026 to 16 Dec 2026,ACTIVE,KEEP
+16 Dec 2026,SC SG,USD,Promo / special,25000,31 Dec 2026,,,,,,,,,,,,,,4.40%,"USD TD promo, fresh funds, Priority tier (date sourced from query/run date)",ACTIVE,KEEP
+16 Dec 2026,UOB SG,SGD,Board / promotion rate,,,,,,,,,,1.7000%,,,,1.7000%,,1.7000%,UOB SGD page table 'Base Promotional Interest rate' (date sourced from query/run date),ACTIVE,KEEP
+16 Dec 2026,UOB SG,USD,Board rate,250000,,,3.15%,3.92%,4.04%,4.06%,,,3.98%,,,,,,3.97%,"Online FCFD feed; band '250,000 - 499,999'",ACTIVE,KEEP
 15 Dec 2026,Bank of East Asia,SGD,Board rate,250000,,,,0.2500%,0.2500%,0.3750%,0.3750%,0.3750%,0.4375%,0.4375%,0.4375%,0.5000%,0.5000%,0.5000%,0.5000%,"Official BEA SGD FD rate table; S$250,000-S$499,999 tier",ACTIVE,KEEP
 15 Dec 2026,Bank of East Asia,USD,Board rate,10000,,,3.32%,3.67%,3.77%,3.97%,,,4.17%,,,,,,4.47%,FCFD board; USD10K min (date sourced from query/run date),ACTIVE,KEEP
 15 Dec 2026,CIMB SG,SGD,Preferred Banking online promo,10000,,,,,,1.4000%,,,2.2500%,,,2.2500%,,,2.3500%,"CIMB SG Preferred Banking online promo; S$10,000+ (date sourced from query/run date)",ACTIVE,KEEP
