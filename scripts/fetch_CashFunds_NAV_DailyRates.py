@@ -57,6 +57,10 @@ FUNDS = {
 
 KNOWN_CORRECTIONS = {
     ("2025-09-01", "LionGlobal SGD Money Market A"): 1.480700,
+    ("2026-12-10", "Fullerton SGD Cash Fund A"):     1.237070,
+    ("2026-12-11", "Fullerton SGD Cash Fund A"):     1.237110,
+    ("2026-12-14", "Fullerton SGD Cash Fund A"):     1.237290,
+    ("2026-12-15", "Fullerton SGD Cash Fund A"):     1.237350,
 }
 # >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
@@ -495,38 +499,56 @@ def fetch_fullerton():
 
 def fetch_eastspring():
     url = "https://www.eastspring.com/sg/funds"
-    html, txt, captured = asyncio.run(browser_fetch(url, "Eastspring SG", wait_for="Cash Fund", sniff_json=True))
-    s = parse_html_date_nav_tables(
-        html,
-        row_filter=r"eastspring\s+sgd\s+cash\s+fund\s*[-–]?\s*(?:class\s*)?a\b"
-    )
-    if s.empty:
-        m = re.search(
-            r"Eastspring\s+SGD\s+Cash\s+Fund\s*[-–]?\s*(?:Class\s*)?A\b.{0,180}?"
-            r"(\d+\.\d{4,6})\s+(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})",
-            txt, re.I
+    s = pd.Series(dtype=float)
+    try:
+        html, txt, captured = asyncio.run(browser_fetch(url, "Eastspring SG", wait_for="Cash Fund", sniff_json=True))
+        s = parse_html_date_nav_tables(
+            html,
+            row_filter=r"eastspring\s+sgd\s+cash\s+fund\s*[-–]?\s*(?:class\s*)?a\b"
         )
-        if m:
-            val, day = num(m.group(1)), parse_day(m.group(2))
-            if val and day:
-                s = pd.Series({day: val}, dtype=float)
-    for _, body in captured:
-        try:
-            if "cash fund" in body.lower():
-                js = walk_json_series(json.loads(body))
-                if len(js) > len(s):
-                    return js, "Eastspring SG (api)"
-        except Exception:
-            pass
-    if not s.empty:
-        return s, "Eastspring SG"
+        if s.empty:
+            m = re.search(
+                r"Eastspring\s+SGD\s+Cash\s+Fund\s*[-–]?\s*(?:Class\s*)?A\b.{0,180}?"
+                r"(\d+\.\d{4,6})\s+(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})",
+                txt, re.I
+            )
+            if m:
+                val, day = num(m.group(1)), parse_day(m.group(2))
+                if val and day:
+                    s = pd.Series({day: val}, dtype=float)
+        for _, body in captured:
+            try:
+                if "cash fund" in body.lower():
+                    js = walk_json_series(json.loads(body))
+                    if len(js) > len(s):
+                        return js, "Eastspring SG (api)"
+            except Exception:
+                pass
+        if not s.empty:
+            return s, "Eastspring SG"
+    except Exception as e:
+        DIAG.append(dict(src="Eastspring SG", how="browser", code="ERR",
+                         bytes=0, sample=clean(f"{type(e).__name__}: {e}")[:80]))
 
     detail_url = "https://www.eastspring.com/sg/funddetails/eastspring-sgd-cash-fund-a/sg9999003511"
-    _, txt_d, _ = asyncio.run(browser_fetch(detail_url, "Eastspring Detail", wait_for="NAV as of"))
+    html_d, txt_d, _ = asyncio.run(browser_fetch(detail_url, "Eastspring Detail", wait_for="NAV as of"))
+    s_d = parse_html_date_nav_tables(html_d)
+    if not s_d.empty:
+        return s_d, "Eastspring SG (detail)"
+
     m_d = re.search(
         r"SGD\s*(1\.\d{3,6})\s+NAV\s+as\s+of\s+(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})",
         txt_d, re.I
     )
+    if not m_d:
+        m_d = re.search(
+            r"NAV\s+as\s+of\s+(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}).{0,80}?SGD\s*(1\.\d{3,6})",
+            txt_d, re.I
+        )
+        if m_d:
+            day, val = parse_day(m_d.group(1)), num(m_d.group(2))
+            if val and day:
+                return pd.Series({day: val}, dtype=float), "Eastspring SG (detail)"
     if m_d:
         val, day = num(m_d.group(1)), parse_day(m_d.group(2))
         if val and day:
@@ -645,21 +667,42 @@ history_path = history_dir / "Cash_Funds_NAV.csv"
 run_ts = now_sgt().strftime("%Y-%m-%d %H:%M:%S SGT")
 print(f"Cash Funds Daily & Historical NAV Extractor - Run at {run_ts}\n")
 
-# 1. Load audited bootstrap (read-only; never deleted or modified) and existing history
+# 1. Load audited bootstrap (read-only; authoritative seed) and existing history
 bootstrap_df = load_nav_table(bootstrap_path, "Bootstrap")
 existing_hist = load_nav_table(history_path, "Existing History")
 
-# Merge existing history onto bootstrap first, preserving all valid non-null entries
-base_hist = merge_non_null_frames(bootstrap_df, existing_hist)
+# Merge bootstrap ON TOP of existing history so immutable bootstrap seeds always win
+base_hist = merge_non_null_frames(existing_hist, bootstrap_df)
 
-# 2. Scrape latest NAVs per fund and merge valid points into base_hist
+# Apply explicit point corrections onto base_hist before evaluating incoming scrapes
+for (dt_str, col), corrected_val in KNOWN_CORRECTIONS.items():
+    c_day = pd.Timestamp(dt_str).normalize()
+    if col in base_hist.columns:
+        if c_day not in base_hist.index:
+            base_hist = base_hist.reindex(base_hist.index.union([c_day])).sort_index()
+        base_hist.loc[c_day, col] = float(corrected_val)
+
+# 2. Scrape latest NAVs per fund and merge valid points into base_hist without overwriting history
 valid_funds = {}
 latest_meta = {}
 
 for header, (excel_col, isin, (chk_dt_str, chk_val)) in FUNDS.items():
     print(f"\n--- {header} (Col {excel_col}) ---")
     cd = pd.Timestamp(chk_dt_str).normalize()
-    seed_s = base_hist[header].dropna() if header in base_hist.columns else pd.Series(dtype=float)
+    seed_s = base_hist[header].dropna().sort_index() if header in base_hist.columns else pd.Series(dtype=float)
+
+    # Track immutable bootstrap dates and latest actual price-change date per fund
+    boot_dates = (
+        set(bootstrap_df[header].dropna().index)
+        if header in bootstrap_df.columns and not bootstrap_df.empty
+        else set()
+    )
+    last_actual_dt = pd.Timestamp.min
+    if not seed_s.empty:
+        diffs = seed_s.ne(seed_s.shift(1))
+        last_actual_dt = seed_s.index[diffs].max()
+    if boot_dates:
+        last_actual_dt = max(last_actual_dt, max(boot_dates))
 
     fresh_series = pd.Series(dtype=float)
     primary_source = ""
@@ -678,11 +721,19 @@ for header, (excel_col, isin, (chk_dt_str, chk_val)) in FUNDS.items():
         err_notes.append(f"{type(e).__name__}: {clean(str(e))[:100]}")
         print(f"   NOTE Fetch error: {err_notes[-1]}")
 
-    # Combine historical seed + fresh scraped points without overwriting valid values with NaN
+    # Combine historical seed + fresh scraped points:
+    # - Never overwrite non-null bootstrap dates
+    # - Never overwrite existing post-bootstrap dates on or before last_actual_dt
+    # - Allow new/missing dates or dates strictly after last_actual_dt (replacing temporary ffill tails)
     combined = seed_s.copy()
+    accepted_fresh = {}
     for dt_idx, val in fresh_series.items():
-        if pd.notna(val):
+        if pd.isna(val) or dt_idx in boot_dates:
+            continue
+        is_missing = (dt_idx not in combined.index) or pd.isna(combined.loc[dt_idx])
+        if is_missing or dt_idx > last_actual_dt:
             combined.loc[dt_idx] = float(val)
+            accepted_fresh[dt_idx] = float(val)
     combined = combined.sort_index()
 
     if combined.empty:
@@ -709,19 +760,23 @@ for header, (excel_col, isin, (chk_dt_str, chk_val)) in FUNDS.items():
         )
         continue
 
-    # Write only valid non-null scraped values onto base_hist
-    for dt_idx, val in fresh_series.items():
-        if pd.notna(val):
-            if dt_idx not in base_hist.index:
-                base_hist = base_hist.reindex(base_hist.index.union([dt_idx])).sort_index()
-            base_hist.loc[dt_idx, header] = float(val)
+    # Write only accepted new/post-tail scraped values onto base_hist
+    for dt_idx, val in accepted_fresh.items():
+        if dt_idx not in base_hist.index:
+            base_hist = base_hist.reindex(base_hist.index.union([dt_idx])).sort_index()
+        base_hist.loc[dt_idx, header] = float(val)
 
     valid_funds[header] = combined
 
     if not fresh_series.empty:
         last_dt = fresh_series.index.max()
+        spot_val = (
+            float(base_hist.loc[last_dt, header])
+            if (last_dt in base_hist.index and pd.notna(base_hist.loc[last_dt, header]))
+            else float(fresh_series.loc[last_dt])
+        )
         latest_meta[header] = dict(
-            nav=round(float(fresh_series.loc[last_dt]), 6),
+            nav=round(spot_val, 6),
             nav_date=last_dt.strftime("%Y-%m-%d"),
             source=primary_source,
             captured_at_sgt=run_ts,
@@ -792,7 +847,7 @@ for col in FUND_COLS:
         # Forward-fill weekends/public holidays from prior valid quotes; never interpolate
         hist_out[col] = s_col.reindex(s_col.index.union(days_asc)).sort_index().ffill().reindex(days_asc)
 
-# Apply explicit point correction on 2025-09-01 without overwriting other dates
+# Re-assert explicit point corrections
 for (dt_str, col), corrected_val in KNOWN_CORRECTIONS.items():
     c_day = pd.Timestamp(dt_str).normalize()
     if c_day in hist_out.index:
