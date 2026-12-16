@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bitcoin &amp; Ethereum Cycle &amp; Relative Strength</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --surface: #131c2e;
+      --surface-2: #19243b;
+      --border: #25334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --btc: #f59e0b;
+      --eth: #818cf8;
+      --ma50: #34d399;
+      --ma200: #fb7185;
+      --pill-bg: rgba(56, 189, 248, 0.12);
+      --pill-border: rgba(56, 189, 248, 0.3);
+      --pos: #34d399;
+      --neg: #fb7185;
+      --warn: #fbbf24;
+      --flat: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 20px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .home-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .home-link svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 2.5vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-info {
+      font-size: 0.84rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .page-desc {
+      margin: 0 0 20px;
+      font-size: 0.93rem;
+      line-height: 1.7;
+      color: var(--muted);
+      max-width: 1020px;
+    }
+
+    .section-shortcut {
+      display: inline-block;
+      padding: 1px 9px;
+      border-radius: 6px;
+      font-size: 0.87em;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .section-shortcut:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    .section-block {
+      margin-bottom: 22px;
+      scroll-margin-top: 20px;
+    }
+
+    .section-head {
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 4px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .back-to-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.81rem;
+      font-weight: 600;
+      transition: color 0.14s ease;
+    }
+
+    .back-to-top:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta {
+      font-size: 0.81rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--flat);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta.pos {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+
+    .stat-delta.neg {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+
+    .stat-delta.warn {
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--warn);
+    }
+
+    .stat-sub {
+      margin-top: 7px;
+      font-size: 0.75rem;
+      line-height: 1.45;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: #3b527a;
+    }
+
+    .ctrl-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06101d;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .chart-caption {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 440px;
+      width: 100%;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(37, 51, 77, 0.7);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .pos-text {
+      color: var(--pos);
+      font-weight: 600;
+    }
+
+    .neg-text {
+      color: var(--neg);
+      font-weight: 600;
+    }
+
+    .warn-text {
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    .muted-text {
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text);
+    }
+
+    .pill.pos {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+
+    .pill.neg {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+
+    .pill.warn {
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--warn);
+    }
+
+    .footnote {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
+      .chart-wrap {
+        height: 340px;
+      }
+      .meta-info {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body id="top">
+  <main class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
+          </svg>
+        </a>
+        <h1>Bitcoin &amp; Ethereum Cycle &amp; Relative Strength</h1>
+      </div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading digital assets historical series...</div>
+    </div>
+
+    <p class="page-desc">
+      Daily USD price tracking, cycle oscillators, and relative-strength signals for Bitcoin (BTC) and Ethereum (ETH) across
+      <a class="section-shortcut" href="#sec-cards">Executive Summary</a>,
+      <a class="section-shortcut" href="#sec-chart">Cycle &amp; Price Chart</a>,
+      <a class="section-shortcut" href="#sec-signals">Technical &amp; Valuation Signals</a>,
+      <a class="section-shortcut" href="#sec-horizons">Multi-Horizon Performance</a>, and
+      <a class="section-shortcut" href="#sec-halving">Halving Era Comparison</a>.
+    </p>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <!-- Section 1: Executive Summary Cards -->
+    <section class="section-block" id="sec-cards" aria-label="Executive Summary">
+      <div class="section-head">
+        <h2 class="section-title">Executive Summary</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="cards-grid">
+        <div class="stat-card">
+          <div class="stat-label">
+            <span>Bitcoin (BTC / USD)</span>
+            <span class="dot" style="background: var(--btc);"></span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-btc">--</div>
+            <div class="stat-delta" id="chg-btc-1d">--</div>
+          </div>
+          <div class="stat-sub" id="sub-btc">Date: -- &middot; ATH drawdown: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">
+            <span>Ethereum (ETH / USD)</span>
+            <span class="dot" style="background: var(--eth);"></span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-eth">--</div>
+            <div class="stat-delta" id="chg-eth-1d">--</div>
+          </div>
+          <div class="stat-sub" id="sub-eth">Date: -- &middot; ATH drawdown: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">
+            <span>ETH / BTC Relative Strength Ratio</span>
+            <span class="dot" style="background: var(--accent);"></span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-ratio">--</div>
+            <div class="stat-delta" id="chg-ratio-30d">--</div>
+          </div>
+          <div class="stat-sub" id="sub-ratio">All-time high: -- &middot; Low: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">
+            <span>2024 Halving Cycle Position</span>
+            <span class="dot" style="background: var(--pos);"></span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-halving-days">--</div>
+            <div class="stat-delta" id="chg-halving-gain">--</div>
+          </div>
+          <div class="stat-sub" id="sub-halving">Since 2024-04-20 ($--) &middot; Cycle peak: --</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Chart -->
+    <section class="section-block" id="sec-chart" aria-label="Cycle and Price Chart">
+      <div class="section-head">
+        <h2 class="section-title">Cycle &amp; Price Chart</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="panel">
+        <div class="controls-row">
+          <div class="btn-group" role="group" aria-label="Timeframe selector">
+            <button class="ctrl-btn" data-range="1M">1M</button>
+            <button class="ctrl-btn" data-range="3M">3M</button>
+            <button class="ctrl-btn" data-range="6M">6M</button>
+            <button class="ctrl-btn active" data-range="1Y">1Y</button>
+            <button class="ctrl-btn" data-range="2Y">2Y</button>
+            <button class="ctrl-btn" data-range="5Y">5Y</button>
+            <button class="ctrl-btn" data-range="10Y">10Y</button>
+            <button class="ctrl-btn" data-range="ALL">All</button>
+          </div>
+
+          <div class="btn-group" role="group" aria-label="Scale selector">
+            <button class="ctrl-btn active" data-scale="linear" id="btn-scale-linear">Linear</button>
+            <button class="ctrl-btn" data-scale="logarithmic" id="btn-scale-log">Logarithmic</button>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="btn-group" role="group" aria-label="Chart view selector">
+            <button class="ctrl-btn active" data-view="price">BTC &amp; ETH Price + Moving Averages</button>
+            <button class="ctrl-btn" data-view="indexed">Indexed Comparison (Start = 100)</button>
+            <button class="ctrl-btn" data-view="ratio">ETH / BTC Ratio</button>
+            <button class="ctrl-btn" data-view="drawdown">Underwater Drawdown (% Below ATH)</button>
+          </div>
+        </div>
+
+        <div class="chart-caption" id="chartCaption">
+          Dual-axis daily USD prices for BTC (left axis) and ETH (right axis) with 200-day moving averages &middot; Click legend items to toggle series
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="cryptoChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Technical & Valuation Signals -->
+    <section class="section-block panel" id="sec-signals" aria-label="Technical and Valuation Signals">
+      <div class="section-head">
+        <h2 class="section-title">Technical &amp; Valuation Signals</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Asset</th>
+              <th class="num">Latest Price</th>
+              <th class="num">52W Range Pos.</th>
+              <th class="num">Mayer Multiple</th>
+              <th>Valuation Zone</th>
+              <th class="num">MA50 vs MA200</th>
+              <th class="num">RSI (14D)</th>
+              <th class="num">Bollinger %B</th>
+              <th class="num">30D Ann. Vol</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-signals">
+            <tr><td colspan="9">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Multi-Horizon Performance -->
+    <section class="section-block panel" id="sec-horizons" aria-label="Multi-Horizon Performance">
+      <div class="section-head">
+        <h2 class="section-title">Multi-Horizon Performance</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Horizon</th>
+              <th>Ref. Date</th>
+              <th class="num">BTC Return</th>
+              <th class="num">BTC CAGR</th>
+              <th class="num">ETH Return</th>
+              <th class="num">ETH CAGR</th>
+              <th class="num">ETH vs BTC Spread</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-horizons">
+            <tr><td colspan="7">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 5: Halving Era Comparison -->
+    <section class="section-block panel" id="sec-halving" aria-label="Halving Era Comparison">
+      <div class="section-head">
+        <h2 class="section-title">Bitcoin 4-Year Halving Era Comparison</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Halving Epoch</th>
+              <th>Halving Date</th>
+              <th class="num">Halving BTC</th>
+              <th class="num">Epoch Peak BTC</th>
+              <th>Peak Date</th>
+              <th class="num">Days to Peak</th>
+              <th class="num">Halving &rarr; Peak</th>
+              <th class="num">Post-Peak Trough</th>
+              <th class="num">Max Drawdown</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-halving">
+            <tr><td colspan="9">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footnote">
+      Indicator notes: Digital asset observations cover 365 calendar days per year. Mayer Multiple = Spot Price &divide; 200-Day Moving Average (&lt; 0.80x historically reflects deep bear-market discount; &gt; 2.40x reflects overheated expansion). RSI-14 uses Wilder smoothing (&lt; 30 oversold; &gt; 70 overbought). Bollinger %B measures position within 20-day &plusmn;2&sigma; bands. Missing pre-launch Ethereum observations remain blank without interpolation.
+    </footer>
+  </main>
+
+  <script>
+    const CSV_CANDIDATES = [
+      "../data/history/crypto_price_history.csv",
+      "./data/history/crypto_price_history.csv"
+    ];
+
+    const HALVINGS = [
+      { label: "Era 1 (2012 Halving)", start: "2012-11-28", end: "2016-07-08" },
+      { label: "Era 2 (2016 Halving)", start: "2016-07-09", end: "2020-05-10" },
+      { label: "Era 3 (2020 Halving)", start: "2020-05-11", end: "2024-04-19" },
+      { label: "Era 4 (2024 Halving)", start: "2024-04-20", end: null }
+    ];
+
+    let allRows = [];
+    let activeRange = "1Y";
+    let activeScale = "linear";
+    let activeView = "price";
+    let cryptoChart = null;
+
+    function formatRenderedStamp() {
+      return new Date().toLocaleString("en-SG", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      });
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtUsd(v) {
+      if (v === null || v === undefined || !Number.isFinite(v)) return "--";
+      if (v >= 1000) {
+        return "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      if (v >= 1) {
+        return "$" + v.toFixed(2);
+      }
+      return "$" + v.toFixed(4);
+    }
+
+    function splitCSVLine(line) {
+      const out = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          out.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function toNum(val) {
+      if (val === undefined || val === null) return null;
+      const cleaned = String(val).replace(/"/g, "").replace(/\s+/g, "").trim();
+      if (
+        cleaned === "" ||
+        cleaned === "-" ||
+        ["na", "n/a", "null", "nan", "none", "."].includes(cleaned.toLowerCase())
+      ) {
+        return null;
+      }
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function parseCSV(text) {
+      const lines = text
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+      if (lines.length < 2) return [];
+
+      const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^\uFEFF|^"|"$/g, "").trim());
+      const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const normHeaders = headers.map(norm);
+
+      const dateIdx = Math.max(0, normHeaders.findIndex((h) => ["date", "obsdate"].includes(h)));
+      const symIdx = normHeaders.findIndex((h) => ["symbol", "ticker", "asset"].includes(h));
+      const closeIdx = normHeaders.findIndex((h) => ["close", "price", "value"].includes(h));
+
+      const byDate = new Map();
+
+      if (symIdx !== -1 && closeIdx !== -1) {
+        // Long format fallback: Date,Symbol,Close
+        for (let i = 1; i < lines.length; i++) {
+          const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+          const d = cols[dateIdx] || "";
+          const sym = (cols[symIdx] || "").toUpperCase();
+          const val = toNum(cols[closeIdx]);
+          if (!d || val === null) continue;
+          if (!byDate.has(d)) byDate.set(d, { date: d, btc: null, eth: null });
+          const rec = byDate.get(d);
+          if (sym.startsWith("BTC")) rec.btc = val;
+          else if (sym.startsWith("ETH")) rec.eth = val;
+        }
+      } else {
+        // Standard wide format: Date,BTC,ETH
+        let btcIdx = normHeaders.findIndex((h) => ["btc", "btcusd", "bitcoin"].includes(h));
+        let ethIdx = normHeaders.findIndex((h) => ["eth", "ethusd", "ethereum"].includes(h));
+        if (btcIdx === -1) btcIdx = 1;
+        if (ethIdx === -1) ethIdx = 2;
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+          const d = cols[dateIdx] || "";
+          if (!d) continue;
+          const btc = toNum(cols[btcIdx]);
+          const eth = ethIdx < cols.length ? toNum(cols[ethIdx]) : null;
+          if (btc === null && eth === null) continue;
+          byDate.set(d, { date: d, btc, eth });
+        }
+      }
+
+      const rows = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+      enrichSeries(rows);
+      return rows;
+    }
+
+    function enrichSeries(rows) {
+      let btcPeak = -Infinity;
+      let ethPeak = -Infinity;
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+
+        // Running ATH & Drawdown
+        if (r.btc !== null) {
+          if (r.btc > btcPeak) btcPeak = r.btc;
+          r.btcAth = btcPeak;
+          r.btcDd = ((r.btc / btcPeak) - 1) * 100;
+        } else {
+          r.btcAth = null;
+          r.btcDd = null;
+        }
+
+        if (r.eth !== null) {
+          if (r.eth > ethPeak) ethPeak = r.eth;
+          r.ethAth = ethPeak;
+          r.ethDd = ((r.eth / ethPeak) - 1) * 100;
+        } else {
+          r.ethAth = null;
+          r.ethDd = null;
+        }
+
+        // ETH/BTC Ratio
+        r.ratio = (r.btc !== null && r.eth !== null && r.btc > 0) ? (r.eth / r.btc) : null;
+      }
+
+      // Moving averages for BTC, ETH, and ETH/BTC ratio
+      computeRollingMA(rows, "btc", "btcMa50", 50);
+      computeRollingMA(rows, "btc", "btcMa200", 200);
+      computeRollingMA(rows, "eth", "ethMa50", 50);
+      computeRollingMA(rows, "eth", "ethMa200", 200);
+      computeRollingMA(rows, "ratio", "ratioMa50", 50);
+      computeRollingMA(rows, "ratio", "ratioMa200", 200);
+    }
+
+    function computeRollingMA(rows, srcKey, dstKey, win) {
+      let sum = 0;
+      let count = 0;
+      const q = [];
+
+      for (let i = 0; i < rows.length; i++) {
+        const v = rows[i][srcKey];
+        q.push(v);
+        if (v !== null) {
+          sum += v;
+          count++;
+        }
+        if (q.length > win) {
+          const old = q.shift();
+          if (old !== null) {
+            sum -= old;
+            count--;
+          }
+        }
+        rows[i][dstKey] = (q.length === win && count === win) ? (sum / win) : null;
+      }
+    }
+
+    function computeAssetSignals(rows, key) {
+      const valid = rows.filter((r) => r[key] !== null);
+      const n = valid.length;
+      if (n < 2) return null;
+
+      const latest = valid[n - 1];
+      const prev = valid[n - 2];
+      const price = latest[key];
+
+      // 52W (365-day) High/Low position
+      const win365 = valid.slice(Math.max(0, n - 365));
+      let hi365 = -Infinity;
+      let lo365 = Infinity;
+      for (const r of win365) {
+        if (r[key] > hi365) hi365 = r[key];
+        if (r[key] < lo365) lo365 = r[key];
+      }
+      const pos52 = hi365 > lo365 ? ((price - lo365) / (hi365 - lo365)) * 100 : 50;
+
+      // MA20, MA50, MA200
+      const ma20 = n >= 20 ? valid.slice(n - 20).reduce((s, r) => s + r[key], 0) / 20 : null;
+      const ma50 = n >= 50 ? valid.slice(n - 50).reduce((s, r) => s + r[key], 0) / 50 : null;
+      const ma200 = n >= 200 ? valid.slice(n - 200).reduce((s, r) => s + r[key], 0) / 200 : null;
+
+      // Mayer Multiple
+      const mayer = ma200 ? price / ma200 : null;
+
+      // MA50 vs MA200 spread
+      const maSpread = (ma50 && ma200) ? ((ma50 / ma200) - 1) * 100 : null;
+
+      // RSI-14 (Wilder smoothing)
+      let avgGain = 0;
+      let avgLoss = 0;
+      for (let i = 1; i < n; i++) {
+        const diff = valid[i][key] - valid[i - 1][key];
+        const g = diff > 0 ? diff : 0;
+        const l = diff < 0 ? -diff : 0;
+        if (i <= 14) {
+          avgGain += g / 14;
+          avgLoss += l / 14;
+        } else {
+          avgGain = (avgGain * 13 + g) / 14;
+          avgLoss = (avgLoss * 13 + l) / 14;
+        }
+      }
+      const rsi14 = n > 14 ? (avgLoss === 0 ? 100 : 100 - (100 / (1 + avgGain / avgLoss))) : null;
+
+      // Bollinger %B (20-day, 2 std dev sample)
+      let pctB = null;
+      if (ma20 !== null) {
+        const slice20 = valid.slice(n - 20);
+        const variance = slice20.reduce((s, r) => s + Math.pow(r[key] - ma20, 2), 0) / 19;
+        const std = Math.sqrt(variance);
+        if (std > 0) {
+          const upper = ma20 + 2 * std;
+          const lower = ma20 - 2 * std;
+          pctB = ((price - lower) / (upper - lower)) * 100;
+        }
+      }
+
+      // 30-day realized annualized volatility (365-day crypto year)
+      let vol30 = null;
+      if (n >= 31) {
+        const rets = [];
+        for (let i = n - 30; i < n; i++) {
+          rets.push((valid[i][key] / valid[i - 1][key]) - 1);
+        }
+        const meanR = rets.reduce((s, x) => s + x, 0) / rets.length;
+        const varR = rets.reduce((s, x) => s + Math.pow(x - meanR, 2), 0) / (rets.length - 1);
+        vol30 = Math.sqrt(varR) * Math.sqrt(365) * 100;
+      }
+
+      return {
+        latest,
+        prev,
+        price,
+        pos52,
+        mayer,
+        maSpread,
+        rsi14,
+        pctB,
+        vol30
+      };
+    }
+
+    function applyBadge(el, numVal, text) {
+      el.classList.remove("pos", "neg", "warn");
+      el.textContent = text;
+      if (numVal > 0) el.classList.add("pos");
+      else if (numVal < 0) el.classList.add("neg");
+    }
+
+    function updateCards(rows) {
+      if (!rows.length) return;
+
+      // Card 1: Bitcoin
+      const btcValid = rows.filter((r) => r.btc !== null);
+      if (btcValid.length) {
+        const bLast = btcValid[btcValid.length - 1];
+        const bPrev = btcValid.length >= 2 ? btcValid[btcValid.length - 2] : null;
+        document.getElementById("val-btc").textContent = fmtUsd(bLast.btc);
+        if (bPrev) {
+          const chg = ((bLast.btc / bPrev.btc) - 1) * 100;
+          const sign = chg > 0 ? "+" : "";
+          applyBadge(document.getElementById("chg-btc-1d"), chg, `${sign}${chg.toFixed(2)}% (1D)`);
+        }
+        document.getElementById("sub-btc").textContent =
+          `Date: ${bLast.date} · ATH drawdown: ${bLast.btcDd.toFixed(2)}% (Peak ${fmtUsd(bLast.btcAth)})`;
+      }
+
+      // Card 2: Ethereum
+      const ethValid = rows.filter((r) => r.eth !== null);
+      if (ethValid.length) {
+        const eLast = ethValid[ethValid.length - 1];
+        const ePrev = ethValid.length >= 2 ? ethValid[ethValid.length - 2] : null;
+        document.getElementById("val-eth").textContent = fmtUsd(eLast.eth);
+        if (ePrev) {
+          const chg = ((eLast.eth / ePrev.eth) - 1) * 100;
+          const sign = chg > 0 ? "+" : "";
+          applyBadge(document.getElementById("chg-eth-1d"), chg, `${sign}${chg.toFixed(2)}% (1D)`);
+        }
+        document.getElementById("sub-eth").textContent =
+          `Date: ${eLast.date} · ATH drawdown: ${eLast.ethDd.toFixed(2)}% (Peak ${fmtUsd(eLast.ethAth)})`;
+      }
+
+      // Card 3: ETH/BTC Ratio
+      const ratioValid = rows.filter((r) => r.ratio !== null);
+      if (ratioValid.length) {
+        const rLast = ratioValid[ratioValid.length - 1];
+        const r30 = ratioValid.length >= 31 ? ratioValid[ratioValid.length - 31] : ratioValid[0];
+        let maxR = ratioValid[0];
+        let minR = ratioValid[0];
+        for (const r of ratioValid) {
+          if (r.ratio > maxR.ratio) maxR = r;
+          if (r.ratio < minR.ratio) minR = r;
+        }
+        document.getElementById("val-ratio").textContent = rLast.ratio.toFixed(5);
+        const chg30 = ((rLast.ratio / r30.ratio) - 1) * 100;
+        const sign30 = chg30 > 0 ? "+" : "";
+        applyBadge(document.getElementById("chg-ratio-30d"), chg30, `${sign30}${chg30.toFixed(2)}% (30D)`);
+        document.getElementById("sub-ratio").textContent =
+          `Range high: ${maxR.ratio.toFixed(5)} (${maxR.date}) · Low: ${minR.ratio.toFixed(5)} (${minR.date})`;
+      }
+
+      // Card 4: 2024 Halving Cycle Position
+      const h4 = rows.filter((r) => r.date >= "2024-04-20" && r.btc !== null);
+      if (h4.length) {
+        const hStart = h4[0];
+        const hLast = h4[h4.length - 1];
+        let hPeak = h4[0];
+        for (const r of h4) {
+          if (r.btc > hPeak.btc) hPeak = r;
+        }
+        const d1 = new Date(`${hStart.date}T00:00:00Z`);
+        const d2 = new Date(`${hLast.date}T00:00:00Z`);
+        const daysElapsed = Math.round((d2 - d1) / (24 * 3600 * 1000));
+        const sinceHalvingPct = ((hLast.btc / hStart.btc) - 1) * 100;
+        const signH = sinceHalvingPct > 0 ? "+" : "";
+
+        document.getElementById("val-halving-days").textContent = `Day ${daysElapsed}`;
+        applyBadge(document.getElementById("chg-halving-gain"), sinceHalvingPct, `${signH}${sinceHalvingPct.toFixed(2)}% vs Halving`);
+        document.getElementById("sub-halving").textContent =
+          `Halving (${hStart.date}): ${fmtUsd(hStart.btc)} · Cycle peak: ${fmtUsd(hPeak.btc)} (${hPeak.date})`;
+      }
+    }
+
+    function renderSignalsTable(rows) {
+      const assets = [
+        { name: "Bitcoin (BTC)", sig: computeAssetSignals(rows, "btc") },
+        { name: "Ethereum (ETH)", sig: computeAssetSignals(rows, "eth") }
+      ];
+
+      const tbody = document.getElementById("tbody-signals");
+      tbody.innerHTML = assets
+        .map(({ name, sig }) => {
+          if (!sig) return "";
+
+          let zoneLabel = "Neutral";
+          let zoneClass = "";
+          if (sig.mayer !== null) {
+            if (sig.mayer < 0.8) {
+              zoneLabel = "Deep Discount (<0.80x)";
+              zoneClass = "pos";
+            } else if (sig.mayer < 1.0) {
+              zoneLabel = "Below MA200 (0.80–1.00x)";
+              zoneClass = "warn";
+            } else if (sig.mayer <= 2.4) {
+              zoneLabel = "Healthy Uptrend (1.00–2.40x)";
+              zoneClass = "pos";
+            } else {
+              zoneLabel = "Overheated (>2.40x)";
+              zoneClass = "neg";
+            }
+          }
+
+          const spreadCls = sig.maSpread > 0 ? "pos-text" : sig.maSpread < 0 ? "neg-text" : "muted-text";
+          const spreadSign = sig.maSpread > 0 ? "+" : "";
+
+          const rsiCls = sig.rsi14 < 30 ? "pos-text" : sig.rsi14 > 70 ? "neg-text" : "";
+          const rsiTag = sig.rsi14 < 30 ? " (Oversold)" : sig.rsi14 > 70 ? " (Overbought)" : "";
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(name)}</strong></td>
+              <td class="num">${fmtUsd(sig.price)}</td>
+              <td class="num">${sig.pos52.toFixed(1)}%</td>
+              <td class="num">${sig.mayer !== null ? sig.mayer.toFixed(2) + "x" : "--"}</td>
+              <td><span class="pill ${zoneClass}">${escapeHtml(zoneLabel)}</span></td>
+              <td class="num ${spreadCls}">${sig.maSpread !== null ? `${spreadSign}${sig.maSpread.toFixed(2)}%` : "--"}</td>
+              <td class="num ${rsiCls}">${sig.rsi14 !== null ? `${sig.rsi14.toFixed(1)}${rsiTag}` : "--"}</td>
+              <td class="num">${sig.pctB !== null ? `${sig.pctB.toFixed(1)}%` : "--"}</td>
+              <td class="num">${sig.vol30 !== null ? `${sig.vol30.toFixed(1)}%` : "--"}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function renderHorizonsTable(rows) {
+      if (!rows.length) return;
+      const n = rows.length;
+      const latest = rows[n - 1];
+      const latestYr = latest.date.slice(0, 4);
+
+      const specs = [
+        { label: "7D", days: 7 },
+        { label: "30D", days: 30 },
+        { label: "90D", days: 90 },
+        { label: "YTD", special: "YTD" },
+        { label: "1Y (365D)", days: 365 },
+        { label: "3Y", days: 1095 },
+        { label: "5Y", days: 1826 },
+        { label: "Since Inception", special: "ALL" }
+      ];
+
+      const tbody = document.getElementById("tbody-horizons");
+      tbody.innerHTML = specs
+        .map((sp) => {
+          let btcRef = null;
+          let ethRef = null;
+
+          if (sp.special === "YTD") {
+            const prior = rows.filter((r) => r.date < `${latestYr}-01-01`);
+            const refRow = prior.length ? prior[prior.length - 1] : rows[0];
+            btcRef = refRow;
+            ethRef = refRow;
+          } else if (sp.special === "ALL") {
+            btcRef = rows.find((r) => r.btc !== null) || null;
+            ethRef = rows.find((r) => r.eth !== null) || null;
+          } else {
+            const idx = Math.max(0, n - 1 - sp.days);
+            btcRef = rows[idx];
+            ethRef = rows[idx];
+          }
+
+          const calcMetrics = (refRow, key) => {
+            if (!refRow || refRow[key] === null || latest[key] === null || refRow[key] <= 0) {
+              return { ret: null, cagr: null };
+            }
+            const ret = ((latest[key] / refRow[key]) - 1) * 100;
+            const yrs = (new Date(`${latest.date}T00:00:00Z`) - new Date(`${refRow.date}T00:00:00Z`)) / (365.25 * 24 * 3600 * 1000);
+            const cagr = yrs >= 0.95 ? (Math.pow(latest[key] / refRow[key], 1 / yrs) - 1) * 100 : null;
+            return { ret, cagr };
+          };
+
+          const bM = calcMetrics(btcRef, "btc");
+          const eM = calcMetrics(ethRef, "eth");
+
+          const fmtRet = (v) => {
+            if (v === null) return `<span class="muted-text">&mdash;</span>`;
+            const cls = v > 0 ? "pos-text" : v < 0 ? "neg-text" : "muted-text";
+            const sign = v > 0 ? "+" : "";
+            return `<span class="${cls}">${sign}${v.toFixed(2)}%</span>`;
+          };
+
+          const fmtCagr = (v) => {
+            if (v === null) return `<span class="muted-text">&mdash;</span>`;
+            const cls = v > 0 ? "pos-text" : v < 0 ? "neg-text" : "muted-text";
+            const sign = v > 0 ? "+" : "";
+            return `<span class="${cls}">${sign}${v.toFixed(2)}%/yr</span>`;
+          };
+
+          let spreadCell = `<span class="muted-text">&mdash;</span>`;
+          if (sp.special !== "ALL" && bM.ret !== null && eM.ret !== null) {
+            const diff = eM.ret - bM.ret;
+            const cls = diff > 0 ? "pos-text" : diff < 0 ? "neg-text" : "muted-text";
+            const sign = diff > 0 ? "+" : "";
+            spreadCell = `<span class="${cls}">${sign}${diff.toFixed(2)} pp</span>`;
+          }
+
+          const refDateLabel = sp.special === "ALL"
+            ? `BTC ${btcRef ? btcRef.date : "--"} / ETH ${ethRef ? ethRef.date : "--"}`
+            : (btcRef ? btcRef.date : "--");
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(sp.label)}</strong></td>
+              <td>${escapeHtml(refDateLabel)}</td>
+              <td class="num">${fmtRet(bM.ret)}</td>
+              <td class="num">${fmtCagr(bM.cagr)}</td>
+              <td class="num">${fmtRet(eM.ret)}</td>
+              <td class="num">${fmtCagr(eM.cagr)}</td>
+              <td class="num">${spreadCell}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function renderHalvingTable(rows) {
+      if (!rows.length) return;
+      const tbody = document.getElementById("tbody-halving");
+
+      tbody.innerHTML = HALVINGS
+        .map((ep) => {
+          const sub = rows.filter(
+            (r) => r.btc !== null && r.date >= ep.start && (ep.end === null || r.date <= ep.end)
+          );
+          if (!sub.length) return "";
+
+          const startRow = sub[0];
+          let peakIdx = 0;
+          for (let i = 1; i < sub.length; i++) {
+            if (sub[i].btc > sub[peakIdx].btc) peakIdx = i;
+          }
+          const peakRow = sub[peakIdx];
+
+          let troughIdx = peakIdx;
+          for (let i = peakIdx + 1; i < sub.length; i++) {
+            if (sub[i].btc < sub[troughIdx].btc) troughIdx = i;
+          }
+          const troughRow = sub[troughIdx];
+
+          const daysToPeak = Math.round(
+            (new Date(`${peakRow.date}T00:00:00Z`) - new Date(`${startRow.date}T00:00:00Z`)) / (24 * 3600 * 1000)
+          );
+          const gainPct = ((peakRow.btc / startRow.btc) - 1) * 100;
+          const ddPct = ((troughRow.btc / peakRow.btc) - 1) * 100;
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(ep.label)}</strong></td>
+              <td>${escapeHtml(startRow.date)}</td>
+              <td class="num">${fmtUsd(startRow.btc)}</td>
+              <td class="num">${fmtUsd(peakRow.btc)}</td>
+              <td>${escapeHtml(peakRow.date)}</td>
+              <td class="num">${daysToPeak}d</td>
+              <td class="num pos-text">+${gainPct.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</td>
+              <td class="num">${fmtUsd(troughRow.btc)} (${escapeHtml(troughRow.date)})</td>
+              <td class="num neg-text">${ddPct.toFixed(1)}%</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function filterByRange(rows, range) {
+      if (!rows.length || range === "ALL") return rows;
+
+      const latestDateStr = rows[rows.length - 1].date;
+      const parts = latestDateStr.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return rows;
+
+      const cutoff = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      if (range === "1M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 1);
+      else if (range === "3M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 3);
+      else if (range === "6M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 6);
+      else if (range === "1Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
+      else if (range === "2Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
+      else if (range === "5Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
+      else if (range === "10Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
+
+      const cutoffStr = cutoff.toISOString().slice(0, 10);
+      const filtered = rows.filter((r) => r.date >= cutoffStr);
+      return filtered.length ? filtered : rows;
+    }
+
+    function updateScaleButtons() {
+      const logBtn = document.getElementById("btn-scale-log");
+      const linBtn = document.getElementById("btn-scale-linear");
+      const logAllowed = activeView === "price" || activeView === "indexed";
+
+      logBtn.disabled = !logAllowed;
+      if (!logAllowed && activeScale === "logarithmic") {
+        activeScale = "linear";
+      }
+
+      linBtn.classList.toggle("active", activeScale === "linear");
+      logBtn.classList.toggle("active", activeScale === "logarithmic");
+    }
+
+    function renderChart(rows) {
+      if (typeof Chart === "undefined") {
+        showError("Chart visualization library failed to load.");
+        return;
+      }
+
+      updateScaleButtons();
+
+      const captionEl = document.getElementById("chartCaption");
+      const labels = rows.map((r) => r.date);
+      let datasets = [];
+      let scales = {};
+      let tooltipCallback = null;
+
+      if (activeView === "indexed") {
+        captionEl.textContent =
+          "Indexed performance (Start of selected timeframe = 100) comparing Bitcoin vs. Ethereum · Hover to inspect indexed and actual USD prices";
+
+        const baseBtcRow = rows.find((r) => r.btc !== null && r.btc > 0);
+        const baseEthRow = rows.find((r) => r.eth !== null && r.eth > 0);
+        const baseBtc = baseBtcRow ? baseBtcRow.btc : null;
+        const baseEth = baseEthRow ? baseEthRow.eth : null;
+
+        datasets = [
+          {
+            label: "Bitcoin (Indexed)",
+            data: rows.map((r) => (r.btc !== null && baseBtc ? (r.btc / baseBtc) * 100 : null)),
+            rawUsd: rows.map((r) => r.btc),
+            borderColor: "#f59e0b",
+            backgroundColor: "#f59e0b",
+            borderWidth: 2.1,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.12,
+            spanGaps: false
+          },
+          {
+            label: "Ethereum (Indexed)",
+            data: rows.map((r) => (r.eth !== null && baseEth ? (r.eth / baseEth) * 100 : null)),
+            rawUsd: rows.map((r) => r.eth),
+            borderColor: "#818cf8",
+            backgroundColor: "#818cf8",
+            borderWidth: 2.1,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.12,
+            spanGaps: false
+          }
+        ];
+
+        scales = {
+          x: {
+            ticks: { color: "#94a3b8", maxTicksLimit: 10 },
+            grid: { color: "rgba(148, 163, 184, 0.1)" }
+          },
+          y: {
+            type: activeScale,
+            title: { display: true, text: "Indexed Level (Start = 100)", color: "#94a3b8", font: { weight: "600" } },
+            ticks: { color: "#94a3b8", callback: (v) => Number(v).toFixed(0) },
+            grid: { color: "rgba(148, 163, 184, 0.1)" }
+          }
+        };
+
+        tooltipCallback = (item) => {
+          const v = item.parsed.y;
+          if (v === null || v === undefined) return `${item.dataset.label}: --`;
+          const raw = item.dataset.rawUsd[item.dataIndex];
+          return `${item.dataset.label}: ${v.toFixed(1)} (${fmtUsd(raw)})`;
+        };
+      } else if (activeView === "ratio") {
+        captionEl.textContent =
+          "ETH / BTC relative strength ratio with 50-day and 200-day moving averages · Rising ratio signals Ethereum outperformance over Bitcoin";
+
+        datasets = [
+          {
+            label: "ETH / BTC Ratio",
+            data: rows.map((r) => r.ratio),
+            borderColor: "#38bdf8",
+            backgroundColor: "#38bdf8",
+            borderWidth: 2.1,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.12,
+            spanGaps: false
+          },
+          {
+            label: "50D Moving Avg",
+            data: rows.map((r) => r.ratioMa50),
+            borderColor: "#34d399",
+            backgroundColor: "#34d399",
+            borderDash: [5, 4],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            tension: 0.12,
+            spanGaps: false
+          },
+          {
+            label: "200D Moving Avg",
+            data: rows.map((r) => r.ratioMa200),
+            borderColor: "#fb7185",
+            backgroundColor: "#fb7185",
+            borderDash: [6, 4],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            tension: 0.12,
+            spanGaps: false
+          }
+        ];
+
+        scales = {
+          x: {
+            ticks: { color: "#94a3b8", maxTicksLimit: 10 },
+            grid: { color: "rgba(148, 163, 184, 0.1)" }
+          },
+          y: {
+            type: "linear",
+            title: { display: true, text: "ETH / BTC Ratio", color: "#38bdf8", font: { weight: "600" } },
+            ticks: { color: "#94a3b8", callback: (v) => Number(v).toFixed(4) },
+            grid: { color: "rgba(148, 163, 184, 0.1)" }
+          }
+        };
+
+        tooltipCallback = (item) => {
+          const v = item.parsed.y;
+          if (v === null || v === undefined) return `${item.dataset.label}: --`;
+          return `${item.dataset.label}: ${v.toFixed(5)}`;
+        };
+      } else if (activeView === "drawdown") {
+        captionEl.textContent =
+          "Underwater drawdown (% below running all-time high) highlighting crypto bear-market troughs and recovery cycles";
+
+        datasets = [
+          {
+            label: "BTC Drawdown (%)",
+            data: rows.map((r) => r.btcDd),
+            borderColor: "#f59e0b",
+            backgroundColor: "rgba(245, 158, 11, 0.12)",
+            fill: true,
+            borderWidth: 1.9,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.12,
+            spanGaps: false
+          },
+          {
+            label: "ETH Drawdown (%)",
+            data: rows.map((r) => r.ethDd),
+            borderColor: "#818cf8",
+            backgroundColor: "rgba(129, 140, 248, 0.12)",
+            fill: true,
+            borderWidth: 1.9,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.12,
+            spanGaps: false
+          }
+        ];
+
+        scales = {
+          x: {
+            ticks: { color: "#94a3b8", maxTicksLimit: 10 },
+            grid: { color: "rgba(148, 163, 184, 0.1)" }
+          },
+          y: {
+            type: "linear",
+            max: 0,
+            min: -100,
+            title: { display: true, text: "Drawdown from ATH (%)", color: "#94a3b8", font: { weight: "600" } },
+            ticks: { color: "#94a3b8", callback: (v) => `${Number(v).toFixed(0)}%` },
+            grid: { color: "rgba(148, 163, 184, 0.1)" }
+          }
+        };
+
+        tooltipCallback = (item) => {
+          const v = item.parsed.y;
+          if (v === null || v === undefined) return `${item.dataset.label}: --`;
+          return `${item.dataset.label}: ${v.toFixed(2)}%`;
+        };
+      } else {
+        // Default: Dual-axis BTC & ETH Price + 200D MAs
+        captionEl.textContent =
+          "Dual-axis daily USD prices for BTC (left axis) and ETH (right axis) with 200-day moving averages · Toggle Logarithmic scale for multi-year views";
+
+        datasets = [
+          {
+            label: "BTC Price (USD)",
+            data: rows.map((r) => r.btc),
+            yAxisID: "yBtc",
+            borderColor: "#f59e0b",
+            backgroundColor: "#f59e0b",
+            borderWidth: 2.1,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.12,
+            spanGaps: false
+          },
+          {
+            label: "BTC 200D MA",
+            data: rows.map((r) => r.btcMa200),
+            yAxisID: "yBtc",
+            borderColor: "rgba(245, 158, 11, 0.55)",
+            backgroundColor: "rgba(245, 158, 11, 0.55)",
+            borderDash: [5, 4],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            tension: 0.12,
+            spanGaps: false
+          },
+          {
+            label: "ETH Price (USD)",
+            data: rows.map((r) => r.eth),
+            yAxisID: "yEth",
+            borderColor: "#818cf8",
+            backgroundColor: "#818cf8",
+            borderWidth: 2.1,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.12,
+            spanGaps: false
+          },
+          {
+            label: "ETH 200D MA",
+            data: rows.map((r) => r.ethMa200),
+            yAxisID: "yEth",
+            borderColor: "rgba(129, 140, 248, 0.55)",
+            backgroundColor: "rgba(129, 140, 248, 0.55)",
+            borderDash: [5, 4],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            tension: 0.12,
+            spanGaps: false
+          }
+        ];
+
+        scales = {
+          x: {
+            ticks: { color: "#94a3b8", maxTicksLimit: 10 },
+            grid: { color: "rgba(148, 163, 184, 0.1)" }
+          },
+          yBtc: {
+            type: activeScale,
+            position: "left",
+            title: { display: true, text: "Bitcoin (USD)", color: "#f59e0b", font: { weight: "600" } },
+            ticks: { color: "#94a3b8", callback: (v) => fmtUsd(Number(v)) },
+            grid: { color: "rgba(148, 163, 184, 0.1)" }
+          },
+          yEth: {
+            type: activeScale,
+            position: "right",
+            title: { display: true, text: "Ethereum (USD)", color: "#818cf8", font: { weight: "600" } },
+            ticks: { color: "#94a3b8", callback: (v) => fmtUsd(Number(v)) },
+            grid: { drawOnChartArea: false }
+          }
+        };
+
+        tooltipCallback = (item) => {
+          const v = item.parsed.y;
+          if (v === null || v === undefined) return `${item.dataset.label}: --`;
+          return `${item.dataset.label}: ${fmtUsd(v)}`;
+        };
+      }
+
+      if (cryptoChart) {
+        cryptoChart.destroy();
+        cryptoChart = null;
+      }
+
+      const ctx = document.getElementById("cryptoChart").getContext("2d");
+      cryptoChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: "index",
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              labels: {
+                color: "#e2e8f0",
+                usePointStyle: true,
+                boxWidth: 10
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: tooltipCallback
+              }
+            }
+          },
+          scales
+        }
+      });
+    }
+
+    function refreshView() {
+      const visible = filterByRange(allRows, activeRange);
+      renderChart(visible);
+    }
+
+    document.querySelectorAll("[data-range]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRange = btn.dataset.range;
+        refreshView();
+      });
+    });
+
+    document.querySelectorAll("[data-scale]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.disabled) return;
+        activeScale = btn.dataset.scale;
+        refreshView();
+      });
+    });
+
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-view]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeView = btn.dataset.view;
+        refreshView();
+      });
+    });
+
+    async function fetchSeriesText() {
+      let lastErr = null;
+      for (const base of CSV_CANDIDATES) {
+        try {
+          const res = await fetch(`${base}?t=${Date.now()}`);
+          if (res.ok) return await res.text();
+          lastErr = new Error(`HTTP ${res.status}`);
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("Unable to retrieve digital assets series");
+    }
+
+    async function init() {
+      const metaEl = document.getElementById("metaInfo");
+      const stamp = formatRenderedStamp();
+      metaEl.textContent = `Rendered: ${stamp} | Loading digital assets historical series...`;
+
+      try {
+        const text = await fetchSeriesText();
+        allRows = parseCSV(text);
+
+        if (!allRows.length) {
+          throw new Error("No valid observations found in digital assets dataset.");
+        }
+
+        const firstDate = allRows[0].date;
+        const lastDate = allRows[allRows.length - 1].date;
+        metaEl.textContent = `Rendered: ${stamp} | Latest: ${lastDate} | ${allRows.length} daily observations (${firstDate} to ${lastDate})`;
+
+        updateCards(allRows);
+        renderSignalsTable(allRows);
+        renderHorizonsTable(allRows);
+        renderHalvingTable(allRows);
+        refreshView();
+      } catch (err) {
+        showError(`Unable to load digital assets data: ${err.message}`);
+        metaEl.textContent = `Rendered: ${stamp} | Failed to load digital assets historical series`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
