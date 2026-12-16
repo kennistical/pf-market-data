@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAS S$NEER Index (Trade-Weighted SGD)</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --surface: #131c2e;
+      --surface-2: #19243b;
+      --border: #25334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --pill-bg: rgba(56, 189, 248, 0.12);
+      --pill-border: rgba(56, 189, 248, 0.3);
+      --ma-26: #34d399;
+      --ma-52: #fbbf24;
+      --pos: #34d399;
+      --neg: #fb7185;
+      --flat: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 20px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .home-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .home-link svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.6vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-info {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .page-desc {
+      margin: 0 0 20px;
+      font-size: 0.93rem;
+      line-height: 1.65;
+      color: var(--muted);
+      max-width: 960px;
+    }
+
+    .section-shortcut {
+      display: inline-block;
+      padding: 1px 9px;
+      border-radius: 6px;
+      font-size: 0.88em;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .section-shortcut:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    .section-block {
+      margin-bottom: 22px;
+      scroll-margin-top: 20px;
+    }
+
+    .section-head {
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 4px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .back-to-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.81rem;
+      font-weight: 600;
+      transition: color 0.14s ease;
+    }
+
+    .back-to-top:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.52rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta {
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--flat);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta.pos {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+
+    .stat-delta.neg {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+
+    .stat-sub {
+      margin-top: 6px;
+      font-size: 0.74rem;
+      line-height: 1.45;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .ctrl-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: #3b527a;
+    }
+
+    .ctrl-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06101d;
+    }
+
+    .chart-caption {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 430px;
+      width: 100%;
+    }
+
+    .tables-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .tables-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(37, 51, 77, 0.7);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .pos-text {
+      color: var(--pos);
+      font-weight: 600;
+    }
+
+    .neg-text {
+      color: var(--neg);
+      font-weight: 600;
+    }
+
+    .muted-text {
+      color: var(--muted);
+    }
+
+    .footnote {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      .chart-wrap {
+        height: 330px;
+      }
+      .meta-info {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body id="top">
+  <main class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
+          </svg>
+        </a>
+        <h1>MAS S$NEER Index (Trade-Weighted SGD)</h1>
+      </div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading S$NEER historical series...</div>
+    </div>
+
+    <p class="page-desc">
+      Tracks the Monetary Authority of Singapore (MAS) weekly Singapore Dollar Nominal Effective Exchange Rate (S$NEER, January 1999 = 100) across
+      <a class="section-shortcut" href="#sec-metrics">Key Metrics</a>,
+      <a class="section-shortcut" href="#sec-chart">Trend &amp; Pace Chart</a>,
+      <a class="section-shortcut" href="#sec-horizons">Multi-Horizon Performance</a>, and
+      <a class="section-shortcut" href="#sec-annual">Calendar-Year Appreciation</a>.
+    </p>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <!-- Section 1: Key Metrics -->
+    <section class="section-block" id="sec-metrics" aria-label="Key S$NEER Metrics">
+      <div class="section-head">
+        <h2 class="section-title">Key S$NEER Metrics</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="cards-grid">
+        <div class="stat-card">
+          <div class="stat-label">Latest S$NEER Index (Base Jan 1999 = 100)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-latest">--</div>
+            <div class="stat-delta" id="chg-wow">--</div>
+          </div>
+          <div class="stat-sub" id="sub-latest">Week ending: -- &middot; vs prior week: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">1-Year Appreciation Slope (52W YoY)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-yoy">--</div>
+            <div class="stat-delta" id="chg-yoy-pts">--</div>
+          </div>
+          <div class="stat-sub" id="sub-yoy">vs 52 weeks ago (--): --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">6-Month Annualized Pace (26W)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-26w-ann">--</div>
+            <div class="stat-delta" id="chg-26w-cum">--</div>
+          </div>
+          <div class="stat-sub" id="sub-26w">26W change from --: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">52-Week &amp; All-Time Range</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-52w-range">--</div>
+            <div class="stat-delta pos" id="chg-cagr">--</div>
+          </div>
+          <div class="stat-sub" id="sub-range">All-time high: -- &middot; All-time low: --</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Trend & Pace Chart -->
+    <section class="section-block" id="sec-chart" aria-label="S$NEER Trend and Appreciation Pace">
+      <div class="section-head">
+        <h2 class="section-title">S$NEER Trend &amp; Appreciation Pace</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="panel">
+        <div class="controls-row">
+          <div class="btn-group" role="group" aria-label="Timeframe selector">
+            <button class="ctrl-btn" data-range="1M">1M</button>
+            <button class="ctrl-btn" data-range="3M">3M</button>
+            <button class="ctrl-btn" data-range="6M">6M</button>
+            <button class="ctrl-btn active" data-range="1Y">1Y</button>
+            <button class="ctrl-btn" data-range="2Y">2Y</button>
+            <button class="ctrl-btn" data-range="5Y">5Y</button>
+            <button class="ctrl-btn" data-range="10Y">10Y</button>
+            <button class="ctrl-btn" data-range="15Y">15Y</button>
+            <button class="ctrl-btn" data-range="20Y">20Y</button>
+            <button class="ctrl-btn" data-range="ALL">All</button>
+          </div>
+
+          <div class="btn-group" role="group" aria-label="Chart view selector">
+            <button class="ctrl-btn active" data-view="index">S$NEER Index &amp; Moving Averages</button>
+            <button class="ctrl-btn" data-view="yoy">Rolling YoY % Appreciation (52W)</button>
+          </div>
+        </div>
+
+        <div class="chart-caption" id="chartCaption">
+          Weekly S$NEER Index plotted with 26-Week (~6M) and 52-Week (~1Y) moving averages &middot; Click legend items to toggle series
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="sneerChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3 & 4: Multi-Horizon & Calendar-Year Tables -->
+    <div class="tables-grid">
+      <section class="section-block panel" id="sec-horizons" aria-label="Multi-Horizon Performance">
+        <div class="section-head">
+          <h2 class="section-title">Multi-Horizon Performance</h2>
+          <a class="back-to-top" href="#top" aria-label="Back to Top">
+            <span>Back to Top</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+              <path d="m13 9 4-4 4 4" />
+            </svg>
+          </a>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Horizon</th>
+                <th>Ref. Week Ending</th>
+                <th class="num">Start</th>
+                <th class="num">Latest</th>
+                <th class="num">Change</th>
+                <th class="num">Cum. %</th>
+                <th class="num">Ann. %/yr</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-horizons">
+              <tr><td colspan="7">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section-block panel" id="sec-annual" aria-label="Calendar-Year Appreciation">
+        <div class="section-head">
+          <h2 class="section-title">Calendar-Year Appreciation (Last 10 Years)</h2>
+          <a class="back-to-top" href="#top" aria-label="Back to Top">
+            <span>Back to Top</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+              <path d="m13 9 4-4 4 4" />
+            </svg>
+          </a>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th>Last Week Ending</th>
+                <th class="num">Closing Index</th>
+                <th class="num">YoY Change</th>
+                <th class="num">YoY %</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-annual">
+              <tr><td colspan="5">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footnote">
+      Methodology note: S$NEER measures the trade-weighted nominal exchange rate of the Singapore Dollar against a basket of major trading-partner currencies (January 1999 = 100), published weekly on a Friday week-ending basis. A rising index indicates net trade-weighted appreciation of the Singapore Dollar.
+    </footer>
+  </main>
+
+  <script>
+    const CSV_URL = "../data/history/sneer.csv";
+    let allRows = [];
+    let activeRange = "1Y";
+    let activeView = "index";
+    let sneerChart = null;
+
+    function formatRenderedStamp() {
+      const now = new Date();
+      return now.toLocaleString("en-SG", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+    }
+
+    function showDebug(msg) {
+      const errEl = document.getElementById("errorBanner");
+      errEl.style.display = "block";
+      errEl.textContent = msg;
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function splitCSVLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          result.push(current.trim());
+          current = "";
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function toNum(val) {
+      if (val === undefined || val === null) return null;
+      const cleaned = String(val).replace(/"/g, "").replace(/\s+/g, "").trim();
+      if (
+        cleaned === "" ||
+        cleaned === "-" ||
+        ["na", "n/a", "null", "nan", "none", "."].includes(cleaned.toLowerCase())
+      ) {
+        return null;
+      }
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function parseCSV(text) {
+      const lines = text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+      if (lines.length < 2) return [];
+
+      const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^\uFEFF|^"|"$/g, "").trim());
+      const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+      let dateIdx = -1;
+      let valIdx = -1;
+      for (let i = 0; i < headers.length; i++) {
+        const nh = norm(headers[i]);
+        if (["weekending", "date", "observationdate"].includes(nh)) dateIdx = i;
+        if (["sneerindex", "sneer", "index", "value"].includes(nh)) valIdx = i;
+      }
+      if (dateIdx === -1) dateIdx = 0;
+      if (valIdx === -1) valIdx = 1;
+
+      const raw = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+        const dateStr = cols[dateIdx] || "";
+        const val = toNum(cols[valIdx]);
+        if (!dateStr || val === null) continue;
+        raw.push({ date: dateStr, value: val });
+      }
+
+      raw.sort((a, b) => a.date.localeCompare(b.date));
+
+      // Compute rolling 26W MA, 52W MA, and 52W YoY % over full sorted series
+      for (let i = 0; i < raw.length; i++) {
+        if (i >= 25) {
+          let sum26 = 0;
+          for (let j = i - 25; j <= i; j++) sum26 += raw[j].value;
+          raw[i].ma26 = sum26 / 26;
+        } else {
+          raw[i].ma26 = null;
+        }
+
+        if (i >= 51) {
+          let sum52 = 0;
+          for (let j = i - 51; j <= i; j++) sum52 += raw[j].value;
+          raw[i].ma52 = sum52 / 52;
+        } else {
+          raw[i].ma52 = null;
+        }
+
+        if (i >= 52 && raw[i - 52].value !== 0) {
+          raw[i].yoyPct = ((raw[i].value / raw[i - 52].value) - 1) * 100;
+        } else {
+          raw[i].yoyPct = null;
+        }
+      }
+
+      return raw;
+    }
+
+    function applyBadgeStyle(el, numVal, formattedText) {
+      el.classList.remove("pos", "neg");
+      el.textContent = formattedText;
+      if (numVal > 0) el.classList.add("pos");
+      else if (numVal < 0) el.classList.add("neg");
+    }
+
+    function updateCards(rows) {
+      if (!rows.length) return;
+      const n = rows.length;
+      const latest = rows[n - 1];
+      const prev = n >= 2 ? rows[n - 2] : null;
+      const r52 = n >= 53 ? rows[n - 1 - 52] : null;
+      const r26 = n >= 27 ? rows[n - 1 - 26] : null;
+
+      // Card 1: Latest Index & WoW
+      document.getElementById("val-latest").textContent = latest.value.toFixed(2);
+      if (prev && prev.value !== 0) {
+        const wowPct = ((latest.value / prev.value) - 1) * 100;
+        const wowPts = latest.value - prev.value;
+        const sign = wowPct > 0 ? "+" : "";
+        const ptsSign = wowPts > 0 ? "+" : "";
+        applyBadgeStyle(document.getElementById("chg-wow"), wowPct, `${sign}${wowPct.toFixed(2)}% WoW`);
+        document.getElementById("sub-latest").textContent =
+          `Week ending: ${latest.date} · vs ${prev.date}: ${prev.value.toFixed(2)} (${ptsSign}${wowPts.toFixed(2)} pts)`;
+      } else {
+        document.getElementById("chg-wow").textContent = "N/A";
+        document.getElementById("sub-latest").textContent = `Week ending: ${latest.date}`;
+      }
+
+      // Card 2: 1Y Appreciation Slope (52W YoY)
+      if (r52 && r52.value !== 0) {
+        const yoyPct = ((latest.value / r52.value) - 1) * 100;
+        const yoyPts = latest.value - r52.value;
+        const sign = yoyPct > 0 ? "+" : "";
+        const ptsSign = yoyPts > 0 ? "+" : "";
+        document.getElementById("val-yoy").textContent = `${sign}${yoyPct.toFixed(2)}%`;
+        applyBadgeStyle(document.getElementById("chg-yoy-pts"), yoyPts, `${ptsSign}${yoyPts.toFixed(2)} pts`);
+        document.getElementById("sub-yoy").textContent =
+          `vs 52 weeks ago (${r52.date}): ${r52.value.toFixed(2)}`;
+      }
+
+      // Card 3: 6M Annualized Pace (26W)
+      if (r26 && r26.value !== 0) {
+        const cum26Pct = ((latest.value / r26.value) - 1) * 100;
+        const ann26Pct = (Math.pow(latest.value / r26.value, 52 / 26) - 1) * 100;
+        const pts26 = latest.value - r26.value;
+        const annSign = ann26Pct > 0 ? "+" : "";
+        const cumSign = cum26Pct > 0 ? "+" : "";
+        const ptsSign = pts26 > 0 ? "+" : "";
+        document.getElementById("val-26w-ann").textContent = `${annSign}${ann26Pct.toFixed(2)}%/yr`;
+        applyBadgeStyle(document.getElementById("chg-26w-cum"), cum26Pct, `${cumSign}${cum26Pct.toFixed(2)}% (26W)`);
+        document.getElementById("sub-26w").textContent =
+          `26W change from ${r26.date} (${r26.value.toFixed(2)}): ${ptsSign}${pts26.toFixed(2)} pts`;
+      }
+
+      // Card 4: 52W & All-Time Range + Full-History CAGR
+      const win52 = rows.slice(Math.max(0, n - 53));
+      let hi52 = win52[0];
+      let lo52 = win52[0];
+      for (const r of win52) {
+        if (r.value > hi52.value) hi52 = r;
+        if (r.value < lo52.value) lo52 = r;
+      }
+
+      let hiAll = rows[0];
+      let loAll = rows[0];
+      for (const r of rows) {
+        if (r.value > hiAll.value) hiAll = r;
+        if (r.value < loAll.value) loAll = r;
+      }
+
+      const first = rows[0];
+      const dStart = new Date(`${first.date}T00:00:00Z`);
+      const dEnd = new Date(`${latest.date}T00:00:00Z`);
+      const yrs = (dEnd - dStart) / (365.25 * 24 * 3600 * 1000);
+      const cagr = yrs > 0 && first.value > 0
+        ? (Math.pow(latest.value / first.value, 1 / yrs) - 1) * 100
+        : 0;
+      const cagrSign = cagr > 0 ? "+" : "";
+
+      document.getElementById("val-52w-range").textContent = `${lo52.value.toFixed(2)} – ${hi52.value.toFixed(2)}`;
+      applyBadgeStyle(document.getElementById("chg-cagr"), cagr, `${cagrSign}${cagr.toFixed(2)}%/yr since 1999`);
+      document.getElementById("sub-range").textContent =
+        `All-time high: ${hiAll.value.toFixed(2)} (${hiAll.date}) · Low: ${loAll.value.toFixed(2)} (${loAll.date})`;
+    }
+
+    function renderTables(rows) {
+      if (!rows.length) return;
+      const n = rows.length;
+      const latest = rows[n - 1];
+      const latestYear = latest.date.slice(0, 4);
+
+      // 1. Multi-Horizon Performance Table
+      const horizons = [
+        { label: "1M (4W)", weeks: 4 },
+        { label: "3M (13W)", weeks: 13 },
+        { label: "6M (26W)", weeks: 26 },
+        { label: "YTD", special: "YTD" },
+        { label: "1Y (52W)", weeks: 52 },
+        { label: "2Y (104W)", weeks: 104 },
+        { label: "5Y (260W)", weeks: 260 },
+        { label: "10Y (520W)", weeks: 520 },
+        { label: "20Y (1040W)", weeks: 1040 },
+        { label: "Since 1999", special: "ALL" },
+      ];
+
+      const horizonBody = document.getElementById("tbody-horizons");
+      horizonBody.innerHTML = horizons
+        .map((h) => {
+          let ref = null;
+          let annYears = null;
+
+          if (h.special === "YTD") {
+            const priorRows = rows.filter((r) => r.date < `${latestYear}-01-01`);
+            ref = priorRows.length ? priorRows[priorRows.length - 1] : rows[0];
+          } else if (h.special === "ALL") {
+            ref = rows[0];
+            const dStart = new Date(`${ref.date}T00:00:00Z`);
+            const dEnd = new Date(`${latest.date}T00:00:00Z`);
+            annYears = (dEnd - dStart) / (365.25 * 24 * 3600 * 1000);
+          } else if (n - 1 - h.weeks >= 0) {
+            ref = rows[n - 1 - h.weeks];
+            if (h.weeks >= 52) {
+              annYears = h.weeks / 52;
+            }
+          }
+
+          if (!ref) return "";
+
+          const diffPts = latest.value - ref.value;
+          const cumPct = ((latest.value / ref.value) - 1) * 100;
+          const ptsSign = diffPts > 0 ? "+" : "";
+          const pctSign = cumPct > 0 ? "+" : "";
+          const cls = cumPct > 0 ? "pos-text" : cumPct < 0 ? "neg-text" : "muted-text";
+
+          let annCell = `<span class="muted-text">&mdash;</span>`;
+          if (annYears && annYears >= 0.95) {
+            const annPct = (Math.pow(latest.value / ref.value, 1 / annYears) - 1) * 100;
+            const annSign = annPct > 0 ? "+" : "";
+            annCell = `<span class="${cls}">${annSign}${annPct.toFixed(2)}%/yr</span>`;
+          }
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(h.label)}</strong></td>
+              <td>${escapeHtml(ref.date)}</td>
+              <td class="num">${ref.value.toFixed(2)}</td>
+              <td class="num">${latest.value.toFixed(2)}</td>
+              <td class="num ${cls}">${ptsSign}${diffPts.toFixed(2)}</td>
+              <td class="num ${cls}">${pctSign}${cumPct.toFixed(2)}%</td>
+              <td class="num">${annCell}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      // 2. Calendar-Year Appreciation Table (Last 10 Years)
+      const byYear = new Map();
+      for (const r of rows) {
+        const yr = r.date.slice(0, 4);
+        byYear.set(yr, r); // Sorted ascending, so last row per year wins
+      }
+
+      const years = Array.from(byYear.keys()).sort();
+      const recentYears = years.slice(Math.max(0, years.length - 10));
+      const annualBody = document.getElementById("tbody-annual");
+
+      annualBody.innerHTML = recentYears
+        .slice()
+        .reverse()
+        .map((yr) => {
+          const cur = byYear.get(yr);
+          const prevYr = String(Number(yr) - 1);
+          const prevEnd = byYear.get(prevYr);
+
+          let ptsText = "&mdash;";
+          let pctText = "&mdash;";
+          let cls = "muted-text";
+
+          if (prevEnd && prevEnd.value !== 0) {
+            const diff = cur.value - prevEnd.value;
+            const pct = ((cur.value / prevEnd.value) - 1) * 100;
+            const sign = pct > 0 ? "+" : "";
+            const ptsSign = diff > 0 ? "+" : "";
+            ptsText = `${ptsSign}${diff.toFixed(2)}`;
+            pctText = `${sign}${pct.toFixed(2)}%`;
+            cls = pct > 0 ? "pos-text" : pct < 0 ? "neg-text" : "muted-text";
+          }
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(yr)}</strong></td>
+              <td>${escapeHtml(cur.date)}</td>
+              <td class="num">${cur.value.toFixed(2)}</td>
+              <td class="num ${cls}">${ptsText}</td>
+              <td class="num ${cls}">${pctText}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function filterByRange(rows, range) {
+      if (!rows.length || range === "ALL") return rows;
+
+      const latestDateStr = rows[rows.length - 1].date;
+      const parts = latestDateStr.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return rows;
+
+      const cutoff = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      if (range === "1M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 1);
+      else if (range === "3M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 3);
+      else if (range === "6M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 6);
+      else if (range === "1Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
+      else if (range === "2Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
+      else if (range === "5Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
+      else if (range === "10Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
+      else if (range === "15Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 15);
+      else if (range === "20Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 20);
+
+      const cutoffStr = cutoff.toISOString().slice(0, 10);
+      const filtered = rows.filter((r) => r.date >= cutoffStr);
+      return filtered.length ? filtered : rows;
+    }
+
+    function renderChart(rows) {
+      if (typeof Chart === "undefined") {
+        showDebug("Chart visualization library failed to load.");
+        return;
+      }
+
+      const captionEl = document.getElementById("chartCaption");
+      const labels = rows.map((r) => r.date);
+      let datasets = [];
+      let yTitle = "";
+      let yFormatter = null;
+
+      if (activeView === "yoy") {
+        captionEl.textContent =
+          "Rolling 52-Week YoY % appreciation pace of the S$NEER Index · Zero line marks flat year-on-year performance";
+        yTitle = "YoY % Change (52W)";
+        yFormatter = (v) => `${Number(v).toFixed(2)}%`;
+        datasets = [
+          {
+            label: "52W YoY Appreciation (%)",
+            data: rows.map((r) => r.yoyPct),
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56, 189, 248, 0.14)",
+            fill: true,
+            borderWidth: 2,
+            pointRadius: rows.length <= 16 ? 3 : 0,
+            pointHoverRadius: 5,
+            tension: 0.15,
+            spanGaps: false,
+          },
+          {
+            label: "0.00% Reference",
+            data: rows.map(() => 0),
+            borderColor: "rgba(148, 163, 184, 0.45)",
+            borderDash: [5, 5],
+            borderWidth: 1.2,
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            fill: false,
+          },
+        ];
+      } else {
+        captionEl.textContent =
+          "Weekly S$NEER Index plotted with 26-Week (~6M) and 52-Week (~1Y) moving averages · Click legend items to toggle series";
+        yTitle = "S$NEER Index (Jan 1999 = 100)";
+        yFormatter = (v) => Number(v).toFixed(2);
+        datasets = [
+          {
+            label: "S$NEER Index",
+            data: rows.map((r) => r.value),
+            borderColor: "#38bdf8",
+            backgroundColor: "#38bdf8",
+            borderWidth: 2.2,
+            pointRadius: rows.length <= 16 ? 3 : 0,
+            pointHoverRadius: 5,
+            tension: 0.15,
+            spanGaps: false,
+          },
+          {
+            label: "26W Moving Avg (~6M)",
+            data: rows.map((r) => r.ma26),
+            borderColor: "#34d399",
+            backgroundColor: "#34d399",
+            borderDash: [5, 4],
+            borderWidth: 1.7,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.15,
+            spanGaps: false,
+          },
+          {
+            label: "52W Moving Avg (~1Y)",
+            data: rows.map((r) => r.ma52),
+            borderColor: "#fbbf24",
+            backgroundColor: "#fbbf24",
+            borderDash: [6, 4],
+            borderWidth: 1.7,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.15,
+            spanGaps: false,
+          },
+        ];
+      }
+
+      if (sneerChart) {
+        sneerChart.data.labels = labels;
+        sneerChart.data.datasets = datasets;
+        sneerChart.options.scales.y.title.text = yTitle;
+        sneerChart.options.scales.y.ticks.callback = yFormatter;
+        sneerChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById("sneerChart").getContext("2d");
+      sneerChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: "index",
+            intersect: false,
+          },
+          plugins: {
+            legend: {
+              labels: {
+                color: "#e2e8f0",
+                usePointStyle: true,
+                boxWidth: 10,
+              },
+            },
+            tooltip: {
+              callbacks: {
+                label: (item) => {
+                  const v = item.parsed.y;
+                  if (v === null || v === undefined) return `${item.dataset.label}: --`;
+                  if (activeView === "yoy") {
+                    if (item.dataset.label === "0.00% Reference") return null;
+                    const sign = v > 0 ? "+" : "";
+                    return `${item.dataset.label}: ${sign}${v.toFixed(2)}%`;
+                  }
+                  return `${item.dataset.label}: ${v.toFixed(2)}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: {
+                color: "#94a3b8",
+                maxTicksLimit: 10,
+              },
+              grid: {
+                color: "rgba(148, 163, 184, 0.1)",
+              },
+            },
+            y: {
+              type: "linear",
+              grace: "5%",
+              title: {
+                display: true,
+                text: yTitle,
+                color: "#94a3b8",
+                font: { weight: "600" },
+              },
+              ticks: {
+                color: "#94a3b8",
+                callback: yFormatter,
+              },
+              grid: {
+                color: "rgba(148, 163, 184, 0.1)",
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function refreshView() {
+      const visibleRows = filterByRange(allRows, activeRange);
+      renderChart(visibleRows);
+    }
+
+    document.querySelectorAll("[data-range]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRange = btn.dataset.range;
+        refreshView();
+      });
+    });
+
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-view]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeView = btn.dataset.view;
+        refreshView();
+      });
+    });
+
+    async function init() {
+      const metaEl = document.getElementById("metaInfo");
+      const stamp = formatRenderedStamp();
+      metaEl.textContent = `Rendered: ${stamp} | Loading S$NEER historical series...`;
+
+      try {
+        const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} while retrieving S$NEER historical series`);
+        const text = await res.text();
+        allRows = parseCSV(text);
+
+        if (!allRows.length) {
+          throw new Error("No valid observations found in S$NEER historical dataset.");
+        }
+
+        const firstDate = allRows[0].date;
+        const lastDate = allRows[allRows.length - 1].date;
+        metaEl.textContent = `Rendered: ${stamp} | Latest week: ${lastDate} | ${allRows.length} weekly observations (${firstDate} to ${lastDate})`;
+
+        updateCards(allRows);
+        renderTables(allRows);
+        refreshView();
+      } catch (err) {
+        showDebug(`Unable to load S$NEER data: ${err.message}`);
+        metaEl.textContent = `Rendered: ${stamp} | Failed to load S$NEER historical series`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
