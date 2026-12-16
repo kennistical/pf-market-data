@@ -13,6 +13,7 @@ on:
       - "GoldSilver and FOREX Current Rates"
       - "PRULink Fund NAV Daily Rates"
       - "Cash Funds Daily and Historical NAV Rates"
+      - "Fetch FD Quotes"
     types:
       - completed
   workflow_dispatch:
