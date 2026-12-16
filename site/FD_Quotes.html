@@ -95,11 +95,138 @@
       line-height: 1.5;
     }
 
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
+    /* Dashboard: Highest Rates of Key Tenors */
+    .dashboard-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
       margin-bottom: 20px;
+    }
+
+    .dashboard-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .dashboard-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .dashboard-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .ccy-categories {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .ccy-category-block {
+      background: rgba(11, 17, 30, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .ccy-category-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .ccy-category-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text);
+    }
+
+    .tenor-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .tenor-kpi-grid {
+        grid-template-columns: repeat(2, minmax(180px, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .tenor-kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tenor-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .tenor-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tenor-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .tenor-rate {
+      font-size: 1.48rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-top: 2px;
+    }
+
+    .tenor-rate.usd { color: var(--usd); }
+    .tenor-rate.sgd { color: var(--sgd); }
+
+    .tenor-bank {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .tenor-date {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Bottom Statistics Section */
+    .bottom-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
     }
 
     .kpi-card {
@@ -325,26 +452,29 @@
 
     <div class="error-banner" id="errorBanner"></div>
 
-    <section class="kpi-grid" aria-label="Latest FD Summary">
-      <div class="kpi-card">
-        <div class="kpi-label">Highest Latest USD Rate</div>
-        <div class="kpi-value" id="kpiTopUsd">--</div>
-        <div class="kpi-sub" id="kpiTopUsdSub">--</div>
+    <!-- Section 1: Dashboard — Highest Rates of Key Tenors (USD & SGD) -->
+    <section class="dashboard-section" aria-label="Highest Rates of Key Tenors">
+      <div class="dashboard-header">
+        <h2 class="dashboard-title">Highest Rates of Key Tenors</h2>
+        <span class="dashboard-sub">Latest quote per bank &amp; currency · Key tenors: 1M, 3M, 6M, 1Y</span>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Highest Latest SGD Rate</div>
-        <div class="kpi-value" id="kpiTopSgd">--</div>
-        <div class="kpi-sub" id="kpiTopSgdSub">--</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Tracked Banks</div>
-        <div class="kpi-value" id="kpiBanks">--</div>
-        <div class="kpi-sub" id="kpiBanksSub">USD &amp; SGD combined</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Visible / Total Rows</div>
-        <div class="kpi-value" id="kpiRows">--</div>
-        <div class="kpi-sub" id="kpiDatesSub">--</div>
+
+      <div class="ccy-categories">
+        <div class="ccy-category-block">
+          <div class="ccy-category-header">
+            <span class="ccy-badge ccy-USD">USD</span>
+            <span class="ccy-category-title">US Dollar — Highest Key Tenor Rates</span>
+          </div>
+          <div class="tenor-kpi-grid" id="usdKeyTenorGrid"></div>
+        </div>
+
+        <div class="ccy-category-block">
+          <div class="ccy-category-header">
+            <span class="ccy-badge ccy-SGD">SGD</span>
+            <span class="ccy-category-title">Singapore Dollar — Highest Key Tenor Rates</span>
+          </div>
+          <div class="tenor-kpi-grid" id="sgdKeyTenorGrid"></div>
+        </div>
       </div>
     </section>
 
@@ -431,6 +561,20 @@
         </table>
       </div>
     </section>
+
+    <!-- Bottom Statistics Section -->
+    <section class="bottom-stats-grid" aria-label="Archive Statistics">
+      <div class="kpi-card">
+        <div class="kpi-label">Tracked Banks</div>
+        <div class="kpi-value" id="kpiBanks">--</div>
+        <div class="kpi-sub" id="kpiBanksSub">USD &amp; SGD combined</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Visible / Total Rows</div>
+        <div class="kpi-value" id="kpiRows">--</div>
+        <div class="kpi-sub" id="kpiDatesSub">--</div>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -439,10 +583,11 @@
       "./data/history/FD_Quotes.csv"
     ];
 
+    const KEY_TENORS = ["1M", "3M", "6M", "1Y"];
     const TENORS = ["1D","1W","1M","2M","3M","4M","5M","6M","7M","8M","9M","10M","11M","1Y"];
     const DISPLAY_COLS = [
-      "Date Quoted", "Bank", "Ccy", "Type", "Min Deposit", "Valid Until",
-      ...TENORS, "Conditions / Notes"
+      "Date Quoted", "Bank", "Ccy", "Min Deposit", "Valid Until",
+      ...TENORS, "Conditions / Notes", "Type"
     ];
 
     let allRows = [];
@@ -489,6 +634,17 @@
       if (!v) return null;
       const n = parseFloat(String(v).replace("%", "").trim());
       return isNaN(n) ? null : n;
+    }
+
+    function extractDisplayDate(row) {
+      const notes = String(row["Conditions / Notes"] || "");
+      const m = notes.match(
+        /(?:effective(?:\s+(?:date|from))?|as\s+(?:at|of))\s*:?\s*(\d{1,2}[\s/-]+[A-Za-z]{3,9}[\s/-]+\d{4}|\d{1,2}[/-]\d{1,2}[/-]\d{4})/i
+      );
+      if (m && m[1]) {
+        return { label: "Effective", value: m[1].trim() };
+      }
+      return { label: "Quoted", value: row["Date Quoted"] || "--" };
     }
 
     async function fetchFirstCsv() {
@@ -555,27 +711,73 @@
       });
     }
 
-    function updateKpis(visibleRows) {
-      const latestRows = getLatestPerBankCcy(allRows);
-      const findTop = (ccy) => {
-        let best = null;
-        latestRows.filter(r => (r.Ccy || "").toUpperCase() === ccy).forEach(r => {
-          TENORS.forEach(t => {
-            const val = parseRateNum(r[t]);
-            if (val !== null && (!best || val > best.val)) {
-              best = { val, bank: r.Bank, tenor: t, date: r["Date Quoted"] };
-            }
-          });
-        });
-        return best;
-      };
+    function renderKeyTenorCategory(containerId, ccy, latestRows) {
+      const container = document.getElementById(containerId);
+      const ccyRows = latestRows.filter(
+        r => (r.Ccy || "").toUpperCase() === ccy && (r.Status || "ACTIVE").toUpperCase() !== "INACTIVE"
+      );
 
-      const topUsd = findTop("USD");
-      const topSgd = findTop("SGD");
-      document.getElementById("kpiTopUsd").textContent = topUsd ? `${topUsd.val.toFixed(2)}%` : "--";
-      document.getElementById("kpiTopUsdSub").textContent = topUsd ? `${topUsd.bank} · ${topUsd.tenor} (${topUsd.date})` : "No USD quotes";
-      document.getElementById("kpiTopSgd").textContent = topSgd ? `${topSgd.val.toFixed(2)}%` : "--";
-      document.getElementById("kpiTopSgdSub").textContent = topSgd ? `${topSgd.bank} · ${topSgd.tenor} (${topSgd.date})` : "No SGD quotes";
+      container.innerHTML = KEY_TENORS.map(tenor => {
+        let bestVal = null;
+        let winners = [];
+
+        ccyRows.forEach(r => {
+          const val = parseRateNum(r[tenor]);
+          if (val === null) return;
+          if (bestVal === null || val > bestVal + 1e-9) {
+            bestVal = val;
+            winners = [r];
+          } else if (Math.abs(val - bestVal) <= 1e-9) {
+            winners.push(r);
+          }
+        });
+
+        if (!winners.length) {
+          return `
+            <div class="tenor-card">
+              <div class="tenor-card-top">
+                <span class="tenor-pill">${tenor}</span>
+              </div>
+              <div class="tenor-rate ${ccy.toLowerCase()}">--</div>
+              <div class="tenor-bank">No ${ccy} quote</div>
+              <div class="tenor-date">--</div>
+            </div>
+          `;
+        }
+
+        winners.sort((a, b) => (b._dateMs - a._dateMs) || (a.Bank || "").localeCompare(b.Bank || ""));
+        const primary = winners[0];
+        const rawRate = (primary[tenor] || "").trim();
+        const displayRate = rawRate.endsWith("%")
+          ? rawRate
+          : `${bestVal.toFixed(ccy === "USD" ? 2 : 4)}%`;
+
+        const uniqueBanks = [...new Set(winners.map(w => w.Bank).filter(Boolean))];
+        const bankText = uniqueBanks.length === 1
+          ? uniqueBanks[0]
+          : uniqueBanks.length === 2
+            ? `${uniqueBanks[0]} & ${uniqueBanks[1]}`
+            : `${uniqueBanks[0]} (+${uniqueBanks.length - 1} tied)`;
+
+        const dtInfo = extractDisplayDate(primary);
+
+        return `
+          <div class="tenor-card">
+            <div class="tenor-card-top">
+              <span class="tenor-pill">${tenor}</span>
+            </div>
+            <div class="tenor-rate ${ccy.toLowerCase()}">${escapeHtml(displayRate)}</div>
+            <div class="tenor-bank">${escapeHtml(bankText)}</div>
+            <div class="tenor-date">${escapeHtml(dtInfo.label)}: ${escapeHtml(dtInfo.value)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateDashboardAndStats(visibleRows) {
+      const latestRows = getLatestPerBankCcy(allRows);
+      renderKeyTenorCategory("usdKeyTenorGrid", "USD", latestRows);
+      renderKeyTenorCategory("sgdKeyTenorGrid", "SGD", latestRows);
 
       const banks = new Set(allRows.map(r => r.Bank).filter(Boolean));
       const dates = [...new Set(allRows.map(r => r["Date Quoted"]).filter(Boolean))];
@@ -626,7 +828,7 @@
         return String(a[sortCol] || "").localeCompare(String(b[sortCol] || "")) * dir;
       });
 
-      updateKpis(rows);
+      updateDashboardAndStats(rows);
       document.getElementById("sortIndicator").textContent =
         `Sorted by: ${sortCol} (${sortDir === "asc" ? "Ascending" : "Descending"})`;
 
