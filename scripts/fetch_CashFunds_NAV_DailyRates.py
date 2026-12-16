@@ -366,6 +366,16 @@ def walk_json_series(obj):
                         if val is not None:
                             out[day] = val
                             return
+            elif len(x) >= 2 and isinstance(x[0], str):
+                day = parse_day(x[0])
+                if day is not None:
+                    for cand in x[1:]:
+                        if isinstance(cand, str) and "%" in cand:
+                            continue
+                        val = num(cand)
+                        if val is not None:
+                            out[day] = val
+                            return
             for i in x:
                 _walk(i)
         elif isinstance(x, dict):
@@ -394,18 +404,25 @@ def walk_json_series(obj):
             if dt is not None and pr is not None:
                 out[dt] = pr
             for v in x.values():
-                _walk(v)
+                if isinstance(v, str) and "<tr" in v.lower():
+                    html_s = parse_html_date_nav_tables(v)
+                    for h_dt, h_val in html_s.items():
+                        out[h_dt] = float(h_val)
+                else:
+                    _walk(v)
 
     _walk(obj)
     return pd.Series(out, dtype=float).sort_index()
 
 
 def parse_html_date_nav_tables(html, row_filter=None):
-    """Extract (date, nav) pairs from HTML pricing tables, optionally filtering by row text."""
+    """Extract (date, nav) pairs from HTML pricing tables or ARIA grid rows, optionally filtering by row text."""
     sp = BeautifulSoup(html, "lxml")
     out = {}
-    for tr in sp.find_all("tr"):
-        cells = [clean(c.get_text(" ")) for c in tr.find_all(["td", "th"])]
+    row_nodes = sp.find_all("tr") + sp.find_all(attrs={"role": "row"})
+    for tr in row_nodes:
+        cell_nodes = tr.find_all(["td", "th"]) or tr.find_all(attrs={"role": ["cell", "gridcell", "columnheader"]})
+        cells = [clean(c.get_text(" ")) for c in cell_nodes]
         if len(cells) < 2:
             continue
         row_str = " | ".join(cells)
@@ -438,8 +455,62 @@ def fetch_fullerton():
             return s, "Fullerton SG (http)"
     except Exception:
         pass
-    html, _, captured = asyncio.run(browser_fetch(url, "Fullerton SG", wait_for="NAV", sniff_json=True))
+
+    frame_htmls = []
+
+    async def _fullerton_actions(page):
+        try:
+            await page.wait_for_load_state("networkidle", timeout=15_000)
+        except Exception:
+            pass
+        # Scroll through full document height so lazy-loaded historical tables render
+        for step in range(1, 9):
+            await page.evaluate(f"window.scrollTo(0, document.body.scrollHeight * {step / 8:.3f})")
+            await page.wait_for_timeout(450)
+        await page.evaluate("""() => {
+            const target = Array.from(document.querySelectorAll('h1,h2,h3,h4,div,section,table'))
+                .find(el => /historical data|daily fund prices/i.test(el.textContent || ''));
+            if (target) target.scrollIntoView({ behavior: 'instant', block: 'center' });
+        }""")
+        try:
+            await page.wait_for_function(
+                "() => /\\b\\d{2}-\\d{2}-20\\d{2}\\b/.test(document.body ? document.body.innerText : '')",
+                timeout=15_000,
+            )
+        except Exception:
+            pass
+        await page.wait_for_timeout(1500)
+        for fr in page.frames:
+            try:
+                frame_htmls.append(await fr.content())
+            except Exception:
+                pass
+
+    html, txt, captured = asyncio.run(
+        browser_fetch(url, "Fullerton SG", wait_for="Historical data", sniff_json=True, actions=_fullerton_actions)
+    )
+    DIAG.append(dict(src="Fullerton snippet", how="text", code="-", bytes=len(txt),
+                     sample=around(txt, r"Historical\s+data", 180)))
+
     s = parse_html_date_nav_tables(html)
+    for f_html in frame_htmls:
+        fs = parse_html_date_nav_tables(f_html)
+        if len(fs) > len(s):
+            s = fs
+
+    # Fallback: parse visible text rows under "Historical data" if rendered via non-table <div> layout
+    if s.empty:
+        m_sec = re.search(r"Historical\s+data.{0,2500}", txt, re.I)
+        if m_sec:
+            txt_rows = {}
+            for m_row in re.finditer(r"\b(\d{2}-\d{2}-20\d{2})\s+\$?(1\.\d{2,6})\b", m_sec.group(0)):
+                d = parse_day(m_row.group(1))
+                v = num(m_row.group(2))
+                if d is not None and v is not None:
+                    txt_rows[d] = v
+            if txt_rows:
+                s = pd.Series(txt_rows, dtype=float).sort_index()
+
     for _, body in captured:
         try:
             js = walk_json_series(json.loads(body))
