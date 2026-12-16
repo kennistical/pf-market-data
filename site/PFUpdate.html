@@ -35,6 +35,10 @@
       box-sizing: border-box;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       margin: 0;
       padding: 32px 20px 56px;
@@ -52,10 +56,23 @@
     .topbar {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 18px;
+    }
+
+    .topbar-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .topbar-right {
+        align-items: flex-start;
+      }
     }
 
     .home-link {
@@ -100,10 +117,29 @@
 
     .subtitle {
       margin: 0 0 24px;
-      max-width: 860px;
+      max-width: 880px;
       font-size: 0.96rem;
-      line-height: 1.6;
+      line-height: 1.7;
       color: var(--muted);
+    }
+
+    .table-shortcut {
+      display: inline-block;
+      padding: 1px 9px;
+      border-radius: 6px;
+      font-size: 0.88em;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .table-shortcut:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: #ffffff;
     }
 
     code {
@@ -113,19 +149,6 @@
       border-radius: 6px;
       background: var(--code-bg);
       color: #e2e8f0;
-    }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 18px;
-      margin-bottom: 22px;
     }
 
     .toolbar-meta {
@@ -257,6 +280,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 20px;
+      scroll-margin-top: 20px;
     }
 
     .section-card.collapsed .section-head {
@@ -281,7 +305,7 @@
     }
 
     .section-title {
-      margin: 0 0 4px;
+      margin: 0 0 6px;
       font-size: 1.15rem;
       font-weight: 700;
     }
@@ -289,7 +313,28 @@
     .section-sub {
       margin: 0;
       font-size: 0.84rem;
+      line-height: 1.5;
       color: var(--muted);
+    }
+
+    .section-sub + .section-sub {
+      margin-top: 6px;
+    }
+
+    .back-to-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: color 0.15s ease;
+    }
+
+    .back-to-top:hover {
+      color: #ffffff;
+      text-decoration: underline;
     }
 
     .section-meta {
@@ -450,16 +495,9 @@
       opacity: 1;
       transform: translateY(0);
     }
-
-    .footer-note {
-      margin-top: 24px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      line-height: 1.5;
-    }
   </style>
 </head>
-<body>
+<body id="top">
   <main class="container">
     <div class="topbar">
       <a class="home-link" href="./index.html" aria-label="Home" title="Home">
@@ -467,28 +505,26 @@
           <path d="M12 3.1 2.5 11.4c-.4.3-.2 1 .4 1H5v7.6c0 .6.4 1 1 1h4.5v-6h3v6H18c.6 0 1-.4 1-1v-7.6h2.1c.6 0 .8-.7.4-1L12 3.1z" />
         </svg>
       </a>
-      <span class="toolbar-meta" id="page-loaded-at">Loading latest CSVs…</span>
+      <div class="topbar-right">
+        <span class="toolbar-meta" id="page-loaded-at">Loading latest data…</span>
+        <div class="btn-group">
+          <button class="btn" id="expand-all-btn" type="button">Expand All</button>
+          <button class="btn" id="collapse-all-btn" type="button">Collapse All</button>
+          <button class="btn" id="refresh-btn" type="button">Reload CSVs</button>
+        </div>
+      </div>
     </div>
 
     <div class="badge">Daily Copy Console</div>
     <h1>PF Market Data Daily Copy Console</h1>
     <p class="subtitle">
-      Reads the latest snapshots from <code>FD_Quotes.csv</code>, <code>latest_forex_metals.csv</code>,
-      <code>Cash_Funds_Historical_NAV.csv</code>, and <code>latest_prulink_nav.csv</code>,
+      Reads the latest snapshots from
+      <a class="table-shortcut" href="#sec-fd">FD Quotes</a>,
+      <a class="table-shortcut" href="#sec-forex">Forex &amp; Metals</a>,
+      <a class="table-shortcut" href="#sec-cash">Cash Funds</a>, and
+      <a class="table-shortcut" href="#sec-prulink">PRULink Funds</a>,
       formatting values so you can sort, inspect, and copy directly into your spreadsheet with blank cells preserved.
     </p>
-
-    <div class="toolbar">
-      <div class="toolbar-meta">
-        Tip: Click any tenor header (<code>1D</code>–<code>1Y</code>) in FD Quotes to rank rows by interest rate.
-        <code>STALE</code> badges indicate a prior valid value was kept after a scrape error.
-      </div>
-      <div class="btn-group">
-        <button class="btn" id="expand-all-btn" type="button">Expand All</button>
-        <button class="btn" id="collapse-all-btn" type="button">Collapse All</button>
-        <button class="btn" id="refresh-btn" type="button">Reload CSVs</button>
-      </div>
-    </div>
 
     <section class="sections">
       <!-- 1. Forex & Metals -->
@@ -496,7 +532,15 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">Forex &amp; Metals</h2>
-            <p class="section-sub" id="src-forex">Source: <code>latest_forex_metals.csv</code></p>
+            <p class="section-sub">
+              <a class="back-to-top" href="#top" aria-label="Back to Top">
+                <span>Back to Top</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+                  <path d="m13 9 4-4 4 4" />
+                </svg>
+              </a>
+            </p>
           </div>
           <div class="btn-group">
             <button class="btn primary" id="copy-forex-combined" type="button" disabled>Copy Forex &amp; Metals</button>
@@ -536,7 +580,19 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">FD Quotes (Latest USD &amp; SGD)</h2>
-            <p class="section-sub" id="src-fd">Source: <code>FD_Quotes.csv</code></p>
+            <p class="section-sub">
+              Tip: Click any tenor header (<code>1D</code>–<code>1Y</code>) in FD Quotes to rank rows by interest rate.
+              <code>STALE</code> badges indicate a prior valid value was kept after a scrape error.
+            </p>
+            <p class="section-sub">
+              <a class="back-to-top" href="#top" aria-label="Back to Top">
+                <span>Back to Top</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+                  <path d="m13 9 4-4 4 4" />
+                </svg>
+              </a>
+            </p>
           </div>
           <div class="btn-group">
             <button class="btn primary" id="copy-fd-usd" type="button" disabled>Copy USD</button>
@@ -600,7 +656,15 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">Cash Funds</h2>
-            <p class="section-sub" id="src-cash">Source: <code>Cash_Funds_Historical_NAV.csv</code></p>
+            <p class="section-sub">
+              <a class="back-to-top" href="#top" aria-label="Back to Top">
+                <span>Back to Top</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+                  <path d="m13 9 4-4 4 4" />
+                </svg>
+              </a>
+            </p>
           </div>
           <div class="btn-group">
             <button class="btn primary" id="copy-cash-nav" type="button" disabled>Copy nav</button>
@@ -640,7 +704,15 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">PRULink Funds</h2>
-            <p class="section-sub" id="src-prulink">Source: <code>latest_prulink_nav.csv</code></p>
+            <p class="section-sub">
+              <a class="back-to-top" href="#top" aria-label="Back to Top">
+                <span>Back to Top</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+                  <path d="m13 9 4-4 4 4" />
+                </svg>
+              </a>
+            </p>
           </div>
           <div class="btn-group">
             <button class="btn primary" id="copy-prulink-bid" type="button" disabled>Copy bid_nav</button>
@@ -673,10 +745,6 @@
         </div>
       </article>
     </section>
-
-    <p class="footer-note">
-      Read-only view over <code>FD_Quotes.csv</code>, <code>latest_forex_metals.csv</code>, <code>Cash_Funds_Historical_NAV.csv</code>, and <code>latest_prulink_nav.csv</code>.
-    </p>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1053,9 +1121,9 @@
           if (res.ok) {
             return { url, rows: parseCsv(await res.text()) };
           }
-          errors.push(`HTTP ${res.status} (${url})`);
+          errors.push(`HTTP ${res.status}`);
         } catch (err) {
-          errors.push(`${err?.message || err} (${url})`);
+          errors.push(`${err?.message || err}`);
         }
       }
       throw new Error(errors.join(" | "));
@@ -1180,7 +1248,6 @@
 
     function renderFdPayload(payload) {
       fdState.sourceUrl = payload.url;
-      document.getElementById("src-fd").innerHTML = "Source: <code>FD_Quotes.csv</code>";
       fdState.latestRows = extractLatestFdRows(payload.rows);
       syncFdSortControls();
       renderFdView();
@@ -1188,7 +1255,6 @@
 
     function renderPrulink(payload) {
       const { rows } = payload;
-      document.getElementById("src-prulink").innerHTML = "Source: <code>latest_prulink_nav.csv</code>";
       const tbody = document.getElementById("tbody-prulink");
       const meta = document.getElementById("meta-prulink");
       const btnCopy = document.getElementById("copy-prulink-bid");
@@ -1226,7 +1292,6 @@
 
     function renderForex(payload) {
       const { rows } = payload;
-      document.getElementById("src-forex").innerHTML = "Source: <code>latest_forex_metals.csv</code>";
       const tbody = document.getElementById("tbody-forex");
       const meta = document.getElementById("meta-forex");
       const btnCombined = document.getElementById("copy-forex-combined");
@@ -1270,7 +1335,6 @@
 
     function renderCash(payload) {
       const { rows } = payload;
-      document.getElementById("src-cash").innerHTML = "Source: <code>Cash_Funds_Historical_NAV.csv</code>";
       const tbody = document.getElementById("tbody-cash");
       const meta = document.getElementById("meta-cash");
       const btnCopy = document.getElementById("copy-cash-nav");
@@ -1335,7 +1399,7 @@
 
     async function loadAll() {
       const loadedLabel = document.getElementById("page-loaded-at");
-      loadedLabel.textContent = "Refreshing CSVs…";
+      loadedLabel.textContent = "Refreshing data…";
 
       const [fdRes, pruRes, fxRes, cashRes] = await Promise.allSettled([
         fetchCsvFromCandidates(CANDIDATE_PATHS.fd),
@@ -1382,6 +1446,16 @@
 
       loadedLabel.textContent = `Checked: ${new Date().toLocaleString()}`;
     }
+
+    // Table shortcut links auto-expand target section before jumping
+    document.querySelectorAll(".table-shortcut").forEach(link => {
+      link.addEventListener("click", () => {
+        const targetId = (link.getAttribute("href") || "").replace("#", "");
+        if (targetId) {
+          setSectionCollapsed(targetId, false);
+        }
+      });
+    });
 
     // Section collapse/expand listeners
     document.querySelectorAll("[data-collapse-target]").forEach(btn => {
