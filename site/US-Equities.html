@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>US Equity Indices &amp; Market Leadership</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --surface: #131c2e;
+      --surface-2: #19243b;
+      --border: #25334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a78bfa;
+      --accent-3: #fbbf24;
+      --pill-bg: rgba(56, 189, 248, 0.12);
+      --pill-border: rgba(56, 189, 248, 0.3);
+      --pos: #34d399;
+      --neg: #fb7185;
+      --warn: #fbbf24;
+      --flat: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 20px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .home-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .home-link svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.6vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-info {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .page-desc {
+      margin: 0 0 20px;
+      font-size: 0.93rem;
+      line-height: 1.65;
+      color: var(--muted);
+      max-width: 1020px;
+    }
+
+    .section-shortcut {
+      display: inline-block;
+      padding: 1px 9px;
+      border-radius: 6px;
+      font-size: 0.88em;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .section-shortcut:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    .section-block {
+      margin-bottom: 22px;
+      scroll-margin-top: 20px;
+    }
+
+    .section-head {
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 4px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .back-to-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.81rem;
+      font-weight: 600;
+      transition: color 0.14s ease;
+    }
+
+    .back-to-top:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta {
+      font-size: 0.81rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--flat);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta.pos {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+
+    .stat-delta.neg {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+
+    .stat-delta.warn {
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--warn);
+    }
+
+    .stat-sub {
+      margin-top: 6px;
+      font-size: 0.74rem;
+      line-height: 1.48;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sub-controls {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .sub-controls.visible {
+      display: flex;
+    }
+
+    .sub-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .ctrl-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: #3b527a;
+    }
+
+    .ctrl-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06101d;
+    }
+
+    .chart-caption {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 430px;
+      width: 100%;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    th, td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(37, 51, 77, 0.7);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .pos-text {
+      color: var(--pos);
+      font-weight: 600;
+    }
+
+    .neg-text {
+      color: var(--neg);
+      font-weight: 600;
+    }
+
+    .warn-text {
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    .muted-text {
+      color: var(--muted);
+    }
+
+    .sig-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+    }
+
+    .sig-pill.oversold {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+
+    .sig-pill.overbought {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+
+    .sig-pill.neutral {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+    }
+
+    .footnote {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      .chart-wrap {
+        height: 330px;
+      }
+      .meta-info {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body id="top">
+  <main class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
+          </svg>
+        </a>
+        <h1>US Equity Indices &amp; Market Leadership</h1>
+      </div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading US equity index series...</div>
+    </div>
+
+    <p class="page-desc">
+      Compares the S&amp;P 500, NASDAQ Composite (1971–present), and Dow Jones Industrial Average across
+      <a class="section-shortcut" href="#sec-signals">Index Price Signals</a>,
+      <a class="section-shortcut" href="#sec-chart">Multi-View Trend &amp; Rotation Chart</a>,
+      <a class="section-shortcut" href="#sec-tech">Technical Signal Matrix</a>,
+      <a class="section-shortcut" href="#sec-horizons">Multi-Horizon Returns</a>, and
+      <a class="section-shortcut" href="#sec-annual">Calendar-Year Leadership</a>.
+    </p>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <section class="section-block" id="sec-signals" aria-label="Index Price Signals and Breadth">
+      <div class="section-head">
+        <h2 class="section-title">Index Price Signals &amp; Breadth</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="cards-grid">
+        <div class="stat-card">
+          <div class="stat-label">S&amp;P 500 Index (Large-Cap Core)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-sp500">--</div>
+            <div class="stat-delta" id="chg-sp500">--</div>
+          </div>
+          <div class="stat-sub" id="sub-sp500">Latest close: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">NASDAQ Composite (Tech &amp; Growth)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-nasdaq">--</div>
+            <div class="stat-delta" id="chg-nasdaq">--</div>
+          </div>
+          <div class="stat-sub" id="sub-nasdaq">Latest close: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">Dow Jones Industrial Average (Blue-Chip)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-djia">--</div>
+            <div class="stat-delta" id="chg-djia">--</div>
+          </div>
+          <div class="stat-sub" id="sub-djia">Latest close: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">Market Breadth &amp; Leadership Regime</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-breadth">--</div>
+            <div class="stat-delta" id="chg-breadth">--</div>
+          </div>
+          <div class="stat-sub" id="sub-breadth">Calculating moving average breadth...</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block" id="sec-chart" aria-label="Multi-View Trend and Rotation Chart">
+      <div class="section-head">
+        <h2 class="section-title">Multi-View Trend, Rotation &amp; Drawdown Chart</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="panel">
+        <div class="controls-row">
+          <div class="btn-group" role="group" aria-label="Timeframe selector">
+            <button class="ctrl-btn" data-range="1M">1M</button>
+            <button class="ctrl-btn" data-range="3M">3M</button>
+            <button class="ctrl-btn" data-range="6M">6M</button>
+            <button class="ctrl-btn active" data-range="1Y">1Y</button>
+            <button class="ctrl-btn" data-range="2Y">2Y</button>
+            <button class="ctrl-btn" data-range="5Y">5Y</button>
+            <button class="ctrl-btn" data-range="10Y">10Y</button>
+            <button class="ctrl-btn" data-range="ALL">All</button>
+          </div>
+
+          <div class="btn-group" role="group" aria-label="Chart view selector">
+            <button class="ctrl-btn active" data-view="norm">Normalized (Start = 100)</button>
+            <button class="ctrl-btn" data-view="single">Index &amp; Moving Averages</button>
+            <button class="ctrl-btn" data-view="rotation">Growth/Value (NASDAQ/DJIA)</button>
+            <button class="ctrl-btn" data-view="drawdown">Drawdown (% Peak)</button>
+          </div>
+        </div>
+
+        <div class="sub-controls" id="singleIndexControls">
+          <span class="sub-label">Select Index:</span>
+          <div class="btn-group" role="group" aria-label="Single index selector">
+            <button class="ctrl-btn active" data-index="sp500">S&amp;P 500</button>
+            <button class="ctrl-btn" data-index="nasdaq">NASDAQ Composite (1971–Present)</button>
+            <button class="ctrl-btn" data-index="djia">Dow Jones (DJIA)</button>
+          </div>
+        </div>
+
+        <div class="chart-caption" id="chartCaption">
+          Normalized index performance rebased to 100 at the start of the selected window &middot; Click legend items to toggle series
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="equitiesChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block panel" id="sec-tech" aria-label="Technical Signal Matrix">
+      <div class="section-head">
+        <h2 class="section-title">Technical &amp; Price-Signal Matrix</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Index</th>
+              <th>Latest Date</th>
+              <th class="num">Close</th>
+              <th class="num">vs MA50</th>
+              <th class="num">vs MA200</th>
+              <th class="num">MA50/200 Spread</th>
+              <th class="num">RSI-14</th>
+              <th>Momentum State</th>
+              <th class="num">Bollinger %B</th>
+              <th class="num">52W Pos.</th>
+              <th class="num">30D Ann. Vol</th>
+              <th class="num">ATH Drawdown</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-tech">
+            <tr><td colspan="12">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section-block panel" id="sec-horizons" aria-label="Multi-Horizon Performance">
+      <div class="section-head">
+        <h2 class="section-title">Multi-Horizon &amp; Risk-Adjusted Returns</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Horizon</th>
+              <th class="num">S&amp;P 500</th>
+              <th class="num">NASDAQ Comp.</th>
+              <th class="num">Dow Jones (DJIA)</th>
+              <th class="num">Growth − Value (NASDAQ − DJIA)</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-horizons">
+            <tr><td colspan="5">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section-block panel" id="sec-annual" aria-label="Calendar-Year Leadership">
+      <div class="section-head">
+        <h2 class="section-title">Calendar-Year Leadership Matrix (2017–Present)</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th class="num">S&amp;P 500 Return</th>
+              <th class="num">NASDAQ Return</th>
+              <th class="num">DJIA Return</th>
+              <th class="num">NASDAQ − DJIA Spread</th>
+              <th>Annual Leader</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-annual">
+            <tr><td colspan="6">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footnote">
+      Methodology note: Price-only index levels across actual US trading days (no dividend reinvestment, no weekend interpolation). RSI-14 uses Wilder's 14-day exponential smoothing; Bollinger %B measures price position inside a 20-day &plusmn;2 standard deviation band (0% = lower band, 100% = upper band); 52-week position spans trailing 252 trading sessions.
+    </footer>
+  </main>
+
+  <script>
+    const SOURCES = {
+      sp500: "../data/history/sp500.csv",
+      nasdaq: "../data/history/nasdaqcom.csv",
+      djia: "../data/history/djia.csv",
+    };
+
+    let seriesStore = {
+      sp500: [],
+      nasdaq: [],
+      djia: [],
+    };
+    let activeRange = "1Y";
+    let activeView = "norm";
+    let activeSingleIndex = "sp500";
+    let eqChart = null;
+
+    function formatRenderedStamp() {
+      return new Date().toLocaleString("en-SG", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+    }
+
+    function showDebug(msg) {
+      const errEl = document.getElementById("errorBanner");
+      errEl.style.display = "block";
+      errEl.textContent = msg;
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function splitCSVLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          result.push(current.trim());
+          current = "";
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function toNum(val) {
+      if (val === undefined || val === null) return null;
+      const cleaned = String(val).replace(/"/g, "").replace(/\s+/g, "").trim();
+      if (
+        cleaned === "" ||
+        cleaned === "-" ||
+        ["na", "n/a", "null", "nan", "none", "."].includes(cleaned.toLowerCase())
+      ) {
+        return null;
+      }
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function parseAndEnrichSeries(text) {
+      const lines = text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+      if (lines.length < 2) return [];
+
+      const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^\uFEFF|^"|"$/g, "").trim());
+      const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+      let dateIdx = headers.findIndex((h) => ["date", "observationdate"].includes(norm(h)));
+      if (dateIdx === -1) dateIdx = 0;
+      const valIdx = dateIdx === 0 ? 1 : 0;
+
+      const raw = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+        const d = cols[dateIdx] || "";
+        const v = toNum(cols[valIdx]);
+        if (!d || v === null) continue;
+        raw.push({ date: d, close: v });
+      }
+
+      raw.sort((a, b) => a.date.localeCompare(b.date));
+
+      let runningPeak = -Infinity;
+      let peakDate = "";
+      let avgGain = 0;
+      let avgLoss = 0;
+
+      for (let i = 0; i < raw.length; i++) {
+        const c = raw[i].close;
+        if (c > runningPeak) {
+          runningPeak = c;
+          peakDate = raw[i].date;
+        }
+        raw[i].ath = runningPeak;
+        raw[i].athDate = peakDate;
+        raw[i].drawdownPct = runningPeak > 0 ? ((c / runningPeak) - 1) * 100 : 0;
+
+        if (i >= 19) {
+          let sum20 = 0;
+          for (let j = i - 19; j <= i; j++) sum20 += raw[j].close;
+          const ma20 = sum20 / 20;
+          let sq = 0;
+          for (let j = i - 19; j <= i; j++) {
+            const diff = raw[j].close - ma20;
+            sq += diff * diff;
+          }
+          const std20 = Math.sqrt(sq / 19);
+          raw[i].ma20 = ma20;
+          raw[i].bbUpper = ma20 + 2 * std20;
+          raw[i].bbLower = ma20 - 2 * std20;
+          raw[i].pctB = std20 > 0 ? ((c - raw[i].bbLower) / (raw[i].bbUpper - raw[i].bbLower)) * 100 : 50;
+        } else {
+          raw[i].ma20 = null;
+          raw[i].bbUpper = null;
+          raw[i].bbLower = null;
+          raw[i].pctB = null;
+        }
+
+        if (i >= 49) {
+          let sum50 = 0;
+          for (let j = i - 49; j <= i; j++) sum50 += raw[j].close;
+          raw[i].ma50 = sum50 / 50;
+        } else {
+          raw[i].ma50 = null;
+        }
+
+        if (i >= 199) {
+          let sum200 = 0;
+          for (let j = i - 199; j <= i; j++) sum200 += raw[j].close;
+          raw[i].ma200 = sum200 / 200;
+        } else {
+          raw[i].ma200 = null;
+        }
+
+        if (i === 0) {
+          raw[i].rsi14 = null;
+          raw[i].ret = null;
+        } else {
+          const chg = c - raw[i - 1].close;
+          raw[i].ret = raw[i - 1].close > 0 ? (c / raw[i - 1].close) - 1 : 0;
+          const gain = chg > 0 ? chg : 0;
+          const loss = chg < 0 ? -chg : 0;
+          if (i === 1) {
+            avgGain = gain;
+            avgLoss = loss;
+          } else {
+            avgGain = (avgGain * 13 + gain) / 14;
+            avgLoss = (avgLoss * 13 + loss) / 14;
+          }
+          if (i >= 14) {
+            raw[i].rsi14 = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+          } else {
+            raw[i].rsi14 = null;
+          }
+        }
+      }
+
+      return raw;
+    }
+
+    function getMetrics(rows) {
+      const n = rows.length;
+      if (!n) return null;
+      const latest = rows[n - 1];
+      const prev = n >= 2 ? rows[n - 2] : null;
+      const dodPct = prev && prev.close > 0 ? ((latest.close / prev.close) - 1) * 100 : null;
+
+      const win52 = rows.slice(Math.max(0, n - 252));
+      let hi52 = -Infinity;
+      let lo52 = Infinity;
+      for (const r of win52) {
+        if (r.close > hi52) hi52 = r.close;
+        if (r.close < lo52) lo52 = r.close;
+      }
+      const pos52 = hi52 > lo52 ? ((latest.close - lo52) / (hi52 - lo52)) * 100 : 50;
+
+      const win30 = rows.slice(Math.max(1, n - 30));
+      let vol30 = null;
+      if (win30.length >= 10) {
+        const rets = win30.map((r) => r.ret).filter((v) => v !== null);
+        const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
+        const variance = rets.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (rets.length - 1);
+        vol30 = Math.sqrt(variance) * Math.sqrt(252) * 100;
+      }
+
+      const vsMa50 = latest.ma50 ? ((latest.close / latest.ma50) - 1) * 100 : null;
+      const vsMa200 = latest.ma200 ? ((latest.close / latest.ma200) - 1) * 100 : null;
+      const maSpread = latest.ma50 && latest.ma200 ? ((latest.ma50 / latest.ma200) - 1) * 100 : null;
+
+      return {
+        latest,
+        prev,
+        dodPct,
+        hi52,
+        lo52,
+        pos52,
+        vol30,
+        vsMa50,
+        vsMa200,
+        maSpread,
+      };
+    }
+
+    function applyBadge(el, val, text) {
+      el.classList.remove("pos", "neg", "warn");
+      el.textContent = text;
+      if (val > 0) el.classList.add("pos");
+      else if (val < 0) el.classList.add("neg");
+    }
+
+    function updateCards() {
+      const mSp = getMetrics(seriesStore.sp500);
+      const mNq = getMetrics(seriesStore.nasdaq);
+      const mDj = getMetrics(seriesStore.djia);
+
+      const items = [
+        { key: "sp500", m: mSp },
+        { key: "nasdaq", m: mNq },
+        { key: "djia", m: mDj },
+      ];
+
+      for (const { key, m } of items) {
+        if (!m) continue;
+        document.getElementById(`val-${key}`).textContent = m.latest.close.toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+        if (m.dodPct !== null) {
+          const sign = m.dodPct > 0 ? "+" : "";
+          applyBadge(document.getElementById(`chg-${key}`), m.dodPct, `${sign}${m.dodPct.toFixed(2)}% 1D`);
+        }
+        const rsiText = m.latest.rsi14 !== null ? m.latest.rsi14.toFixed(1) : "--";
+        const ddText = `${m.latest.drawdownPct.toFixed(2)}%`;
+        document.getElementById(`sub-${key}`).textContent =
+          `Close (${m.latest.date}) · RSI-14: ${rsiText} · 52W Pos: ${m.pos52.toFixed(0)}% · ATH DD: ${ddText}`;
+      }
+
+      const allM = [mSp, mNq, mDj].filter(Boolean);
+      const above50 = allM.filter((m) => m.vsMa50 !== null && m.vsMa50 > 0).length;
+      const above200 = allM.filter((m) => m.vsMa200 !== null && m.vsMa200 > 0).length;
+      const avgRsi = allM.reduce((acc, m) => acc + (m.latest.rsi14 || 0), 0) / allM.length;
+
+      document.getElementById("val-breadth").textContent = `${above200} / ${allM.length} > MA200`;
+      const bBadge = document.getElementById("chg-breadth");
+      bBadge.classList.remove("pos", "neg", "warn");
+      if (above200 === 3) {
+        bBadge.classList.add("pos");
+        bBadge.textContent = "Broad Uptrend";
+      } else if (above200 === 0) {
+        bBadge.classList.add("warn");
+        bBadge.textContent = "All Below MA200";
+      } else {
+        bBadge.textContent = "Mixed Breadth";
+      }
+
+      document.getElementById("sub-breadth").textContent =
+        `Above MA50: ${above50}/${allM.length} · Avg RSI-14: ${avgRsi.toFixed(1)} · S&P 500 30D Vol: ${mSp && mSp.vol30 ? mSp.vol30.toFixed(1) + "%" : "--"}`;
+    }
+
+    function fmtPct(v, decimals = 2) {
+      if (v === null || v === undefined || !Number.isFinite(v)) return `<span class="muted-text">&mdash;</span>`;
+      const sign = v > 0 ? "+" : "";
+      const cls = v > 0 ? "pos-text" : v < 0 ? "neg-text" : "muted-text";
+      return `<span class="${cls}">${sign}${v.toFixed(decimals)}%</span>`;
+    }
+
+    function renderTables() {
+      const specs = [
+        { name: "S&P 500", rows: seriesStore.sp500 },
+        { name: "NASDAQ Composite", rows: seriesStore.nasdaq },
+        { name: "Dow Jones (DJIA)", rows: seriesStore.djia },
+      ];
+
+      document.getElementById("tbody-tech").innerHTML = specs
+        .map(({ name, rows }) => {
+          const m = getMetrics(rows);
+          if (!m) return "";
+          const rsi = m.latest.rsi14;
+          let momBadge = `<span class="sig-pill neutral">Neutral</span>`;
+          if (rsi !== null) {
+            if (rsi < 30) momBadge = `<span class="sig-pill oversold">Oversold (&lt;30)</span>`;
+            else if (rsi < 40) momBadge = `<span class="sig-pill neutral">Near Oversold</span>`;
+            else if (rsi > 70) momBadge = `<span class="sig-pill overbought">Overbought (&gt;70)</span>`;
+          }
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(name)}</strong></td>
+              <td>${escapeHtml(m.latest.date)}</td>
+              <td class="num">${m.latest.close.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+              <td class="num">${fmtPct(m.vsMa50)}</td>
+              <td class="num">${fmtPct(m.vsMa200)}</td>
+              <td class="num">${fmtPct(m.maSpread)}</td>
+              <td class="num">${rsi !== null ? rsi.toFixed(1) : "&mdash;"}</td>
+              <td>${momBadge}</td>
+              <td class="num">${m.latest.pctB !== null ? m.latest.pctB.toFixed(1) + "%" : "&mdash;"}</td>
+              <td class="num">${m.pos52.toFixed(1)}%</td>
+              <td class="num">${m.vol30 !== null ? m.vol30.toFixed(1) + "%" : "&mdash;"}</td>
+              <td class="num">${fmtPct(m.latest.drawdownPct)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      const horizons = [
+        { label: "1M (~21D)", days: 21, ann: false },
+        { label: "3M (~63D)", days: 63, ann: false },
+        { label: "6M (~126D)", days: 126, ann: false },
+        { label: "YTD", special: "YTD", ann: false },
+        { label: "1Y (252D)", days: 252, ann: false },
+        { label: "3Y CAGR", days: 252 * 3, ann: true, yrs: 3 },
+        { label: "5Y CAGR", days: 252 * 5, ann: true, yrs: 5 },
+        { label: "10Y CAGR", days: 252 * 10, ann: true, yrs: 10 },
+        { label: "Full History CAGR", special: "ALL", ann: true },
+      ];
+
+      function calcHorizonReturn(rows, h) {
+        if (!rows.length) return null;
+        const latest = rows[rows.length - 1];
+        const latestYr = latest.date.slice(0, 4);
+        let ref = null;
+        let yrs = h.yrs || null;
+
+        if (h.special === "YTD") {
+          const prior = rows.filter((r) => r.date < `${latestYr}-01-01`);
+          ref = prior.length ? prior[prior.length - 1] : rows[0];
+        } else if (h.special === "ALL") {
+          ref = rows[0];
+          const d1 = new Date(`${ref.date}T00:00:00Z`);
+          const d2 = new Date(`${latest.date}T00:00:00Z`);
+          yrs = (d2 - d1) / (365.25 * 24 * 3600 * 1000);
+        } else {
+          const idx = rows.length - 1 - h.days;
+          ref = idx >= 0 ? rows[idx] : rows[0];
+          if (idx < 0 && h.ann) {
+            const d1 = new Date(`${ref.date}T00:00:00Z`);
+            const d2 = new Date(`${latest.date}T00:00:00Z`);
+            yrs = (d2 - d1) / (365.25 * 24 * 3600 * 1000);
+          }
+        }
+
+        if (!ref || ref.close <= 0) return null;
+        if (h.ann && yrs && yrs >= 0.9) {
+          return (Math.pow(latest.close / ref.close, 1 / yrs) - 1) * 100;
+        }
+        return ((latest.close / ref.close) - 1) * 100;
+      }
+
+      document.getElementById("tbody-horizons").innerHTML = horizons
+        .map((h) => {
+          const rSp = calcHorizonReturn(seriesStore.sp500, h);
+          const rNq = calcHorizonReturn(seriesStore.nasdaq, h);
+          const rDj = calcHorizonReturn(seriesStore.djia, h);
+          const spread = rNq !== null && rDj !== null ? rNq - rDj : null;
+          const suffix = h.ann ? "/yr" : "";
+
+          function fmtCell(val) {
+            if (val === null || !Number.isFinite(val)) return `<span class="muted-text">&mdash;</span>`;
+            const sign = val > 0 ? "+" : "";
+            const cls = val > 0 ? "pos-text" : val < 0 ? "neg-text" : "muted-text";
+            return `<span class="${cls}">${sign}${val.toFixed(2)}%${suffix}</span>`;
+          }
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(h.label)}</strong></td>
+              <td class="num">${fmtCell(rSp)}</td>
+              <td class="num">${fmtCell(rNq)}</td>
+              <td class="num">${fmtCell(rDj)}</td>
+              <td class="num">${fmtCell(spread)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      function getYearlyReturns(rows) {
+        const byYear = new Map();
+        for (const r of rows) {
+          byYear.set(r.date.slice(0, 4), r);
+        }
+        const out = new Map();
+        for (const [yr, cur] of byYear.entries()) {
+          const prev = byYear.get(String(Number(yr) - 1));
+          if (prev && prev.close > 0) {
+            out.set(yr, ((cur.close / prev.close) - 1) * 100);
+          }
+        }
+        return out;
+      }
+
+      const ySp = getYearlyReturns(seriesStore.sp500);
+      const yNq = getYearlyReturns(seriesStore.nasdaq);
+      const yDj = getYearlyReturns(seriesStore.djia);
+
+      const commonYears = Array.from(ySp.keys())
+        .filter((yr) => Number(yr) >= 2017)
+        .sort()
+        .reverse();
+
+      document.getElementById("tbody-annual").innerHTML = commonYears
+        .map((yr) => {
+          const vSp = ySp.get(yr) ?? null;
+          const vNq = yNq.get(yr) ?? null;
+          const vDj = yDj.get(yr) ?? null;
+          const spread = vNq !== null && vDj !== null ? vNq - vDj : null;
+
+          const candidates = [
+            { label: "S&P 500", val: vSp },
+            { label: "NASDAQ Comp.", val: vNq },
+            { label: "Dow Jones", val: vDj },
+          ].filter((c) => c.val !== null);
+          candidates.sort((a, b) => b.val - a.val);
+          const leader = candidates.length ? candidates[0].label : "&mdash;";
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(yr)}</strong></td>
+              <td class="num">${fmtPct(vSp)}</td>
+              <td class="num">${fmtPct(vNq)}</td>
+              <td class="num">${fmtPct(vDj)}</td>
+              <td class="num">${fmtPct(spread)}</td>
+              <td>${leader}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function getCutoffDate(latestDateStr, range) {
+      if (range === "ALL") return "0000-00-00";
+      const parts = latestDateStr.split("-").map(Number);
+      const cutoff = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      if (range === "1M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 1);
+      else if (range === "3M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 3);
+      else if (range === "6M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 6);
+      else if (range === "1Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
+      else if (range === "2Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
+      else if (range === "5Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
+      else if (range === "10Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
+      return cutoff.toISOString().slice(0, 10);
+    }
+
+    function renderChart() {
+      if (typeof Chart === "undefined") {
+        showDebug("Chart visualization library failed to load.");
+        return;
+      }
+
+      const subCtrl = document.getElementById("singleIndexControls");
+      subCtrl.classList.toggle("visible", activeView === "single");
+
+      const captionEl = document.getElementById("chartCaption");
+      let labels = [];
+      let datasets = [];
+      let yTitle = "";
+      let yCallback = null;
+      let tooltipCallback = null;
+
+      if (activeView === "single") {
+        const src = seriesStore[activeSingleIndex] || [];
+        if (!src.length) return;
+        const cutoff = getCutoffDate(src[src.length - 1].date, activeRange);
+        const vis = src.filter((r) => r.date >= cutoff);
+        const labelMap = {
+          sp500: "S&P 500",
+          nasdaq: "NASDAQ Composite",
+          djia: "Dow Jones (DJIA)",
+        };
+        const titleName = labelMap[activeSingleIndex];
+        captionEl.textContent = `${titleName} daily close with 50-Day & 200-Day moving averages and 20-Day Bollinger Bands (2σ)`;
+
+        labels = vis.map((r) => r.date);
+        yTitle = `${titleName} Level`;
+        yCallback = (v) => Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 });
+        tooltipCallback = (item) => {
+          const v = item.parsed.y;
+          if (v === null || v === undefined) return `${item.dataset.label}: --`;
+          return `${item.dataset.label}: ${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        };
+
+        datasets = [
+          {
+            label: titleName,
+            data: vis.map((r) => r.close),
+            borderColor: "#38bdf8",
+            backgroundColor: "#38bdf8",
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.1,
+          },
+          {
+            label: "MA50",
+            data: vis.map((r) => r.ma50),
+            borderColor: "#34d399",
+            borderDash: [5, 3],
+            borderWidth: 1.6,
+            pointRadius: 0,
+            tension: 0.1,
+          },
+          {
+            label: "MA200",
+            data: vis.map((r) => r.ma200),
+            borderColor: "#fbbf24",
+            borderDash: [6, 4],
+            borderWidth: 1.7,
+            pointRadius: 0,
+            tension: 0.1,
+          },
+          {
+            label: "Bollinger Upper (20D)",
+            data: vis.map((r) => r.bbUpper),
+            borderColor: "rgba(148, 163, 184, 0.35)",
+            borderWidth: 1,
+            pointRadius: 0,
+            fill: false,
+          },
+          {
+            label: "Bollinger Lower (20D)",
+            data: vis.map((r) => r.bbLower),
+            borderColor: "rgba(148, 163, 184, 0.35)",
+            backgroundColor: "rgba(56, 189, 248, 0.06)",
+            borderWidth: 1,
+            pointRadius: 0,
+            fill: "-1",
+          },
+        ];
+      } else {
+        const mapSp = new Map(seriesStore.sp500.map((r) => [r.date, r]));
+        const mapNq = new Map(seriesStore.nasdaq.map((r) => [r.date, r]));
+        const mapDj = new Map(seriesStore.djia.map((r) => [r.date, r]));
+
+        const allDates = Array.from(new Set([...mapSp.keys(), ...mapNq.keys(), ...mapDj.keys()])).sort();
+        const jointDates = allDates.filter((d) => mapSp.has(d) && mapNq.has(d) && mapDj.has(d));
+        if (!jointDates.length) return;
+
+        const cutoff = getCutoffDate(jointDates[jointDates.length - 1], activeRange);
+        const visDates = jointDates.filter((d) => d >= cutoff);
+        labels = visDates;
+
+        if (activeView === "rotation") {
+          captionEl.textContent =
+            "NASDAQ Composite ÷ Dow Jones (DJIA) relative strength ratio · Rising line signals tech/growth leadership over blue-chip value";
+          yTitle = "NASDAQ / DJIA Ratio";
+          yCallback = (v) => Number(v).toFixed(3);
+
+          const fullRatios = jointDates.map((d) => ({
+            date: d,
+            ratio: mapNq.get(d).close / mapDj.get(d).close,
+          }));
+          for (let i = 0; i < fullRatios.length; i++) {
+            if (i >= 49) {
+              let s = 0;
+              for (let j = i - 49; j <= i; j++) s += fullRatios[j].ratio;
+              fullRatios[i].ma50 = s / 50;
+            } else {
+              fullRatios[i].ma50 = null;
+            }
+            if (i >= 199) {
+              let s = 0;
+              for (let j = i - 199; j <= i; j++) s += fullRatios[j].ratio;
+              fullRatios[i].ma200 = s / 200;
+            } else {
+              fullRatios[i].ma200 = null;
+            }
+          }
+          const ratioMap = new Map(fullRatios.map((r) => [r.date, r]));
+          const visRatios = visDates.map((d) => ratioMap.get(d));
+
+          tooltipCallback = (item) => {
+            const v = item.parsed.y;
+            return v === null ? `${item.dataset.label}: --` : `${item.dataset.label}: ${v.toFixed(4)}`;
+          };
+
+          datasets = [
+            {
+              label: "NASDAQ / DJIA Ratio",
+              data: visRatios.map((r) => r.ratio),
+              borderColor: "#a78bfa",
+              borderWidth: 2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.12,
+            },
+            {
+              label: "Ratio MA50",
+              data: visRatios.map((r) => r.ma50),
+              borderColor: "#38bdf8",
+              borderDash: [5, 3],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              tension: 0.12,
+            },
+            {
+              label: "Ratio MA200",
+              data: visRatios.map((r) => r.ma200),
+              borderColor: "#fbbf24",
+              borderDash: [6, 4],
+              borderWidth: 1.6,
+              pointRadius: 0,
+              tension: 0.12,
+            },
+          ];
+        } else if (activeView === "drawdown") {
+          captionEl.textContent =
+            "Underwater drawdown (% below running all-time peak) across S&P 500, NASDAQ Composite, and Dow Jones Industrial Average";
+          yTitle = "Drawdown from Peak (%)";
+          yCallback = (v) => `${Number(v).toFixed(1)}%`;
+          tooltipCallback = (item) => {
+            const v = item.parsed.y;
+            return v === null ? `${item.dataset.label}: --` : `${item.dataset.label}: ${v.toFixed(2)}%`;
+          };
+
+          datasets = [
+            {
+              label: "S&P 500 Drawdown",
+              data: visDates.map((d) => mapSp.get(d).drawdownPct),
+              borderColor: "#38bdf8",
+              backgroundColor: "rgba(56, 189, 248, 0.08)",
+              fill: true,
+              borderWidth: 1.9,
+              pointRadius: 0,
+              tension: 0.1,
+            },
+            {
+              label: "NASDAQ Composite Drawdown",
+              data: visDates.map((d) => mapNq.get(d).drawdownPct),
+              borderColor: "#a78bfa",
+              borderWidth: 1.9,
+              pointRadius: 0,
+              tension: 0.1,
+            },
+            {
+              label: "Dow Jones (DJIA) Drawdown",
+              data: visDates.map((d) => mapDj.get(d).drawdownPct),
+              borderColor: "#fbbf24",
+              borderWidth: 1.9,
+              pointRadius: 0,
+              tension: 0.1,
+            },
+          ];
+        } else {
+          captionEl.textContent =
+            "Normalized index performance rebased to 100 at the start of the selected window · Hover for indexed & actual index levels";
+          yTitle = "Indexed Level (Start = 100)";
+          yCallback = (v) => Number(v).toFixed(1);
+
+          const baseSp = mapSp.get(visDates[0]).close;
+          const baseNq = mapNq.get(visDates[0]).close;
+          const baseDj = mapDj.get(visDates[0]).close;
+
+          tooltipCallback = (item) => {
+            const v = item.parsed.y;
+            const d = visDates[item.dataIndex];
+            if (v === null || !d) return `${item.dataset.label}: --`;
+            let rawClose = null;
+            if (item.datasetIndex === 0) rawClose = mapSp.get(d)?.close;
+            else if (item.datasetIndex === 1) rawClose = mapNq.get(d)?.close;
+            else if (item.datasetIndex === 2) rawClose = mapDj.get(d)?.close;
+            const rawStr = rawClose !== null && rawClose !== undefined
+              ? ` (${rawClose.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`
+              : "";
+            return `${item.dataset.label}: ${v.toFixed(2)}${rawStr}`;
+          };
+
+          datasets = [
+            {
+              label: "S&P 500",
+              data: visDates.map((d) => (mapSp.get(d).close / baseSp) * 100),
+              borderColor: "#38bdf8",
+              borderWidth: 2.1,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.12,
+            },
+            {
+              label: "NASDAQ Composite",
+              data: visDates.map((d) => (mapNq.get(d).close / baseNq) * 100),
+              borderColor: "#a78bfa",
+              borderWidth: 2.1,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.12,
+            },
+            {
+              label: "Dow Jones (DJIA)",
+              data: visDates.map((d) => (mapDj.get(d).close / baseDj) * 100),
+              borderColor: "#fbbf24",
+              borderWidth: 2.1,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.12,
+            },
+          ];
+        }
+      }
+
+      if (eqChart) {
+        eqChart.data.labels = labels;
+        eqChart.data.datasets = datasets;
+        eqChart.options.scales.y.title.text = yTitle;
+        eqChart.options.scales.y.ticks.callback = yCallback;
+        eqChart.options.plugins.tooltip.callbacks.label = tooltipCallback;
+        eqChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById("equitiesChart").getContext("2d");
+      eqChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: "index",
+            intersect: false,
+          },
+          plugins: {
+            legend: {
+              labels: {
+                color: "#e2e8f0",
+                usePointStyle: true,
+                boxWidth: 10,
+              },
+            },
+            tooltip: {
+              callbacks: {
+                label: tooltipCallback,
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: {
+                color: "#94a3b8",
+                maxTicksLimit: 10,
+              },
+              grid: {
+                color: "rgba(148, 163, 184, 0.1)",
+              },
+            },
+            y: {
+              type: "linear",
+              grace: "4%",
+              title: {
+                display: true,
+                text: yTitle,
+                color: "#94a3b8",
+                font: { weight: "600" },
+              },
+              ticks: {
+                color: "#94a3b8",
+                callback: yCallback,
+              },
+              grid: {
+                color: "rgba(148, 163, 184, 0.1)",
+              },
+            },
+          },
+        },
+      });
+    }
+
+    document.querySelectorAll("[data-range]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRange = btn.dataset.range;
+        renderChart();
+      });
+    });
+
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-view]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeView = btn.dataset.view;
+        renderChart();
+      });
+    });
+
+    document.querySelectorAll("[data-index]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-index]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeSingleIndex = btn.dataset.index;
+        renderChart();
+      });
+    });
+
+    async function init() {
+      const metaEl = document.getElementById("metaInfo");
+      const stamp = formatRenderedStamp();
+      metaEl.textContent = `Rendered: ${stamp} | Loading US equity index series...`;
+
+      try {
+        const bust = `?t=${Date.now()}`;
+        const [resSp, resNq, resDj] = await Promise.all([
+          fetch(`${SOURCES.sp500}${bust}`),
+          fetch(`${SOURCES.nasdaq}${bust}`),
+          fetch(`${SOURCES.djia}${bust}`),
+        ]);
+
+        if (!resSp.ok || !resNq.ok || !resDj.ok) {
+          throw new Error("One or more US equity index datasets could not be retrieved.");
+        }
+
+        const [txtSp, txtNq, txtDj] = await Promise.all([resSp.text(), resNq.text(), resDj.text()]);
+        seriesStore.sp500 = parseAndEnrichSeries(txtSp);
+        seriesStore.nasdaq = parseAndEnrichSeries(txtNq);
+        seriesStore.djia = parseAndEnrichSeries(txtDj);
+
+        if (!seriesStore.sp500.length || !seriesStore.nasdaq.length || !seriesStore.djia.length) {
+          throw new Error("Insufficient valid observations across US equity index datasets.");
+        }
+
+        const latestSp = seriesStore.sp500[seriesStore.sp500.length - 1].date;
+        const latestDj = seriesStore.djia[seriesStore.djia.length - 1].date;
+        const latestOverall = latestDj > latestSp ? latestDj : latestSp;
+
+        metaEl.textContent =
+          `Rendered: ${stamp} | Latest close: ${latestOverall} | NASDAQ history from ${seriesStore.nasdaq[0].date} (${seriesStore.nasdaq.length.toLocaleString("en-US")} days)`;
+
+        updateCards();
+        renderTables();
+        renderChart();
+      } catch (err) {
+        showDebug(`Unable to load US equity index data: ${err.message}`);
+        metaEl.textContent = `Rendered: ${stamp} | Failed to load US equity index series`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
