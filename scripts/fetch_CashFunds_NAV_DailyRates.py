@@ -330,7 +330,7 @@ async def browser_fetch(url, note="", wait_for=None, sniff_json=False, actions=N
                 pass
         await page.wait_for_timeout(4000)
         if actions:
-            await actions(page)
+            await actions(page, captured)
         html = await page.content()
         txt = clean(await page.inner_text("body"))
         await br.close()
@@ -445,40 +445,9 @@ def parse_html_date_nav_tables(html, row_filter=None):
     return pd.Series(out, dtype=float).sort_index()
 
 
-def _pick_fullerton_poems_href(links):
-    """Select the best POEMS fund-finder detail URL for Fullerton SGD Cash Fund Class A (SG9999005961)."""
-    best_score = -1
-    best_href = None
-    for item in links:
-        href = (item.get("href") or "").strip()
-        txt = re.sub(r"\s+", " ", item.get("text") or "").strip()
-        blob = f"{href} {txt}".lower()
-        if "/fund-finder/" not in href.lower():
-            continue
-        if href.rstrip("/").lower().endswith("/fund-finder"):
-            continue
-        if "fullerton" not in blob:
-            continue
-        if any(bad in blob for bad in ("usd", "class b", "class-b", "class c", "class-c", "rmb", "aud", "eur")):
-            continue
-        score = 0
-        if "sg9999005961" in blob:
-            score += 10
-        if "cash fund" in blob or "cash-fund" in blob:
-            score += 5
-        if "sgd" in blob:
-            score += 3
-        if re.search(r"\bclass[\s-]*a\b|\ba[\s-]*sgd\b", blob):
-            score += 4
-        if score > best_score:
-            best_score = score
-            best_href = href
-    return best_href
-
-
 # ============================================= INDIVIDUAL PROVIDER ADAPTERS ===
 def fetch_fullerton():
-    # 1. Try Fullerton official page first (works on non-datacenter IPs; returns 403 WAF on GH Actions)
+    # 1. Try Fullerton official page first (works on residential SG IPs; returns 403 WAF on GitHub Actions)
     url = "https://www.fullertonfund.com/fund/fullerton-sgd-cash-fund-a/"
     try:
         html = http_get(url, "Fullerton SG")
@@ -488,69 +457,10 @@ def fetch_fullerton():
     except Exception:
         pass
 
-    # 2. Fallback to POEMS Fund Finder (accessible from GitHub Actions; exposes Detail + OHLCV XHRs)
-    finder_url = "https://www.poems.com.sg/fund-finder/"
-
-    async def _poems_fullerton_actions(page):
-        try:
-            await page.wait_for_load_state("networkidle", timeout=12_000)
-        except Exception:
-            pass
-
-        async def _find_target_href():
-            links = await page.evaluate("""() => Array.from(document.querySelectorAll('a[href]')).map(a => ({
-                href: a.href || '',
-                text: (a.innerText || a.textContent || '')
-            }))""")
-            return _pick_fullerton_poems_href(links)
-
-        target_href = await _find_target_href()
-        if not target_href:
-            search_sel = (
-                "input[type='search'], input[placeholder*='Search' i], "
-                "input[placeholder*='Fund' i], input[placeholder*='ISIN' i], "
-                "main input[type='text'], [role='main'] input[type='text']"
-            )
-            inp = page.locator(search_sel).first
-            if await inp.count() > 0:
-                for query_term in ("SG9999005961", "Fullerton SGD Cash Fund"):
-                    try:
-                        await inp.click(timeout=3000)
-                        await inp.fill("")
-                        await inp.fill(query_term)
-                        await page.keyboard.press("Enter")
-                        await page.wait_for_timeout(3000)
-                        target_href = await _find_target_href()
-                        if target_href:
-                            break
-                    except Exception:
-                        pass
-
-        if target_href:
-            await page.goto(target_href, wait_until="domcontentloaded", timeout=60_000)
-            for _ in range(4):
-                await page.mouse.wheel(0, 1000)
-                await page.wait_for_timeout(350)
-            try:
-                await page.wait_for_function(
-                    "t => document.body && document.body.innerText.toLowerCase().includes(t.toLowerCase())",
-                    arg="Close", timeout=20_000
-                )
-            except Exception:
-                pass
-            await page.wait_for_timeout(4000)
-        else:
-            # Click matching row directly if rendered as an SPA button/row without <a href>
-            row_loc = page.locator("text=/Fullerton SGD Cash Fund.*Class A|SG9999005961/i").first
-            if await row_loc.count() > 0:
-                try:
-                    await row_loc.click(timeout=5000)
-                    await page.wait_for_timeout(5000)
-                except Exception:
-                    pass
-
+    # 2. Fallback to direct POEMS Fund Finder URL for Fullerton SGD Cash Fund Class A (SG9999005961)
+    poems_url = "https://www.poems.com.sg/fund-finder/543009/"
     html, txt, captured = asyncio.run(
-        browser_fetch(finder_url, "POEMS SG9999005961", wait_for="Fund", sniff_json=True, actions=_poems_fullerton_actions)
+        browser_fetch(poems_url, "POEMS SG9999005961", wait_for="Close", sniff_json=True)
     )
 
     combined = pd.Series(dtype=float)
@@ -576,7 +486,7 @@ def fetch_fullerton():
     if not combined.empty:
         return combined.sort_index(), "POEMS (SG9999005961)"
 
-    s_tbl = parse_html_date_nav_tables(html, row_filter=r"fullerton\s+sgd\s+cash.*class\s*a|sg9999005961")
+    s_tbl = parse_html_date_nav_tables(html)
     if not s_tbl.empty:
         return s_tbl, "POEMS (SG9999005961)"
 
