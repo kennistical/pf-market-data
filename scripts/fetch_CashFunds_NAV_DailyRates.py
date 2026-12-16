@@ -445,8 +445,40 @@ def parse_html_date_nav_tables(html, row_filter=None):
     return pd.Series(out, dtype=float).sort_index()
 
 
+def _pick_fullerton_poems_href(links):
+    """Select the best POEMS fund-finder detail URL for Fullerton SGD Cash Fund Class A (SG9999005961)."""
+    best_score = -1
+    best_href = None
+    for item in links:
+        href = (item.get("href") or "").strip()
+        txt = re.sub(r"\s+", " ", item.get("text") or "").strip()
+        blob = f"{href} {txt}".lower()
+        if "/fund-finder/" not in href.lower():
+            continue
+        if href.rstrip("/").lower().endswith("/fund-finder"):
+            continue
+        if "fullerton" not in blob:
+            continue
+        if any(bad in blob for bad in ("usd", "class b", "class-b", "class c", "class-c", "rmb", "aud", "eur")):
+            continue
+        score = 0
+        if "sg9999005961" in blob:
+            score += 10
+        if "cash fund" in blob or "cash-fund" in blob:
+            score += 5
+        if "sgd" in blob:
+            score += 3
+        if re.search(r"\bclass[\s-]*a\b|\ba[\s-]*sgd\b", blob):
+            score += 4
+        if score > best_score:
+            best_score = score
+            best_href = href
+    return best_href
+
+
 # ============================================= INDIVIDUAL PROVIDER ADAPTERS ===
 def fetch_fullerton():
+    # 1. Try Fullerton official page first (works on non-datacenter IPs; returns 403 WAF on GH Actions)
     url = "https://www.fullertonfund.com/fund/fullerton-sgd-cash-fund-a/"
     try:
         html = http_get(url, "Fullerton SG")
@@ -456,69 +488,99 @@ def fetch_fullerton():
     except Exception:
         pass
 
-    frame_htmls = []
+    # 2. Fallback to POEMS Fund Finder (accessible from GitHub Actions; exposes Detail + OHLCV XHRs)
+    finder_url = "https://www.poems.com.sg/fund-finder/"
 
-    async def _fullerton_actions(page):
+    async def _poems_fullerton_actions(page):
         try:
-            await page.wait_for_load_state("networkidle", timeout=15_000)
+            await page.wait_for_load_state("networkidle", timeout=12_000)
         except Exception:
             pass
-        # Scroll through full document height so lazy-loaded historical tables render
-        for step in range(1, 9):
-            await page.evaluate(f"window.scrollTo(0, document.body.scrollHeight * {step / 8:.3f})")
-            await page.wait_for_timeout(450)
-        await page.evaluate("""() => {
-            const target = Array.from(document.querySelectorAll('h1,h2,h3,h4,div,section,table'))
-                .find(el => /historical data|daily fund prices/i.test(el.textContent || ''));
-            if (target) target.scrollIntoView({ behavior: 'instant', block: 'center' });
-        }""")
-        try:
-            await page.wait_for_function(
-                "() => /\\b\\d{2}-\\d{2}-20\\d{2}\\b/.test(document.body ? document.body.innerText : '')",
-                timeout=15_000,
+
+        async def _find_target_href():
+            links = await page.evaluate("""() => Array.from(document.querySelectorAll('a[href]')).map(a => ({
+                href: a.href || '',
+                text: (a.innerText || a.textContent || '')
+            }))""")
+            return _pick_fullerton_poems_href(links)
+
+        target_href = await _find_target_href()
+        if not target_href:
+            search_sel = (
+                "input[type='search'], input[placeholder*='Search' i], "
+                "input[placeholder*='Fund' i], input[placeholder*='ISIN' i], "
+                "main input[type='text'], [role='main'] input[type='text']"
             )
-        except Exception:
-            pass
-        await page.wait_for_timeout(1500)
-        for fr in page.frames:
+            inp = page.locator(search_sel).first
+            if await inp.count() > 0:
+                for query_term in ("SG9999005961", "Fullerton SGD Cash Fund"):
+                    try:
+                        await inp.click(timeout=3000)
+                        await inp.fill("")
+                        await inp.fill(query_term)
+                        await page.keyboard.press("Enter")
+                        await page.wait_for_timeout(3000)
+                        target_href = await _find_target_href()
+                        if target_href:
+                            break
+                    except Exception:
+                        pass
+
+        if target_href:
+            await page.goto(target_href, wait_until="domcontentloaded", timeout=60_000)
+            for _ in range(4):
+                await page.mouse.wheel(0, 1000)
+                await page.wait_for_timeout(350)
             try:
-                frame_htmls.append(await fr.content())
+                await page.wait_for_function(
+                    "t => document.body && document.body.innerText.toLowerCase().includes(t.toLowerCase())",
+                    arg="Close", timeout=20_000
+                )
             except Exception:
                 pass
+            await page.wait_for_timeout(4000)
+        else:
+            # Click matching row directly if rendered as an SPA button/row without <a href>
+            row_loc = page.locator("text=/Fullerton SGD Cash Fund.*Class A|SG9999005961/i").first
+            if await row_loc.count() > 0:
+                try:
+                    await row_loc.click(timeout=5000)
+                    await page.wait_for_timeout(5000)
+                except Exception:
+                    pass
 
     html, txt, captured = asyncio.run(
-        browser_fetch(url, "Fullerton SG", wait_for="Historical data", sniff_json=True, actions=_fullerton_actions)
+        browser_fetch(finder_url, "POEMS SG9999005961", wait_for="Fund", sniff_json=True, actions=_poems_fullerton_actions)
     )
-    DIAG.append(dict(src="Fullerton snippet", how="text", code="-", bytes=len(txt),
-                     sample=around(txt, r"Historical\s+data", 180)))
 
-    s = parse_html_date_nav_tables(html)
-    for f_html in frame_htmls:
-        fs = parse_html_date_nav_tables(f_html)
-        if len(fs) > len(s):
-            s = fs
-
-    # Fallback: parse visible text rows under "Historical data" if rendered via non-table <div> layout
-    if s.empty:
-        m_sec = re.search(r"Historical\s+data.{0,2500}", txt, re.I)
-        if m_sec:
-            txt_rows = {}
-            for m_row in re.finditer(r"\b(\d{2}-\d{2}-20\d{2})\s+\$?(1\.\d{2,6})\b", m_sec.group(0)):
-                d = parse_day(m_row.group(1))
-                v = num(m_row.group(2))
-                if d is not None and v is not None:
-                    txt_rows[d] = v
-            if txt_rows:
-                s = pd.Series(txt_rows, dtype=float).sort_index()
-
-    for _, body in captured:
+    combined = pd.Series(dtype=float)
+    xhr_urls = []
+    for u, body in captured:
+        ep = u.split("?")[0].split("/")[-1] or u[:60]
+        xhr_urls.append(ep)
+        if "ohlcv" in u.lower():
+            DIAG.append(dict(src="POEMS Fullerton Ohlcv", how="json", code=200,
+                             bytes=len(body), sample=clean(body)[:120]))
         try:
             js = walk_json_series(json.loads(body))
-            if len(js) > len(s):
-                s = js
+            if not js.empty:
+                combined = js.combine_first(combined)
         except Exception:
             pass
-    return s, "Fullerton SG (browser)"
+
+    DIAG.append(dict(src="POEMS Fullerton XHRs", how="sniff", code="-", bytes=len(captured),
+                     sample=" | ".join(dict.fromkeys(xhr_urls))[:110]))
+    DIAG.append(dict(src="POEMS Fullerton text", how="text", code="-", bytes=len(txt),
+                     sample=around(txt, r"Fullerton\s+SGD\s+Cash", 160)))
+
+    if not combined.empty:
+        return combined.sort_index(), "POEMS (SG9999005961)"
+
+    s_tbl = parse_html_date_nav_tables(html, row_filter=r"fullerton\s+sgd\s+cash.*class\s*a|sg9999005961")
+    if not s_tbl.empty:
+        return s_tbl, "POEMS (SG9999005961)"
+
+    return pd.Series(dtype=float), "POEMS (SG9999005961)"
 
 
 def fetch_eastspring():
