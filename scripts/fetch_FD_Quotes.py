@@ -707,7 +707,7 @@ def extract_ocbc_usd(today: dt.date, query_date_str: str) -> Optional[Dict[str, 
         if len(rates_pct) < 7:
             return None
         return build_csv_row(
-            date_quoted=as_at.strftime("%d %b %Y"),
+            date_quoted=query_date_str,
             bank="OCBC SG",
             ccy="USD",
             rate_type="Board rate",
@@ -1589,16 +1589,16 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                         out = clean_usd(coded_rates(d))
                         if len(out) >= 5:
                             eff_dt = parse_any_date(str(d.get("CURRENTDATE") or ""))
-                            dq = eff_dt.strftime("%d %b %Y") if eff_dt else query_date_str
+                            eff_note = f"; effective date {eff_dt.strftime('%d %b %Y')}" if eff_dt else ""
                             collected.append(
                                 build_csv_row(
-                                    dq,
+                                    query_date_str,
                                     "UOB SG",
                                     "USD",
                                     "Board rate",
                                     {k: v * 100.0 for k, v in out.items()},
                                     min_deposit="250000",
-                                    notes=f"Online FCFD feed; band '{labs[i].strip()}'",
+                                    notes=f"Online FCFD feed; band '{labs[i].strip()}'{eff_note}",
                                 )
                             )
                             print("  [USD UOB SG] OK")
@@ -1752,18 +1752,18 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             try:
                 usd_cimb_my, _, eff_d, eff_raw, diag = await get_cimb_my_fcfd()
                 if len(usd_cimb_my) >= 6:
-                    dq = eff_d.strftime("%d %b %Y") if eff_d else query_date_str
+                    eff_label = eff_d.strftime("%d %b %Y") if eff_d else eff_raw
                     collected.append(
                         build_csv_row(
-                            dq,
+                            query_date_str,
                             "CIMB MY",
                             "USD",
                             "Board rate",
                             usd_cimb_my,
-                            notes=f"FCFD board{', effective ' + eff_raw if eff_raw else ''}",
+                            notes=f"FCFD board{'; effective date ' + eff_label if eff_label else ''}",
                         )
                     )
-                    print(f"  [USD CIMB MY] OK (effective={dq}, tenors={len(usd_cimb_my)})")
+                    print(f"  [USD CIMB MY] OK (quoted={query_date_str}, effective={eff_label or 'n/a'}, tenors={len(usd_cimb_my)})")
                 else:
                     print(f"  [USD CIMB MY] NO QUALIFYING DATA ({diag})")
             except Exception as e:
@@ -1843,14 +1843,14 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                         rates_pct, md = res
                         collected.append(
                             build_csv_row(
-                                pub_d.strftime("%d %b %Y"),
+                                query_date_str,
                                 "BOC SG",
                                 "USD",
                                 "Promo / special",
                                 rates_pct,
                                 min_deposit=str(md),
                                 valid_until=promo_end(tidy_text(BeautifulSoup(h2, "lxml").get_text(" ", strip=True))),
-                                notes=f"Promo board {pub_d:%d %b %Y}; {u}",
+                                notes=f"Promo board effective {pub_d:%d %b %Y}; {u}",
                             )
                         )
                         print("  [USD BOC SG] OK")
@@ -2001,16 +2001,16 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                     body = tidy_text(BeautifulSoup(winning_html, "lxml").get_text(" ", strip=True))
                     m_asat = re.search(r"\(As\s+at\s+(\d{1,2}-[A-Za-z]{3}-\d{4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})", body, re.I)
                     ad = parse_any_date(m_asat.group(1)) if m_asat else None
-                    dq = ad.strftime("%d %b %Y") if ad else query_date_str
+                    eff_note = f"; effective date {ad.strftime('%d %b %Y')}" if ad else ""
                     collected.append(
                         build_csv_row(
-                            dq,
+                            query_date_str,
                             "Bank of East Asia",
                             "SGD",
                             "Board rate",
                             rates,
                             min_deposit="250000",
-                            notes="Official BEA SGD FD rate table; S$250,000-S$499,999 tier",
+                            notes=f"Official BEA SGD FD rate table; S$250,000-S$499,999 tier{eff_note}",
                         )
                     )
                     print("  [SGD Bank of East Asia] OK")
@@ -2031,14 +2031,14 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
                         rates_pct, md = res
                         collected.append(
                             build_csv_row(
-                                pub_d.strftime("%d %b %Y"),
+                                query_date_str,
                                 "BOC SG",
                                 "SGD",
                                 "Promotion / special",
                                 rates_pct,
                                 min_deposit=str(md),
                                 valid_until=promo_end(tidy_text(BeautifulSoup(h2, "lxml").get_text(" ", strip=True))),
-                                notes=f"Newest dated publication {pub_d:%Y-%m-%d}; SGD table; {u}",
+                                notes=f"Promo board effective {pub_d:%d %b %Y}; SGD table; {u}",
                             )
                         )
                         print("  [SGD BOC SG] OK")
@@ -2051,18 +2051,18 @@ async def scrape_all(mode: str, today: dt.date, query_date_str: str) -> List[Dic
             try:
                 _, sgd_cimb_my, eff_d, eff_raw, diag = await get_cimb_my_fcfd()
                 if len(sgd_cimb_my) >= 3:
-                    dq = eff_d.strftime("%d %b %Y") if eff_d else query_date_str
+                    eff_label = eff_d.strftime("%d %b %Y") if eff_d else eff_raw
                     collected.append(
                         build_csv_row(
-                            dq,
+                            query_date_str,
                             "CIMB MY",
                             "SGD",
                             "Board rate",
                             sgd_cimb_my,
-                            notes=f"CIMB Malaysia FCFD board; SGD column only{'; effective ' + eff_raw if eff_raw else ''}",
+                            notes=f"CIMB Malaysia FCFD board; SGD column only{'; effective date ' + eff_label if eff_label else ''}",
                         )
                     )
-                    print(f"  [SGD CIMB MY] OK (effective={dq}, tenors={len(sgd_cimb_my)})")
+                    print(f"  [SGD CIMB MY] OK (quoted={query_date_str}, effective={eff_label or 'n/a'}, tenors={len(sgd_cimb_my)})")
                 else:
                     print(f"  [SGD CIMB MY] NO QUALIFYING DATA ({diag})")
             except Exception as e:
