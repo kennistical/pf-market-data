@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cross-Asset Regime, Carry &amp; SGD-Adjusted Returns</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --surface: #131c2e;
+      --surface-2: #19243b;
+      --border: #25334d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --spx: #38bdf8;
+      --ndx: #a855f7;
+      --dji: #2dd4bf;
+      --btc: #f59e0b;
+      --eth: #818cf8;
+      --cash: #34d399;
+      --pill-bg: rgba(56, 189, 248, 0.12);
+      --pill-border: rgba(56, 189, 248, 0.3);
+      --pos: #34d399;
+      --neg: #fb7185;
+      --warn: #fbbf24;
+      --flat: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 20px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .home-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .home-link svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.42rem, 2.5vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-info {
+      font-size: 0.84rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .page-desc {
+      margin: 0 0 20px;
+      font-size: 0.93rem;
+      line-height: 1.7;
+      color: var(--muted);
+      max-width: 1060px;
+    }
+
+    .section-shortcut {
+      display: inline-block;
+      padding: 1px 9px;
+      border-radius: 6px;
+      font-size: 0.87em;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .section-shortcut:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    .section-block {
+      margin-bottom: 22px;
+      scroll-margin-top: 20px;
+    }
+
+    .section-head {
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 4px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .back-to-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.81rem;
+      font-weight: 600;
+      transition: color 0.14s ease;
+    }
+
+    .back-to-top:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.46rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--flat);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta.pos {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--pos);
+    }
+
+    .stat-delta.neg {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--neg);
+    }
+
+    .stat-delta.warn {
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--warn);
+    }
+
+    .stat-sub {
+      margin-top: 7px;
+      font-size: 0.75rem;
+      line-height: 1.45;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: #3b527a;
+    }
+
+    .ctrl-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06101d;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .chart-caption {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 450px;
+      width: 100%;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(37, 51, 77, 0.7);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .pos-text {
+      color: var(--pos);
+      font-weight: 600;
+    }
+
+    .neg-text {
+      color: var(--neg);
+      font-weight: 600;
+    }
+
+    .warn-text {
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    .muted-text {
+      color: var(--muted);
+    }
+
+    .corr-cell {
+      border-radius: 6px;
+      padding: 4px 8px;
+      display: inline-block;
+      min-width: 60px;
+      text-align: right;
+    }
+
+    .footnote {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
+      .chart-wrap {
+        height: 350px;
+      }
+      .meta-info {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body id="top">
+  <main class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
+          </svg>
+        </a>
+        <h1>Cross-Asset Regime, Carry &amp; SGD-Adjusted Returns</h1>
+      </div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading cross-asset series...</div>
+    </div>
+
+    <p class="page-desc">
+      Multi-asset synthesis bridging US equities, digital assets, USD/SGD exchange rates, Treasury yields, and SGD money-market cash hurdles across
+      <a class="section-shortcut" href="#sec-cards">Executive Snapshot</a>,
+      <a class="section-shortcut" href="#sec-chart">Cross-Asset Chart</a>,
+      <a class="section-shortcut" href="#sec-risk-return">Unified Risk &amp; Hurdle Matrix</a>,
+      <a class="section-shortcut" href="#sec-sgd-horizons">SGD-Adjusted Horizon Returns</a>, and
+      <a class="section-shortcut" href="#sec-corr">Pairwise Correlation Matrix</a>.
+    </p>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <!-- Section 1: Executive Cross-Asset Snapshot -->
+    <section class="section-block" id="sec-cards" aria-label="Executive Cross-Asset Snapshot">
+      <div class="section-head">
+        <h2 class="section-title">Executive Cross-Asset Snapshot</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="cards-grid">
+        <div class="stat-card">
+          <div class="stat-label">
+            <span>1Y Top Performer (USD vs SGD)</span>
+            <span class="dot" style="background: var(--spx);"></span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-leader">--</div>
+            <div class="stat-delta" id="chg-leader-sgd">--</div>
+          </div>
+          <div class="stat-sub" id="sub-leader">1Y USD return: -- &middot; SGD-adjusted: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">
+            <span>USD/SGD Currency Translation (1Y)</span>
+            <span class="dot" style="background: var(--warn);"></span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-fx">--</div>
+            <div class="stat-delta" id="chg-fx-1y">--</div>
+          </div>
+          <div class="stat-sub" id="sub-fx">Date: -- &middot; FX impact on USD assets: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">
+            <span>Risk-Free Cash Hurdles (USD / SGD)</span>
+            <span class="dot" style="background: var(--cash);"></span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-hurdle">--</div>
+            <div class="stat-delta" id="chg-hurdle-sg">--</div>
+          </div>
+          <div class="stat-sub" id="sub-hurdle">US 3M T-Bill: -- &middot; 6M SORA: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">
+            <span>90D Equity &ndash; Bitcoin Correlation</span>
+            <span class="dot" style="background: var(--btc);"></span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-corr">--</div>
+            <div class="stat-delta" id="chg-corr-regime">--</div>
+          </div>
+          <div class="stat-sub" id="sub-corr">SPX-BTC 90D: -- &middot; NDX-BTC 90D: --</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Cross-Asset Chart -->
+    <section class="section-block" id="sec-chart" aria-label="Cross-Asset Chart">
+      <div class="section-head">
+        <h2 class="section-title">Cross-Asset Chart</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="panel">
+        <div class="controls-row">
+          <div class="btn-group" role="group" aria-label="Timeframe selector">
+            <button class="ctrl-btn" data-range="1M">1M</button>
+            <button class="ctrl-btn" data-range="3M">3M</button>
+            <button class="ctrl-btn" data-range="6M">6M</button>
+            <button class="ctrl-btn active" data-range="1Y">1Y</button>
+            <button class="ctrl-btn" data-range="2Y">2Y</button>
+            <button class="ctrl-btn" data-range="5Y">5Y</button>
+            <button class="ctrl-btn" data-range="10Y">10Y</button>
+            <button class="ctrl-btn" data-range="ALL">All</button>
+          </div>
+
+          <div class="btn-group" role="group" aria-label="Currency denomination selector">
+            <button class="ctrl-btn active" data-ccy="USD" id="btn-ccy-usd">USD Terms</button>
+            <button class="ctrl-btn" data-ccy="SGD" id="btn-ccy-sgd">SGD-Adjusted Terms</button>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="btn-group" role="group" aria-label="Chart view selector">
+            <button class="ctrl-btn active" data-view="indexed">Indexed Performance (Start = 100)</button>
+            <button class="ctrl-btn" data-view="corr90">Rolling 90D Correlation</button>
+            <button class="ctrl-btn" data-view="excess1y">Rolling 1Y Excess Return vs. Cash Hurdle</button>
+          </div>
+        </div>
+
+        <div class="chart-caption" id="chartCaption">
+          Normalized cross-asset performance (Start = 100) across US equity indices and digital assets &middot; Click legend items to toggle series
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="crossChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Unified Risk, Drawdown & Cash-Hurdle Matrix -->
+    <section class="section-block panel" id="sec-risk-return" aria-label="Unified Risk and Hurdle Matrix">
+      <div class="section-head">
+        <h2 class="section-title">Unified Risk, Drawdown &amp; Cash-Hurdle Matrix</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Asset / Benchmark</th>
+              <th>Latest Date</th>
+              <th class="num">Latest Level</th>
+              <th class="num">1Y Return (USD)</th>
+              <th class="num">1Y Return (SGD)</th>
+              <th class="num">1Y vs. SGD Cash</th>
+              <th class="num">Drawdown vs ATH</th>
+              <th class="num">30D Ann. Vol</th>
+              <th class="num">1Y Return / Vol</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-matrix">
+            <tr><td colspan="9">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Multi-Horizon SGD-Adjusted Return & FX Impact -->
+    <section class="section-block panel" id="sec-sgd-horizons" aria-label="Multi-Horizon SGD-Adjusted Returns">
+      <div class="section-head">
+        <h2 class="section-title">Multi-Horizon SGD-Adjusted Returns &amp; FX Translation Impact</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Horizon</th>
+              <th class="num">USD/SGD FX Chg</th>
+              <th class="num">S&amp;P 500 (SGD)</th>
+              <th class="num">NASDAQ (SGD)</th>
+              <th class="num">DJIA (SGD)</th>
+              <th class="num">Bitcoin (SGD)</th>
+              <th class="num">Ethereum (SGD)</th>
+              <th class="num">SGD Cash Funds</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-sgd-horizons">
+            <tr><td colspan="8">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 5: Pairwise Correlation Matrix -->
+    <section class="section-block panel" id="sec-corr" aria-label="Pairwise Correlation Matrix">
+      <div class="section-head">
+        <h2 class="section-title">Pairwise Daily-Return Correlation Matrix</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <span>Back to Top</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+            <path d="m13 9 4-4 4 4" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="controls-row">
+        <div class="btn-group" role="group" aria-label="Correlation window selector">
+          <button class="ctrl-btn active" data-corrwin="1Y">Trailing 1Y (252 Trading Days)</button>
+          <button class="ctrl-btn" data-corrwin="ALL">Full Common Sample (2016&ndash;Present)</button>
+        </div>
+        <div class="muted-text" style="font-size: 0.78rem;" id="corrSampleMeta">Computed across aligned US equity trading days</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr id="thead-corr">
+              <th>Asset / Factor</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-corr">
+            <tr><td>Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footnote">
+      Methodology notes: SGD-adjusted returns combine USD asset returns with genuine on-or-before USD/SGD spot observations: (1 + R_USD) &times; (1 + R_USDSGD) &minus; 1. SGD Cash Funds Composite tracks the equal-weighted daily index of tracked SGD money-market funds. Rolling 90D correlations and pairwise matrices use aligned trading-day daily returns without artificial weekend interpolation.
+    </footer>
+  </main>
+
+  <script>
+    const PATHS = {
+      sp500: ["../data/history/sp500.csv", "./data/history/sp500.csv"],
+      nasdaq: ["../data/history/nasdaqcom.csv", "./data/history/nasdaqcom.csv"],
+      djia: ["../data/history/djia.csv", "./data/history/djia.csv"],
+      crypto: ["../data/history/crypto_price_history.csv", "./data/history/crypto_price_history.csv"],
+      fx: ["../data/history/fx_sgd_history.csv", "./data/history/fx_sgd_history.csv"],
+      ust: ["../data/history/ust_yields.csv", "./data/history/ust_yields.csv"],
+      sora: ["../data/history/sora_history.csv", "./data/history/sora_history.csv"],
+      cash: ["../data/history/Cash_Funds_NAV.csv", "./data/history/Cash_Funds_NAV.csv"]
+    };
+
+    const ASSETS = [
+      { key: "spx", label: "S&P 500", short: "S&P 500", color: "#38bdf8", isCrypto: false },
+      { key: "ndx", label: "NASDAQ Composite", short: "NASDAQ", color: "#a855f7", isCrypto: false },
+      { key: "dji", label: "Dow Jones (DJIA)", short: "DJIA", color: "#2dd4bf", isCrypto: false },
+      { key: "btc", label: "Bitcoin (BTC)", short: "BTC", color: "#f59e0b", isCrypto: true },
+      { key: "eth", label: "Ethereum (ETH)", short: "ETH", color: "#818cf8", isCrypto: true }
+    ];
+
+    let storeData = {
+      spx: [],
+      ndx: [],
+      dji: [],
+      btc: [],
+      eth: [],
+      fx: [],
+      ust3m: [],
+      ust10y: [],
+      sora6m: [],
+      cashIdx: []
+    };
+
+    let alignedTrading = [];
+    let activeRange = "1Y";
+    let activeCcy = "USD";
+    let activeView = "indexed";
+    let activeCorrWin = "1Y";
+    let crossChart = null;
+
+    function formatRenderedStamp() {
+      return new Date().toLocaleString("en-SG", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      });
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function splitCSVLine(line) {
+      const out = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          out.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function toNum(val) {
+      if (val === undefined || val === null) return null;
+      const cleaned = String(val).replace(/"/g, "").replace(/\s+/g, "").trim();
+      if (
+        cleaned === "" ||
+        cleaned === "-" ||
+        ["na", "n/a", "null", "nan", "none", "."].includes(cleaned.toLowerCase())
+      ) {
+        return null;
+      }
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function normHeader(s) {
+      return String(s || "").replace(/^\uFEFF|^"|"$/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    async function fetchFirst(candidates, optional = false) {
+      let lastErr = null;
+      for (const url of candidates) {
+        try {
+          const res = await fetch(`${url}?t=${Date.now()}`);
+          if (res.ok) return await res.text();
+          lastErr = new Error(`HTTP ${res.status}`);
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      if (optional) return null;
+      throw lastErr || new Error("Unable to retrieve market series");
+    }
+
+    function parseSimpleSeries(text, colCandidates) {
+      if (!text) return [];
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = splitCSVLine(lines[0]).map(normHeader);
+      let dIdx = headers.findIndex((h) => ["date", "observationdate", "navdate", "endofday", "tradedate"].includes(h));
+      if (dIdx === -1) dIdx = 0;
+
+      let vIdx = -1;
+      for (const cand of colCandidates) {
+        vIdx = headers.indexOf(cand);
+        if (vIdx !== -1) break;
+      }
+      if (vIdx === -1 && headers.length >= 2) vIdx = 1;
+
+      const map = new Map();
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+        const d = cols[dIdx] || "";
+        const v = toNum(cols[vIdx]);
+        if (!d || v === null) continue;
+        map.set(d, { date: d, val: v });
+      }
+      return Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function parseCrypto(text) {
+      if (!text) return { btc: [], eth: [] };
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) return { btc: [], eth: [] };
+      const headers = splitCSVLine(lines[0]).map(normHeader);
+      const dIdx = Math.max(0, headers.findIndex((h) => ["date", "obsdate"].includes(h)));
+      const symIdx = headers.findIndex((h) => ["symbol", "ticker", "asset"].includes(h));
+      const closeIdx = headers.findIndex((h) => ["close", "price", "value"].includes(h));
+
+      const btcMap = new Map();
+      const ethMap = new Map();
+
+      if (symIdx !== -1 && closeIdx !== -1) {
+        for (let i = 1; i < lines.length; i++) {
+          const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+          const d = cols[dIdx] || "";
+          const sym = (cols[symIdx] || "").toUpperCase();
+          const v = toNum(cols[closeIdx]);
+          if (!d || v === null) continue;
+          if (sym.startsWith("BTC")) btcMap.set(d, { date: d, val: v });
+          else if (sym.startsWith("ETH")) ethMap.set(d, { date: d, val: v });
+        }
+      } else {
+        let btcIdx = headers.findIndex((h) => ["btc", "btcusd", "bitcoin"].includes(h));
+        let ethIdx = headers.findIndex((h) => ["eth", "ethusd", "ethereum"].includes(h));
+        if (btcIdx === -1) btcIdx = 1;
+        if (ethIdx === -1) ethIdx = 2;
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+          const d = cols[dIdx] || "";
+          if (!d) continue;
+          const b = toNum(cols[btcIdx]);
+          const e = ethIdx < cols.length ? toNum(cols[ethIdx]) : null;
+          if (b !== null) btcMap.set(d, { date: d, val: b });
+          if (e !== null) ethMap.set(d, { date: d, val: e });
+        }
+      }
+
+      return {
+        btc: Array.from(btcMap.values()).sort((a, b) => a.date.localeCompare(b.date)),
+        eth: Array.from(ethMap.values()).sort((a, b) => a.date.localeCompare(b.date))
+      };
+    }
+
+    function parseCashFundsComposite(text) {
+      if (!text) return [];
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = splitCSVLine(lines[0]).map(normHeader);
+      let dIdx = headers.findIndex((h) => ["navdate", "date", "observationdate"].includes(h));
+      if (dIdx === -1) dIdx = 0;
+
+      const rawRows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+        const d = cols[dIdx] || "";
+        if (!d) continue;
+        const vals = [];
+        for (let c = 0; c < cols.length; c++) {
+          if (c === dIdx) continue;
+          const v = toNum(cols[c]);
+          vals.push(v !== null && v > 0 ? v : null);
+        }
+        if (vals.some((x) => x !== null)) {
+          rawRows.push({ date: d, vals });
+        }
+      }
+
+      rawRows.sort((a, b) => a.date.localeCompare(b.date));
+      if (!rawRows.length) return [];
+
+      // Build equal-weighted daily composite index (base = 100) using daily returns of active funds
+      let idxVal = 100.0;
+      const out = [{ date: rawRows[0].date, val: idxVal }];
+      for (let i = 1; i < rawRows.length; i++) {
+        const prev = rawRows[i - 1].vals;
+        const curr = rawRows[i].vals;
+        let sumRet = 0;
+        let count = 0;
+        for (let k = 0; k < Math.min(prev.length, curr.length); k++) {
+          if (prev[k] !== null && curr[k] !== null && prev[k] > 0) {
+            sumRet += (curr[k] / prev[k]) - 1;
+            count++;
+          }
+        }
+        if (count > 0) {
+          idxVal *= 1 + sumRet / count;
+        }
+        out.push({ date: rawRows[i].date, val: idxVal });
+      }
+      return out;
+    }
+
+    // Binary search for latest observation on or before targetDate (within maxDays)
+    function findOnOrBefore(series, targetDate, maxDays = 10) {
+      if (!series || !series.length) return null;
+      let lo = 0;
+      let hi = series.length - 1;
+      let best = -1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (series[mid].date <= targetDate) {
+          best = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      if (best === -1) return null;
+      if (maxDays !== null) {
+        const d1 = new Date(`${series[best].date}T00:00:00Z`);
+        const d2 = new Date(`${targetDate}T00:00:00Z`);
+        const diffDays = (d2 - d1) / (24 * 3600 * 1000);
+        if (diffDays > maxDays) return null;
+      }
+      return series[best];
+    }
+
+    function shiftDateStr(dateStr, { months = 0, years = 0 }) {
+      const p = dateStr.split("-").map(Number);
+      const dt = new Date(Date.UTC(p[0] + years, p[1] - 1 + months, p[2]));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function calcHorizonReturn(series, targetDate, refDate, fxSeries = null) {
+      const pEnd = findOnOrBefore(series, targetDate, 10);
+      const pStart = findOnOrBefore(series, refDate, 10);
+      if (!pEnd || !pStart || pStart.val <= 0) return null;
+      const retUsd = (pEnd.val / pStart.val) - 1;
+      if (!fxSeries) return retUsd * 100;
+
+      const fxEnd = findOnOrBefore(fxSeries, targetDate, 10);
+      const fxStart = findOnOrBefore(fxSeries, refDate, 10);
+      if (!fxEnd || !fxStart || fxStart.val <= 0) return null;
+      const fxFactor = fxEnd.val / fxStart.val;
+      return ((1 + retUsd) * fxFactor - 1) * 100;
+    }
+
+    function pearson(xs, ys) {
+      const n = Math.min(xs.length, ys.length);
+      if (n < 10) return null;
+      let sx = 0, sy = 0;
+      for (let i = 0; i < n; i++) {
+        sx += xs[i];
+        sy += ys[i];
+      }
+      const mx = sx / n;
+      const my = sy / n;
+      let num = 0, dx2 = 0, dy2 = 0;
+      for (let i = 0; i < n; i++) {
+        const dx = xs[i] - mx;
+        const dy = ys[i] - my;
+        num += dx * dy;
+        dx2 += dx * dx;
+        dy2 += dy * dy;
+      }
+      const den = Math.sqrt(dx2 * dy2);
+      return den > 0 ? num / den : null;
+    }
+
+    function buildAlignedTradingTimeline() {
+      // Master timeline anchored to S&P 500 trading days (supplemented by NASDAQ/DJIA dates if any)
+      const dateSet = new Set();
+      storeData.spx.forEach((r) => dateSet.add(r.date));
+      storeData.ndx.forEach((r) => dateSet.add(r.date));
+      storeData.dji.forEach((r) => dateSet.add(r.date));
+      const dates = Array.from(dateSet).sort();
+
+      const timeline = dates.map((d) => {
+        const spx = findOnOrBefore(storeData.spx, d, 0);
+        const ndx = findOnOrBefore(storeData.ndx, d, 0);
+        const dji = findOnOrBefore(storeData.dji, d, 0);
+        const btc = findOnOrBefore(storeData.btc, d, 3);
+        const eth = findOnOrBefore(storeData.eth, d, 3);
+        const fx = findOnOrBefore(storeData.fx, d, 7);
+        const ust3m = findOnOrBefore(storeData.ust3m, d, 7);
+        const ust10y = findOnOrBefore(storeData.ust10y, d, 7);
+        const sora6m = findOnOrBefore(storeData.sora6m, d, 7);
+        const cash = findOnOrBefore(storeData.cashIdx, d, 7);
+
+        return {
+          date: d,
+          spx: spx ? spx.val : null,
+          ndx: ndx ? ndx.val : null,
+          dji: dji ? dji.val : null,
+          btc: btc ? btc.val : null,
+          eth: eth ? eth.val : null,
+          fx: fx ? fx.val : null,
+          ust3m: ust3m ? ust3m.val : null,
+          ust10y: ust10y ? ust10y.val : null,
+          sora6m: sora6m ? sora6m.val : null,
+          cash: cash ? cash.val : null
+        };
+      });
+
+      // Compute daily returns & rolling 90-trading-day correlations & rolling 1Y (252d) excess returns
+      for (let i = 0; i < timeline.length; i++) {
+        const cur = timeline[i];
+        const prev = i > 0 ? timeline[i - 1] : null;
+        cur.ret = {};
+        for (const k of ["spx", "ndx", "dji", "btc", "eth", "fx"]) {
+          cur.ret[k] = (prev && cur[k] !== null && prev[k] !== null && prev[k] > 0)
+            ? (cur[k] / prev[k]) - 1
+            : null;
+        }
+        cur.chg10y = (prev && cur.ust10y !== null && prev.ust10y !== null)
+          ? (cur.ust10y - prev.ust10y)
+          : null;
+
+        // Rolling 90 trading-day correlations
+        if (i >= 90) {
+          const spxR = [], btcR1 = [];
+          const ndxR = [], btcR2 = [];
+          const spxR3 = [], y10C = [];
+          for (let j = i - 89; j <= i; j++) {
+            const row = timeline[j];
+            if (row.ret.spx !== null && row.ret.btc !== null) {
+              spxR.push(row.ret.spx);
+              btcR1.push(row.ret.btc);
+            }
+            if (row.ret.ndx !== null && row.ret.btc !== null) {
+              ndxR.push(row.ret.ndx);
+              btcR2.push(row.ret.btc);
+            }
+            if (row.ret.spx !== null && row.chg10y !== null) {
+              spxR3.push(row.ret.spx);
+              y10C.push(row.chg10y);
+            }
+          }
+          cur.corrSpxBtc = pearson(spxR, btcR1);
+          cur.corrNdxBtc = pearson(ndxR, btcR2);
+          cur.corrSpx10y = pearson(spxR3, y10C);
+        } else {
+          cur.corrSpxBtc = null;
+          cur.corrNdxBtc = null;
+          cur.corrSpx10y = null;
+        }
+
+        // Rolling 1Y (252 trading days) excess returns over cash hurdle
+        if (i >= 252) {
+          const base = timeline[i - 252];
+          for (const k of ["spx", "ndx", "btc"]) {
+            if (cur[k] !== null && base[k] !== null && base[k] > 0) {
+              const rUsd = ((cur[k] / base[k]) - 1) * 100;
+              cur[`exUsd_${k}`] = base.ust3m !== null ? rUsd - base.ust3m : null;
+
+              if (cur.fx !== null && base.fx !== null && base.fx > 0 && cur.cash !== null && base.cash !== null && base.cash > 0) {
+                const rSgd = (((cur[k] / base[k]) * (cur.fx / base.fx)) - 1) * 100;
+                const rCash = ((cur.cash / base.cash) - 1) * 100;
+                cur[`exSgd_${k}`] = rSgd - rCash;
+              } else {
+                cur[`exSgd_${k}`] = null;
+              }
+            } else {
+              cur[`exUsd_${k}`] = null;
+              cur[`exSgd_${k}`] = null;
+            }
+          }
+        }
+      }
+
+      alignedTrading = timeline;
+    }
+
+    function applyBadge(el, numVal, text, customClass = null) {
+      el.classList.remove("pos", "neg", "warn");
+      el.textContent = text;
+      if (customClass) {
+        el.classList.add(customClass);
+      } else if (numVal > 0) {
+        el.classList.add("pos");
+      } else if (numVal < 0) {
+        el.classList.add("neg");
+      }
+    }
+
+    function updateCards() {
+      if (!alignedTrading.length) return;
+      const latest = alignedTrading[alignedTrading.length - 1];
+      const latestDate = latest.date;
+      const ref1Y = shiftDateStr(latestDate, { years: -1 });
+
+      // Card 1: Top 1Y Performer
+      let best = null;
+      for (const a of ASSETS) {
+        const rUsd = calcHorizonReturn(storeData[a.key], latestDate, ref1Y, null);
+        const rSgd = calcHorizonReturn(storeData[a.key], latestDate, ref1Y, storeData.fx);
+        if (rUsd !== null && (!best || rUsd > best.rUsd)) {
+          best = { label: a.short, rUsd, rSgd };
+        }
+      }
+      if (best) {
+        document.getElementById("val-leader").textContent = best.label;
+        const sgdVal = best.rSgd !== null ? best.rSgd : best.rUsd;
+        const signS = sgdVal > 0 ? "+" : "";
+        applyBadge(
+          document.getElementById("chg-leader-sgd"),
+          sgdVal,
+          best.rSgd !== null ? `${signS}${sgdVal.toFixed(2)}% (SGD 1Y)` : `${signS}${sgdVal.toFixed(2)}% (USD 1Y)`
+        );
+        const signU = best.rUsd > 0 ? "+" : "";
+        document.getElementById("sub-leader").textContent =
+          `1Y USD: ${signU}${best.rUsd.toFixed(2)}%` +
+          (best.rSgd !== null ? ` · 1Y SGD-adjusted: ${signS}${best.rSgd.toFixed(2)}%` : "");
+      }
+
+      // Card 2: USD/SGD Translation Impact
+      if (storeData.fx.length) {
+        const fxLast = storeData.fx[storeData.fx.length - 1];
+        const fx1y = calcHorizonReturn(storeData.fx, fxLast.date, shiftDateStr(fxLast.date, { years: -1 }), null);
+        document.getElementById("val-fx").textContent = fxLast.val.toFixed(4);
+        if (fx1y !== null) {
+          const signF = fx1y > 0 ? "+" : "";
+          const badgeTxt = fx1y < 0 ? `${fx1y.toFixed(2)}% FX Drag` : `${signF}${fx1y.toFixed(2)}% FX Tailwind`;
+          applyBadge(document.getElementById("chg-fx-1y"), fx1y, badgeTxt);
+          document.getElementById("sub-fx").textContent =
+            `Date: ${fxLast.date} · ${fx1y < 0 ? "SGD appreciation reduces USD returns" : "USD appreciation boosts SGD returns"}`;
+        } else {
+          document.getElementById("sub-fx").textContent = `Date: ${fxLast.date}`;
+        }
+      }
+
+      // Card 3: Risk-Free Cash Hurdles
+      const u3m = storeData.ust3m.length ? storeData.ust3m[storeData.ust3m.length - 1] : null;
+      const s6m = storeData.sora6m.length ? storeData.sora6m[storeData.sora6m.length - 1] : null;
+      const cashLast = storeData.cashIdx.length ? storeData.cashIdx[storeData.cashIdx.length - 1] : null;
+      const cash1y = cashLast
+        ? calcHorizonReturn(storeData.cashIdx, cashLast.date, shiftDateStr(cashLast.date, { years: -1 }), null)
+        : null;
+
+      if (u3m) {
+        document.getElementById("val-hurdle").textContent = `${u3m.val.toFixed(2)}% USD`;
+      } else if (s6m) {
+        document.getElementById("val-hurdle").textContent = `${s6m.val.toFixed(2)}% SORA`;
+      }
+      if (cash1y !== null) {
+        applyBadge(document.getElementById("chg-hurdle-sg"), cash1y, `+${cash1y.toFixed(2)}% SGD Cash (1Y)`);
+      } else if (s6m) {
+        applyBadge(document.getElementById("chg-hurdle-sg"), s6m.val, `${s6m.val.toFixed(2)}% 6M SORA`);
+      }
+      document.getElementById("sub-hurdle").textContent =
+        `US 3M T-Bill: ${u3m ? u3m.val.toFixed(2) + "%" : "--"} · 6M SORA: ${s6m ? s6m.val.toFixed(2) + "%" : "--"}`;
+
+      // Card 4: Rolling 90D Equity-Bitcoin Correlation
+      const cSpx = latest.corrSpxBtc;
+      const cNdx = latest.corrNdxBtc;
+      if (cSpx !== null) {
+        document.getElementById("val-corr").textContent = cSpx.toFixed(2);
+        let regText = "Low Diversification (<0.30)";
+        let regCls = "pos";
+        if (Math.abs(cSpx) >= 0.5) {
+          regText = "High Co-Movement (>=0.50)";
+          regCls = "neg";
+        } else if (Math.abs(cSpx) >= 0.3) {
+          regText = "Moderate Co-Movement";
+          regCls = "warn";
+        }
+        applyBadge(document.getElementById("chg-corr-regime"), cSpx, regText, regCls);
+        document.getElementById("sub-corr").textContent =
+          `SPX–BTC 90D: ${cSpx.toFixed(2)} · NDX–BTC 90D: ${cNdx !== null ? cNdx.toFixed(2) : "--"}`;
+      }
+    }
+
+    function calcAssetSummaryStats(series, fxSeries, cash1y) {
+      if (!series.length) return null;
+      const last = series[series.length - 1];
+      const ref1Y = shiftDateStr(last.date, { years: -1 });
+      const rUsd = calcHorizonReturn(series, last.date, ref1Y, null);
+      const rSgd = calcHorizonReturn(series, last.date, ref1Y, fxSeries);
+      const exSgd = (rSgd !== null && cash1y !== null) ? rSgd - cash1y : null;
+
+      let ath = -Infinity;
+      for (const r of series) {
+        if (r.val > ath) ath = r.val;
+      }
+      const dd = ath > 0 ? ((last.val / ath) - 1) * 100 : 0;
+
+      // 30-day realized annualized volatility
+      let vol30 = null;
+      if (series.length >= 31) {
+        const sub = series.slice(-31);
+        const rets = [];
+        for (let i = 1; i < sub.length; i++) {
+          rets.push((sub[i].val / sub[i - 1].val) - 1);
+        }
+        const m = rets.reduce((s, x) => s + x, 0) / rets.length;
+        const v = rets.reduce((s, x) => s + Math.pow(x - m, 2), 0) / (rets.length - 1);
+        const ann = Math.sqrt(series.length > 3200 && sub[1].date.slice(0, 10) !== sub[0].date.slice(0, 10) ? 252 : 252);
+        vol30 = Math.sqrt(v) * ann * 100;
+      }
+
+      const retVol = (rUsd !== null && vol30 !== null && vol30 > 0) ? rUsd / vol30 : null;
+      return { date: last.date, val: last.val, rUsd, rSgd, exSgd, dd, vol30, retVol };
+    }
+
+    function fmtPctCell(v, suffix = "%") {
+      if (v === null || v === undefined || !Number.isFinite(v)) {
+        return `<span class="muted-text">&mdash;</span>`;
+      }
+      const cls = v > 0 ? "pos-text" : v < 0 ? "neg-text" : "muted-text";
+      const sign = v > 0 ? "+" : "";
+      return `<span class="${cls}">${sign}${v.toFixed(2)}${suffix}</span>`;
+    }
+
+    function renderUnifiedMatrix() {
+      const cashLast = storeData.cashIdx.length ? storeData.cashIdx[storeData.cashIdx.length - 1] : null;
+      const cash1y = cashLast
+        ? calcHorizonReturn(storeData.cashIdx, cashLast.date, shiftDateStr(cashLast.date, { years: -1 }), null)
+        : null;
+
+      const rowsSpec = [
+        ...ASSETS.map((a) => ({ label: a.label, series: storeData[a.key], isFx: false, isCash: false, decimals: a.key === "eth" || a.key === "btc" ? 2 : 2 })),
+        { label: "USD / SGD Spot", series: storeData.fx, isFx: true, isCash: false, decimals: 4 },
+        { label: "SGD Cash Funds Composite", series: storeData.cashIdx, isFx: false, isCash: true, decimals: 2 }
+      ];
+
+      const tbody = document.getElementById("tbody-matrix");
+      tbody.innerHTML = rowsSpec
+        .map((item) => {
+          if (!item.series.length) return "";
+          const st = calcAssetSummaryStats(
+            item.series,
+            item.isFx || item.isCash ? null : storeData.fx,
+            item.isCash ? 0 : cash1y
+          );
+          if (!st) return "";
+
+          // Adjust annualization factor to 365 for crypto series
+          let vol30 = st.vol30;
+          if ((item.label.includes("Bitcoin") || item.label.includes("Ethereum")) && vol30 !== null) {
+            vol30 = vol30 * Math.sqrt(365 / 252);
+          }
+          const retVol = (st.rUsd !== null && vol30 !== null && vol30 > 0) ? st.rUsd / vol30 : null;
+
+          const levelTxt = st.val.toLocaleString("en-US", {
+            minimumFractionDigits: item.decimals,
+            maximumFractionDigits: item.decimals
+          });
+
+          const usdCol = item.isCash ? `<span class="muted-text">&mdash;</span>` : fmtPctCell(st.rUsd);
+          const sgdCol = item.isFx ? `<span class="muted-text">&mdash;</span>` : fmtPctCell(item.isCash ? st.rUsd : st.rSgd);
+          const exCol = item.isFx || item.isCash ? `<span class="muted-text">&mdash;</span>` : fmtPctCell(st.exSgd, " pp");
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(item.label)}</strong></td>
+              <td>${escapeHtml(st.date)}</td>
+              <td class="num">${levelTxt}</td>
+              <td class="num">${usdCol}</td>
+              <td class="num">${sgdCol}</td>
+              <td class="num">${exCol}</td>
+              <td class="num ${st.dd < -0.01 ? "neg-text" : "muted-text"}">${st.dd.toFixed(2)}%</td>
+              <td class="num">${vol30 !== null ? vol30.toFixed(1) + "%" : "&mdash;"}</td>
+              <td class="num">${retVol !== null ? (retVol > 0 ? "+" : "") + retVol.toFixed(2) + "x" : "&mdash;"}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function renderSgdHorizonsTable() {
+      if (!alignedTrading.length) return;
+      const anchorDate = alignedTrading[alignedTrading.length - 1].date;
+      const anchorYr = anchorDate.slice(0, 4);
+
+      const horizons = [
+        { label: "1M", getRef: () => shiftDateStr(anchorDate, { months: -1 }) },
+        { label: "3M", getRef: () => shiftDateStr(anchorDate, { months: -3 }) },
+        { label: "6M", getRef: () => shiftDateStr(anchorDate, { months: -6 }) },
+        { label: "YTD", getRef: () => `${Number(anchorYr) - 1}-12-31` },
+        { label: "1Y", getRef: () => shiftDateStr(anchorDate, { years: -1 }) },
+        { label: "3Y", getRef: () => shiftDateStr(anchorDate, { years: -3 }) },
+        { label: "5Y", getRef: () => shiftDateStr(anchorDate, { years: -5 }) },
+        { label: "10Y", getRef: () => shiftDateStr(anchorDate, { years: -10 }) }
+      ];
+
+      const tbody = document.getElementById("tbody-sgd-horizons");
+      tbody.innerHTML = horizons
+        .map((h) => {
+          const refDate = h.getRef();
+          const fxRet = calcHorizonReturn(storeData.fx, anchorDate, refDate, null);
+          const spxSgd = calcHorizonReturn(storeData.spx, anchorDate, refDate, storeData.fx);
+          const ndxSgd = calcHorizonReturn(storeData.ndx, anchorDate, refDate, storeData.fx);
+          const djiSgd = calcHorizonReturn(storeData.dji, anchorDate, refDate, storeData.fx);
+          const btcSgd = calcHorizonReturn(storeData.btc, anchorDate, refDate, storeData.fx);
+          const ethSgd = calcHorizonReturn(storeData.eth, anchorDate, refDate, storeData.fx);
+          const cashRet = calcHorizonReturn(storeData.cashIdx, anchorDate, refDate, null);
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(h.label)}</strong> <span class="muted-text" style="font-size:0.75rem;">(vs ${escapeHtml(refDate)})</span></td>
+              <td class="num">${fmtPctCell(fxRet)}</td>
+              <td class="num">${fmtPctCell(spxSgd)}</td>
+              <td class="num">${fmtPctCell(ndxSgd)}</td>
+              <td class="num">${fmtPctCell(djiSgd)}</td>
+              <td class="num">${fmtPctCell(btcSgd)}</td>
+              <td class="num">${fmtPctCell(ethSgd)}</td>
+              <td class="num">${fmtPctCell(cashRet)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function renderCorrelationMatrix() {
+      const factors = [
+        { key: "spx", label: "S&P 500", isYield: false },
+        { key: "ndx", label: "NASDAQ", isYield: false },
+        { key: "dji", label: "DJIA", isYield: false },
+        { key: "btc", label: "Bitcoin", isYield: false },
+        { key: "eth", label: "Ethereum", isYield: false },
+        { key: "fx", label: "USD/SGD", isYield: false },
+        { key: "ust10y", label: "US 10Y Yield", isYield: true }
+      ];
+
+      // Filter alignedTrading rows where core equity + BTC + ETH exist
+      let sample = alignedTrading.filter(
+        (r) => r.ret.spx !== null && r.ret.ndx !== null && r.ret.dji !== null && r.ret.btc !== null && r.ret.eth !== null
+      );
+      if (activeCorrWin === "1Y" && sample.length > 252) {
+        sample = sample.slice(-252);
+      }
+
+      const metaEl = document.getElementById("corrSampleMeta");
+      if (sample.length) {
+        metaEl.textContent = `Computed across ${sample.length} aligned trading days (${sample[0].date} to ${sample[sample.length - 1].date})`;
+      }
+
+      const thead = document.getElementById("thead-corr");
+      thead.innerHTML =
+        `<th>Asset / Factor</th>` +
+        factors.map((f) => `<th class="num">${escapeHtml(f.label)}</th>`).join("");
+
+      const getVal = (row, f) => (f.isYield ? row.chg10y : row.ret[f.key]);
+
+      const tbody = document.getElementById("tbody-corr");
+      tbody.innerHTML = factors
+        .map((rowF, rIdx) => {
+          const cells = factors
+            .map((colF, cIdx) => {
+              if (rIdx === cIdx) {
+                return `<td class="num"><span class="corr-cell muted-text">1.00</span></td>`;
+              }
+              const xs = [];
+              const ys = [];
+              for (const row of sample) {
+                const vx = getVal(row, rowF);
+                const vy = getVal(row, colF);
+                if (vx !== null && vy !== null) {
+                  xs.push(vx);
+                  ys.push(vy);
+                }
+              }
+              const c = pearson(xs, ys);
+              if (c === null) return `<td class="num">&mdash;</td>`;
+
+              let bg = "transparent";
+              let txtCls = "";
+              if (c >= 0.6) {
+                bg = "rgba(56, 189, 248, 0.22)";
+                txtCls = "pos-text";
+              } else if (c >= 0.3) {
+                bg = "rgba(56, 189, 248, 0.11)";
+              } else if (c <= -0.25) {
+                bg = "rgba(251, 113, 133, 0.18)";
+                txtCls = "neg-text";
+              }
+
+              return `<td class="num"><span class="corr-cell ${txtCls}" style="background:${bg};">${c.toFixed(2)}</span></td>`;
+            })
+            .join("");
+
+          return `<tr><td><strong>${escapeHtml(rowF.label)}</strong></td>${cells}</tr>`;
+        })
+        .join("");
+    }
+
+    function filterTimeline(range) {
+      if (!alignedTrading.length || range === "ALL") return alignedTrading;
+      const latestDate = alignedTrading[alignedTrading.length - 1].date;
+      let cutoff = latestDate;
+      if (range === "1M") cutoff = shiftDateStr(latestDate, { months: -1 });
+      else if (range === "3M") cutoff = shiftDateStr(latestDate, { months: -3 });
+      else if (range === "6M") cutoff = shiftDateStr(latestDate, { months: -6 });
+      else if (range === "1Y") cutoff = shiftDateStr(latestDate, { years: -1 });
+      else if (range === "2Y") cutoff = shiftDateStr(latestDate, { years: -2 });
+      else if (range === "5Y") cutoff = shiftDateStr(latestDate, { years: -5 });
+      else if (range === "10Y") cutoff = shiftDateStr(latestDate, { years: -10 });
+
+      const sub = alignedTrading.filter((r) => r.date >= cutoff);
+      return sub.length ? sub : alignedTrading;
+    }
+
+    function updateCcyButtons() {
+      const usdBtn = document.getElementById("btn-ccy-usd");
+      const sgdBtn = document.getElementById("btn-ccy-sgd");
+      const ccyAllowed = activeView === "indexed" || activeView === "excess1y";
+
+      usdBtn.disabled = !ccyAllowed;
+      sgdBtn.disabled = !ccyAllowed;
+      usdBtn.classList.toggle("active", activeCcy === "USD");
+      sgdBtn.classList.toggle("active", activeCcy === "SGD");
+    }
+
+    function renderChart() {
+      if (typeof Chart === "undefined") {
+        showError("Chart visualization library failed to load.");
+        return;
+      }
+
+      updateCcyButtons();
+      const rows = filterTimeline(activeRange);
+      const labels = rows.map((r) => r.date);
+      const captionEl = document.getElementById("chartCaption");
+
+      let datasets = [];
+      let yTitle = "";
+      let tickFmt = (v) => Number(v).toFixed(0);
+      let tipFmt = null;
+
+      if (activeView === "corr90") {
+        captionEl.textContent =
+          "Rolling 90-trading-day return correlation between Bitcoin, US Equities, and US 10Y Treasury yield changes · Above +0.50 indicates tight liquidity co-movement";
+        yTitle = "Correlation Coefficient (-1 to +1)";
+        tickFmt = (v) => Number(v).toFixed(2);
+        tipFmt = (item) => {
+          const v = item.parsed.y;
+          return v === null || v === undefined ? `${item.dataset.label}: --` : `${item.dataset.label}: ${v.toFixed(2)}`;
+        };
+
+        datasets = [
+          {
+            label: "S&P 500 vs. Bitcoin (90D)",
+            data: rows.map((r) => r.corrSpxBtc),
+            borderColor: "#38bdf8",
+            backgroundColor: "#38bdf8",
+            borderWidth: 2.1,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.14,
+            spanGaps: false
+          },
+          {
+            label: "NASDAQ vs. Bitcoin (90D)",
+            data: rows.map((r) => r.corrNdxBtc),
+            borderColor: "#f59e0b",
+            backgroundColor: "#f59e0b",
+            borderWidth: 2.1,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.14,
+            spanGaps: false
+          },
+          {
+            label: "S&P 500 vs. US 10Y Yield Chg (90D)",
+            data: rows.map((r) => r.corrSpx10y),
+            borderColor: "#34d399",
+            backgroundColor: "#34d399",
+            borderDash: [5, 4],
+            borderWidth: 1.7,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.14,
+            spanGaps: false
+          }
+        ];
+      } else if (activeView === "excess1y") {
+        const isSgd = activeCcy === "SGD";
+        captionEl.textContent = isSgd
+          ? "Rolling 1Y (252 trading-day) SGD-adjusted return minus SGD Cash Funds hurdle (%)"
+          : "Rolling 1Y (252 trading-day) USD return minus prevailing US 3M Treasury cash yield (%)";
+        yTitle = "Rolling 1Y Excess Return (pp)";
+        tickFmt = (v) => `${Number(v).toFixed(0)}%`;
+        tipFmt = (item) => {
+          const v = item.parsed.y;
+          if (v === null || v === undefined) return `${item.dataset.label}: --`;
+          const sign = v > 0 ? "+" : "";
+          return `${item.dataset.label}: ${sign}${v.toFixed(2)} pp`;
+        };
+
+        const prefix = isSgd ? "exSgd_" : "exUsd_";
+        datasets = [
+          {
+            label: `S&P 500 Excess (${activeCcy})`,
+            data: rows.map((r) => r[`${prefix}spx`]),
+            borderColor: "#38bdf8",
+            backgroundColor: "#38bdf8",
+            borderWidth: 2.1,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.14,
+            spanGaps: false
+          },
+          {
+            label: `NASDAQ Excess (${activeCcy})`,
+            data: rows.map((r) => r[`${prefix}ndx`]),
+            borderColor: "#a855f7",
+            backgroundColor: "#a855f7",
+            borderWidth: 2.1,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.14,
+            spanGaps: false
+          },
+          {
+            label: `Bitcoin Excess (${activeCcy})`,
+            data: rows.map((r) => r[`${prefix}btc`]),
+            borderColor: "#f59e0b",
+            backgroundColor: "#f59e0b",
+            borderWidth: 2.1,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.14,
+            spanGaps: false
+          }
+        ];
+      } else {
+        // Default: Indexed Performance (Start = 100) in USD or SGD-Adjusted Terms
+        const isSgd = activeCcy === "SGD";
+        captionEl.textContent = isSgd
+          ? "Indexed cross-asset performance translated into SGD (Start = 100), benchmarked against SGD Cash Funds Composite"
+          : "Indexed cross-asset performance in USD (Start = 100) across US equity indices and digital assets";
+        yTitle = `Indexed Level (${activeCcy}, Start = 100)`;
+        tickFmt = (v) => Number(v).toFixed(0);
+        tipFmt = (item) => {
+          const v = item.parsed.y;
+          if (v === null || v === undefined) return `${item.dataset.label}: --`;
+          const pct = v - 100;
+          const sign = pct > 0 ? "+" : "";
+          return `${item.dataset.label}: ${v.toFixed(1)} (${sign}${pct.toFixed(2)}%)`;
+        };
+
+        const buildIndexedSeries = (key) => {
+          const vals = rows.map((r) => {
+            if (r[key] === null) return null;
+            if (!isSgd) return r[key];
+            return r.fx !== null ? r[key] * r.fx : null;
+          });
+          const base = vals.find((v) => v !== null && v > 0);
+          if (!base) return vals.map(() => null);
+          return vals.map((v) => (v !== null ? (v / base) * 100 : null));
+        };
+
+        datasets = ASSETS.map((a) => ({
+          label: `${a.short} (${activeCcy})`,
+          data: buildIndexedSeries(a.key),
+          borderColor: a.color,
+          backgroundColor: a.color,
+          borderWidth: 2.0,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.12,
+          spanGaps: false
+        }));
+
+        if (isSgd && storeData.cashIdx.length) {
+          const cashVals = rows.map((r) => r.cash);
+          const baseCash = cashVals.find((v) => v !== null && v > 0);
+          if (baseCash) {
+            datasets.push({
+              label: "SGD Cash Funds Composite",
+              data: cashVals.map((v) => (v !== null ? (v / baseCash) * 100 : null)),
+              borderColor: "#34d399",
+              backgroundColor: "#34d399",
+              borderDash: [5, 4],
+              borderWidth: 2.0,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.12,
+              spanGaps: false
+            });
+          }
+        }
+      }
+
+      if (crossChart) {
+        crossChart.destroy();
+        crossChart = null;
+      }
+
+      const ctx = document.getElementById("crossChart").getContext("2d");
+      crossChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: "index",
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              labels: {
+                color: "#e2e8f0",
+                usePointStyle: true,
+                boxWidth: 10
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: tipFmt
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: "#94a3b8", maxTicksLimit: 10 },
+              grid: { color: "rgba(148, 163, 184, 0.1)" }
+            },
+            y: {
+              min: activeView === "corr90" ? -1 : undefined,
+              max: activeView === "corr90" ? 1 : undefined,
+              title: { display: true, text: yTitle, color: "#94a3b8", font: { weight: "600" } },
+              ticks: { color: "#94a3b8", callback: tickFmt },
+              grid: { color: "rgba(148, 163, 184, 0.1)" }
+            }
+          }
+        }
+      });
+    }
+
+    document.querySelectorAll("[data-range]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRange = btn.dataset.range;
+        renderChart();
+      });
+    });
+
+    document.querySelectorAll("[data-ccy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.disabled) return;
+        activeCcy = btn.dataset.ccy;
+        renderChart();
+      });
+    });
+
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-view]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeView = btn.dataset.view;
+        renderChart();
+      });
+    });
+
+    document.querySelectorAll("[data-corrwin]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-corrwin]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCorrWin = btn.dataset.corrwin;
+        renderCorrelationMatrix();
+      });
+    });
+
+    async function init() {
+      const metaEl = document.getElementById("metaInfo");
+      const stamp = formatRenderedStamp();
+      metaEl.textContent = `Rendered: ${stamp} | Loading cross-asset historical series...`;
+
+      try {
+        const [spxTxt, ndxTxt, djiTxt, cryptoTxt, fxTxt, ustTxt, soraTxt, cashTxt] = await Promise.all([
+          fetchFirst(PATHS.sp500, false),
+          fetchFirst(PATHS.nasdaq, false),
+          fetchFirst(PATHS.djia, false),
+          fetchFirst(PATHS.crypto, false),
+          fetchFirst(PATHS.fx, true),
+          fetchFirst(PATHS.ust, true),
+          fetchFirst(PATHS.sora, true),
+          fetchFirst(PATHS.cash, true)
+        ]);
+
+        storeData.spx = parseSimpleSeries(spxTxt, ["sp500", "close", "value"]);
+        storeData.ndx = parseSimpleSeries(ndxTxt, ["nasdaqcom", "nasdaq", "close", "value"]);
+        storeData.dji = parseSimpleSeries(djiTxt, ["djia", "close", "value"]);
+
+        const cr = parseCrypto(cryptoTxt);
+        storeData.btc = cr.btc;
+        storeData.eth = cr.eth;
+
+        storeData.fx = parseSimpleSeries(fxTxt, ["usdsgd", "usdsgdquote", "usd"]);
+        storeData.ust3m = parseSimpleSeries(ustTxt, ["3m", "ust3m", "dgs3mo", "3month"]);
+        storeData.ust10y = parseSimpleSeries(ustTxt, ["10y", "ust10y", "dgs10", "10year"]);
+        storeData.sora6m = parseSimpleSeries(soraTxt, ["6m", "sora6m", "6mcompoundedsora", "compoundedsora6m"]);
+        storeData.cashIdx = parseCashFundsComposite(cashTxt);
+
+        buildAlignedTradingTimeline();
+
+        if (!alignedTrading.length) {
+          throw new Error("No valid aligned observations found across cross-asset datasets.");
+        }
+
+        const firstDate = alignedTrading[0].date;
+        const lastDate = alignedTrading[alignedTrading.length - 1].date;
+        metaEl.textContent = `Rendered: ${stamp} | Latest: ${lastDate} | ${alignedTrading.length} aligned trading days (${firstDate} to ${lastDate})`;
+
+        updateCards();
+        renderUnifiedMatrix();
+        renderSgdHorizonsTable();
+        renderCorrelationMatrix();
+        renderChart();
+      } catch (err) {
+        showError(`Unable to load cross-asset datasets: ${err.message}`);
+        metaEl.textContent = `Rendered: ${stamp} | Failed to load cross-asset historical series`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
