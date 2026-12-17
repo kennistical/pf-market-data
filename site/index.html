@@ -18,6 +18,11 @@
       --pill-border: rgba(56, 189, 248, 0.3);
       --code-bg: rgba(148, 163, 184, 0.14);
       --ok: #34d399;
+      --planned: #fbbf24;
+    }
+
+    html {
+      scroll-behavior: smooth;
     }
 
     * {
@@ -31,6 +36,7 @@
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
 
     .container {
@@ -60,8 +66,8 @@
     }
 
     .subtitle {
-      margin: 0 0 32px;
-      max-width: 760px;
+      margin: 0 0 20px;
+      max-width: 780px;
       font-size: 1rem;
       line-height: 1.6;
       color: var(--muted);
@@ -76,23 +82,90 @@
       color: #e2e8f0;
     }
 
-    .section-block {
-      margin-bottom: 30px;
+    .section-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 32px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
     }
 
-    .section-heading {
+    .section-nav-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .jump-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .jump-link:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--pill-bg);
+    }
+
+    .section-block {
+      margin-bottom: 30px;
+      scroll-margin-top: 20px;
+    }
+
+    .section-header {
       margin: 0 0 14px;
       padding-bottom: 8px;
       border-bottom: 1px solid var(--border);
+    }
+
+    .section-heading {
+      margin: 0 0 6px;
       font-size: 1.05rem;
       font-weight: 700;
       color: var(--text);
       letter-spacing: -0.01em;
     }
 
+    .return-top-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.14s ease;
+    }
+
+    .return-top-link:hover {
+      color: var(--accent);
+    }
+
+    .return-top-link svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
     .dash-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
       gap: 16px;
     }
 
@@ -116,6 +189,11 @@
       background: var(--surface-2);
     }
 
+    .dash-card.planned {
+      opacity: 0.88;
+      border-style: dashed;
+    }
+
     .dash-status {
       display: inline-block;
       align-self: flex-start;
@@ -126,6 +204,11 @@
       background: rgba(52, 211, 153, 0.14);
       color: var(--ok);
       margin-bottom: 10px;
+    }
+
+    .dash-status.planned {
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--planned);
     }
 
     .dash-title {
@@ -146,19 +229,58 @@
       font-weight: 600;
       color: var(--accent);
     }
+
+    .dash-link.muted {
+      color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 20px 12px 40px;
+      }
+      .section-nav {
+        padding: 10px;
+        gap: 6px;
+      }
+      .jump-link {
+        font-size: 0.74rem;
+        padding: 4px 9px;
+      }
+    }
   </style>
 </head>
 <body>
-  <main class="container">
+  <main class="container" id="top">
     <div class="badge">Automated Market Monitor</div>
     <h1>Personal Finance Dashboards</h1>
     <p class="subtitle">
       Interactive views backed by scheduled GitHub Actions workflows and historical series in
-      <code>pf-market-data</code>. Select a dashboard below to inspect historical trends.
+      <code>pf-market-data</code>. Jump directly to a category below or select a dashboard card to inspect historical trends.
     </p>
 
-    <section class="section-block" aria-label="Section #1 - SG/US Govt. Securities">
-      <h2 class="section-heading">Section #1 - SG/US Govt. Securities</h2>
+    <nav class="section-nav" aria-label="Dashboard sections">
+      <span class="section-nav-label">Jump to:</span>
+      <a class="jump-link" href="#sec-1">#1 SG/US Govt. Securities</a>
+      <a class="jump-link" href="#sec-2">#2 SG/US Interest Rates</a>
+      <a class="jump-link" href="#sec-3">#3 CPI (SG / US)</a>
+      <a class="jump-link" href="#sec-4">#4 FOREX</a>
+      <a class="jump-link" href="#sec-5">#5 SG Cash Funds</a>
+      <a class="jump-link" href="#sec-6">#6 FD Rates</a>
+      <a class="jump-link" href="#sec-7">#7 Equities &amp; Digital Assets</a>
+      <a class="jump-link" href="#sec-8">#8 Cross-Asset &amp; Macro Models</a>
+    </nav>
+
+    <section class="section-block" id="sec-1" aria-label="Section #1 - SG/US Govt. Securities">
+      <div class="section-header">
+        <h2 class="section-heading">Section #1 - SG/US Govt. Securities</h2>
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
+      </div>
       <div class="dash-grid">
         <a class="dash-card" href="./MAS-SGS.html">
           <div>
@@ -184,8 +306,17 @@
       </div>
     </section>
 
-    <section class="section-block" aria-label="Section #2 - SG/US Interest Rates">
-      <h2 class="section-heading">Section #2 - SG/US Interest Rates</h2>
+    <section class="section-block" id="sec-2" aria-label="Section #2 - SG/US Interest Rates">
+      <div class="section-header">
+        <h2 class="section-heading">Section #2 - SG/US Interest Rates</h2>
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
+      </div>
       <div class="dash-grid">
         <a class="dash-card" href="./MAS-SORA.html">
           <div>
@@ -211,8 +342,53 @@
       </div>
     </section>
 
-    <section class="section-block" aria-label="Section #3 - FOREX (USDSGD / SGD/MYR)">
-      <h2 class="section-heading">Section #3 - FOREX (USDSGD / SGD/MYR)</h2>
+    <section class="section-block" id="sec-3" aria-label="Section #3 - CPI (SG / US)">
+      <div class="section-header">
+        <h2 class="section-heading">Section #3 - CPI (SG / US)</h2>
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
+      </div>
+      <div class="dash-grid">
+        <div class="dash-card planned" aria-label="Singapore CPI & Inflation Monitor (Planned)">
+          <div>
+            <span class="dash-status planned">Planned</span>
+            <h3 class="dash-title">Singapore CPI &amp; Inflation Monitor</h3>
+            <p class="dash-desc">
+              Monthly All-Items Consumer Price Index (1961–present, 2024 = 100) with YoY %, NSA MoM/3M/6M annualized momentum, decade &amp; annual tables, purchasing-power erosion tracking, and historical regime slider.
+            </p>
+          </div>
+          <div class="dash-link muted">Coming soon · Pending build</div>
+        </div>
+
+        <div class="dash-card planned" aria-label="US CPI & Inflation Monitor (Planned)">
+          <div>
+            <span class="dash-status planned">Planned</span>
+            <h3 class="dash-title">US CPI &amp; Inflation Monitor</h3>
+            <p class="dash-desc">
+              Monthly seasonally adjusted Consumer Price Index (1947–present, 1982–84 = 100) with exact-calendar YoY %, MoM/3M/6M annualized pace, Fed 2% target band context, purchasing-power calculator, and inflation-era slider.
+            </p>
+          </div>
+          <div class="dash-link muted">Coming soon · Pending build</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block" id="sec-4" aria-label="Section #4 - FOREX (USDSGD / SGD/MYR)">
+      <div class="section-header">
+        <h2 class="section-heading">Section #4 - FOREX (USDSGD / SGD/MYR)</h2>
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
+      </div>
       <div class="dash-grid">
         <a class="dash-card" href="./MAS-FX.html">
           <div>
@@ -238,8 +414,17 @@
       </div>
     </section>
 
-    <section class="section-block" aria-label="Section #4 - SG Cash Management / Funds Performance">
-      <h2 class="section-heading">Section #4 - SG Cash Management / Funds Performance</h2>
+    <section class="section-block" id="sec-5" aria-label="Section #5 - SG Cash Management / Funds Performance">
+      <div class="section-header">
+        <h2 class="section-heading">Section #5 - SG Cash Management / Funds Performance</h2>
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
+      </div>
       <div class="dash-grid">
         <a class="dash-card" href="./Cash-Funds.html">
           <div>
@@ -254,8 +439,17 @@
       </div>
     </section>
 
-    <section class="section-block" aria-label="Section #5 - FD Rates">
-      <h2 class="section-heading">Section #5 - FD Rates</h2>
+    <section class="section-block" id="sec-6" aria-label="Section #6 - FD Rates">
+      <div class="section-header">
+        <h2 class="section-heading">Section #6 - FD Rates</h2>
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
+      </div>
       <div class="dash-grid">
         <a class="dash-card" href="./FD_Quotes.html">
           <div>
@@ -270,8 +464,17 @@
       </div>
     </section>
 
-    <section class="section-block" aria-label="Section #6 - Equities &amp; Digital Assets">
-      <h2 class="section-heading">Section #6 - Equities &amp; Digital Assets</h2>
+    <section class="section-block" id="sec-7" aria-label="Section #7 - Equities &amp; Digital Assets">
+      <div class="section-header">
+        <h2 class="section-heading">Section #7 - Equities &amp; Digital Assets</h2>
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
+      </div>
       <div class="dash-grid">
         <a class="dash-card" href="./US-Equities.html">
           <div>
@@ -297,8 +500,17 @@
       </div>
     </section>
 
-    <section class="section-block" aria-label="Section #7 - Cross-Asset &amp; Macro Allocation Models">
-      <h2 class="section-heading">Section #7 - Cross-Asset &amp; Macro Allocation Models</h2>
+    <section class="section-block" id="sec-8" aria-label="Section #8 - Cross-Asset &amp; Macro Allocation Models">
+      <div class="section-header">
+        <h2 class="section-heading">Section #8 - Cross-Asset &amp; Macro Allocation Models</h2>
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
+      </div>
       <div class="dash-grid">
         <a class="dash-card" href="./US-Rates.html">
           <div>
