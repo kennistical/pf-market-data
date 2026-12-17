@@ -31,7 +31,7 @@
     .home-link svg { width: 20px; height: 20px; fill: currentColor; }
     h1 { margin: 0; font-size: clamp(1.35rem, 2.5vw, 1.9rem); font-weight: 700; letter-spacing: -0.02em; }
     .meta-info { font-size: 0.84rem; color: var(--muted); text-align: right; }
-    .version-banner {
+    .intro-banner {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
       padding: 12px 16px; margin-bottom: 16px; font-size: 0.84rem; color: var(--muted);
@@ -105,6 +105,15 @@
       background: rgba(251, 113, 133, 0.14); border: 1px solid rgba(251, 113, 133, 0.35);
       color: #fecdd3; font-size: 0.86rem; word-break: break-word;
     }
+    .back-to-top-wrap { display: flex; justify-content: flex-end; margin: 4px 0 18px; }
+    .back-to-top-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 9px; padding: 7px 13px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .back-to-top-btn:hover { background: var(--surface-2); border-color: var(--accent); color: var(--accent); }
+    .back-to-top-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
     .status-footer {
       margin-top: 20px; background: var(--surface); border: 1px solid var(--border);
       border-radius: 12px; padding: 14px 18px; font-size: 0.79rem; line-height: 1.55; color: var(--muted);
@@ -129,12 +138,11 @@
         </a>
         <h1>US Rates, USD Cash &amp; Equity Entry</h1>
       </div>
-      <div class="meta-info" id="metaInfo">Rendered: -- | Loading Version 2 datasets...</div>
+      <div class="meta-info" id="metaInfo">Rendered: -- | Loading datasets...</div>
     </div>
 
-    <div class="version-banner">
+    <div class="intro-banner">
       <div>
-        <span class="pill">Version 2</span>
         <span>Deterministic public-market &amp; bank-quote signals for USD FD duration, Treasury curve, FOMC &amp; CME FedWatch forward 2 meetings, multi-index US equity entry, and USD/SGD.</span>
       </div>
       <div id="fomcStatus">Loading FOMC &amp; CME FedWatch...</div>
@@ -157,7 +165,7 @@
       <section class="panel" id="fomcForwardPanel">
         <div class="panel-header">
           <h2 class="panel-title">FOMC Policy Stance &amp; Forward 2-Meeting CME FedWatch Projections</h2>
-          <div class="panel-note" id="fomcPanelNote">Source: FOMC_Dates_Decisions.csv &amp; FedWatch.csv</div>
+          <div class="panel-note" id="fomcPanelNote">Source: FOMC Decisions &amp; CME FedWatch</div>
         </div>
         <div class="fomc-grid" id="fomcForwardGrid"></div>
       </section>
@@ -187,6 +195,16 @@
         </div>
         <div id="overviewSynthesisBody"></div>
       </section>
+
+      <div class="back-to-top-wrap">
+        <button type="button" class="back-to-top-btn" aria-label="Return to top">
+          <span>Return to Top</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 5v9a5 5 0 0 0 10 0V5" />
+            <path d="M11 9l4-4 4 4" />
+          </svg>
+        </button>
+      </div>
     </section>
 
     <!-- TAB 2: USD FD DURATION -->
@@ -204,7 +222,7 @@
         <div class="cards-grid" id="fdBankTenorCards" style="margin-bottom: 14px;"></div>
         <div class="panel-header" style="margin-top: 6px;">
           <h3 class="panel-title" style="font-size: 0.96rem;">Latest Active USD Bank FD Board &amp; Promo Rates</h3>
-          <div class="panel-note" id="fdQuotesMeta">Source: FD_Quotes.csv (latest non-expired quote per bank)</div>
+          <div class="panel-note" id="fdQuotesMeta">Source : FD Quotes (latest non-expired quote per bank)</div>
         </div>
         <div class="table-wrap" id="fdQuotesTable"></div>
       </section>
@@ -239,6 +257,16 @@
         <section class="panel" id="realReturnPanel"></section>
       </div>
       <section class="panel" id="fdSynthesisPanel"></section>
+
+      <div class="back-to-top-wrap">
+        <button type="button" class="back-to-top-btn" aria-label="Return to top">
+          <span>Return to Top</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 5v9a5 5 0 0 0 10 0V5" />
+            <path d="M11 9l4-4 4 4" />
+          </svg>
+        </button>
+      </div>
     </section>
 
     <!-- TAB 3: EQUITY ENTRY -->
@@ -290,6 +318,16 @@
         </div>
         <div class="table-wrap" id="multiIndexTable"></div>
       </section>
+
+      <div class="back-to-top-wrap">
+        <button type="button" class="back-to-top-btn" aria-label="Return to top">
+          <span>Return to Top</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 5v9a5 5 0 0 0 10 0V5" />
+            <path d="M11 9l4-4 4 4" />
+          </svg>
+        </button>
+      </div>
     </section>
 
     <!-- TAB 4: USD/SGD CONTEXT -->
@@ -317,12 +355,22 @@
         </section>
       </div>
       <section class="panel" id="fxStatementPanel"></section>
+
+      <div class="back-to-top-wrap">
+        <button type="button" class="back-to-top-btn" aria-label="Return to top">
+          <span>Return to Top</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 5v9a5 5 0 0 0 10 0V5" />
+            <path d="M11 9l4-4 4 4" />
+          </svg>
+        </button>
+      </div>
     </section>
 
     <footer class="status-footer" id="statusFooter">
-      <p id="dataCoverageLine">Datasets: Loading CSV coverage...</p>
+      <p id="dataCoverageLine">Datasets: Loading data coverage...</p>
       <p>Staleness thresholds: Treasury yields &gt; 5d · Equities (S&amp;P 500 / DJIA / NASDAQ) &gt; 5d · USD/SGD &gt; 5d · SORA &gt; 7d · CPI &gt; 50d · Core PCE &gt; 50d. Fed target rate shows its effective date without generic age failure.</p>
-      <p>Public-market &amp; bank-quote boundary: Publishes public market data, public bank FD board/promo quotations, and deterministic interpretations only. Private holdings, balances, units, personal maturity dates, account details, tranche sizes, investment amounts, allocation limits, SGD liquidity needs, private FX break-even levels, and PF.xlsx contents are excluded.</p>
+      <p>Public-market &amp; bank-quote boundary: Publishes public market data, public bank FD board/promo quotations, and deterministic interpretations only. Private holdings, balances, units, personal maturity dates, account details, tranche sizes, investment amounts, allocation limits, SGD liquidity needs, private FX break-even levels, and private portfolio workbook contents are excluded.</p>
     </footer>
   </main>
 
@@ -373,7 +421,10 @@
       const out = []; let cur = ""; let q = false;
       for (let i = 0; i < line.length; i++) {
         const c = line[i];
-        if (c === '"') q = !q;
+        if (c === '"') {
+          if (q && line[i + 1] === '"') { cur += '"'; i++; }
+          else q = !q;
+        }
         else if (c === "," && !q) { out.push(cur.trim()); cur = ""; }
         else cur += c;
       }
@@ -419,7 +470,11 @@
     }
     function addMonths(ds, mo) {
       const d = parseUTC(ds); if (!d) return null;
-      return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + mo, d.getUTCDate())).toISOString().slice(0, 10);
+      const targetYear = d.getUTCFullYear();
+      const targetMonth = d.getUTCMonth() + mo;
+      const day = d.getUTCDate();
+      const maxDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+      return new Date(Date.UTC(targetYear, targetMonth, Math.min(day, maxDay))).toISOString().slice(0, 10);
     }
     function addYears(ds, yr) {
       const d = parseUTC(ds); if (!d) return null;
@@ -620,7 +675,7 @@
       };
     }
 
-    // --- V1 RATE & CURVE ANALYTICS ---
+    // --- RATE & CURVE ANALYTICS ---
     function calcA7(ust) {
       const joint = ust.filter((r) => typeof r.y10 === "number" && typeof r.m3 === "number").map((r) => ({ date: r.date, spread: r.y10 - r.m3 }));
       if (!joint.length) return { status: "UNAVAILABLE", spreadBp: null, date: null, detail: "10Y−3M data unavailable." };
@@ -778,34 +833,34 @@
       const p3m = latestOnOrBefore(valid, "close", addMonths(last.date, -3));
       const p12m = latestOnOrBefore(valid, "close", addYears(last.date, -1));
 
-      const chg1m = (p1m && p1m.value !== 0) ? (last.value / p1m.value - 1) * 100 : null;
-      const chg3m = (p3m && p3m.value !== 0) ? (last.value / p3m.value - 1) * 100 : null;
-      const chg12m = (p12m && p12m.value !== 0) ? (last.value / p12m.value - 1) * 100 : null;
+      const chg1m = (p1m && p1m.date < last.date && p1m.value !== 0) ? (last.close / p1m.value - 1) * 100 : null;
+      const chg3m = (p3m && p3m.date < last.date && p3m.value !== 0) ? (last.close / p3m.value - 1) * 100 : null;
+      const chg12m = (p12m && p12m.date < last.date && p12m.value !== 0) ? (last.close / p12m.value - 1) * 100 : null;
 
       const win12m = valid.filter((r) => r.date >= addYears(last.date, -1) && r.date <= last.date);
       const hi12m = win12m.length ? Math.max(...win12m.map((r) => r.close)) : null;
-      const dd12m = (hi12m && hi12m !== 0) ? (last.value / hi12m - 1) * 100 : null;
+      const dd12m = (hi12m && hi12m !== 0) ? (last.close / hi12m - 1) * 100 : null;
 
       const ma21 = valid.length >= 21 ? valid.slice(-21).reduce((s, r) => s + r.close, 0) / 21 : null;
       const ma50 = valid.length >= 50 ? valid.slice(-50).reduce((s, r) => s + r.close, 0) / 50 : null;
       const ma200 = valid.length >= 200 ? valid.slice(-200).reduce((s, r) => s + r.close, 0) / 200 : null;
 
-      const distMa21 = (ma21 && ma21 !== 0) ? (last.value / ma21 - 1) * 100 : null;
-      const distMa50 = (ma50 && ma50 !== 0) ? (last.value / ma50 - 1) * 100 : null;
-      const distMa200 = (ma200 && ma200 !== 0) ? (last.value / ma200 - 1) * 100 : null;
+      const distMa21 = (ma21 && ma21 !== 0) ? (last.close / ma21 - 1) * 100 : null;
+      const distMa50 = (ma50 && ma50 !== 0) ? (last.close / ma50 - 1) * 100 : null;
+      const distMa200 = (ma200 && ma200 !== 0) ? (last.close / ma200 - 1) * 100 : null;
 
       let trend = "MIXED / CONSOLIDATING";
       if (ma21 !== null && ma50 !== null && ma200 !== null) {
-        if (last.value > ma21 && last.value > ma50 && last.value > ma200 && ma50 > ma200) trend = "STRONG UPTREND";
-        else if (last.value > ma50 && last.value > ma200) trend = "UPTREND";
-        else if (last.value > ma200 && last.value <= ma50) trend = "PULLBACK ABOVE MA200";
-        else if (last.value < ma21 && last.value < ma50 && last.value < ma200) trend = "DOWNTREND (< MA200)";
+        if (last.close > ma21 && last.close > ma50 && last.close > ma200 && ma50 > ma200) trend = "STRONG UPTREND";
+        else if (last.close > ma50 && last.close > ma200) trend = "UPTREND";
+        else if (last.close > ma200 && last.close <= ma50) trend = "PULLBACK ABOVE MA200";
+        else if (last.close < ma21 && last.close < ma50 && last.close < ma200) trend = "DOWNTREND (< MA200)";
         else trend = "EARLY RECOVERY (< MA200)";
       }
 
       return {
         label, available: true, valid,
-        date: last.date, close: last.value,
+        date: last.date, close: last.close,
         chg1m, chg3m, chg12m, hi12m, dd12m,
         ma21, ma50, ma200,
         distMa21, distMa50, distMa200,
@@ -815,7 +870,7 @@
 
     function scoreEquitySnapshot(spIdx, y10Val, realCashVal, rateShiftBp) {
       let p1 = 50;
-      if (spIdx.ma21 !== null && spIdx.ma50 !== null && spIdx.ma200 !== null) {
+      if (Number.isFinite(spIdx.close) && Number.isFinite(spIdx.ma21) && Number.isFinite(spIdx.ma50) && Number.isFinite(spIdx.ma200)) {
         if (spIdx.close > spIdx.ma21 && spIdx.close > spIdx.ma50 && spIdx.close > spIdx.ma200 && spIdx.ma50 > spIdx.ma200) p1 = 90;
         else if (spIdx.close > spIdx.ma50 && spIdx.close > spIdx.ma200) p1 = 75;
         else if (spIdx.close > spIdx.ma200) p1 = 55;
@@ -825,7 +880,7 @@
       }
 
       let p2 = 50;
-      if (spIdx.dd12m !== null) {
+      if (Number.isFinite(spIdx.dd12m)) {
         if (spIdx.dd12m <= -20) p2 = 95;
         else if (spIdx.dd12m <= -15) p2 = 85;
         else if (spIdx.dd12m <= -10) p2 = 75;
@@ -835,7 +890,7 @@
       }
 
       let y10Score = 50;
-      if (y10Val !== null) {
+      if (Number.isFinite(y10Val)) {
         if (y10Val < 3.5) y10Score = 85;
         else if (y10Val < 4.0) y10Score = 70;
         else if (y10Val < 4.5) y10Score = 55;
@@ -844,7 +899,7 @@
       }
 
       let cashScore = 50;
-      if (realCashVal !== null) {
+      if (Number.isFinite(realCashVal)) {
         if (realCashVal < 0) cashScore = 85;
         else if (realCashVal < 1.0) cashScore = 65;
         else if (realCashVal < 2.0) cashScore = 45;
@@ -853,7 +908,7 @@
       const p3 = Math.round((y10Score + cashScore) / 2);
 
       let p4 = 50;
-      if (rateShiftBp !== null) {
+      if (Number.isFinite(rateShiftBp)) {
         if (rateShiftBp <= -25) p4 = 85;
         else if (rateShiftBp <= -10) p4 = 70;
         else if (rateShiftBp < 10) p4 = 55;
@@ -943,7 +998,7 @@
         actionNote = "Indices below key moving averages while policy rates lean higher; favour cash/short duration until trend stabilises.";
       }
 
-      const belowMa200Count = [sp, dj, ndq].filter((idx) => idx.available && idx.ma200 !== null && idx.close < idx.ma200).length;
+      const belowMa200Count = [sp, dj, ndq].filter((idx) => idx.available && Number.isFinite(idx.ma200) && Number.isFinite(idx.close) && idx.close < idx.ma200).length;
       const totalAvailIdx = [sp, dj, ndq].filter((idx) => idx.available).length;
       const breadthNote = `${belowMa200Count} of ${totalAvailIdx} major US indices trading below MA200`;
 
@@ -957,7 +1012,7 @@
       };
     }
 
-    // --- V1 USD/SGD ANALYTICS ---
+    // --- USD/SGD ANALYTICS ---
     function calcFxCtx(fx, ust, sora) {
       const valid = fx.filter((r) => typeof r.usdsgd === "number");
       const last = latestValid(valid, "usdsgd");
@@ -1090,6 +1145,12 @@
     function fmtNum(v, dec = 2) {
       if (v === null || v === undefined || Number.isNaN(v)) return "--";
       return Number(v).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+    function pctCls(v) {
+      return (typeof v === "number" && Number.isFinite(v)) ? (v >= 0 ? "pos-txt" : "neg-txt") : "";
+    }
+    function ddCls(v) {
+      return (typeof v === "number" && Number.isFinite(v) && v <= -10) ? "warn-txt" : "";
     }
     function scoreColor(s) {
       if (s === null) return "#94a3b8";
@@ -1300,12 +1361,12 @@
 
       const synth = `<h3 class="synth-headline">${hLine}</h3><ul class="synth-list">${bullets.map((b) => `<li>${b}</li>`).join("")}</ul><p class="synth-copy">${sText}</p><p class="synth-copy">${eqSummaryLine}</p><p class="synth-boundary">This is a public-market &amp; public bank-quote assessment. Final action depends on private maturity dates, liquidity needs, fresh-funds eligibility, and allocation limits maintained outside GitHub.</p>`;
       document.getElementById("overviewSynthesisBody").innerHTML = synth;
-      document.getElementById("fdSynthesisPanel").innerHTML = `<div class="panel-header"><h2 class="panel-title">Deterministic USD FD Duration Synthesis (Version 2)</h2></div>${synth}`;
+      document.getElementById("fdSynthesisPanel").innerHTML = `<div class="panel-header"><h2 class="panel-title">Deterministic USD FD Duration Synthesis</h2></div>${synth}`;
 
       // TAB 2: USD FD DURATION
       document.getElementById("fdSignalCards").innerHTML = `
         <div class="stat-card"><div class="stat-label">USD FD Duration Environment</div><div class="stat-value">${fd.available ? `${fd.env} · ${fd.label}` : fd.label}</div><div class="stat-sub">Direct 1 (6M − Fed mid): ${fd.available ? `${fmtBp(fd.fedBp)} (${fd.fedPath})` : "Unavailable"} · FedWatch 2-mtg: ${fomcInfo.fwd2ShiftBp !== null ? fmtBp(fomcInfo.fwd2ShiftBp) : "--"}</div><div class="stat-meta">Direct 2 (2Y − 3M): ${fd.available ? `${fmtBp(fd.slopeBp)} (${fd.shortSlope})` : "Unavailable"}</div></div>
-        <div class="stat-card"><div class="stat-label">Public FD Reference Hurdle &amp; Tenor Pickup</div><div class="stat-value">${fd.hurdle !== null ? `${fd.hurdle.toFixed(2)}%` : "Unavailable"}</div><div class="stat-sub">3M→6M: ${fd.available ? `${fmtBp(fd.p36)} (${fd.p36Cls})` : "Unavailable"} · 6M→1Y: ${fd.available && fd.p61 !== null ? `${fmtBp(fd.p61)} (${fd.p61Cls})` : "Unavailable"}</div><div class="stat-meta">Benchmarked below against latest active bank USD FD quotes from FD_Quotes.csv.</div></div>
+        <div class="stat-card"><div class="stat-label">Public FD Reference Hurdle &amp; Tenor Pickup</div><div class="stat-value">${fd.hurdle !== null ? `${fd.hurdle.toFixed(2)}%` : "Unavailable"}</div><div class="stat-sub">3M→6M: ${fd.available ? `${fmtBp(fd.p36)} (${fd.p36Cls})` : "Unavailable"} · 6M→1Y: ${fd.available && fd.p61 !== null ? `${fmtBp(fd.p61)} (${fd.p61Cls})` : "Unavailable"}</div><div class="stat-meta">Benchmarked below against latest active bank USD FD quotes (Source : FD Quotes).</div></div>
       `;
 
       document.getElementById("fdBankTenorCards").innerHTML = bankQuotes.bestByTenor.map((t) => {
@@ -1395,7 +1456,7 @@
 
       // TAB 3: EQUITY ENTRY
       if (!sp.available) {
-        document.getElementById("equityTopCards").innerHTML = `<div class="stat-card"><div class="stat-label">Equity Entry</div><div class="stat-value">Unavailable</div><div class="stat-sub">sp500.csv not loaded</div></div>`;
+        document.getElementById("equityTopCards").innerHTML = `<div class="stat-card"><div class="stat-label">Equity Entry</div><div class="stat-value">Unavailable</div><div class="stat-sub">S&amp;P 500 historical data not loaded</div></div>`;
       } else {
         const scoreDeltaHtml = eqEntry.scoreDelta1m !== null
           ? `<span class="${eqEntry.scoreDelta1m > 0 ? "pos-txt" : eqEntry.scoreDelta1m < 0 ? "neg-txt" : ""}">(${eqEntry.scoreDelta1m >= 0 ? "+" : ""}${eqEntry.scoreDelta1m} pts vs 1M ago: ${eqEntry.score1mAgo})</span>`
@@ -1519,14 +1580,14 @@
                 <td><strong>${x.label}</strong></td>
                 <td>${x.date}</td>
                 <td class="num">${fmtNum(x.close)}</td>
-                <td class="num ${x.chg1m >= 0 ? "pos-txt" : "neg-txt"}">${fmtPct(x.chg1m)}</td>
-                <td class="num ${x.chg3m >= 0 ? "pos-txt" : "neg-txt"}">${fmtPct(x.chg3m)}</td>
-                <td class="num ${x.chg12m >= 0 ? "pos-txt" : "neg-txt"}">${fmtPct(x.chg12m)}</td>
-                <td class="num ${x.dd12m <= -10 ? "warn-txt" : ""}">${fmtPct(x.dd12m)}</td>
+                <td class="num ${pctCls(x.chg1m)}">${fmtPct(x.chg1m)}</td>
+                <td class="num ${pctCls(x.chg3m)}">${fmtPct(x.chg3m)}</td>
+                <td class="num ${pctCls(x.chg12m)}">${fmtPct(x.chg12m)}</td>
+                <td class="num ${ddCls(x.dd12m)}">${fmtPct(x.dd12m)}</td>
                 <td class="num">${fmtNum(x.ma50)}</td>
-                <td class="num ${x.distMa50 !== null ? (x.distMa50 >= 0 ? "pos-txt" : "neg-txt") : ""}">${fmtPct(x.distMa50)}</td>
+                <td class="num ${pctCls(x.distMa50)}">${fmtPct(x.distMa50)}</td>
                 <td class="num">${fmtNum(x.ma200)}</td>
-                <td class="num ${x.distMa200 !== null ? (x.distMa200 >= 0 ? "pos-txt" : "neg-txt") : ""}">${fmtPct(x.distMa200)}</td>
+                <td class="num ${pctCls(x.distMa200)}">${fmtPct(x.distMa200)}</td>
                 <td>${x.trend}</td>
               </tr>`).join("")}
             </tbody>
@@ -1606,6 +1667,12 @@
       wireGroup("data-eq-range", "eqRange");
       wireGroup("data-fx-range", "fxRange");
       wireGroup("data-fd-scope", "fdScope");
+
+      document.querySelectorAll(".back-to-top-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
     }
 
     async function fetchOpt(url) {
@@ -1614,14 +1681,14 @@
 
     async function init() {
       bindUI();
-      document.getElementById("metaInfo").textContent = `Rendered: ${stamp()} | Loading Version 2 datasets...`;
+      document.getElementById("metaInfo").textContent = `Rendered: ${stamp()} | Loading datasets...`;
       const [ustT, fedT, cpiT, pceT, fxT, soraT, fomcT, fwT, fdQT, spT, djT, ndqT] = await Promise.all([
         fetchOpt(PATHS.ust), fetchOpt(PATHS.fed), fetchOpt(PATHS.cpi),
         fetchOpt(PATHS.pce), fetchOpt(PATHS.fx), fetchOpt(PATHS.sora),
         fetchOpt(PATHS.fomc), fetchOpt(PATHS.fedwatch), fetchOpt(PATHS.fdQuotes),
         fetchOpt(PATHS.sp500), fetchOpt(PATHS.djia), fetchOpt(PATHS.nasdaq)
       ]);
-      if (!ustT && !fedT && !fxT && !soraT) showError("Unable to load CSV datasets from ../data/history/.");
+      if (!ustT && !fedT && !fxT && !soraT) showError("Unable to load public-market datasets.");
 
       if (ustT) state.ust = parseCSV(ustT, { date: ["date", "observationdate"], m3: ["ust3m", "3m", "dgs3mo"], m6: ["ust6m", "6m", "dgs6mo"], y1: ["ust1y", "1y", "dgs1"], y2: ["ust2y", "2y", "dgs2"], y5: ["ust5y", "5y", "dgs5"], y10: ["ust10y", "10y", "dgs10"], y30: ["ust30y", "30y", "dgs30"] });
       if (fedT) state.fed = buildFed(parseCSV(fedT, { date: ["effectivedate", "date", "observationdate"], lower: ["targetlower", "lower", "dfedtarl"], upper: ["targetupper", "upper", "dfedtaru"], mid: ["targetmidpoint", "midpoint", "mid"] }));
