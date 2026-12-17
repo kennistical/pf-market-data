@@ -21,6 +21,10 @@
       --flat: #94a3b8;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     * {
       box-sizing: border-box;
     }
@@ -46,7 +50,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
 
     .title-group {
@@ -96,11 +100,86 @@
       text-align: right;
     }
 
+    .section-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 18px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .section-nav-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .jump-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .jump-link:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .page-subsection {
+      margin-bottom: 18px;
+      scroll-margin-top: 18px;
+    }
+
+    .return-top-wrap {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+
+    .return-top-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .return-top-link:hover {
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .return-top-link svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
     .signals-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
       gap: 14px;
-      margin-bottom: 18px;
     }
 
     .signal-card {
@@ -167,9 +246,8 @@
 
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
       gap: 12px;
-      margin-bottom: 18px;
     }
 
     .stat-card {
@@ -273,7 +351,6 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 18px;
-      margin-bottom: 18px;
     }
 
     .chart-header {
@@ -531,7 +608,7 @@
 
     .textbook-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
       gap: 12px;
     }
 
@@ -585,7 +662,7 @@
     }
 
     .footer-note {
-      margin-top: 4px;
+      margin-top: 8px;
       font-size: 0.78rem;
       color: var(--muted);
       line-height: 1.5;
@@ -604,11 +681,19 @@
       .meta-info {
         text-align: left;
       }
+      .section-nav {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .jump-link {
+        font-size: 0.74rem;
+        padding: 4px 9px;
+      }
     }
   </style>
 </head>
 <body>
-  <main class="container">
+  <main class="container" id="top">
     <div class="top-bar">
       <div class="title-group">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
@@ -621,125 +706,177 @@
       <div class="meta-info" id="metaInfo">Rendered: -- | Loading US Treasury yields...</div>
     </div>
 
+    <nav class="section-nav" aria-label="Page sub-sections">
+      <span class="section-nav-label">Jump to:</span>
+      <a class="jump-link" href="#sec-signals">Trend &amp; Inversion Signals</a>
+      <a class="jump-link" href="#sec-tenors">Latest Yields by Tenor</a>
+      <a class="jump-link" href="#sec-history">Par Yield Curve History</a>
+      <a class="jump-link" href="#sec-snapshot">Curve Snapshot &amp; Interpretation</a>
+    </nav>
+
     <div class="error-banner" id="errorBanner"></div>
 
-    <section class="signals-grid" aria-label="Yield Trend and Curve Inversion Indicators">
-      <div class="signal-card">
-        <div class="signal-title">Yield Trend Pattern (2Y &amp; 10Y Anchors)</div>
-        <div class="signal-headline" id="trendHeadline">--</div>
-        <div class="signal-detail" id="trendDetail">Calculating yield trend from latest observations...</div>
-      </div>
+    <section class="page-subsection" id="sec-signals" aria-label="Yield Trend and Curve Inversion Indicators">
+      <div class="signals-grid">
+        <div class="signal-card">
+          <div class="signal-title">Yield Trend Pattern (2Y &amp; 10Y Anchors)</div>
+          <div class="signal-headline" id="trendHeadline">--</div>
+          <div class="signal-detail" id="trendDetail">Calculating yield trend from latest observations...</div>
+        </div>
 
-      <div class="signal-card">
-        <div class="signal-title">Inverted Yield Curve Indicator (10Y−2Y &amp; 10Y−3M)</div>
-        <div class="signal-headline" id="inversionHeadline">--</div>
-        <div class="signal-detail" id="inversionDetail">Calculating yield curve spreads...</div>
+        <div class="signal-card">
+          <div class="signal-title">Inverted Yield Curve Indicator (10Y−2Y &amp; 10Y−3M)</div>
+          <div class="signal-headline" id="inversionHeadline">--</div>
+          <div class="signal-detail" id="inversionDetail">Calculating yield curve spreads...</div>
+        </div>
+      </div>
+      <div class="return-top-wrap">
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
       </div>
     </section>
 
-    <section class="cards-grid" id="tenorCards" aria-label="Latest vs Previous Day Yield by Tenor"></section>
-
-    <div class="controls-row">
-      <div class="range-group" role="group" aria-label="Timeframe selector">
-        <button class="range-btn" data-range="1W">1W</button>
-        <button class="range-btn" data-range="1M">1M</button>
-        <button class="range-btn" data-range="3M">3M</button>
-        <button class="range-btn" data-range="6M">6M</button>
-        <button class="range-btn active" data-range="1Y">1Y</button>
-        <button class="range-btn" data-range="2Y">2Y</button>
-        <button class="range-btn" data-range="5Y">5Y</button>
-        <button class="range-btn" data-range="10Y">10Y</button>
-        <button class="range-btn" data-range="ALL">All</button>
-      </div>
-    </div>
-
-    <section class="chart-panel">
-      <div class="chart-header">
-        <h2 class="chart-title">US Treasury Par Yield Curve History (%)</h2>
-        <div class="chart-note">Click legend items to toggle tenors · True missing values remain gaps</div>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="ustChart"></canvas>
+    <section class="page-subsection" id="sec-tenors" aria-label="Latest vs Previous Day Yield by Tenor">
+      <div class="cards-grid" id="tenorCards"></div>
+      <div class="return-top-wrap">
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
       </div>
     </section>
 
-    <section class="chart-panel" aria-label="US Treasury Yield Curve Across Time">
-      <div class="chart-header">
-        <h2 class="chart-title">US Treasury Yield Curve Snapshot &amp; Evolution (%)</h2>
-        <div class="chart-note">Drag the timeline slider or pick a calendar date to inspect the yield curve across maturities</div>
-      </div>
-
-      <div class="curve-toolbar">
-        <div class="curve-date-status">
-          <span class="curve-selected-date" id="curveSelectedDate">--</span>
-          <span id="curveShapeBadge"></span>
-          <span class="curve-spread-meta" id="curveSpreadMeta">--</span>
-          <span class="curve-snap-note" id="curveSnapNote"></span>
-        </div>
-
-        <div class="curve-picker-group">
-          <label class="curve-label" for="curveDateInput">Jump to Date:</label>
-          <input type="date" id="curveDateInput" class="curve-date-input" />
-          <button type="button" class="tool-btn" id="prevCurveBtn" title="Previous trading day">◀ Prev</button>
-          <button type="button" class="tool-btn" id="nextCurveBtn" title="Next trading day">Next ▶</button>
-          <button type="button" class="tool-btn" id="playCurveBtn" title="Animate yield curve across time">▶ Play</button>
-          <button type="button" class="tool-btn" id="lockYAxisBtn" title="Lock vertical scale to compare absolute rate levels across decades">Lock Y-Axis: Off</button>
+    <section class="page-subsection" id="sec-history" aria-label="US Treasury Par Yield Curve History">
+      <div class="controls-row">
+        <div class="range-group" role="group" aria-label="Timeframe selector">
+          <button class="range-btn" data-range="1W">1W</button>
+          <button class="range-btn" data-range="1M">1M</button>
+          <button class="range-btn" data-range="3M">3M</button>
+          <button class="range-btn" data-range="6M">6M</button>
+          <button class="range-btn active" data-range="1Y">1Y</button>
+          <button class="range-btn" data-range="2Y">2Y</button>
+          <button class="range-btn" data-range="5Y">5Y</button>
+          <button class="range-btn" data-range="10Y">10Y</button>
+          <button class="range-btn" data-range="ALL">All</button>
         </div>
       </div>
 
-      <div class="slider-box">
-        <div class="slider-row">
-          <input type="range" id="curveSlider" class="curve-slider" min="0" max="0" step="1" value="0" aria-label="Yield curve timeline slider" />
+      <div class="chart-panel">
+        <div class="chart-header">
+          <h2 class="chart-title">US Treasury Par Yield Curve History (%)</h2>
+          <div class="chart-note">Click legend items to toggle tenors · True missing values remain gaps</div>
         </div>
-        <div class="slider-ticks">
-          <span id="sliderMinLabel">--</span>
-          <span id="sliderMidLabel">--</span>
-          <span id="sliderMaxLabel">--</span>
+        <div class="chart-wrap">
+          <canvas id="ustChart"></canvas>
         </div>
       </div>
-
-      <div class="curve-chart-wrap">
-        <canvas id="yieldCurveSnapshotChart"></canvas>
+      <div class="return-top-wrap">
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
       </div>
+    </section>
 
-      <div class="interp-box" id="curveInterpretationBox" aria-label="Automated Yield Curve Textbook Interpretation">
-        <div class="interp-header">
-          <div class="interp-title-group">
-            <span class="interp-kicker">Curve Pattern Diagnosis</span>
-            <span class="interp-pattern-name" id="interpPatternName">--</span>
-            <span id="interpRegimeBadge"></span>
+    <section class="page-subsection" id="sec-snapshot" aria-label="US Treasury Yield Curve Across Time">
+      <div class="chart-panel">
+        <div class="chart-header">
+          <h2 class="chart-title">US Treasury Yield Curve Snapshot &amp; Evolution (%)</h2>
+          <div class="chart-note">Drag the timeline slider or pick a calendar date to inspect the yield curve across maturities</div>
+        </div>
+
+        <div class="curve-toolbar">
+          <div class="curve-date-status">
+            <span class="curve-selected-date" id="curveSelectedDate">--</span>
+            <span id="curveShapeBadge"></span>
+            <span class="curve-spread-meta" id="curveSpreadMeta">--</span>
+            <span class="curve-snap-note" id="curveSnapNote"></span>
           </div>
-          <div class="interp-metrics" id="interpMetrics"></div>
+
+          <div class="curve-picker-group">
+            <label class="curve-label" for="curveDateInput">Jump to Date:</label>
+            <input type="date" id="curveDateInput" class="curve-date-input" />
+            <button type="button" class="tool-btn" id="prevCurveBtn" title="Previous trading day">◀ Prev</button>
+            <button type="button" class="tool-btn" id="nextCurveBtn" title="Next trading day">Next ▶</button>
+            <button type="button" class="tool-btn" id="playCurveBtn" title="Animate yield curve across time">▶ Play</button>
+            <button type="button" class="tool-btn" id="lockYAxisBtn" title="Lock vertical scale to compare absolute rate levels across decades">Lock Y-Axis: Off</button>
+          </div>
         </div>
-        <div class="interp-summary" id="interpSummary">Select a date on the timeline to inspect its yield curve geometry and textbook implications.</div>
-        <div class="textbook-grid">
-          <div class="textbook-card">
-            <div class="textbook-card-title">
-              <span>1) State of Economy</span>
-              <span class="textbook-tag">Textbook View</span>
+
+        <div class="slider-box">
+          <div class="slider-row">
+            <input type="range" id="curveSlider" class="curve-slider" min="0" max="0" step="1" value="0" aria-label="Yield curve timeline slider" />
+          </div>
+          <div class="slider-ticks">
+            <span id="sliderMinLabel">--</span>
+            <span id="sliderMidLabel">--</span>
+            <span id="sliderMaxLabel">--</span>
+          </div>
+        </div>
+
+        <div class="curve-chart-wrap">
+          <canvas id="yieldCurveSnapshotChart"></canvas>
+        </div>
+
+        <div class="interp-box" id="curveInterpretationBox" aria-label="Automated Yield Curve Textbook Interpretation">
+          <div class="interp-header">
+            <div class="interp-title-group">
+              <span class="interp-kicker">Curve Pattern Diagnosis</span>
+              <span class="interp-pattern-name" id="interpPatternName">--</span>
+              <span id="interpRegimeBadge"></span>
             </div>
-            <div class="textbook-card-body" id="tbEconomy">--</div>
+            <div class="interp-metrics" id="interpMetrics"></div>
           </div>
-          <div class="textbook-card">
-            <div class="textbook-card-title">
-              <span>2) Bond Investors</span>
-              <span class="textbook-tag">Textbook View</span>
+          <div class="interp-summary" id="interpSummary">Select a date on the timeline to inspect its yield curve geometry and textbook implications.</div>
+          <div class="textbook-grid">
+            <div class="textbook-card">
+              <div class="textbook-card-title">
+                <span>1) State of Economy</span>
+                <span class="textbook-tag">Textbook View</span>
+              </div>
+              <div class="textbook-card-body" id="tbEconomy">--</div>
             </div>
-            <div class="textbook-card-body" id="tbBonds">--</div>
-          </div>
-          <div class="textbook-card">
-            <div class="textbook-card-title">
-              <span>3) Stock Market</span>
-              <span class="textbook-tag">Textbook View</span>
+            <div class="textbook-card">
+              <div class="textbook-card-title">
+                <span>2) Bond Investors</span>
+                <span class="textbook-tag">Textbook View</span>
+              </div>
+              <div class="textbook-card-body" id="tbBonds">--</div>
             </div>
-            <div class="textbook-card-body" id="tbStocks">--</div>
+            <div class="textbook-card">
+              <div class="textbook-card-title">
+                <span>3) Stock Market</span>
+                <span class="textbook-tag">Textbook View</span>
+              </div>
+              <div class="textbook-card-body" id="tbStocks">--</div>
+            </div>
           </div>
         </div>
+      </div>
+      <div class="return-top-wrap">
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
       </div>
     </section>
 
     <div class="footer-note">
-      Source: <code>../data/history/ust_yields.csv</code> (read-only). Latest vs. prior observation compares the latest non-null value against the immediately preceding non-null observation per tenor. Curve spreads are computed in basis points (1% = 100 bp) without interpolation or forward-filling.
+      Source: US Treasury Securities Yields (read-only). Latest vs. prior observation compares the latest non-null value against the immediately preceding non-null observation per tenor. Curve spreads are computed in basis points (1% = 100 bp) without interpolation or forward-filling.
     </div>
   </main>
 
@@ -1594,10 +1731,10 @@
 
       try {
         const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${CSV_URL}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading US Treasury yields dataset`);
         const text = await res.text();
         allRows = parseCSV(text);
-        if (!allRows.length) throw new Error("No valid rows found in ust_yields.csv.");
+        if (!allRows.length) throw new Error("No valid rows found in US Treasury yields dataset.");
 
         const firstDate = allRows[0].date;
         const lastDate = allRows[allRows.length - 1].date;
