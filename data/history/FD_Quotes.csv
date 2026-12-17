@@ -11,6 +11,8 @@ Date Quoted,Bank,Ccy,Type,Min Deposit,Valid Until,1D,1W,1M,2M,3M,4M,5M,6M,7M,8M,
 16 Dec 2026,Citibank SG,USD,Promo / special,5000,,,,,,4.00%,,,4.50%,,,,,,,New funds only; USD TD promo; Citigold (date sourced from query/run date),ACTIVE,KEEP
 16 Dec 2026,DBS SG,SGD,Board rate,"500,000",,,,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,0.0500%,"DBS SGD FD S$500k-S$999,999 tier (retrieved 2026-12-16 12:19 SGT)",ACTIVE,KEEP
 16 Dec 2026,DBS SG,USD,Board rate,500000,,,,4.15%,4.23%,4.20%,,,4.62%,,,,,,4.72%,"FCFD board; Highest band taken, rate is INDICATIVE, confirm with the bank (date sourced from query/run date)",ACTIVE,KEEP
+16 Dec 2026,Maybank MY,SGD,Fixed,,,1.65%,2.00%,2.05%,2.15%,2.20%,2.10%,2.10%,2.05%,2.05%,2.05%,2.00%,2.00%,2.00%,2.00%,"Automated PDF OCR (Fixed col only; Date=Printed on PDF; 2 weeks=2.00%, 3 weeks=2.15%)",ACTIVE,KEEP
+16 Dec 2026,Maybank MY,USD,Fixed,,,4.00%,4.05%,4.35%,4.50%,4.60%,4.60%,4.62%,4.65%,4.67%,4.70%,4.72%,4.75%,4.75%,4.75%,"Automated PDF OCR (Fixed col only; Date=Printed on PDF; 2 weeks=4.10%, 3 weeks=4.25%)",ACTIVE,KEEP
 16 Dec 2026,Maybank SG,USD,Board rate,100000,,,,3.85%,4.05%,4.20%,,,4.20%,,,,,,,"FCY Term Deposit-i Tier 3; min USD 100,000 (date sourced from query/run date)",ACTIVE,KEEP
 16 Dec 2026,OCBC SG,SGD,Online promotion,20000,,,,,,,,,1.6500%,,,,,,1.9500%,Official OCBC SGD Time Deposit promotion; Online channel only (date sourced from query/run date),ACTIVE,KEEP
 16 Dec 2026,OCBC SG,USD,Board rate,500000,,,,4.08%,4.18%,4.11%,,,4.29%,,3.98%,4.27%,,,4.48%,"OCBC FC Time Deposit; tier 'Above $500,000'; as at 16 Dec 2026; value date 18/12/2026",ACTIVE,KEEP
@@ -153,5 +155,3 @@ Date Quoted,Bank,Ccy,Type,Min Deposit,Valid Until,1D,1W,1M,2M,3M,4M,5M,6M,7M,8M,
 23 Oct 2026,DBS SG,USD,Board rate,"250,000",,,,3.84%,3.94%,3.92%,,,4.34%,,,,,,4.44%,Top amount band USD 250k-500k; lower bands pay 0.10-0.30% less,Expired,Keep
 23 Oct 2026,Maybank MY,USD,Board rate,,,,,4.00%,4.30%,4.35%,,,4.45%,,,4.55%,,,4.65%,"Deposit Counter Rates board; low-res image, rates read by eye (1Y confirmed by you); min deposit not shown",Expired,Keep
 23 Oct 2026,UOB SG,USD,Board rate,"250,000",,,,3.57%,3.67%,3.71%,,,3.66%,,,,,,3.74%,"Band USD 250,000-499,999; smaller bands pay up to 0.30% less",Expired,Keep
-16 Dec 2026,Maybank MY,USD,Fixed,,,4.00%,4.05%,4.35%,4.50%,4.60%,4.60%,4.62%,4.65%,4.67%,4.70%,4.72%,4.75%,4.75%,4.75%,"Automated PDF OCR (Fixed col only; Date=Printed on PDF; 2 weeks=4.10%, 3 weeks=4.25%)",ACTIVE,KEEP
-16 Dec 2026,Maybank MY,SGD,Fixed,,,1.65%,2.00%,2.05%,2.15%,2.20%,2.10%,2.10%,2.05%,2.05%,2.05%,2.00%,2.00%,2.00%,2.00%,"Automated PDF OCR (Fixed col only; Date=Printed on PDF; 2 weeks=2.00%, 3 weeks=2.15%)",ACTIVE,KEEP
