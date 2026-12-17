@@ -18,7 +18,6 @@
       --pill-border: rgba(56, 189, 248, 0.3);
       --code-bg: rgba(148, 163, 184, 0.14);
       --ok: #34d399;
-      --planned: #fbbf24;
     }
 
     html {
@@ -66,7 +65,7 @@
     }
 
     .subtitle {
-      margin: 0 0 20px;
+      margin: 0 0 18px;
       max-width: 780px;
       font-size: 1rem;
       line-height: 1.6;
@@ -87,15 +86,15 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      margin: 0 0 32px;
-      padding: 12px 14px;
+      margin: 0 0 28px;
+      padding: 11px 14px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
     }
 
     .section-nav-label {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       letter-spacing: 0.05em;
       text-transform: uppercase;
@@ -125,7 +124,7 @@
 
     .section-block {
       margin-bottom: 30px;
-      scroll-margin-top: 20px;
+      scroll-margin-top: 18px;
     }
 
     .section-header {
@@ -135,7 +134,7 @@
     }
 
     .section-heading {
-      margin: 0 0 6px;
+      margin: 0 0 4px;
       font-size: 1.05rem;
       font-weight: 700;
       color: var(--text);
@@ -146,20 +145,24 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-size: 0.76rem;
+      font-size: 0.77rem;
       font-weight: 600;
       color: var(--muted);
       text-decoration: none;
-      transition: color 0.14s ease;
+      padding: 2px 6px;
+      margin-left: -6px;
+      border-radius: 6px;
+      transition: color 0.14s ease, background-color 0.14s ease;
     }
 
     .return-top-link:hover {
       color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
     }
 
     .return-top-link svg {
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       flex-shrink: 0;
     }
 
@@ -181,17 +184,13 @@
       text-decoration: none;
       color: var(--text);
       transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+      min-width: 0;
     }
 
     a.dash-card:hover {
       transform: translateY(-2px);
       border-color: var(--accent);
       background: var(--surface-2);
-    }
-
-    .dash-card.planned {
-      opacity: 0.88;
-      border-style: dashed;
     }
 
     .dash-status {
@@ -204,11 +203,6 @@
       background: rgba(52, 211, 153, 0.14);
       color: var(--ok);
       margin-bottom: 10px;
-    }
-
-    .dash-status.planned {
-      background: rgba(251, 191, 36, 0.14);
-      color: var(--planned);
     }
 
     .dash-title {
@@ -230,21 +224,13 @@
       color: var(--accent);
     }
 
-    .dash-link.muted {
-      color: var(--muted);
-    }
-
     @media (max-width: 600px) {
       body {
-        padding: 20px 12px 40px;
+        padding: 22px 14px 40px;
       }
-      .section-nav {
-        padding: 10px;
-        gap: 6px;
-      }
-      .jump-link {
-        font-size: 0.74rem;
-        padding: 4px 9px;
+
+      .dash-card {
+        padding: 16px;
       }
     }
   </style>
@@ -255,19 +241,19 @@
     <h1>Personal Finance Dashboards</h1>
     <p class="subtitle">
       Interactive views backed by scheduled GitHub Actions workflows and historical series in
-      <code>pf-market-data</code>. Jump directly to a category below or select a dashboard card to inspect historical trends.
+      <code>pf-market-data</code>. Select a dashboard below to inspect historical trends.
     </p>
 
     <nav class="section-nav" aria-label="Dashboard sections">
       <span class="section-nav-label">Jump to:</span>
-      <a class="jump-link" href="#sec-1">#1 SG/US Govt. Securities</a>
-      <a class="jump-link" href="#sec-2">#2 SG/US Interest Rates</a>
+      <a class="jump-link" href="#sec-1">#1 Govt. Securities</a>
+      <a class="jump-link" href="#sec-2">#2 Interest Rates</a>
       <a class="jump-link" href="#sec-3">#3 CPI (SG / US)</a>
       <a class="jump-link" href="#sec-4">#4 FOREX</a>
-      <a class="jump-link" href="#sec-5">#5 SG Cash Funds</a>
+      <a class="jump-link" href="#sec-5">#5 Cash Funds</a>
       <a class="jump-link" href="#sec-6">#6 FD Rates</a>
-      <a class="jump-link" href="#sec-7">#7 Equities &amp; Digital Assets</a>
-      <a class="jump-link" href="#sec-8">#8 Cross-Asset &amp; Macro Models</a>
+      <a class="jump-link" href="#sec-7">#7 Equities &amp; Crypto</a>
+      <a class="jump-link" href="#sec-8">#8 Cross-Asset</a>
     </nav>
 
     <section class="section-block" id="sec-1" aria-label="Section #1 - SG/US Govt. Securities">
@@ -287,10 +273,10 @@
             <span class="dash-status">Live</span>
             <h3 class="dash-title">MAS SGS &amp; T-Bill Yields</h3>
             <p class="dash-desc">
-              6M and 1Y T-Bill auction cut-off yields benchmarked against CPF-OA breakeven floors alongside 2Y–30Y SGS bond yields (10Y anchor in red) with dual-chart view and 1M–All range toggles.
+              6M and 1Y T-Bill auction cut-off yields benchmarked against CPF-OA breakeven floors alongside 2Y&ndash;30Y SGS bond yields (10Y anchor in red) with dual-chart view and 1M&ndash;All range toggles.
             </p>
           </div>
-          <div class="dash-link">Open SGS &amp; T-Bill Dashboard →</div>
+          <div class="dash-link">Open SGS &amp; T-Bill Dashboard &rarr;</div>
         </a>
 
         <a class="dash-card" href="./US-Securities-Yield.html">
@@ -298,10 +284,10 @@
             <span class="dash-status">Live</span>
             <h3 class="dash-title">US Treasury Securities Yields</h3>
             <p class="dash-desc">
-              Daily 1M–30Y par yields, 10Y−2Y and 10Y−3M inversion monitors, and an interactive historical yield-curve snapshot with timeline playback, calendar date picker, and automated textbook curve-regime interpretations.
+              Daily 1M&ndash;30Y par yields, 10Y&minus;2Y and 10Y&minus;3M inversion monitors, and an interactive historical yield-curve snapshot with timeline playback, calendar date picker, and automated textbook curve-regime interpretations.
             </p>
           </div>
-          <div class="dash-link">Open US Treasury Yields Dashboard →</div>
+          <div class="dash-link">Open US Treasury Yields Dashboard &rarr;</div>
         </a>
       </div>
     </section>
@@ -323,10 +309,10 @@
             <span class="dash-status">Live</span>
             <h3 class="dash-title">MAS SORA Rates Trend</h3>
             <p class="dash-desc">
-              Daily Singapore Overnight Rate Average (ON) alongside 1M, 3M, and 6M compounded SORA benchmarks with prior-observation change badges and 1M–All historical trend comparisons.
+              Daily Singapore Overnight Rate Average (ON) alongside 1M, 3M, and 6M compounded SORA benchmarks with prior-observation change badges and 1M&ndash;All historical trend comparisons.
             </p>
           </div>
-          <div class="dash-link">Open SORA Dashboard →</div>
+          <div class="dash-link">Open SORA Dashboard &rarr;</div>
         </a>
 
         <a class="dash-card" href="./FOMC-FedWatch.html">
@@ -334,10 +320,10 @@
             <span class="dash-status">Live</span>
             <h3 class="dash-title">FOMC Decisions &amp; CME FedWatch</h3>
             <p class="dash-desc">
-              Current Fed Funds target range, CME FedWatch stacked 0%–100% probability trajectories by meeting date, historical stepped target-rate &amp; midpoint chart (6M–All), and searchable FOMC decision history.
+              Current Fed Funds target range, CME FedWatch stacked 0%&ndash;100% probability trajectories by meeting date, historical stepped target-rate &amp; midpoint chart (6M&ndash;All), and searchable FOMC decision history.
             </p>
           </div>
-          <div class="dash-link">Open FOMC &amp; FedWatch Dashboard →</div>
+          <div class="dash-link">Open FOMC &amp; FedWatch Dashboard &rarr;</div>
         </a>
       </div>
     </section>
@@ -354,27 +340,27 @@
         </a>
       </div>
       <div class="dash-grid">
-        <div class="dash-card planned" aria-label="Singapore CPI & Inflation Monitor (Planned)">
+        <a class="dash-card" href="./SG-CPI.html">
           <div>
-            <span class="dash-status planned">Planned</span>
+            <span class="dash-status">Live</span>
             <h3 class="dash-title">Singapore CPI &amp; Inflation Monitor</h3>
             <p class="dash-desc">
-              Monthly All-Items Consumer Price Index (1961–present, 2024 = 100) with YoY %, NSA MoM/3M/6M annualized momentum, decade &amp; annual tables, purchasing-power erosion tracking, and historical regime slider.
+              Official Singapore All-Items CPI (2024 = 100, non-seasonally adjusted) with exact calendar-month YoY and NSA-safe momentum, CPF-OA 2.50% floor benchmark, optional US peer YoY overlay, full-history era slider &amp; textbook interpreter, decade/annual summaries, and S$ purchasing-power calculator.
             </p>
           </div>
-          <div class="dash-link muted">Coming soon · Pending build</div>
-        </div>
+          <div class="dash-link">Open Singapore CPI Dashboard &rarr;</div>
+        </a>
 
-        <div class="dash-card planned" aria-label="US CPI & Inflation Monitor (Planned)">
+        <a class="dash-card" href="./US-CPI.html">
           <div>
-            <span class="dash-status planned">Planned</span>
+            <span class="dash-status">Live</span>
             <h3 class="dash-title">US CPI &amp; Inflation Monitor</h3>
             <p class="dash-desc">
-              Monthly seasonally adjusted Consumer Price Index (1947–present, 1982–84 = 100) with exact-calendar YoY %, MoM/3M/6M annualized pace, Fed 2% target band context, purchasing-power calculator, and inflation-era slider.
+              Official US CPI-U (1982&ndash;84 = 100, seasonally adjusted) since 1947 with exact calendar-month gap protection, Fed 2.00% target benchmark, 3M/6M annualized momentum, optional SG peer YoY overlay, era slider with milestone jumps &amp; textbook interpreter, decade/annual tables, and USD purchasing-power calculator through 50Y &amp; Max.
             </p>
           </div>
-          <div class="dash-link muted">Coming soon · Pending build</div>
-        </div>
+          <div class="dash-link">Open US CPI Dashboard &rarr;</div>
+        </a>
       </div>
     </section>
 
@@ -395,10 +381,10 @@
             <span class="dash-status">Live</span>
             <h3 class="dash-title">USD/SGD &amp; MYR/SGD FOREX</h3>
             <p class="dash-desc">
-              Dual-axis historical exchange rates for USD/SGD (SGD per 1 USD) and MYR/SGD (MYR per 1 SGD) with latest spot cards, previous-day % change badges, and 1W–All timeframe filters.
+              Dual-axis historical exchange rates for USD/SGD (SGD per 1 USD) and MYR/SGD (MYR per 1 SGD) with latest spot cards, previous-day % change badges, and 1W&ndash;All timeframe filters.
             </p>
           </div>
-          <div class="dash-link">Open FX Dashboard →</div>
+          <div class="dash-link">Open FX Dashboard &rarr;</div>
         </a>
 
         <a class="dash-card" href="./MAS-SNEER.html">
@@ -406,10 +392,10 @@
             <span class="dash-status">Live</span>
             <h3 class="dash-title">MAS S$NEER Index</h3>
             <p class="dash-desc">
-              Weekly trade-weighted S$NEER index (1999–present) with 1Y appreciation slope, 6M annualized pace, 26W/52W moving averages, rolling YoY pace view, and multi-horizon/annual return tables.
+              Weekly trade-weighted S$NEER index (1999&ndash;present) with 1Y appreciation slope, 6M annualized pace, 26W/52W moving averages, rolling YoY pace view, and multi-horizon/annual return tables.
             </p>
           </div>
-          <div class="dash-link">Open S$NEER Dashboard →</div>
+          <div class="dash-link">Open S$NEER Dashboard &rarr;</div>
         </a>
       </div>
     </section>
@@ -431,10 +417,10 @@
             <span class="dash-status">Live</span>
             <h3 class="dash-title">SGD Cash &amp; Money Market Funds</h3>
             <p class="dash-desc">
-              Daily NAV and indexed performance (Start = 100) across five SGD cash and money market funds with previous-distinct-NAV comparisons, dual chart modes, and 1M–All range filters.
+              Daily NAV and indexed performance (Start = 100) across five SGD cash and money market funds with previous-distinct-NAV comparisons, dual chart modes, and 1M&ndash;All range filters.
             </p>
           </div>
-          <div class="dash-link">Open Cash Funds Dashboard →</div>
+          <div class="dash-link">Open Cash Funds Dashboard &rarr;</div>
         </a>
       </div>
     </section>
@@ -456,10 +442,10 @@
             <span class="dash-status">Live</span>
             <h3 class="dash-title">USD &amp; SGD Fixed Deposit Historical Quotes</h3>
             <p class="dash-desc">
-              Multi-bank Singapore USD and SGD fixed deposit board and promotional rates across 1D–1Y tenors with key-tenor top-rate dashboard cards, currency/bank filters, and sortable historical quote tables.
+              Multi-bank Singapore USD and SGD fixed deposit board and promotional rates across 1D&ndash;1Y tenors with key-tenor top-rate dashboard cards, currency/bank filters, and sortable historical quote tables.
             </p>
           </div>
-          <div class="dash-link">Open FD Quotes Dashboard →</div>
+          <div class="dash-link">Open FD Quotes Dashboard &rarr;</div>
         </a>
       </div>
     </section>
@@ -484,7 +470,7 @@
               S&amp;P 500, NASDAQ Composite (since 1971), and DJIA breadth, MA50/MA200 trend structure, RSI-14, Bollinger %B, NASDAQ/DJIA growth-vs-value rotation, drawdowns, and multi-horizon risk-adjusted tables.
             </p>
           </div>
-          <div class="dash-link">Open US Equities Dashboard →</div>
+          <div class="dash-link">Open US Equities Dashboard &rarr;</div>
         </a>
 
         <a class="dash-card" href="./Crypto-Markets.html">
@@ -495,7 +481,7 @@
               Bitcoin and Ethereum cycle valuation (Mayer Multiple), ETH/BTC relative strength, 4-year halving era benchmarks, Linear/Logarithmic price &amp; drawdown charts, RSI-14, and multi-horizon returns.
             </p>
           </div>
-          <div class="dash-link">Open Crypto Markets Dashboard →</div>
+          <div class="dash-link">Open Crypto Markets Dashboard &rarr;</div>
         </a>
       </div>
     </section>
@@ -520,7 +506,7 @@
               Live FOMC/FedWatch policy path, inflation &amp; yield-curve signals, USD FD duration benchmarking against live bank quotes, 12-metric rule-based US equity-entry scoring (S&amp;P 500/DJIA/NASDAQ), and USD/SGD carry context.
             </p>
           </div>
-          <div class="dash-link">Open US Rates Dashboard →</div>
+          <div class="dash-link">Open US Rates Dashboard &rarr;</div>
         </a>
 
         <a class="dash-card" href="./Cross-Asset.html">
@@ -531,7 +517,7 @@
               Multi-asset synthesis translating US equity and crypto returns into SGD terms via USD/SGD, benchmarking rolling excess returns against Treasury, SORA, and SGD cash hurdles, and tracking 90-day correlations.
             </p>
           </div>
-          <div class="dash-link">Open Cross-Asset Dashboard →</div>
+          <div class="dash-link">Open Cross-Asset Dashboard &rarr;</div>
         </a>
       </div>
     </section>
