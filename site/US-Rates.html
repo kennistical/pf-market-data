@@ -64,7 +64,8 @@
     .panel-title { margin: 0; font-size: 1.05rem; font-weight: 700; }
     .panel-note { font-size: 0.79rem; color: var(--muted); }
     .controls-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-    .btn-group { display: flex; flex-wrap: wrap; gap: 7px; }
+    .btn-group { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .sort-label { font-size: 0.79rem; font-weight: 600; color: var(--muted); margin-right: 2px; }
     .ctrl-btn {
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 6px 12px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
@@ -86,7 +87,13 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
     th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
     th { color: var(--muted); font-weight: 600; font-size: 0.77rem; }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: var(--text); }
+    th.sort-active { color: var(--accent); }
     td.num, th.num { text-align: right; }
+    td.sort-col-active { background: rgba(56, 189, 248, 0.06); }
+    td.rank-cell { font-weight: 700; color: var(--muted); }
+    td.rank-top { color: var(--accent); }
     .pos-txt { color: var(--pos); font-weight: 600; }
     .neg-txt { color: var(--neg); font-weight: 600; }
     .warn-txt { color: var(--warn); font-weight: 600; }
@@ -151,10 +158,10 @@
     <div class="error-banner" id="errorBanner"></div>
 
     <nav class="tabs-bar" role="tablist" aria-label="Dashboard Sections">
-      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">Overview</button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="fd-duration">⑤ USD FD Duration</button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="equity-entry">⑥ Equity Entry</button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="usd-sgd">⑦ USD/SGD Context</button>
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="fd-duration">⑤ USD FD Duration</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="equity-entry">⑥ Equity Entry</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="usd-sgd">⑦ USD/SGD Context</button>
     </nav>
 
     <!-- TAB 1: OVERVIEW -->
@@ -172,12 +179,12 @@
 
       <div class="controls-row">
         <div class="btn-group" role="group" aria-label="Overview Chart Timeframe">
-          <button class="ctrl-btn" data-ov-range="3M">3M</button>
-          <button class="ctrl-btn" data-ov-range="6M">6M</button>
-          <button class="ctrl-btn active" data-ov-range="1Y">1Y</button>
-          <button class="ctrl-btn" data-ov-range="2Y">2Y</button>
-          <button class="ctrl-btn" data-ov-range="5Y">5Y</button>
-          <button class="ctrl-btn" data-ov-range="All">All</button>
+          <button type="button" class="ctrl-btn" data-ov-range="3M">3M</button>
+          <button type="button" class="ctrl-btn" data-ov-range="6M">6M</button>
+          <button type="button" class="ctrl-btn active" data-ov-range="1Y">1Y</button>
+          <button type="button" class="ctrl-btn" data-ov-range="2Y">2Y</button>
+          <button type="button" class="ctrl-btn" data-ov-range="5Y">5Y</button>
+          <button type="button" class="ctrl-btn" data-ov-range="All">All</button>
         </div>
         <div class="panel-note">Series: Fed midpoint, US 3M, US 6M, US 2Y · Click legend to toggle</div>
       </div>
@@ -214,27 +221,31 @@
       <section class="panel">
         <div class="panel-header">
           <h2 class="panel-title">Public Hurdle vs. Best Active USD Bank FD Quotes (by Tenor)</h2>
-          <div class="btn-group" role="group" aria-label="Bank Scope Filter">
-            <button class="ctrl-btn active" data-fd-scope="ALL">All USD Banks (SG + MY)</button>
-            <button class="ctrl-btn" data-fd-scope="SG">SG Banks Only</button>
+          <div class="btn-group" role="group" aria-label="Sort USD FD Quotes by Tenor">
+            <span class="sort-label">Sort by Tenor:</span>
+            <button type="button" class="ctrl-btn" data-fd-sort="r1M">1M</button>
+            <button type="button" class="ctrl-btn" data-fd-sort="r3M">3M</button>
+            <button type="button" class="ctrl-btn" data-fd-sort="r6M">6M</button>
+            <button type="button" class="ctrl-btn" data-fd-sort="r9M">9M</button>
+            <button type="button" class="ctrl-btn active" data-fd-sort="r1Y">1Y</button>
           </div>
         </div>
         <div class="cards-grid" id="fdBankTenorCards" style="margin-bottom: 14px;"></div>
         <div class="panel-header" style="margin-top: 6px;">
           <h3 class="panel-title" style="font-size: 0.96rem;">Latest Active USD Bank FD Board &amp; Promo Rates</h3>
-          <div class="panel-note" id="fdQuotesMeta">Source : FD Quotes (latest non-expired quote per bank)</div>
+          <div class="panel-note" id="fdQuotesMeta">Source : FD Quotes (USD only · latest non-expired quote per bank)</div>
         </div>
         <div class="table-wrap" id="fdQuotesTable"></div>
       </section>
 
       <div class="controls-row">
         <div class="btn-group" role="group" aria-label="USD FD Timeframe">
-          <button class="ctrl-btn" data-fd-range="3M">3M</button>
-          <button class="ctrl-btn" data-fd-range="6M">6M</button>
-          <button class="ctrl-btn active" data-fd-range="1Y">1Y</button>
-          <button class="ctrl-btn" data-fd-range="2Y">2Y</button>
-          <button class="ctrl-btn" data-fd-range="5Y">5Y</button>
-          <button class="ctrl-btn" data-fd-range="All">All</button>
+          <button type="button" class="ctrl-btn" data-fd-range="3M">3M</button>
+          <button type="button" class="ctrl-btn" data-fd-range="6M">6M</button>
+          <button type="button" class="ctrl-btn active" data-fd-range="1Y">1Y</button>
+          <button type="button" class="ctrl-btn" data-fd-range="2Y">2Y</button>
+          <button type="button" class="ctrl-btn" data-fd-range="5Y">5Y</button>
+          <button type="button" class="ctrl-btn" data-fd-range="All">All</button>
         </div>
         <div class="panel-note">Default timeframe: 1Y · Click chart legend to toggle series</div>
       </div>
@@ -284,12 +295,12 @@
 
       <div class="controls-row">
         <div class="btn-group" role="group" aria-label="Equity Chart Timeframe">
-          <button class="ctrl-btn" data-eq-range="3M">3M</button>
-          <button class="ctrl-btn" data-eq-range="6M">6M</button>
-          <button class="ctrl-btn active" data-eq-range="1Y">1Y</button>
-          <button class="ctrl-btn" data-eq-range="2Y">2Y</button>
-          <button class="ctrl-btn" data-eq-range="5Y">5Y</button>
-          <button class="ctrl-btn" data-eq-range="All">All</button>
+          <button type="button" class="ctrl-btn" data-eq-range="3M">3M</button>
+          <button type="button" class="ctrl-btn" data-eq-range="6M">6M</button>
+          <button type="button" class="ctrl-btn active" data-eq-range="1Y">1Y</button>
+          <button type="button" class="ctrl-btn" data-eq-range="2Y">2Y</button>
+          <button type="button" class="ctrl-btn" data-eq-range="5Y">5Y</button>
+          <button type="button" class="ctrl-btn" data-eq-range="All">All</button>
         </div>
         <div class="panel-note">Default timeframe: 1Y · Click chart legend to toggle series</div>
       </div>
@@ -335,12 +346,16 @@
       <section class="cards-grid" id="fxContextCards"></section>
       <div class="controls-row">
         <div class="btn-group" role="group" aria-label="USD/SGD Chart Timeframe">
-          <button class="ctrl-btn" data-fx-range="3M">3M</button>
-          <button class="ctrl-btn" data-fx-range="6M">6M</button>
-          <button class="ctrl-btn active" data-fx-range="1Y">1Y</button>
-          <button class="ctrl-btn" data-fx-range="2Y">2Y</button>
-          <button class="ctrl-btn" data-fx-range="5Y">5Y</button>
-          <button class="ctrl-btn" data-fx-range="All">All</button>
+          <button type="button" class="ctrl-btn" data-fx-range="3M">3M</button>
+          <button type="button" class="ctrl-btn" data-fx-range="6M">6M</button>
+          <button type="button" class="ctrl-btn active" data-fx-range="1Y">1Y</button>
+          <button type="button" class="ctrl-btn" data-fx-range="2Y">2Y</button>
+          <button type="button" class="ctrl-btn" data-fx-range="5Y">5Y</button>
+          <button type="button" class="ctrl-btn" data-fx-range="10Y">10Y</button>
+          <button type="button" class="ctrl-btn" data-fx-range="15Y">15Y</button>
+          <button type="button" class="ctrl-btn" data-fx-range="20Y">20Y</button>
+          <button type="button" class="ctrl-btn" data-fx-range="30Y">30Y</button>
+          <button type="button" class="ctrl-btn" data-fx-range="All">All</button>
         </div>
         <div class="panel-note">Click legend items to toggle series</div>
       </div>
@@ -390,6 +405,7 @@
       nasdaq: "../data/history/nasdaqcom.csv",
     };
     const STALENESS = { ust: 5, eq: 5, fx: 5, sora: 7, cpi: 50, pce: 50 };
+    const FD_TENOR_LABELS = { r1M: "1M", r3M: "3M", r6M: "6M", r9M: "9M", r1Y: "1Y" };
     const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const MONTH_MAP = {
       jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
@@ -402,7 +418,7 @@
       sp500: [], djia: [], nasdaq: [],
       refDate: null,
       ovRange: "1Y", fdRange: "1Y", eqRange: "1Y", fxRange: "1Y",
-      fdScope: "ALL",
+      fdSort: "r1Y",
       charts: {}
     };
 
@@ -478,7 +494,11 @@
     }
     function addYears(ds, yr) {
       const d = parseUTC(ds); if (!d) return null;
-      return new Date(Date.UTC(d.getUTCFullYear() + yr, d.getUTCMonth(), d.getUTCDate())).toISOString().slice(0, 10);
+      const targetYear = d.getUTCFullYear() + yr;
+      const targetMonth = d.getUTCMonth();
+      const day = d.getUTCDate();
+      const maxDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+      return new Date(Date.UTC(targetYear, targetMonth, Math.min(day, maxDay))).toISOString().slice(0, 10);
     }
     function daysDiff(a, b) {
       const da = parseUTC(a), db = parseUTC(b);
@@ -756,14 +776,13 @@
       return { slope2s10s, shape, move, d2, d10, dSpread, r3, r3Cls: rCls(r3), r6, r6Cls: rCls(r6), r10, r10Cls: rCls(r10), rFed, rFedCls: rCls(rFed), cpiV, pceV };
     }
 
-    // --- USD BANK FD QUOTES ANALYTICS ---
-    function calcFdBankQuotes(rawQuotes, scope, hurdle) {
+    // --- USD BANK FD QUOTES ANALYTICS (STRICTLY USD, SORTABLE BY TENOR) ---
+    function calcFdBankQuotes(rawQuotes, sortKey, hurdle) {
       const usdActive = rawQuotes.filter((r) => {
         const ccy = (r["Ccy"] || "").trim().toUpperCase();
         const status = (r["Status"] || "").trim().toUpperCase();
-        if (ccy !== "USD" || status === "EXPIRED") return false;
         const bank = (r["Bank"] || "").trim();
-        if (scope === "SG" && /\bMY\b/i.test(bank)) return false;
+        if (!bank || ccy !== "USD" || status === "EXPIRED") return false;
         return true;
       }).map((r) => ({
         dateIso: parseDateISO(r["Date Quoted"]) || "",
@@ -784,22 +803,49 @@
         status: (r["Status"] || "").trim()
       }));
 
+      const fallbackMax = (r) => Math.max(r.r1Y ?? -1, r.r9M ?? -1, r.r6M ?? -1, r.r3M ?? -1, r.r1M ?? -1);
+
       const byBank = new Map();
       for (const row of usdActive) {
         const prev = byBank.get(row.bank);
         if (!prev || row.dateIso > prev.dateIso) {
           byBank.set(row.bank, row);
         } else if (row.dateIso === prev.dateIso) {
-          const curMax = Math.max(row.r1Y ?? -1, row.r6M ?? -1, row.r3M ?? -1);
-          const prevMax = Math.max(prev.r1Y ?? -1, prev.r6M ?? -1, prev.r3M ?? -1);
-          if (curMax > prevMax) byBank.set(row.bank, row);
+          if (fallbackMax(row) > fallbackMax(prev)) byBank.set(row.bank, row);
         }
       }
 
+      const activeSort = Object.prototype.hasOwnProperty.call(FD_TENOR_LABELS, sortKey) ? sortKey : "r1Y";
+
       const latestList = Array.from(byBank.values()).sort((a, b) => {
-        const maxA = Math.max(a.r1Y ?? -1, a.r6M ?? -1, a.r3M ?? -1);
-        const maxB = Math.max(b.r1Y ?? -1, b.r6M ?? -1, b.r3M ?? -1);
-        return maxB - maxA;
+        const va = (typeof a[activeSort] === "number" && Number.isFinite(a[activeSort])) ? a[activeSort] : null;
+        const vb = (typeof b[activeSort] === "number" && Number.isFinite(b[activeSort])) ? b[activeSort] : null;
+        if (va !== null && vb !== null && va !== vb) return vb - va;
+        if (va !== null && vb === null) return -1;
+        if (va === null && vb !== null) return 1;
+        const fa = fallbackMax(a), fb = fallbackMax(b);
+        if (fa !== fb) return fb - fa;
+        return a.bank.localeCompare(b.bank);
+      });
+
+      // Competition ranking (1, 1, 3, ...) for selected tenor; null rates remain unranked
+      let prevVal = null;
+      let prevRank = 0;
+      let rankedCount = 0;
+      latestList.forEach((r) => {
+        const v = (typeof r[activeSort] === "number" && Number.isFinite(r[activeSort])) ? r[activeSort] : null;
+        if (v === null) {
+          r.rank = null;
+          return;
+        }
+        rankedCount += 1;
+        if (prevVal !== null && Math.abs(v - prevVal) < 1e-9) {
+          r.rank = prevRank;
+        } else {
+          r.rank = rankedCount;
+          prevRank = rankedCount;
+          prevVal = v;
+        }
       });
 
       const tenors = [
@@ -821,7 +867,7 @@
         return { ...t, best, spreadVsHurdleBp };
       });
 
-      return { latestList, bestByTenor };
+      return { activeSort, latestList, bestByTenor };
     }
 
     // --- MULTI-INDEX EQUITY & SCORECARD ANALYTICS ---
@@ -1081,7 +1127,11 @@
         : range === "6M" ? addMonths(last, -6)
         : range === "1Y" ? addYears(last, -1)
         : range === "2Y" ? addYears(last, -2)
-        : range === "5Y" ? addYears(last, -5) : null;
+        : range === "5Y" ? addYears(last, -5)
+        : range === "10Y" ? addYears(last, -10)
+        : range === "15Y" ? addYears(last, -15)
+        : range === "20Y" ? addYears(last, -20)
+        : range === "30Y" ? addYears(last, -30) : null;
       if (!cut) return rows;
       const out = rows.filter((r) => r.date >= cut);
       return out.length ? out : rows;
@@ -1186,7 +1236,7 @@
       const fd = calcFD(state.ust, fedTimeline);
       const ci = calcCurveInf(state.ust, fedTimeline, state.cpi, state.pce);
       const fxC = calcFxCtx(state.fx, state.ust, state.sora);
-      const bankQuotes = calcFdBankQuotes(state.fdQuotes, state.fdScope, fd.hurdle);
+      const bankQuotes = calcFdBankQuotes(state.fdQuotes, state.fdSort, fd.hurdle);
       const sp = analyzeIndex(state.sp500, "S&P 500");
       const dj = analyzeIndex(state.djia, "DJIA");
       const ndq = analyzeIndex(state.nasdaq, "NASDAQ Composite");
@@ -1344,7 +1394,7 @@
       const best6m = bankQuotes.bestByTenor.find((t) => t.key === "r6M")?.best;
       const best1y = bankQuotes.bestByTenor.find((t) => t.key === "r1Y")?.best;
       const bankQuoteSummary = (best6m || best1y)
-        ? `Best active USD bank quotes (${state.fdScope === "SG" ? "SG banks" : "all banks"}): 6M up to ${best6m ? `${best6m.rate.toFixed(2)}% (${best6m.bank})` : "--"}, 1Y up to ${best1y ? `${best1y.rate.toFixed(2)}% (${best1y.bank})` : "--"} vs. ${fd.hurdle !== null ? `${fd.hurdle.toFixed(2)}%` : "--"} public hurdle.`
+        ? `Best active USD bank quotes: 6M up to ${best6m ? `${best6m.rate.toFixed(2)}% (${best6m.bank})` : "--"}, 1Y up to ${best1y ? `${best1y.rate.toFixed(2)}% (${best1y.bank})` : "--"} vs. ${fd.hurdle !== null ? `${fd.hurdle.toFixed(2)}%` : "--"} public hurdle.`
         : "Active USD bank FD quotes unavailable.";
 
       const bullets = [
@@ -1380,37 +1430,46 @@
         return `<div class="stat-card"><div class="stat-label">Best ${t.label}</div><div class="stat-value">${t.best.rate.toFixed(2)}%</div><div class="stat-sub"><strong>${t.best.bank}</strong> · ${spStr}</div><div class="stat-meta">${t.best.type} · ${minStr} (${t.best.dateQuoted})</div></div>`;
       }).join("");
 
+      const activeSort = bankQuotes.activeSort;
+      const sortLbl = FD_TENOR_LABELS[activeSort] || "1Y";
+      document.getElementById("fdQuotesMeta").textContent =
+        `Source : FD Quotes (USD only · ${bankQuotes.latestList.length} banks · Sorted by ${sortLbl}, highest first)`;
+
       const fmtRateCell = (v, hurdleVal) => {
         if (v === null || v === undefined) return "--";
         const cls = (hurdleVal !== null && v >= hurdleVal) ? "pos-txt" : "";
         return `<span class="${cls}">${v.toFixed(2)}%</span>`;
       };
+      const thSort = (key) => {
+        const isAct = activeSort === key;
+        return `<th class="num sortable${isAct ? " sort-active" : ""}" data-fd-th-sort="${key}" title="Sort and rank by ${FD_TENOR_LABELS[key]}">${FD_TENOR_LABELS[key]}${isAct ? " ↓" : ""}</th>`;
+      };
+      const tdRate = (r, key) => `<td class="num${activeSort === key ? " sort-col-active" : ""}">${fmtRateCell(r[key], fd.hurdle)}</td>`;
+
       document.getElementById("fdQuotesTable").innerHTML = `
         <table>
           <thead>
             <tr>
-              <th>Bank</th><th>Type</th><th>Quoted</th><th class="num">Min USD</th>
-              <th class="num">1M</th><th class="num">3M</th><th class="num">6M</th><th class="num">9M</th><th class="num">1Y</th>
-              <th class="num">1Y − Hurdle</th><th>Conditions / Notes</th>
+              <th class="num">Rank</th><th>Bank</th><th>Type</th><th>Quoted</th><th class="num">Min USD</th>
+              ${thSort("r1M")}${thSort("r3M")}${thSort("r6M")}${thSort("r9M")}${thSort("r1Y")}
+              <th class="num">${sortLbl} − Hurdle</th><th>Conditions / Notes</th>
             </tr>
           </thead>
           <tbody>
             ${bankQuotes.latestList.map((r) => {
-              const diff1Y = (r.r1Y !== null && fd.hurdle !== null) ? (r.r1Y - fd.hurdle) * 100 : null;
+              const selRate = r[activeSort];
+              const diffSel = (typeof selRate === "number" && Number.isFinite(selRate) && fd.hurdle !== null) ? (selRate - fd.hurdle) * 100 : null;
               return `<tr>
+                <td class="num rank-cell${r.rank === 1 ? " rank-top" : ""}">${r.rank !== null ? r.rank : "--"}</td>
                 <td><strong>${r.bank}</strong></td>
                 <td>${r.type || "--"}</td>
                 <td>${r.dateQuoted}</td>
                 <td class="num">${r.minDeposit ? Number(r.minDeposit).toLocaleString() : "--"}</td>
-                <td class="num">${fmtRateCell(r.r1M, fd.hurdle)}</td>
-                <td class="num">${fmtRateCell(r.r3M, fd.hurdle)}</td>
-                <td class="num">${fmtRateCell(r.r6M, fd.hurdle)}</td>
-                <td class="num">${fmtRateCell(r.r9M, fd.hurdle)}</td>
-                <td class="num">${fmtRateCell(r.r1Y, fd.hurdle)}</td>
-                <td class="num ${diff1Y !== null ? (diff1Y >= 0 ? "pos-txt" : "neg-txt") : ""}">${diff1Y !== null ? fmtBp(diff1Y) : "--"}</td>
+                ${tdRate(r, "r1M")}${tdRate(r, "r3M")}${tdRate(r, "r6M")}${tdRate(r, "r9M")}${tdRate(r, "r1Y")}
+                <td class="num ${diffSel !== null ? (diffSel >= 0 ? "pos-txt" : "neg-txt") : ""}">${diffSel !== null ? fmtBp(diffSel) : "--"}</td>
                 <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;" title="${r.notes.replace(/"/g, "&quot;")}">${r.notes || "--"}</td>
               </tr>`;
-            }).join("") || `<tr><td colspan="11">No active USD FD quotes available</td></tr>`}
+            }).join("") || `<tr><td colspan="12">No active USD FD quotes available</td></tr>`}
           </tbody>
         </table>
       `;
@@ -1666,7 +1725,22 @@
       wireGroup("data-fd-range", "fdRange");
       wireGroup("data-eq-range", "eqRange");
       wireGroup("data-fx-range", "fxRange");
-      wireGroup("data-fd-scope", "fdScope");
+      wireGroup("data-fd-sort", "fdSort");
+
+      const fdTableEl = document.getElementById("fdQuotesTable");
+      if (fdTableEl) {
+        fdTableEl.addEventListener("click", (e) => {
+          const th = e.target.closest("th[data-fd-th-sort]");
+          if (!th) return;
+          const key = th.dataset.fdThSort;
+          if (!Object.prototype.hasOwnProperty.call(FD_TENOR_LABELS, key)) return;
+          state.fdSort = key;
+          document.querySelectorAll("[data-fd-sort]").forEach((b) => {
+            b.classList.toggle("active", b.dataset.fdSort === key);
+          });
+          render();
+        });
+      }
 
       document.querySelectorAll(".back-to-top-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
