@@ -1,0 +1,84 @@
+name: Gold and Silver Historical OHLC
+
+on:
+  schedule:
+    # Runs Tue-Sat at 08:20 SGT (00:20 UTC) to capture completed Mon-Fri UTC days.
+    # Avoids colliding with the 08:30 SGT current valuation snapshot workflow.
+    - cron: "20 0 * * 2-6"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Optional specific completed UTC date (YYYY-MM-DD)"
+        required: false
+        default: ""
+        type: string
+      overwrite:
+        description: "Overwrite existing row if date is specified"
+        required: false
+        default: false
+        type: boolean
+      include_weekends:
+        description: "Include Saturday/Sunday UTC dates when catching up"
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: "Preview planned API calls without fetching or committing"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: gold-silver-history
+  cancel-in-progress: false
+
+env:
+  GOLD_HISTORY_CSV: "data/history/gold_usd.csv"
+  SILVER_HISTORY_CSV: "data/history/silver_usd.csv"
+
+jobs:
+  fetch-ohlc:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: 1. Checkout repository
+        uses: actions/checkout@v4
+
+      - name: 2. Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 3. Fetch daily Gold and Silver OHLC from gold-api.com
+        env:
+          GOLD_API_COM_KEY: ${{ secrets.GOLD_API_COM_KEY }}
+          INPUT_DATE: ${{ inputs.date || '' }}
+          INPUT_OVERWRITE: ${{ inputs.overwrite || 'false' }}
+          INPUT_INCLUDE_WEEKENDS: ${{ inputs.include_weekends || 'false' }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: |
+          ARGS=()
+          if [ -n "$INPUT_DATE" ]; then
+            ARGS+=(--date "$INPUT_DATE")
+          fi
+          if [ "$INPUT_OVERWRITE" = "true" ]; then
+            ARGS+=(--overwrite)
+          fi
+          if [ "$INPUT_INCLUDE_WEEKENDS" = "true" ]; then
+            ARGS+=(--include-weekends)
+          fi
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          python scripts/fetch_gold_silver_history.py "${ARGS[@]}"
+
+      - name: 4. Commit updated historical CSVs
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add "$GOLD_HISTORY_CSV" "$SILVER_HISTORY_CSV"
+          git diff --staged --quiet || git commit -m "Update gold & silver historical OHLC ($(TZ='Asia/Singapore' date +'%Y-%m-%d %H:%M SGT'))"
+          git push
