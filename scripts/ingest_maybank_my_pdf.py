@@ -85,6 +85,30 @@ ORDERED_TENOR_KEYS = [
     "1 year",
 ]
 
+# Verified FCA currency header block offsets relative to SGD (1 block = 2 sub-columns)
+FCA_OFFSETS_FROM_SGD: Dict[str, int] = {
+    "aud": -6,
+    "eur": -5,
+    "gbp": -4,
+    "nzd": -3,
+    "cad": -1,
+    "chf": 1,
+}
+
+USD_FUZZY_RE = re.compile(r"^[uv][s5][d0o]$")
+SGD_FUZZY_RE = re.compile(r"^[s5][g6c9q][d0o]$")
+
+
+def _median(vals: List[float]) -> float:
+    s = sorted(vals)
+    n = len(s)
+    mid = n // 2
+    return s[mid] if n % 2 == 1 else (s[mid - 1] + s[mid]) / 2.0
+
+
+def _mean_cx(words: List[Dict[str, object]]) -> Optional[float]:
+    return sum(float(w["cx"]) for w in words) / len(words) if words else None
+
 
 def get_sgt_now() -> dt.datetime:
     try:
@@ -154,16 +178,30 @@ def ocr_words_in_box(
     box: Tuple[float, float, float, float],
     psms: Tuple[int, ...] = (11, 6),
     include_inverted: bool = True,
+    upscale: int = 1,
+    contrast: float = 1.0,
+    pad: int = 0,
 ) -> List[Dict[str, object]]:
-    """Run image_to_data on a fractional box (un-upscaled grayscale + optional inverted) in full-page coords."""
+    """Run image_to_data on a fractional box (grayscale + optional inverted) in full-page coords."""
     w, h = img.size
     x0, y0, x1, y1 = box
     px0, py0, px1, py1 = int(w * x0), int(h * y0), int(w * x1), int(h * y1)
     gray = ImageOps.grayscale(img.crop((px0, py0, px1, py1)))
-    variants = [gray, ImageOps.invert(gray)] if include_inverted else [gray]
+    if contrast != 1.0:
+        gray = ImageEnhance.Contrast(gray).enhance(contrast)
+    if upscale != 1:
+        gray = gray.resize(
+            (max(1, gray.width * upscale), max(1, gray.height * upscale)),
+            Image.Resampling.LANCZOS,
+        )
+    rw = float(max(1, gray.width))
+    rh = float(max(1, gray.height))
 
-    cw = float(max(1, px1 - px0))
-    ch = float(max(1, py1 - py0))
+    raw_variants = [gray, ImageOps.invert(gray)] if include_inverted else [gray]
+    variants = [
+        ImageOps.expand(v, border=pad, fill=255) if pad > 0 else v
+        for v in raw_variants
+    ]
 
     seen = set()
     words: List[Dict[str, object]] = []
@@ -188,8 +226,8 @@ def ocr_words_in_box(
                 ty = int(data["top"][i])
                 ww = int(data["width"][i])
                 hh = int(data["height"][i])
-                cx = x0 + ((lx + ww / 2.0) / cw) * (x1 - x0)
-                cy = y0 + ((ty + hh / 2.0) / ch) * (y1 - y0)
+                cx = x0 + ((lx + ww / 2.0 - pad) / rw) * (x1 - x0)
+                cy = y0 + ((ty + hh / 2.0 - pad) / rh) * (y1 - y0)
                 key = (alnum, round(cx, 3), round(cy, 3))
                 if key in seen:
                     continue
@@ -212,7 +250,7 @@ def detect_date_from_page(img: Image.Image, query_date_str: str) -> Tuple[str, b
 
 
 def infer_tenor_row_bounds(tenor_words: List[Dict[str, object]]) -> Tuple[Optional[float], Optional[float], List[Tuple[int, float]]]:
-    """Match left-column tenor labels to row indices (0..15) and return (y_first, y_last, matched_pairs)."""
+    """Match left-column tenor labels to row indices (0..15) and robustly fit (y_first, y_last)."""
     anchors: Dict[int, List[float]] = {}
 
     for w in tenor_words:
@@ -250,15 +288,118 @@ def infer_tenor_row_bounds(tenor_words: List[Dict[str, object]]) -> Tuple[Option
     if len(matched) < 2:
         return None, None, matched
 
-    idx_min, y_min = matched[0]
-    idx_max, y_max = matched[-1]
-    if idx_max - idx_min < 4 or y_max <= y_min + 0.08:
+    slopes = [
+        (y2 - y1) / float(i2 - i1)
+        for a, (i1, y1) in enumerate(matched)
+        for i2, y2 in matched[a + 1 :]
+        if i2 > i1
+    ]
+    if not slopes:
         return None, None, matched
 
-    step_y = (y_max - y_min) / float(idx_max - idx_min)
-    y_first = y_min - idx_min * step_y
+    step_y = _median(slopes)
+    if not (0.010 <= step_y <= 0.035):
+        return None, None, matched
+
+    med_y0 = _median([y - idx * step_y for idx, y in matched])
+    inliers = [(idx, y) for idx, y in matched if abs(y - (med_y0 + idx * step_y)) <= 0.4 * step_y]
+    if len(inliers) < 2 or (inliers[-1][0] - inliers[0][0]) < 4:
+        return None, None, matched
+
+    in_slopes = [
+        (y2 - y1) / float(i2 - i1)
+        for a, (i1, y1) in enumerate(inliers)
+        for i2, y2 in inliers[a + 1 :]
+        if i2 > i1
+    ]
+    step_y = _median(in_slopes)
+    y_first = _median([y - idx * step_y for idx, y in inliers])
     y_last = y_first + 15.0 * step_y
+    if y_last <= y_first + 0.08:
+        return None, None, matched
+
     return y_first, y_last, matched
+
+
+def _resolve_currency_headers(
+    hdr_words: List[Dict[str, object]],
+) -> Tuple[Optional[float], Optional[float], str, str, Optional[float], Optional[float], Optional[float]]:
+    """Resolve USD and SGD header X centers via exact -> band-scoped fuzzy -> neighbor pitch fallback."""
+    known_codes = set(FCA_OFFSETS_FROM_SGD) | {"myr", "usd", "sgd"}
+    ccy_row_ys = [float(w["cy"]) for w in hdr_words if str(w["alnum"]) in known_codes]
+    if ccy_row_ys:
+        band_y: Optional[float] = _median(ccy_row_ys)
+        band_words = [w for w in hdr_words if abs(float(w["cy"]) - band_y) <= 0.025]
+    else:
+        band_y = None
+        band_words = hdr_words
+
+    usd_exact = [w for w in band_words if str(w["alnum"]) == "usd"]
+    sgd_exact = [w for w in band_words if str(w["alnum"]) == "sgd"]
+
+    usd_hdr_x = _mean_cx(usd_exact)
+    sgd_hdr_x = _mean_cx(sgd_exact)
+    usd_src = "exact" if usd_hdr_x is not None else "none"
+    sgd_src = "exact" if sgd_hdr_x is not None else "none"
+
+    if usd_hdr_x is None:
+        usd_fuzzy = [w for w in band_words if USD_FUZZY_RE.fullmatch(str(w["alnum"]))]
+        if usd_fuzzy:
+            usd_hdr_x = _mean_cx(usd_fuzzy)
+            usd_src = f"fuzzy({usd_fuzzy[0]['text']})"
+
+    if sgd_hdr_x is None:
+        sgd_fuzzy = [w for w in band_words if SGD_FUZZY_RE.fullmatch(str(w["alnum"]))]
+        if sgd_fuzzy:
+            sgd_hdr_x = _mean_cx(sgd_fuzzy)
+            sgd_src = f"fuzzy({sgd_fuzzy[0]['text']})"
+
+    anchor_pts: List[Tuple[int, float]] = []
+    for code, offset in FCA_OFFSETS_FROM_SGD.items():
+        cx = _mean_cx([w for w in band_words if str(w["alnum"]) == code])
+        if cx is not None:
+            anchor_pts.append((offset, cx))
+
+    pitch: Optional[float] = None
+    neighbor_sgd: Optional[float] = None
+    if len(anchor_pts) >= 2:
+        slopes = [
+            (x2 - x1) / float(o2 - o1)
+            for a, (o1, x1) in enumerate(anchor_pts)
+            for o2, x2 in anchor_pts[a + 1 :]
+            if o2 != o1
+        ]
+        if slopes:
+            cand_pitch = _median(slopes)
+            if 0.04 <= cand_pitch <= 0.09:
+                proj = [x - o * cand_pitch for o, x in anchor_pts]
+                med_proj = _median(proj)
+                inliers = [
+                    (o, x) for (o, x), p in zip(anchor_pts, proj)
+                    if abs(p - med_proj) <= 0.010
+                ]
+                if len(inliers) >= 2:
+                    pitch = cand_pitch
+                    neighbor_sgd = _median([x - o * pitch for o, x in inliers])
+
+    if neighbor_sgd is not None:
+        if sgd_hdr_x is None:
+            sgd_hdr_x = neighbor_sgd
+            sgd_src = f"neighbor(n={len(anchor_pts)},pitch={pitch:.4f})"
+        elif sgd_src.startswith("fuzzy") and abs(sgd_hdr_x - neighbor_sgd) > 0.03:
+            sgd_hdr_x = neighbor_sgd
+            sgd_src = f"neighbor_override(n={len(anchor_pts)},pitch={pitch:.4f})"
+
+    if neighbor_sgd is not None and pitch is not None:
+        neighbor_usd = neighbor_sgd - 7.25 * pitch
+        if usd_hdr_x is None:
+            usd_hdr_x = neighbor_usd
+            usd_src = f"neighbor(pitch={pitch:.4f})"
+        elif usd_src.startswith("fuzzy") and abs(usd_hdr_x - neighbor_usd) > 0.03:
+            usd_hdr_x = neighbor_usd
+            usd_src = f"neighbor_override(pitch={pitch:.4f})"
+
+    return usd_hdr_x, sgd_hdr_x, usd_src, sgd_src, band_y, pitch, neighbor_sgd
 
 
 def detect_column_and_row_anchors(
@@ -266,13 +407,30 @@ def detect_column_and_row_anchors(
 ) -> Tuple[Optional[float], Optional[float], float, Optional[float], Optional[float], str]:
     """Dynamically find USD Fixed X, SGD Fixed X, half_w_frac, Overnight Y, and 1-year Y."""
     hdr_words = ocr_words_in_box(img, (0.0, 0.05, 1.0, 0.42), psms=(11, 6), include_inverted=True)
+    usd_hdr_x, sgd_hdr_x, usd_src, sgd_src, band_y, pitch, neighbor_sgd = _resolve_currency_headers(hdr_words)
+
+    # Retry the currency header strip upscaled if either exact header code was missed
+    if usd_src != "exact" or sgd_src != "exact":
+        strip_box = (
+            (0.0, max(0.0, band_y - 0.03), 1.0, min(1.0, band_y + 0.03))
+            if band_y is not None
+            else (0.0, 0.26, 1.0, 0.37)
+        )
+        strip_words = ocr_words_in_box(
+            img,
+            strip_box,
+            psms=(6, 11),
+            include_inverted=True,
+            upscale=2,
+            contrast=1.6,
+            pad=12,
+        )
+        if strip_words:
+            merged_hdr = hdr_words + strip_words
+            usd_hdr_x, sgd_hdr_x, usd_src, sgd_src, band_y, pitch, neighbor_sgd = _resolve_currency_headers(merged_hdr)
+            hdr_words = merged_hdr
+
     tenor_words = ocr_words_in_box(img, (0.0, 0.15, 0.30, 0.96), psms=(11, 6), include_inverted=True)
-
-    usd_hits = [w for w in hdr_words if str(w["alnum"]) == "usd"]
-    sgd_hits = [w for w in hdr_words if str(w["alnum"]) == "sgd"]
-
-    usd_hdr_x = sum(float(w["cx"]) for w in usd_hits) / len(usd_hits) if usd_hits else None
-    sgd_hdr_x = sum(float(w["cx"]) for w in sgd_hits) / len(sgd_hits) if sgd_hits else None
 
     usd_fixed_x: Optional[float] = None
     sgd_fixed_x: Optional[float] = None
@@ -287,9 +445,12 @@ def detect_column_and_row_anchors(
     y_first, y_last, matched_rows = infer_tenor_row_bounds(tenor_words)
 
     diag_parts = [
-        f"usd_hdr={round(usd_hdr_x, 4) if usd_hdr_x else None}",
-        f"sgd_hdr={round(sgd_hdr_x, 4) if sgd_hdr_x else None}",
-        f"matched_rows={[(i, round(y, 4)) for i, y in matched_rows[:8]]}",
+        f"usd_hdr={round(usd_hdr_x, 4) if usd_hdr_x is not None else None}({usd_src})",
+        f"sgd_hdr={round(sgd_hdr_x, 4) if sgd_hdr_x is not None else None}({sgd_src})",
+        f"hdr_band_y={round(band_y, 4) if band_y is not None else None}",
+        f"pitch={round(pitch, 4) if pitch is not None else None}",
+        f"neighbor_sgd={round(neighbor_sgd, 4) if neighbor_sgd is not None else None}",
+        f"matched_rows={[(i, round(y, 4)) for i, y in matched_rows]}",
     ]
     if usd_fixed_x is None or sgd_fixed_x is None:
         sample_hdr = [(w["text"], round(float(w["cx"]), 3), round(float(w["cy"]), 3)) for w in hdr_words[:25]]
@@ -385,9 +546,11 @@ def extract_usd_sgd_fixed(
 
     diag = (
         f"img={img.width}x{img.height} | "
-        f"usd_x={round(usd_x, 4) if usd_x else None} | sgd_x={round(sgd_x, 4) if sgd_x else None} | "
+        f"usd_x={round(usd_x, 4) if usd_x is not None else None} | "
+        f"sgd_x={round(sgd_x, 4) if sgd_x is not None else None} | "
         f"half_w={round(half_w, 4)} | "
-        f"y_rows=({round(y_first, 4) if y_first else None}, {round(y_last, 4) if y_last else None}) | "
+        f"y_rows=({round(y_first, 4) if y_first is not None else None}, "
+        f"{round(y_last, 4) if y_last is not None else None}) | "
         f"{anchor_diag} | usd={usd_dbg} | sgd={sgd_dbg}"
     )
     return rate_date, used_query_date, usd_rates, sgd_rates, diag
