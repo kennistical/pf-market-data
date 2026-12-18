@@ -14,6 +14,7 @@ on:
       - "PRULink Fund NAV Daily Rates"
       - "Cash Funds Daily and Historical NAV Rates"
       - "Fetch FD Quotes"
+      - "Gold and Silver Historical OHLC"
     types:
       - completed
   workflow_dispatch:
