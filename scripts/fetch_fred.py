@@ -4,8 +4,8 @@
 Source:   https://api.stlouisfed.org/fred/series/observations  (one call per series)
 Key:      free FRED API key, read from the environment variable FRED_API_KEY
 Outputs:  data/history/ust_yields.csv, fed_target_rate.csv, crude_oil.csv, us_cpi.csv,
-          us_core_pce.csv, djia.csv, sp500.csv, nasdaqcom.csv, and _corrections_fred.csv
-          (only when FRED revises a stored value)
+          us_core_pce.csv, djia.csv, sp500.csv, nasdaqcom.csv, dxy_fred-h10_derived.csv,
+          and _corrections_fred.csv (only when FRED revises a stored value)
 Schedule: weekdays 22:13 UTC (about 6:13 AM SGT next day), see .github/workflows/fred_group.yml
 
 How history works
@@ -22,7 +22,7 @@ import os
 import sys
 import time
 from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 
 import requests
 
@@ -37,8 +37,12 @@ TIMEOUT_SECONDS = 30
 MAX_ATTEMPTS = 3
 EARLIEST = date(1900, 1, 1)   # earlier than any FRED series, so "start" = full history
 
-# kind "wide":    one row per date, one column per series
-# kind "changes": only dates on which the Fed target range changed (FOMC decisions)
+DXY_CONSTANT = Decimal("50.14348112")
+DXY_START = date(1999, 1, 4)  # first trading day of EUR (DEXUSEU)
+
+# kind "wide":      one row per date, one column per series
+# kind "changes":   only dates on which the Fed target range changed (FOMC decisions)
+# kind "dxy_proxy": ICE geometric DXY formula over complete 6-leg FRED H.10 dates >= 1999-01-04
 JOBS = [
     {
         "file": "ust_yields.csv", "kind": "wide", "date_header": "Date",
@@ -81,6 +85,20 @@ JOBS = [
         "file": "nasdaqcom.csv", "kind": "wide", "date_header": "Date",
         "series": [("NASDAQCOM", "NASDAQCOM")],
         "stale_days": 10, "lo": Decimal("10"), "hi": Decimal("100000"),
+    },
+    {
+        "file": "dxy_fred-h10_derived.csv", "kind": "dxy_proxy", "date_header": "Date",
+        "series": [("DEXUSEU", "EURUSD"), ("DEXJPUS", "USDJPY"), ("DEXUSUK", "GBPUSD"),
+                   ("DEXCAUS", "USDCAD"), ("DEXSDUS", "USDSEK"), ("DEXSZUS", "USDCHF")],
+        "weights": {
+            "DEXUSEU": Decimal("-0.576"),
+            "DEXJPUS": Decimal("0.136"),
+            "DEXUSUK": Decimal("-0.119"),
+            "DEXCAUS": Decimal("0.091"),
+            "DEXSDUS": Decimal("0.042"),
+            "DEXSZUS": Decimal("0.036"),
+        },
+        "stale_days": 21, "lo": Decimal("0.1"), "hi": Decimal("500"),
     },
 ]
 
@@ -181,6 +199,32 @@ def build_changes(job, got):
     return header, rows
 
 
+def build_dxy_proxy(job, got):
+    """Compute ICE geometric DXY proxy for dates >= 1999-01-04 where all 6 H.10 legs exist."""
+    header = [job["date_header"], "DXY_Proxy"] + [name for _, name in job["series"]]
+    common_dates = set.intersection(*(set(s) for s in got.values()))
+    weights = job["weights"]
+    rows = {}
+    with localcontext() as ctx:
+        ctx.prec = 50
+        for d in sorted(common_dates):
+            if d < DXY_START:
+                continue
+            ln_sum = Decimal("0")
+            vals = {}
+            for sid, name in job["series"]:
+                raw = got[sid][d]
+                vals[name] = raw
+                ln_sum += weights[sid] * Decimal(raw).ln()
+            dxy = (DXY_CONSTANT * ln_sum.exp()).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+            if not (Decimal("40") <= dxy <= Decimal("200")):
+                raise JobError(f"DXY_Proxy: value {dxy} on {d} outside 40 to 200")
+            row = {"DXY_Proxy": f"{dxy:.3f}"}
+            row.update(vals)
+            rows[d.isoformat()] = row
+    return header, rows
+
+
 def run_job(session, job):
     got = {}
     for sid, _ in job["series"]:
@@ -189,9 +233,20 @@ def run_job(session, job):
     newest = max(max(s) for s in got.values())
     if newest < date.today() - timedelta(days=job["stale_days"]):
         raise JobError(f"newest observation {newest} is older than {job['stale_days']} days")
-    header, rows = (build_changes if job["kind"] == "changes" else build_wide)(job, got)
+    if job["kind"] == "changes":
+        header, rows = build_changes(job, got)
+    elif job["kind"] == "dxy_proxy":
+        header, rows = build_dxy_proxy(job, got)
+    else:
+        header, rows = build_wide(job, got)
     if not rows:
         raise JobError("no rows to write")
+    if job["kind"] == "dxy_proxy":
+        newest_complete = date.fromisoformat(max(rows))
+        if newest_complete < date.today() - timedelta(days=job["stale_days"]):
+            raise JobError(
+                f"newest complete observation {newest_complete} is older than {job['stale_days']} days"
+            )
     s = store.merge_master(OUT_DIR, job["file"], header, rows, CORR_FILE)
     mode = "SEEDED" if s["created"] else "merged"
     print(f"OK   {job['file']} {mode}: {s['total']} rows, oldest {s['oldest']}, newest {s['newest']}; "
