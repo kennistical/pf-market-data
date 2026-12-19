@@ -1,0 +1,3481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>US Dollar Index (DXY Proxy) · Personal Finance Dashboards</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #0f172a;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --pos: #22c55e;
+      --pos-soft: rgba(34, 197, 94, 0.14);
+      --neg: #f43f5e;
+      --neg-soft: rgba(244, 63, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --purple: #a78bfa;
+      --teal: #2dd4bf;
+      --gold: #fbbf24;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(circle at 12% 0%, #13203d 0%, var(--bg) 42%);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      text-decoration: none;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .home-link:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .home-link svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+      letter-spacing: -0.02em;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .title-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .meta-info {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: right;
+      line-height: 1.45;
+      padding-top: 2px;
+    }
+
+    .intro-note {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.86rem;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+
+    .intro-note strong {
+      color: #f8fafc;
+    }
+
+    .lag-banner {
+      display: none;
+      background: var(--warn-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      margin-bottom: 12px;
+    }
+
+    .lag-banner.visible {
+      display: block;
+    }
+
+    .error-banner {
+      display: none;
+      background: var(--neg-soft);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fecdd3;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    .section-nav {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 22px;
+    }
+
+    .section-nav-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .jump-link {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      text-decoration: none;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel-2);
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .jump-link:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .page-section {
+      margin-bottom: 28px;
+      scroll-margin-top: 16px;
+    }
+
+    .section-heading-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 7px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+    }
+
+    .section-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .return-top-wrap {
+      display: flex;
+      align-items: center;
+    }
+
+    .return-top-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .return-top-link:hover {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.45);
+      background: var(--accent-soft);
+    }
+
+    .return-top-link svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    /* Cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .stat-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta.pos {
+      color: #4ade80;
+      background: var(--pos-soft);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .stat-delta.neg {
+      color: #fb7185;
+      background: var(--neg-soft);
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+
+    .stat-delta.warn {
+      color: #fbbf24;
+      background: var(--warn-soft);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .stat-delta.accent {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .range-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      position: relative;
+      margin: 4px 0 2px;
+      overflow: hidden;
+    }
+
+    .range-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    /* Controls */
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .mode-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .mode-btn, .tool-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+      font-family: inherit;
+    }
+
+    .tool-btn {
+      background: var(--panel);
+      border-color: var(--border-strong);
+    }
+
+    .mode-btn:hover:not(:disabled), .tool-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+    }
+
+    .mode-btn.active, .tool-btn.active {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+    }
+
+    .mode-btn:disabled, .tool-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    select.ctrl-select {
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    select.ctrl-select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Panels & Charts */
+    .chart-panel, .table-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .chart-note {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 390px;
+      width: 100%;
+    }
+
+    .mini-chart-wrap {
+      position: relative;
+      height: 230px;
+      width: 100%;
+      margin-bottom: 14px;
+    }
+
+    /* Two-column grids */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .three-col-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      min-width: 480px;
+    }
+
+    th {
+      text-align: right;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border-strong);
+      padding: 8px 9px;
+      white-space: nowrap;
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+    }
+
+    td {
+      text-align: right;
+      padding: 7px 9px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.75);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.highlight-row td {
+      background: rgba(56, 189, 248, 0.07);
+    }
+
+    .val-pos { color: #4ade80; font-weight: 600; }
+    .val-neg { color: #fb7185; font-weight: 600; }
+    .val-warn { color: #fbbf24; font-weight: 600; }
+    .val-accent { color: var(--accent); font-weight: 600; }
+    .val-muted { color: var(--muted); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      border: 1px solid var(--border-strong);
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .badge.pos { color: #4ade80; background: var(--pos-soft); border-color: rgba(34, 197, 94, 0.35); }
+    .badge.neg { color: #fb7185; background: var(--neg-soft); border-color: rgba(244, 63, 94, 0.35); }
+    .badge.warn { color: #fbbf24; background: var(--warn-soft); border-color: rgba(245, 158, 11, 0.35); }
+    .badge.accent { color: var(--accent); background: var(--accent-soft); border-color: rgba(56, 189, 248, 0.35); }
+
+    /* Regime Bar */
+    .regime-bar-wrap {
+      margin: 10px 0 12px;
+    }
+
+    .regime-bar {
+      display: flex;
+      height: 22px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+    }
+
+    .regime-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #0b1120;
+      transition: opacity 0.2s ease;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .regime-seg.dim {
+      opacity: 0.48;
+    }
+
+    .regime-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .regime-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: #cbd5e1;
+    }
+
+    .regime-pill.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #f8fafc;
+      font-weight: 700;
+    }
+
+    .regime-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .mini-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mini-stat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .mini-stat-k {
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .mini-stat-v {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-stat-s {
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Seasonality heatmap */
+    .season-table {
+      min-width: 780px;
+    }
+
+    .season-table th, .season-table td {
+      text-align: center;
+      padding: 7px 6px;
+    }
+
+    .season-table th:first-child, .season-table td:first-child {
+      text-align: left;
+      min-width: 112px;
+    }
+
+    .hm-cell {
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* Cross-Asset Strip */
+    .cross-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .cross-chip {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .cross-chip:hover {
+      border-color: var(--border-strong);
+      background: #162033;
+    }
+
+    .cross-chip.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .cross-chip.unavailable {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .cross-chip-name {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cross-chip-val {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cross-chip-meta {
+      font-size: 0.67rem;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    /* SG Investor Lens */
+    .lens-box {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(17, 24, 39, 0.95));
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 14px;
+    }
+
+    .lens-summary {
+      font-size: 0.83rem;
+      color: #cbd5e1;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      line-height: 1.5;
+    }
+
+    .panel-note {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+
+    /* Footnote & Source */
+    .methodology-note {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.77rem;
+      color: #cbd5e1;
+      line-height: 1.55;
+      margin-top: 28px;
+    }
+
+    .methodology-note h3 {
+      margin: 0 0 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: 0.01em;
+    }
+
+    .methodology-note p {
+      margin: 6px 0;
+    }
+
+    .methodology-formula {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      background: rgba(2, 6, 23, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: #bae6fd;
+      overflow-x: auto;
+      margin: 8px 0;
+      white-space: nowrap;
+    }
+
+    .val-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .val-mini-item {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+
+    .val-mini-k {
+      font-size: 0.67rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .val-mini-v {
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+      margin-top: 1px;
+    }
+
+    .footer-note {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 12px;
+      padding: 0 2px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 1100px) {
+      .cross-strip {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .two-col-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .cross-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .mini-stats-grid, .val-mini-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .three-col-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 12px 10px 28px;
+      }
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+      .meta-info {
+        text-align: left;
+      }
+      .chart-wrap {
+        height: 310px;
+      }
+      .mini-chart-wrap {
+        height: 200px;
+      }
+      .chart-panel, .table-panel {
+        padding: 12px;
+      }
+      .jump-link {
+        font-size: 0.72rem;
+        padding: 3px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="top">
+    <header class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"></path>
+          </svg>
+        </a>
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h1>US Dollar Index (DXY Proxy)</h1>
+            <span class="title-tag">FRED H.10 Derived</span>
+          </div>
+        </div>
+      </div>
+      <div class="meta-info" id="metaInfo">Rendered: --<br />Loading US Dollar Index dataset...</div>
+    </header>
+
+    <p class="intro-note">
+      Composite <strong>US Dollar Index (DXY Proxy)</strong> reconstructed from Federal Reserve Board H.10 noon buying rates (12:00 PM ET) using ICE's geometric basket weights from January 1999 onward. Only the composite index is displayed here. US bank holidays are omitted rather than forward-filled, and published H.10 releases trail live spot markets on a weekly cadence.
+    </p>
+
+    <div class="lag-banner" id="lagBanner" role="status"></div>
+    <div class="error-banner" id="errorBanner" role="alert"></div>
+
+    <nav class="section-nav" aria-label="Page sections">
+      <span class="section-nav-label">Jump to:</span>
+      <a class="jump-link" href="#sec-summary">Executive Summary</a>
+      <a class="jump-link" href="#sec-chart">Trend &amp; Cycle Chart</a>
+      <a class="jump-link" href="#sec-signals">Technical &amp; Regime Signals</a>
+      <a class="jump-link" href="#sec-horizons">Multi-Horizon Returns</a>
+      <a class="jump-link" href="#sec-seasonality">Annual &amp; Seasonality</a>
+      <a class="jump-link" href="#sec-cross-asset">Cross-Asset Intelligence</a>
+    </nav>
+
+    <!-- SECTION 1: EXECUTIVE SUMMARY -->
+    <section class="page-section" id="sec-summary">
+      <div class="section-heading-row">
+        <div>
+          <h2 class="section-title">1. Executive Summary</h2>
+          <div class="section-sub">Latest complete Federal Reserve H.10 observation, 52-week band, secular percentile, and trend context</div>
+        </div>
+        <div class="return-top-wrap">
+          <a class="return-top-link" href="#top" aria-label="Back to top">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 6v9a5 5 0 0 1-10 0V5"></path>
+              <path d="M3 9l4-4 4 4"></path>
+            </svg>
+            Back to Top
+          </a>
+        </div>
+      </div>
+
+      <div class="cards-grid">
+        <div class="stat-card">
+          <div class="stat-label">Latest DXY Proxy (H.10 Noon ET)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="card1-val">--</div>
+            <div class="stat-delta" id="card1-delta">--</div>
+          </div>
+          <div class="stat-sub" id="card1-sub">Loading latest observation...</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">52-Week Range (252 Sessions)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="card2-val">--</div>
+            <div class="stat-delta" id="card2-badge">--</div>
+          </div>
+          <div class="range-bar" aria-hidden="true">
+            <div class="range-bar-fill" id="card2-bar-fill"></div>
+          </div>
+          <div class="stat-sub" id="card2-sub">Loading 52W high / low...</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">Secular Cycle Regime (1999–Present)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="card3-val">--</div>
+            <div class="stat-delta" id="card3-badge">--</div>
+          </div>
+          <div class="stat-sub" id="card3-sub">Loading historical percentile...</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label" id="card4-label">Trend &amp; 1Y Return Context</div>
+          <div class="stat-main">
+            <div class="stat-value" id="card4-val">--</div>
+            <div class="stat-delta" id="card4-delta">--</div>
+          </div>
+          <div class="stat-sub" id="card4-sub">Loading moving averages...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: INTERACTIVE CHART -->
+    <section class="page-section" id="sec-chart">
+      <div class="section-heading-row">
+        <div>
+          <h2 class="section-title">2. Trend, Cycle &amp; Volatility Chart</h2>
+          <div class="section-sub">Proportional UTC calendar time axis · Full daily history used for all moving averages and metrics</div>
+        </div>
+        <div class="return-top-wrap">
+          <a class="return-top-link" href="#top" aria-label="Back to top">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 6v9a5 5 0 0 1-10 0V5"></path>
+              <path d="M3 9l4-4 4 4"></path>
+            </svg>
+            Back to Top
+          </a>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="mode-group" id="mainRangeGroup" role="group" aria-label="Timeframe selector">
+          <button class="mode-btn" data-range="1M">1M</button>
+          <button class="mode-btn" data-range="3M">3M</button>
+          <button class="mode-btn" data-range="6M">6M</button>
+          <button class="mode-btn" data-range="YTD">YTD</button>
+          <button class="mode-btn active" data-range="1Y">1Y</button>
+          <button class="mode-btn" data-range="2Y">2Y</button>
+          <button class="mode-btn" data-range="5Y">5Y</button>
+          <button class="mode-btn" data-range="10Y">10Y</button>
+          <button class="mode-btn" data-range="15Y">15Y</button>
+          <button class="mode-btn" data-range="20Y">20Y</button>
+          <button class="mode-btn" data-range="ALL">All</button>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="mode-group" id="mainScaleGroup" role="group" aria-label="Scale selector">
+            <button class="mode-btn active" data-scale="linear">Linear</button>
+            <button class="mode-btn" data-scale="logarithmic">Log</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-row" style="margin-top:-4px;">
+        <div class="mode-group" id="mainViewGroup" role="group" aria-label="Chart view selector">
+          <button class="mode-btn active" data-view="price">Price &amp; MAs</button>
+          <button class="mode-btn" data-view="indexed">Indexed (Start = 100)</button>
+          <button class="mode-btn" data-view="drawdown">Drawdown (% Below ATH)</button>
+          <button class="mode-btn" data-view="vol">Realized Volatility</button>
+          <button class="mode-btn" data-view="yoy">Rolling YoY %</button>
+        </div>
+      </div>
+
+      <div class="chart-panel">
+        <div class="chart-header">
+          <h3 class="chart-title" id="mainChartTitle">DXY Proxy &amp; Moving Averages</h3>
+          <div class="chart-note" id="mainChartNote">Daily H.10 series</div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="mainChartCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: TECHNICAL & REGIME SIGNALS -->
+    <section class="page-section" id="sec-signals">
+      <div class="section-heading-row">
+        <div>
+          <h2 class="section-title">3. Technical &amp; Secular Cycle Signals</h2>
+          <div class="section-sub">Daily momentum, trend structure, volatility percentile, and historical distribution since 1999</div>
+        </div>
+        <div class="return-top-wrap">
+          <a class="return-top-link" href="#top" aria-label="Back to top">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 6v9a5 5 0 0 1-10 0V5"></path>
+              <path d="M3 9l4-4 4 4"></path>
+            </svg>
+            Back to Top
+          </a>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="table-panel">
+          <h3 class="chart-title" style="margin-bottom:10px;">Technical &amp; Momentum Readout</h3>
+          <div class="table-wrap">
+            <table style="min-width:380px;">
+              <thead>
+                <tr>
+                  <th>Indicator</th>
+                  <th>Value</th>
+                  <th>Signal</th>
+                  <th style="text-align:left;">Context</th>
+                </tr>
+              </thead>
+              <tbody id="techTableBody">
+                <tr><td colspan="4" class="val-muted" style="text-align:center;">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="table-panel">
+          <h3 class="chart-title" style="margin-bottom:6px;">Historical Level Distribution (1999–Present)</h3>
+          <div class="chart-note">Share of all complete H.10 trading days spent inside each DXY Proxy band</div>
+          <div class="regime-bar-wrap">
+            <div class="regime-bar" id="regimeBar"></div>
+            <div class="regime-legend" id="regimeLegend"></div>
+          </div>
+
+          <div class="mini-stats-grid" id="cycleStatsGrid"></div>
+
+          <h4 style="margin:10px 0 6px;font-size:0.8rem;color:#cbd5e1;font-weight:700;">Decade Breakdown</h4>
+          <div class="table-wrap">
+            <table style="min-width:380px;">
+              <thead>
+                <tr>
+                  <th>Decade</th>
+                  <th>Mean</th>
+                  <th>Median</th>
+                  <th>Min</th>
+                  <th>Max</th>
+                  <th>Days</th>
+                </tr>
+              </thead>
+              <tbody id="decadeTableBody">
+                <tr><td colspan="6" class="val-muted" style="text-align:center;">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: MULTI-HORIZON RETURNS -->
+    <section class="page-section" id="sec-horizons">
+      <div class="section-heading-row">
+        <div>
+          <h2 class="section-title">4. Multi-Horizon Performance</h2>
+          <div class="section-sub">Calendar-cutoff lookbacks anchored to the latest complete observation (no forward-filling across holidays)</div>
+        </div>
+        <div class="return-top-wrap">
+          <a class="return-top-link" href="#top" aria-label="Back to top">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 6v9a5 5 0 0 1-10 0V5"></path>
+              <path d="M3 9l4-4 4 4"></path>
+            </svg>
+            Back to Top
+          </a>
+        </div>
+      </div>
+
+      <div class="table-panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Horizon</th>
+                <th>Reference Date</th>
+                <th>Ref Level</th>
+                <th>Latest Level</th>
+                <th>Point Change</th>
+                <th>Cumul. %</th>
+                <th>Annualized %/yr</th>
+                <th>Period High</th>
+                <th>Period Low</th>
+              </tr>
+            </thead>
+            <tbody id="horizonTableBody">
+              <tr><td colspan="9" class="val-muted" style="text-align:center;">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel-note" id="horizonNote">Annualized rates are shown for horizons spanning roughly 11 months or longer using exact elapsed calendar days (365.25 basis). Reference Date picks the latest available observation on or before the target calendar cutoff.</div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: CALENDAR-YEAR & SEASONALITY -->
+    <section class="page-section" id="sec-seasonality">
+      <div class="section-heading-row">
+        <div>
+          <h2 class="section-title">5. Calendar-Year Returns &amp; Monthly Seasonality</h2>
+          <div class="section-sub">Annual total index moves, intra-year drawdowns, realized volatility, and completed-month seasonal tendencies</div>
+        </div>
+        <div class="return-top-wrap">
+          <a class="return-top-link" href="#top" aria-label="Back to top">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 6v9a5 5 0 0 1-10 0V5"></path>
+              <path d="M3 9l4-4 4 4"></path>
+            </svg>
+            Back to Top
+          </a>
+        </div>
+      </div>
+
+      <div class="table-panel" style="margin-bottom:14px;">
+        <div class="controls-row" style="margin-bottom:10px;">
+          <h3 class="chart-title">Calendar-Year Performance</h3>
+          <div class="mode-group" id="annualFilterGroup" role="group" aria-label="Annual table filter">
+            <button class="mode-btn active" data-filter="10Y">Last 10 Yrs</button>
+            <button class="mode-btn" data-filter="2010">2010+</button>
+            <button class="mode-btn" data-filter="ALL">All (1999+)</button>
+          </div>
+        </div>
+
+        <div class="mini-chart-wrap">
+          <canvas id="annualChartCanvas"></canvas>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th>Start</th>
+                <th>End / Latest</th>
+                <th>Chg (pts)</th>
+                <th>Return %</th>
+                <th>Year High</th>
+                <th>Year Low</th>
+                <th>Max Intra-Yr DD</th>
+                <th>Ann. Vol</th>
+                <th>Days</th>
+              </tr>
+            </thead>
+            <tbody id="annualTableBody">
+              <tr><td colspan="10" class="val-muted" style="text-align:center;">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel-note">* 1999 uses the first available observation (1999-01-04) as its starting anchor. Subsequent years measure from the final close of the prior calendar year. The current year shows YTD figures through the latest complete H.10 observation.</div>
+      </div>
+
+      <div class="table-panel">
+        <div class="controls-row" style="margin-bottom:10px;">
+          <h3 class="chart-title">12-Month Seasonality Matrix (Completed Months)</h3>
+          <div class="mode-group" id="seasonFilterGroup" role="group" aria-label="Seasonality sample window">
+            <button class="mode-btn active" data-sample="ALL">Full (1999+)</button>
+            <button class="mode-btn" data-sample="2010">2010+</button>
+            <button class="mode-btn" data-sample="10Y">Last 10 Full Yrs</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="season-table">
+            <thead id="seasonTableHead"></thead>
+            <tbody id="seasonTableBody"></tbody>
+          </table>
+        </div>
+        <div class="panel-note" id="seasonNote">Month-over-month return uses exact month-end to prior month-end closes. Any incomplete in-progress month is excluded from averages and win rates.</div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: CROSS-ASSET INTELLIGENCE -->
+    <section class="page-section" id="sec-cross-asset">
+      <div class="section-heading-row">
+        <div>
+          <h2 class="section-title">6. Cross-Asset Macro &amp; SG Investor Intelligence</h2>
+          <div class="section-sub">Independent comparisons across SGD FX/policy, US rates &amp; inflation, US equities, and commodities (graceful per-series loading)</div>
+        </div>
+        <div class="return-top-wrap">
+          <a class="return-top-link" href="#top" aria-label="Back to top">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 6v9a5 5 0 0 1-10 0V5"></path>
+              <path d="M3 9l4-4 4 4"></path>
+            </svg>
+            Back to Top
+          </a>
+        </div>
+      </div>
+
+      <div class="cross-strip" id="crossStatusStrip"></div>
+
+      <div class="chart-panel" style="margin-bottom:14px;">
+        <div class="controls-row">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <label for="crossSelect" style="font-size:0.75rem;color:var(--muted);font-weight:700;">Compare vs.</label>
+            <select id="crossSelect" class="ctrl-select" aria-label="Select cross-asset benchmark"></select>
+            <div class="mode-group" id="crossModeGroup" role="group" aria-label="Cross-asset chart mode">
+              <button class="mode-btn active" data-cmode="dual">Dual Axis</button>
+              <button class="mode-btn" data-cmode="indexed">Indexed (100)</button>
+              <button class="mode-btn" data-cmode="corr">Rolling Corr</button>
+            </div>
+            <select id="crossCorrWin" class="ctrl-select" aria-label="Rolling correlation window" style="display:none;"></select>
+            <button type="button" class="tool-btn" id="crossInvertBtn" title="Invert right Y-axis for inverse relationships">Invert Right Axis</button>
+          </div>
+          <div class="mode-group" id="crossRangeGroup" role="group" aria-label="Cross-asset timeframe">
+            <button class="mode-btn" data-crange="6M">6M</button>
+            <button class="mode-btn active" data-crange="1Y">1Y</button>
+            <button class="mode-btn" data-crange="2Y">2Y</button>
+            <button class="mode-btn" data-crange="5Y">5Y</button>
+            <button class="mode-btn" data-crange="10Y">10Y</button>
+            <button class="mode-btn" data-crange="ALL">All</button>
+          </div>
+        </div>
+
+        <div class="chart-header">
+          <h3 class="chart-title" id="crossChartTitle">DXY Proxy vs. Comparison Series</h3>
+          <div class="chart-note" id="crossChartNote">Aligns strictly on overlapping valid observations</div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="crossChartCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="table-panel">
+        <div class="chart-header" style="margin-bottom:8px;">
+          <h3 class="chart-title">Multi-Window Correlation Matrix vs. DXY Proxy</h3>
+          <div class="chart-note">Uses log-returns for price/FX assets and first differences (Δ) for rates, yields, and CPI YoY to avoid spurious trend correlation</div>
+        </div>
+        <div class="table-wrap">
+          <table style="min-width:780px;">
+            <thead>
+              <tr>
+                <th>Benchmark</th>
+                <th>Category</th>
+                <th>Method</th>
+                <th>Latest Obs</th>
+                <th>3M</th>
+                <th>1Y</th>
+                <th>3Y</th>
+                <th>5Y</th>
+                <th>Full Overlap</th>
+                <th>Pairs (n)</th>
+              </tr>
+            </thead>
+            <tbody id="crossMatrixBody">
+              <tr><td colspan="10" class="val-muted" style="text-align:center;">Loading cross-asset benchmarks...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel-note">Daily benchmarks align strictly on shared dates (no forward-filling across holidays). The Federal Reserve target midpoint uses step-alignment from each effective change date. Weekly S$NEER matches each week-ending date to the latest DXY Proxy observation within the prior 6 calendar days. Monthly US CPI YoY uses exact 12-month prior matches against month-end DXY Proxy closes. WTI observations at or below zero (April 2020) are skipped in log-return and indexed calculations.</div>
+      </div>
+
+      <div class="lens-box">
+        <div class="chart-header" style="margin-bottom:10px;">
+          <h3 class="chart-title">SG Investor FX &amp; Gold Pass-Through Snapshot (1-Year Window)</h3>
+          <div class="chart-note">Deterministic calculation from loaded USD/SGD, S$NEER, and Gold series</div>
+        </div>
+        <div class="three-col-grid" id="sgLensGrid"></div>
+        <div class="lens-summary" id="sgLensSummary">Waiting for optional cross-asset datasets...</div>
+      </div>
+    </section>
+
+    <!-- METHODOLOGY & EMPIRICAL VALIDATION FOOTNOTE -->
+    <aside class="methodology-note" aria-label="Methodology and validation notes">
+      <h3>Methodology &amp; Empirical Validation (FRED H.10 Proxy vs. Spot US Dollar Index)</h3>
+      <p>
+        This composite index replicates ICE's exact geometric US Dollar Index formula using Federal Reserve Board H.10 noon buying rates (12:00 PM ET) rounded to three decimal places:
+      </p>
+      <div class="methodology-formula">
+        DXY Proxy = 50.14348112 × EURUSD<sup>−0.576</sup> × USDJPY<sup>+0.136</sup> × GBPUSD<sup>−0.119</sup> × USDCAD<sup>+0.091</sup> × USDSEK<sup>+0.042</sup> × USDCHF<sup>+0.036</sup>
+      </div>
+      <p>
+        The raw constituent exchange rates are stored alongside the composite strictly for auditability and revision tracking; this dashboard intentionally displays only the derived <strong>DXY Proxy</strong> index. Because Federal Reserve H.10 is published weekly on Mondays for the prior week, the latest reading naturally lags live spot quotes by roughly one to two weeks. US bank holidays are omitted rather than forward-filled.
+      </p>
+      <div class="val-mini-grid">
+        <div class="val-mini-item">
+          <div class="val-mini-k">Validation Overlap</div>
+          <div class="val-mini-v">6,971 days</div>
+          <div class="mini-stat-s">1999-01-04 to 2026-12-11</div>
+        </div>
+        <div class="val-mini-item">
+          <div class="val-mini-k">Level Corr (r / R²)</div>
+          <div class="val-mini-v">0.9999 / 0.9998</div>
+          <div class="mini-stat-s">Mean bias +0.006 pts</div>
+        </div>
+        <div class="val-mini-item">
+          <div class="val-mini-k">Typical Gap (MAE)</div>
+          <div class="val-mini-v">0.11 pts (med 0.07)</div>
+          <div class="mini-stat-s">98.3% within ±0.50 pts</div>
+        </div>
+        <div class="val-mini-item">
+          <div class="val-mini-k">Return Alignment</div>
+          <div class="val-mini-v">0.867D / 0.979W / 0.995M</div>
+          <div class="mini-stat-s">99.8% inside daily H–L</div>
+        </div>
+      </div>
+      <p>
+        Across 1999–2026 (7,007 complete H.10 days; 283 US bank holidays omitted; 164 benchmark trading days absent from complete H.10 prints), 90.0% of matched sessions land within ±0.25 pts and 99.9% within ±1.00 pt, with annual average tilt within ±0.02 pts every year since 2004 (no structural drift). The largest single-day gap was <strong>1.84 pts on 2009-03-18</strong>, when an afternoon Federal Reserve policy announcement moved spot markets after the 12:00 PM ET fixing—still inside that session's 83.960–87.099 High–Low range.
+      </p>
+      <p>
+        <strong>Practical reading guide:</strong> High confidence for secular charts, multi-week, monthly, and annual trends. Use caution for closing-bell day-to-day comparisons on major afternoon news/Fed days (moves after noon roll into the next H.10 business day) or on quiet flat days (~0.1% moves).
+      </p>
+    </aside>
+
+    <div class="footer-note" id="sourceLine">
+      Source: Federal Reserve Board H.10 foreign exchange releases (derived US Dollar Index composite), read-only. Optional cross-asset overlays are sourced from Monetary Authority of Singapore exchange-rate and S$NEER releases, US Treasury constant-maturity yields, Federal Reserve target range history, Bureau of Labor Statistics CPI, major US equity index histories, and spot precious-metal/crude-oil benchmarks.
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    // Internal relative data locations (never displayed in visible UI or errors)
+    const DATA_URLS = {
+      dxy: "../data/history/dxy_fred-h10_derived.csv",
+      fxSgd: "../data/history/fx_sgd_history.csv",
+      sneer: "../data/history/sneer.csv",
+      ust: "../data/history/ust_yields.csv",
+      fed: "../data/history/fed_target_rate.csv",
+      cpi: "../data/history/us_cpi.csv",
+      sp500: "../data/history/sp500.csv",
+      nasdaq: "../data/history/nasdaqcom.csv",
+      djia: "../data/history/djia.csv",
+      gold: "../data/history/gold_usd.csv",
+      crude: "../data/history/crude_oil.csv",
+    };
+
+    const CROSS_DEFS = [
+      { key: "usdsgd", label: "USD/SGD", shortLabel: "USD/SGD", cat: "SGD & Policy", freq: "daily", method: "Log-Return", color: "#38bdf8", unit: "", decimals: 4, canIndex: true, isRate: false, allowNegative: false },
+      { key: "sneer", label: "MAS S$NEER", shortLabel: "S$NEER", cat: "SGD & Policy", freq: "weekly", method: "Weekly Log-Ret", color: "#2dd4bf", unit: "", decimals: 2, canIndex: true, isRate: false, allowNegative: false },
+      { key: "ust2y", label: "US 2Y Yield", shortLabel: "US 2Y", cat: "US Rates", freq: "daily", method: "Δ Yield (pp)", color: "#a78bfa", unit: "%", decimals: 2, canIndex: false, isRate: true, allowNegative: true },
+      { key: "ust10y", label: "US 10Y Yield", shortLabel: "US 10Y", cat: "US Rates", freq: "daily", method: "Δ Yield (pp)", color: "#c084fc", unit: "%", decimals: 2, canIndex: false, isRate: true, allowNegative: true },
+      { key: "fedMid", label: "Fed Target Mid", shortLabel: "Fed Mid", cat: "US Rates", freq: "step", method: "Δ Step Rate", color: "#f59e0b", unit: "%", decimals: 2, canIndex: false, isRate: true, allowNegative: false },
+      { key: "cpiYoy", label: "US CPI YoY", shortLabel: "US CPI YoY", cat: "US Inflation", freq: "monthly", method: "Monthly Δ pp", color: "#fb923c", unit: "%", decimals: 2, canIndex: false, isRate: true, allowNegative: true },
+      { key: "sp500", label: "S&P 500", shortLabel: "S&P 500", cat: "US Equities", freq: "daily", method: "Log-Return", color: "#22c55e", unit: "", decimals: 2, canIndex: true, isRate: false, allowNegative: false },
+      { key: "nasdaq", label: "NASDAQ Composite", shortLabel: "NASDAQ", cat: "US Equities", freq: "daily", method: "Log-Return", color: "#4ade80", unit: "", decimals: 2, canIndex: true, isRate: false, allowNegative: false },
+      { key: "djia", label: "Dow Jones (DJIA)", shortLabel: "DJIA", cat: "US Equities", freq: "daily", method: "Log-Return", color: "#86efac", unit: "", decimals: 2, canIndex: true, isRate: false, allowNegative: false },
+      { key: "gold", label: "Gold (XAU/USD)", shortLabel: "Gold", cat: "Commodities", freq: "daily", method: "Log-Return", color: "#fbbf24", unit: "$", decimals: 2, canIndex: true, isRate: false, allowNegative: false },
+      { key: "brent", label: "Brent Crude", shortLabel: "Brent", cat: "Commodities", freq: "daily", method: "Log-Return", color: "#f43f5e", unit: "$", decimals: 2, canIndex: true, isRate: false, allowNegative: false },
+      { key: "wti", label: "WTI Crude", shortLabel: "WTI", cat: "Commodities", freq: "daily", method: "Log-Return*", color: "#fb7185", unit: "$", decimals: 2, canIndex: true, isRate: false, allowNegative: true },
+    ];
+
+    const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const REGIME_BANDS = [
+      { label: "< 80", name: "Very Weak", min: -Infinity, max: 80, color: "#38bdf8" },
+      { label: "80–90", name: "Weak", min: 80, max: 90, color: "#2dd4bf" },
+      { label: "90–100", name: "Neutral", min: 90, max: 100, color: "#94a3b8" },
+      { label: "100–110", name: "Strong", min: 100, max: 110, color: "#fbbf24" },
+      { label: "≥ 110", name: "Very Strong", min: 110, max: Infinity, color: "#f43f5e" },
+    ];
+
+    // Global state
+    const state = {
+      dxy: [],
+      derived: null,
+      cross: {},          // key -> sorted array of { date, ts, value }
+      crossLoaded: {},    // key -> boolean
+      mainRange: "1Y",
+      mainView: "price",
+      mainScale: "linear",
+      annualFilter: "10Y",
+      seasonSample: "ALL",
+      crossKey: "usdsgd",
+      crossMode: "dual",
+      crossRange: "1Y",
+      crossCorrWin: 90,
+      crossInvert: false,
+      charts: { main: null, annual: null, cross: null },
+    };
+
+    // Custom Chart.js v4 plugin for horizontal reference lines
+    const hLinesPlugin = {
+      id: "hLines",
+      beforeDatasetsDraw(chart) {
+        const cfg = chart.options.plugins && chart.options.plugins.hLines;
+        if (!cfg || !Array.isArray(cfg.lines) || !cfg.lines.length) return;
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea) return;
+        ctx.save();
+        for (const ln of cfg.lines) {
+          const yScale = scales[ln.scaleID || "y"];
+          if (!yScale || !Number.isFinite(ln.value)) continue;
+          if (ln.value < yScale.min || ln.value > yScale.max) continue;
+          const y = yScale.getPixelForValue(ln.value);
+          ctx.beginPath();
+          ctx.setLineDash(ln.dash || [5, 4]);
+          ctx.strokeStyle = ln.color || "rgba(148,163,184,0.45)";
+          ctx.lineWidth = ln.width || 1.2;
+          ctx.moveTo(chartArea.left, y);
+          ctx.lineTo(chartArea.right, y);
+          ctx.stroke();
+          if (ln.label) {
+            ctx.setLineDash([]);
+            ctx.font = "600 10px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+            ctx.fillStyle = ln.labelColor || ln.color || "#94a3b8";
+            ctx.textAlign = ln.align === "left" ? "left" : "right";
+            ctx.textBaseline = "bottom";
+            const x = ln.align === "left" ? chartArea.left + 6 : chartArea.right - 6;
+            ctx.fillText(ln.label, x, y - 3);
+          }
+        }
+        ctx.restore();
+      },
+    };
+    if (typeof Chart !== "undefined") {
+      Chart.register(hLinesPlugin);
+    }
+
+    // Security & formatting helpers
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function toNum(raw) {
+      if (raw === null || raw === undefined) return null;
+      const s = String(raw).trim();
+      if (!s || s === "." || s === "-" || s === "—" || /^(nan|null|n\/?a)$/i.test(s)) return null;
+      const n = Number(s.replace(/,/g, ""));
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function splitCSVLine(line) {
+      const out = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (line[i + 1] === '"') { cur += '"'; i++; }
+            else inQuotes = false;
+          } else {
+            cur += ch;
+          }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          out.push(cur);
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function parseCSVTable(text) {
+      const cleaned = String(text || "").replace(/^\uFEFF/, "");
+      const lines = cleaned.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) return { headers: [], rows: [] };
+      const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^"|"$/g, "").trim());
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        rows.push(splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim()));
+      }
+      return { headers, rows };
+    }
+
+    function normHeader(h) {
+      return String(h || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function findColIdx(headers, candidates) {
+      const normMap = headers.map(normHeader);
+      for (const c of candidates) {
+        const idx = normMap.indexOf(normHeader(c));
+        if (idx !== -1) return idx;
+      }
+      return -1;
+    }
+
+    function parseUtcMs(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || "").trim());
+      if (!m) return NaN;
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      if (!y || mo < 1 || mo > 12 || d < 1 || d > 31) return NaN;
+      return Date.UTC(y, mo - 1, d);
+    }
+
+    function msToIso(ms) {
+      const dt = new Date(ms);
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(dt.getUTCDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function shiftUtcIso(iso, { years = 0, months = 0, days = 0 } = {}) {
+      const ms = parseUtcMs(iso);
+      const dt = new Date(ms);
+      dt.setUTCFullYear(dt.getUTCFullYear() + years);
+      if (months) {
+        const targetDay = dt.getUTCDate();
+        dt.setUTCDate(1);
+        dt.setUTCMonth(dt.getUTCMonth() + months);
+        const daysInMonth = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
+        dt.setUTCDate(Math.min(targetDay, daysInMonth));
+      }
+      if (days) {
+        dt.setUTCDate(dt.getUTCDate() + days);
+      }
+      return msToIso(dt.getTime());
+    }
+
+    function diffDays(isoA, isoB) {
+      return Math.round((parseUtcMs(isoB) - parseUtcMs(isoA)) / 86400000);
+    }
+
+    function findAtOrBefore(rows, targetIso) {
+      let lo = 0, hi = rows.length - 1, ans = -1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (rows[mid].date <= targetIso) {
+          ans = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return ans;
+    }
+
+    function mean(arr) {
+      if (!arr.length) return null;
+      let s = 0;
+      for (let i = 0; i < arr.length; i++) s += arr[i];
+      return s / arr.length;
+    }
+
+    function stdPop(arr) {
+      if (arr.length < 2) return null;
+      const m = mean(arr);
+      let s = 0;
+      for (let i = 0; i < arr.length; i++) s += (arr[i] - m) * (arr[i] - m);
+      return Math.sqrt(s / arr.length);
+    }
+
+    function stdSample(arr) {
+      if (arr.length < 2) return null;
+      const m = mean(arr);
+      let s = 0;
+      for (let i = 0; i < arr.length; i++) s += (arr[i] - m) * (arr[i] - m);
+      return Math.sqrt(s / (arr.length - 1));
+    }
+
+    function quantileSorted(sorted, q) {
+      if (!sorted.length) return null;
+      const pos = (sorted.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      if (sorted[base + 1] !== undefined) {
+        return sorted[base] + rest * (sorted[base + 1] - sorted[base]);
+      }
+      return sorted[base];
+    }
+
+    function percentileOf(sorted, val) {
+      if (!sorted.length || !Number.isFinite(val)) return null;
+      let count = 0;
+      for (let i = 0; i < sorted.length; i++) {
+        if (sorted[i] <= val) count++;
+        else break;
+      }
+      return (count / sorted.length) * 100;
+    }
+
+    function pearson(xs, ys, minPairs = 15) {
+      if (xs.length !== ys.length || xs.length < minPairs) return null;
+      let sx = 0, sy = 0, n = 0;
+      for (let i = 0; i < xs.length; i++) {
+        if (Number.isFinite(xs[i]) && Number.isFinite(ys[i])) {
+          sx += xs[i]; sy += ys[i]; n++;
+        }
+      }
+      if (n < minPairs) return null;
+      const mx = sx / n, my = sy / n;
+      let num = 0, dx = 0, dy = 0;
+      for (let i = 0; i < xs.length; i++) {
+        if (!Number.isFinite(xs[i]) || !Number.isFinite(ys[i])) continue;
+        const a = xs[i] - mx, b = ys[i] - my;
+        num += a * b;
+        dx += a * a;
+        dy += b * b;
+      }
+      const den = Math.sqrt(dx * dy);
+      if (!Number.isFinite(den) || den === 0) return null;
+      return num / den;
+    }
+
+    function fmt(v, d = 3) {
+      return Number.isFinite(v) ? v.toFixed(d) : "—";
+    }
+
+    function fmtSigned(v, d = 3) {
+      if (!Number.isFinite(v)) return "—";
+      return `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(d)}`;
+    }
+
+    function fmtPct(v, d = 2, signed = true) {
+      if (!Number.isFinite(v)) return "—";
+      if (!signed) return `${v.toFixed(d)}%`;
+      return `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(d)}%`;
+    }
+
+    function fmtAssetVal(v, def) {
+      if (!Number.isFinite(v)) return "—";
+      const opts = { minimumFractionDigits: def.decimals, maximumFractionDigits: def.decimals };
+      const numStr = v.toLocaleString("en-US", opts);
+      if (def.unit === "$") return v < 0 ? `−$${Math.abs(v).toLocaleString("en-US", opts)}` : `$${numStr}`;
+      if (def.unit === "%") return `${numStr}%`;
+      return numStr;
+    }
+
+    function formatAxisTick(ms, spanDays) {
+      if (!Number.isFinite(ms)) return "";
+      const dt = new Date(ms);
+      const y = dt.getUTCFullYear();
+      const m = MONTH_NAMES[dt.getUTCMonth()];
+      const d = String(dt.getUTCDate()).padStart(2, "0");
+      if (spanDays <= 110) return `${d} ${m}`;
+      if (spanDays <= 820) return `${m} '${String(y).slice(2)}`;
+      return `${y}`;
+    }
+
+    function isoWeekKey(ms) {
+      const dt = new Date(ms);
+      const day = dt.getUTCDay() || 7;
+      dt.setUTCDate(dt.getUTCDate() - day + 1);
+      return msToIso(dt.getTime());
+    }
+
+    function downsamplePointsWeekly(points) {
+      // points: [{ x: ms, y: val|null, date: iso }, ...]
+      if (points.length <= 3000) return { data: points, sampled: false };
+      const map = new Map();
+      const nulls = [];
+      for (let i = 0; i < points.length; i++) {
+        const pt = points[i];
+        if (!Number.isFinite(pt.y)) {
+          nulls.push(pt);
+          continue;
+        }
+        map.set(isoWeekKey(pt.x), pt);
+      }
+      const sampled = Array.from(map.values()).concat(nulls).sort((a, b) => a.x - b.x);
+      const lastDaily = points[points.length - 1];
+      if (lastDaily && Number.isFinite(lastDaily.y)) {
+        const lastSampled = sampled[sampled.length - 1];
+        if (!lastSampled || lastSampled.x < lastDaily.x) sampled.push(lastDaily);
+      }
+      return { data: sampled, sampled: true };
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      el.textContent = msg;
+      el.classList.add("visible");
+    }
+
+    function getSgtTimestamp() {
+      try {
+        return new Date().toLocaleString("en-SG", {
+          timeZone: "Asia/Singapore",
+          year: "numeric",
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }) + " SGT";
+      } catch (_) {
+        return new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
+      }
+    }
+
+    function parseGenericSeries(text, dateCandidates, valCandidates, { allowNegative = false } = {}) {
+      const { headers, rows } = parseCSVTable(text);
+      const dIdx = findColIdx(headers, dateCandidates);
+      const vIdx = findColIdx(headers, valCandidates);
+      if (dIdx === -1 || vIdx === -1) return [];
+      const byDate = new Map();
+      for (const cols of rows) {
+        const date = (cols[dIdx] || "").slice(0, 10);
+        const ts = parseUtcMs(date);
+        if (!Number.isFinite(ts)) continue;
+        const val = toNum(cols[vIdx]);
+        if (val === null) continue;
+        if (!allowNegative && val <= 0) continue;
+        byDate.set(date, { date, ts, value: val });
+      }
+      return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function parseFedMidpoint(text) {
+      const { headers, rows } = parseCSVTable(text);
+      const dIdx = findColIdx(headers, ["effectivedate", "date"]);
+      const loIdx = findColIdx(headers, ["targetlower", "dfedtarl", "lower"]);
+      const hiIdx = findColIdx(headers, ["targetupper", "dfedtaru", "upper"]);
+      if (dIdx === -1 || loIdx === -1 || hiIdx === -1) return [];
+      const byDate = new Map();
+      for (const cols of rows) {
+        const date = (cols[dIdx] || "").slice(0, 10);
+        const ts = parseUtcMs(date);
+        if (!Number.isFinite(ts)) continue;
+        const lo = toNum(cols[loIdx]);
+        const hi = toNum(cols[hiIdx]);
+        if (lo === null || hi === null) continue;
+        byDate.set(date, { date, ts, value: (lo + hi) / 2 });
+      }
+      return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function parseCpiYoy(text) {
+      const raw = parseGenericSeries(text, ["date", "observationdate"], ["uscpisa", "cpiaucsl", "cpi"]);
+      if (!raw.length) return [];
+      const ymMap = new Map();
+      for (const r of raw) {
+        ymMap.set(r.date.slice(0, 7), r.value);
+      }
+      const out = [];
+      for (const r of raw) {
+        const y = Number(r.date.slice(0, 4));
+        const m = r.date.slice(5, 7);
+        const prevKey = `${y - 1}-${m}`;
+        const prev = ymMap.get(prevKey);
+        if (Number.isFinite(prev) && prev > 0) {
+          const yoy = ((r.value / prev) - 1) * 100;
+          out.push({ date: r.date, ts: r.ts, value: yoy, ym: r.date.slice(0, 7) });
+        }
+      }
+      return out;
+    }
+
+    // Derive full-history daily technical indicators on DXY Proxy
+    function computeDerived(rows) {
+      const n = rows.length;
+      const vals = rows.map((r) => r.value);
+      const ma20 = new Array(n).fill(null);
+      const ma50 = new Array(n).fill(null);
+      const ma200 = new Array(n).fill(null);
+      const bbUpper = new Array(n).fill(null);
+      const bbLower = new Array(n).fill(null);
+      const bbPctB = new Array(n).fill(null);
+      const rsi14 = new Array(n).fill(null);
+      const ddPct = new Array(n).fill(null);
+      const vol30 = new Array(n).fill(null);
+      const vol90 = new Array(n).fill(null);
+      const yoy252 = new Array(n).fill(null);
+      const logRets = new Array(n).fill(null);
+
+      // Running prefix sum for fast MAs
+      const ps = new Array(n + 1).fill(0);
+      for (let i = 0; i < n; i++) ps[i + 1] = ps[i] + vals[i];
+
+      let runningAth = -Infinity;
+      let athIdx = 0;
+      let minVal = Infinity;
+      let minIdx = 0;
+
+      for (let i = 0; i < n; i++) {
+        if (vals[i] > runningAth) { runningAth = vals[i]; athIdx = i; }
+        if (vals[i] < minVal) { minVal = vals[i]; minIdx = i; }
+        ddPct[i] = ((vals[i] / runningAth) - 1) * 100;
+
+        if (i > 0 && vals[i] > 0 && vals[i - 1] > 0) {
+          logRets[i] = Math.log(vals[i] / vals[i - 1]);
+        }
+
+        if (i >= 19) {
+          const m = (ps[i + 1] - ps[i - 19]) / 20;
+          ma20[i] = m;
+          let sumSq = 0;
+          for (let j = i - 19; j <= i; j++) sumSq += (vals[j] - m) * (vals[j] - m);
+          const sd = Math.sqrt(sumSq / 20);
+          bbUpper[i] = m + 2 * sd;
+          bbLower[i] = m - 2 * sd;
+          bbPctB[i] = sd > 0 ? (vals[i] - bbLower[i]) / (bbUpper[i] - bbLower[i]) : 0.5;
+        }
+        if (i >= 49) ma50[i] = (ps[i + 1] - ps[i - 49]) / 50;
+        if (i >= 199) ma200[i] = (ps[i + 1] - ps[i - 199]) / 200;
+
+        if (i >= 30) {
+          const slice = [];
+          for (let j = i - 29; j <= i; j++) {
+            if (Number.isFinite(logRets[j])) slice.push(logRets[j]);
+          }
+          if (slice.length >= 20) vol30[i] = stdSample(slice) * Math.sqrt(252) * 100;
+        }
+        if (i >= 90) {
+          const slice = [];
+          for (let j = i - 89; j <= i; j++) {
+            if (Number.isFinite(logRets[j])) slice.push(logRets[j]);
+          }
+          if (slice.length >= 60) vol90[i] = stdSample(slice) * Math.sqrt(252) * 100;
+        }
+        if (i >= 252 && vals[i - 252] > 0) {
+          yoy252[i] = ((vals[i] / vals[i - 252]) - 1) * 100;
+        }
+      }
+
+      // Wilder RSI-14
+      if (n > 14) {
+        let sumGain = 0, sumLoss = 0;
+        for (let i = 1; i <= 14; i++) {
+          const chg = vals[i] - vals[i - 1];
+          if (chg >= 0) sumGain += chg;
+          else sumLoss -= chg;
+        }
+        let avgGain = sumGain / 14;
+        let avgLoss = sumLoss / 14;
+        rsi14[14] = avgLoss === 0 ? (avgGain === 0 ? 50 : 100) : 100 - 100 / (1 + avgGain / avgLoss);
+        for (let i = 15; i < n; i++) {
+          const chg = vals[i] - vals[i - 1];
+          const gain = chg > 0 ? chg : 0;
+          const loss = chg < 0 ? -chg : 0;
+          avgGain = (avgGain * 13 + gain) / 14;
+          avgLoss = (avgLoss * 13 + loss) / 14;
+          rsi14[i] = avgLoss === 0 ? (avgGain === 0 ? 50 : 100) : 100 - 100 / (1 + avgGain / avgLoss);
+        }
+      }
+
+      // Last Golden/Death Cross
+      let crossType = null, crossDate = null, crossSessionsAgo = null;
+      for (let i = n - 1; i >= 200; i--) {
+        if (ma50[i] === null || ma200[i] === null || ma50[i - 1] === null || ma200[i - 1] === null) continue;
+        const curDiff = ma50[i] - ma200[i];
+        const prevDiff = ma50[i - 1] - ma200[i - 1];
+        if (curDiff >= 0 && prevDiff < 0) {
+          crossType = "Golden Cross"; crossDate = rows[i].date; crossSessionsAgo = n - 1 - i; break;
+        }
+        if (curDiff < 0 && prevDiff >= 0) {
+          crossType = "Death Cross"; crossDate = rows[i].date; crossSessionsAgo = n - 1 - i; break;
+        }
+      }
+
+      const sortedVals = vals.slice().sort((a, b) => a - b);
+      const validVol30 = vol30.filter(Number.isFinite).sort((a, b) => a - b);
+      const validYoy = yoy252.filter(Number.isFinite);
+
+      return {
+        ma20, ma50, ma200, bbUpper, bbLower, bbPctB, rsi14, ddPct, vol30, vol90, yoy252, logRets,
+        athVal: runningAth, athDate: rows[athIdx].date,
+        minVal, minDate: rows[minIdx].date,
+        sortedVals,
+        meanVal: mean(vals),
+        medianVal: quantileSorted(sortedVals, 0.5),
+        stdVal: stdPop(vals),
+        p10: quantileSorted(sortedVals, 0.1),
+        p25: quantileSorted(sortedVals, 0.25),
+        p75: quantileSorted(sortedVals, 0.75),
+        p90: quantileSorted(sortedVals, 0.9),
+        validVol30,
+        meanYoy: mean(validYoy),
+        crossType, crossDate, crossSessionsAgo,
+      };
+    }
+
+    function getRegimeBand(val) {
+      for (const b of REGIME_BANDS) {
+        if (val >= b.min && val < b.max) return b;
+      }
+      return REGIME_BANDS[2];
+    }
+
+    // Section 1: Summary Cards
+    function renderSummary() {
+      const rows = state.dxy;
+      const d = state.derived;
+      const n = rows.length;
+      const latest = rows[n - 1];
+      const prev = n >= 2 ? rows[n - 2] : null;
+      const prev5 = n >= 6 ? rows[n - 6] : null;
+
+      // Lag notice
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const lagDays = diffDays(latest.date, todayIso);
+      const lagEl = document.getElementById("lagBanner");
+      if (lagDays >= 5) {
+        lagEl.innerHTML = `<strong>Weekly Release Cadence:</strong> Latest complete Federal Reserve H.10 observation is <strong>${escapeHtml(latest.date)}</strong> (${lagDays} calendar days prior to ${escapeHtml(todayIso)}). H.10 noon buying rates update weekly on Mondays covering the preceding week.`;
+        lagEl.classList.add("visible");
+      } else {
+        lagEl.classList.remove("visible");
+      }
+
+      document.getElementById("metaInfo").innerHTML =
+        `Rendered: ${escapeHtml(getSgtTimestamp())}<br />Latest H.10 Obs: <strong>${escapeHtml(latest.date)}</strong> · ${n.toLocaleString("en-US")} days (${escapeHtml(rows[0].date)} to ${escapeHtml(latest.date)})`;
+
+      // Card 1: Latest DXY Proxy
+      document.getElementById("card1-val").textContent = fmt(latest.value, 3);
+      const d1El = document.getElementById("card1-delta");
+      if (prev) {
+        const chg = latest.value - prev.value;
+        const pct = ((latest.value / prev.value) - 1) * 100;
+        d1El.textContent = `${fmtPct(pct)} (${fmtSigned(chg, 3)})`;
+        d1El.className = `stat-delta ${chg >= 0 ? "pos" : "neg"}`;
+        const wText = prev5 ? ` · 5-session: ${fmtPct(((latest.value / prev5.value) - 1) * 100)} (${escapeHtml(prev5.date)})` : "";
+        document.getElementById("card1-sub").innerHTML = `Obs: <strong>${escapeHtml(latest.date)}</strong> · Prev: ${fmt(prev.value, 3)} (${escapeHtml(prev.date)})${wText}`;
+      } else {
+        d1El.textContent = "—";
+        document.getElementById("card1-sub").textContent = `Obs: ${latest.date}`;
+      }
+
+      // Card 2: 52W Range
+      const win52 = rows.slice(Math.max(0, n - 252));
+      let hi52 = win52[0], lo52 = win52[0];
+      for (const r of win52) {
+        if (r.value > hi52.value) hi52 = r;
+        if (r.value < lo52.value) lo52 = r;
+      }
+      const pos52 = hi52.value > lo52.value ? ((latest.value - lo52.value) / (hi52.value - lo52.value)) * 100 : 50;
+      const distHi = ((latest.value / hi52.value) - 1) * 100;
+      document.getElementById("card2-val").textContent = `${pos52.toFixed(1)}%`;
+      const b2 = document.getElementById("card2-badge");
+      b2.textContent = `${fmtPct(distHi)} vs 52W High`;
+      b2.className = `stat-delta ${pos52 >= 75 ? "warn" : pos52 <= 25 ? "accent" : ""}`;
+      document.getElementById("card2-bar-fill").style.width = `${Math.max(0, Math.min(100, pos52))}%`;
+      document.getElementById("card2-sub").innerHTML =
+        `52W High: <strong>${fmt(hi52.value, 3)}</strong> (${escapeHtml(hi52.date)})<br />52W Low: <strong>${fmt(lo52.value, 3)}</strong> (${escapeHtml(lo52.date)})`;
+
+      // Card 3: Secular Cycle Regime
+      const pctRank = percentileOf(d.sortedVals, latest.value);
+      const band = getRegimeBand(latest.value);
+      document.getElementById("card3-val").textContent = `${pctRank.toFixed(1)}th pct`;
+      const b3 = document.getElementById("card3-badge");
+      b3.textContent = band.name;
+      b3.className = `stat-delta ${latest.value >= 100 ? "warn" : latest.value < 90 ? "accent" : ""}`;
+      document.getElementById("card3-sub").innerHTML =
+        `Median: <strong>${fmt(d.medianVal, 3)}</strong> · Range: ${fmt(d.minVal, 2)} (${escapeHtml(d.minDate.slice(0, 4))}) – ${fmt(d.athVal, 2)} (${escapeHtml(d.athDate.slice(0, 4))})`;
+
+      // Card 4: Trend & USD/SGD Investor Lens (fallback to 1Y DXY return + 30D vol)
+      const ma200Val = d.ma200[n - 1];
+      const ma50Val = d.ma50[n - 1];
+      const vs200 = Number.isFinite(ma200Val) ? ((latest.value / ma200Val) - 1) * 100 : null;
+      const fxRows = state.cross.usdsgd;
+      const cut1Y = shiftUtcIso(latest.date, { years: -1 });
+      const idx1YDxy = findAtOrBefore(rows, cut1Y);
+      const ret1YDxy = idx1YDxy >= 0 ? ((latest.value / rows[idx1YDxy].value) - 1) * 100 : null;
+
+      if (fxRows && fxRows.length > 50) {
+        const fxLatest = fxRows[fxRows.length - 1];
+        const fxIdx1Y = findAtOrBefore(fxRows, shiftUtcIso(fxLatest.date, { years: -1 }));
+        const fxRet1Y = fxIdx1Y >= 0 ? ((fxLatest.value / fxRows[fxIdx1Y].value) - 1) * 100 : null;
+        document.getElementById("card4-label").textContent = "MA200 Trend & 1Y USD/SGD";
+        document.getElementById("card4-val").textContent = fmtPct(vs200);
+        const d4 = document.getElementById("card4-delta");
+        d4.textContent = Number.isFinite(ma50Val) && Number.isFinite(ma200Val)
+          ? (ma50Val >= ma200Val ? "Golden Cross" : "Death Cross")
+          : "Trend";
+        d4.className = `stat-delta ${Number.isFinite(ma50Val) && Number.isFinite(ma200Val) && ma50Val >= ma200Val ? "pos" : "neg"}`;
+        document.getElementById("card4-sub").innerHTML =
+          `vs MA200 (${fmt(ma200Val, 2)}) · 1Y DXY: <strong>${fmtPct(ret1YDxy)}</strong><br />1Y USD/SGD: <strong>${fmtPct(fxRet1Y)}</strong> (spot ${fxLatest.value.toFixed(4)} on ${escapeHtml(fxLatest.date)})`;
+      } else {
+        document.getElementById("card4-label").textContent = "Trend vs MA200 & 1Y Return";
+        document.getElementById("card4-val").textContent = fmtPct(vs200);
+        const d4 = document.getElementById("card4-delta");
+        d4.textContent = Number.isFinite(ma50Val) && Number.isFinite(ma200Val)
+          ? (ma50Val >= ma200Val ? "Golden Cross" : "Death Cross")
+          : "Trend";
+        d4.className = `stat-delta ${Number.isFinite(ma50Val) && Number.isFinite(ma200Val) && ma50Val >= ma200Val ? "pos" : "neg"}`;
+        document.getElementById("card4-sub").innerHTML =
+          `MA200: <strong>${fmt(ma200Val, 2)}</strong> · 1Y DXY: <strong>${fmtPct(ret1YDxy)}</strong> · 30D Vol: <strong>${fmt(d.vol30[n - 1], 1)}%</strong>`;
+      }
+    }
+
+    // Timeframe cutoff helper
+    function getRangeCutoff(latestIso, rangeKey) {
+      switch (rangeKey) {
+        case "1M": return shiftUtcIso(latestIso, { months: -1 });
+        case "3M": return shiftUtcIso(latestIso, { months: -3 });
+        case "6M": return shiftUtcIso(latestIso, { months: -6 });
+        case "YTD": return `${Number(latestIso.slice(0, 4)) - 1}-12-31`;
+        case "1Y": return shiftUtcIso(latestIso, { years: -1 });
+        case "2Y": return shiftUtcIso(latestIso, { years: -2 });
+        case "5Y": return shiftUtcIso(latestIso, { years: -5 });
+        case "10Y": return shiftUtcIso(latestIso, { years: -10 });
+        case "15Y": return shiftUtcIso(latestIso, { years: -15 });
+        case "20Y": return shiftUtcIso(latestIso, { years: -20 });
+        default: return "1900-01-01";
+      }
+    }
+
+    // Section 2: Main Chart
+    function renderMainChart() {
+      if (typeof Chart === "undefined") {
+        showError("Charting library failed to load. Please check your network connection.");
+        return;
+      }
+      const rows = state.dxy;
+      const d = state.derived;
+      const latest = rows[rows.length - 1];
+      const cutoff = getRangeCutoff(latest.date, state.mainRange);
+      let startIdx = 0;
+      if (state.mainRange !== "ALL") {
+        const idx = findAtOrBefore(rows, cutoff);
+        startIdx = state.mainRange === "YTD" ? Math.min(rows.length - 1, Math.max(0, idx)) : Math.max(0, idx);
+      }
+
+      const view = state.mainView;
+      const isPriceView = view === "price";
+      // Auto-disable Log scale on non-price views
+      const logBtn = document.querySelector('#mainScaleGroup button[data-scale="logarithmic"]');
+      if (!isPriceView) {
+        state.mainScale = "linear";
+        if (logBtn) logBtn.disabled = true;
+      } else if (logBtn) {
+        logBtn.disabled = false;
+      }
+      document.querySelectorAll("#mainScaleGroup .mode-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.scale === state.mainScale);
+      });
+
+      const sliceIndices = [];
+      for (let i = startIdx; i < rows.length; i++) sliceIndices.push(i);
+      const xMin = rows[startIdx].ts;
+      const xMax = latest.ts;
+      const spanDays = Math.max(1, Math.round((xMax - xMin) / 86400000));
+
+      let datasets = [];
+      let hLines = [];
+      let yLabel = "";
+      let titleText = "";
+      let yFmt = (v) => v.toFixed(1);
+      let isSampled = false;
+
+      if (view === "price") {
+        titleText = "DXY Proxy & Moving Averages";
+        yLabel = "Index Level";
+        const pRaw = sliceIndices.map((i) => ({ x: rows[i].ts, y: rows[i].value, date: rows[i].date }));
+        const m50Raw = sliceIndices.map((i) => ({ x: rows[i].ts, y: d.ma50[i], date: rows[i].date }));
+        const m200Raw = sliceIndices.map((i) => ({ x: rows[i].ts, y: d.ma200[i], date: rows[i].date }));
+        const pDs = downsamplePointsWeekly(pRaw);
+        const m50Ds = downsamplePointsWeekly(m50Raw);
+        const m200Ds = downsamplePointsWeekly(m200Raw);
+        isSampled = pDs.sampled;
+        datasets = [
+          {
+            label: "DXY Proxy",
+            data: pDs.data,
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56,189,248,0.10)",
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            fill: false,
+            spanGaps: false,
+            tension: 0,
+          },
+          {
+            label: "MA50",
+            data: m50Ds.data,
+            borderColor: "#fbbf24",
+            borderWidth: 1.4,
+            pointRadius: 0,
+            pointHoverRadius: 3,
+            spanGaps: false,
+            tension: 0,
+          },
+          {
+            label: "MA200",
+            data: m200Ds.data,
+            borderColor: "#f43f5e",
+            borderWidth: 1.5,
+            borderDash: [5, 3],
+            pointRadius: 0,
+            pointHoverRadius: 3,
+            spanGaps: false,
+            tension: 0,
+          },
+        ];
+        hLines = [
+          { value: 100, label: "100.0 Pivot", color: "rgba(226,232,240,0.28)", dash: [4, 4], align: "left" },
+          { value: d.medianVal, label: `Median ${fmt(d.medianVal, 2)}`, color: "rgba(167,139,250,0.5)", dash: [6, 4], align: "right" },
+        ];
+        yFmt = (v) => v.toFixed(1);
+      } else if (view === "indexed") {
+        titleText = "DXY Proxy — Indexed (Start = 100)";
+        yLabel = "Index (Start = 100)";
+        const base = rows[startIdx].value;
+        const idxRaw = sliceIndices.map((i) => ({ x: rows[i].ts, y: (rows[i].value / base) * 100, date: rows[i].date }));
+        const ds = downsamplePointsWeekly(idxRaw);
+        isSampled = ds.sampled;
+        datasets = [{
+          label: `Indexed (${rows[startIdx].date} = 100)`,
+          data: ds.data,
+          borderColor: "#2dd4bf",
+          backgroundColor: "rgba(45,212,191,0.12)",
+          borderWidth: 2,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          fill: false,
+          spanGaps: false,
+          tension: 0,
+        }];
+        hLines = [{ value: 100, label: "Base 100.0", color: "rgba(148,163,184,0.5)", dash: [5, 4], align: "left" }];
+        yFmt = (v) => v.toFixed(1);
+      } else if (view === "drawdown") {
+        titleText = "Drawdown (% Below Running 1999–Present ATH)";
+        yLabel = "Drawdown %";
+        const ddRaw = sliceIndices.map((i) => ({ x: rows[i].ts, y: d.ddPct[i], date: rows[i].date }));
+        const ds = downsamplePointsWeekly(ddRaw);
+        isSampled = ds.sampled;
+        datasets = [{
+          label: "Drawdown %",
+          data: ds.data,
+          borderColor: "#f43f5e",
+          backgroundColor: "rgba(244,63,94,0.18)",
+          borderWidth: 1.8,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          fill: true,
+          spanGaps: false,
+          tension: 0,
+        }];
+        hLines = [{ value: 0, label: "ATH (0%)", color: "rgba(226,232,240,0.4)", dash: [3, 3], align: "left" }];
+        yFmt = (v) => `${v.toFixed(1)}%`;
+      } else if (view === "vol") {
+        titleText = "Annualized Realized Volatility (30D & 90D)";
+        yLabel = "Volatility % (Ann.)";
+        const v30Raw = sliceIndices.map((i) => ({ x: rows[i].ts, y: d.vol30[i], date: rows[i].date }));
+        const v90Raw = sliceIndices.map((i) => ({ x: rows[i].ts, y: d.vol90[i], date: rows[i].date }));
+        const ds30 = downsamplePointsWeekly(v30Raw);
+        const ds90 = downsamplePointsWeekly(v90Raw);
+        isSampled = ds30.sampled;
+        datasets = [
+          {
+            label: "30D Realized Vol",
+            data: ds30.data,
+            borderColor: "#38bdf8",
+            borderWidth: 1.7,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            spanGaps: false,
+            tension: 0,
+          },
+          {
+            label: "90D Realized Vol",
+            data: ds90.data,
+            borderColor: "#fbbf24",
+            borderWidth: 1.8,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            spanGaps: false,
+            tension: 0,
+          },
+        ];
+        const medVol = quantileSorted(d.validVol30, 0.5);
+        if (Number.isFinite(medVol)) {
+          hLines = [{ value: medVol, label: `30D Median ${medVol.toFixed(1)}%`, color: "rgba(148,163,184,0.45)", dash: [5, 4], align: "right" }];
+        }
+        yFmt = (v) => `${v.toFixed(1)}%`;
+      } else {
+        titleText = "Rolling 1-Year Change (252 Trading Sessions)";
+        yLabel = "YoY Change %";
+        const yoyRaw = sliceIndices.map((i) => ({ x: rows[i].ts, y: d.yoy252[i], date: rows[i].date }));
+        const ds = downsamplePointsWeekly(yoyRaw);
+        isSampled = ds.sampled;
+        datasets = [{
+          label: "252-Session YoY %",
+          data: ds.data,
+          borderColor: "#a78bfa",
+          backgroundColor: "rgba(167,139,250,0.14)",
+          borderWidth: 1.9,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          fill: true,
+          spanGaps: false,
+          tension: 0,
+        }];
+        hLines = [
+          { value: 0, label: "0.0%", color: "rgba(226,232,240,0.45)", dash: [4, 4], align: "left" },
+        ];
+        if (Number.isFinite(d.meanYoy)) {
+          hLines.push({ value: d.meanYoy, label: `Hist Mean ${fmtPct(d.meanYoy, 1)}`, color: "rgba(251,191,36,0.5)", dash: [6, 4], align: "right" });
+        }
+        yFmt = (v) => `${v.toFixed(1)}%`;
+      }
+
+      document.getElementById("mainChartTitle").textContent = titleText;
+      document.getElementById("mainChartNote").textContent =
+        `${rows[startIdx].date} to ${latest.date} · ${isSampled ? "Weekly last-close sampling for rendering (full daily used in all calculations)" : `${sliceIndices.length.toLocaleString("en-US")} daily sessions`}`;
+
+      if (state.charts.main) {
+        state.charts.main.destroy();
+        state.charts.main = null;
+      }
+
+      const ctx = document.getElementById("mainChartCanvas").getContext("2d");
+      state.charts.main = new Chart(ctx, {
+        type: "line",
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            hLines: { lines: hLines },
+            legend: {
+              display: datasets.length > 1,
+              position: "top",
+              align: "start",
+              labels: { color: "#cbd5e1", boxWidth: 14, font: { size: 11 } },
+            },
+            tooltip: {
+              backgroundColor: "rgba(15,23,42,0.95)",
+              borderColor: "#334155",
+              borderWidth: 1,
+              titleColor: "#f8fafc",
+              bodyColor: "#e2e8f0",
+              callbacks: {
+                title(items) {
+                  if (!items.length) return "";
+                  const iso = msToIso(items[0].parsed.x);
+                  return isSampled ? `${iso} (weekly sample)` : iso;
+                },
+                label(item) {
+                  const v = item.parsed.y;
+                  if (!Number.isFinite(v)) return `${item.dataset.label}: —`;
+                  if (view === "price" || view === "indexed") return `${item.dataset.label}: ${v.toFixed(3)}`;
+                  return `${item.dataset.label}: ${view === "vol" ? v.toFixed(2) + "%" : fmtPct(v, 2)}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              type: "linear",
+              min: xMin,
+              max: xMax,
+              grid: { color: "rgba(30,41,59,0.55)" },
+              ticks: {
+                color: "#94a3b8",
+                maxTicksLimit: 9,
+                font: { size: 11 },
+                callback: (val) => formatAxisTick(val, spanDays),
+              },
+            },
+            y: {
+              type: state.mainScale,
+              position: "right",
+              title: { display: true, text: yLabel, color: "#94a3b8", font: { size: 11 } },
+              grid: { color: "rgba(30,41,59,0.55)" },
+              ticks: {
+                color: "#94a3b8",
+                font: { size: 11 },
+                callback: (v) => yFmt(Number(v)),
+              },
+            },
+          },
+        },
+      });
+    }
+
+    // Section 3: Technical & Secular Cycle Signals
+    function renderSignals() {
+      const rows = state.dxy;
+      const d = state.derived;
+      const n = rows.length;
+      const i = n - 1;
+      const spot = rows[i].value;
+
+      const ma20 = d.ma20[i], ma50 = d.ma50[i], ma200 = d.ma200[i];
+      const dist20 = ma20 ? ((spot / ma20) - 1) * 100 : null;
+      const dist50 = ma50 ? ((spot / ma50) - 1) * 100 : null;
+      const dist200 = ma200 ? ((spot / ma200) - 1) * 100 : null;
+      const mult200 = ma200 ? spot / ma200 : null;
+      const spread50_200 = ma50 && ma200 ? ma50 - ma200 : null;
+      const rsi = d.rsi14[i];
+      const bbU = d.bbUpper[i], bbL = d.bbLower[i], bbB = d.bbPctB[i];
+      const v30 = d.vol30[i], v90 = d.vol90[i];
+      const v30Pct = Number.isFinite(v30) ? percentileOf(d.validVol30, v30) : null;
+      const dd = d.ddPct[i];
+
+      const win52 = rows.slice(Math.max(0, n - 252));
+      let hi52 = -Infinity, lo52 = Infinity;
+      for (const r of win52) {
+        if (r.value > hi52) hi52 = r.value;
+        if (r.value < lo52) lo52 = r.value;
+      }
+      const pos52 = hi52 > lo52 ? ((spot - lo52) / (hi52 - lo52)) * 100 : 50;
+
+      const techRows = [
+        {
+          name: "20D Moving Avg",
+          val: fmt(ma20, 3),
+          badge: dist20 >= 0 ? ["Above", "pos"] : ["Below", "neg"],
+          ctx: `${fmtPct(dist20)} vs spot`,
+        },
+        {
+          name: "50D Moving Avg",
+          val: fmt(ma50, 3),
+          badge: dist50 >= 0 ? ["Above", "pos"] : ["Below", "neg"],
+          ctx: `${fmtPct(dist50)} vs spot`,
+        },
+        {
+          name: "200D Moving Avg",
+          val: fmt(ma200, 3),
+          badge: dist200 >= 0 ? ["Bullish", "pos"] : ["Bearish", "neg"],
+          ctx: `${fmtPct(dist200)} · ${fmt(mult200, 3)}× multiple`,
+        },
+        {
+          name: "MA50 − MA200 Spread",
+          val: fmtSigned(spread50_200, 3),
+          badge: spread50_200 >= 0 ? ["Golden Cross", "pos"] : ["Death Cross", "neg"],
+          ctx: d.crossDate ? `Last cross ${d.crossDate} (${d.crossSessionsAgo}d ago)` : "—",
+        },
+        {
+          name: "Wilder RSI-14",
+          val: fmt(rsi, 1),
+          badge: rsi >= 70 ? ["Overbought", "neg"] : rsi <= 30 ? ["Oversold", "pos"] : ["Neutral", ""],
+          ctx: rsi >= 70 ? "≥ 70 stretched high" : rsi <= 30 ? "≤ 30 stretched low" : "30–70 balanced zone",
+        },
+        {
+          name: "Bollinger %B (20D, 2σ)",
+          val: Number.isFinite(bbB) ? `${(bbB * 100).toFixed(1)}%` : "—",
+          badge: bbB > 1 ? ["Above Upper", "warn"] : bbB < 0 ? ["Below Lower", "accent"] : ["Inside Band", ""],
+          ctx: `Band: ${fmt(bbL, 2)} – ${fmt(bbU, 2)}`,
+        },
+        {
+          name: "30D / 90D Realized Vol",
+          val: `${fmt(v30, 1)}% / ${fmt(v90, 1)}%`,
+          badge: v30Pct >= 80 ? ["Elevated", "warn"] : v30Pct <= 20 ? ["Compressed", "accent"] : ["Normal", ""],
+          ctx: Number.isFinite(v30Pct) ? `30D vol at ${v30Pct.toFixed(0)}th pct (1999+)` : "—",
+        },
+        {
+          name: "52W Range Position",
+          val: `${pos52.toFixed(1)}%`,
+          badge: pos52 >= 80 ? ["Near High", "warn"] : pos52 <= 20 ? ["Near Low", "accent"] : ["Mid-Range", ""],
+          ctx: `${fmt(lo52, 2)} – ${fmt(hi52, 2)}`,
+        },
+        {
+          name: "Drawdown vs 1999+ ATH",
+          val: fmtPct(dd, 2),
+          badge: dd > -5 ? ["Near Peak", "warn"] : dd < -25 ? ["Deep Discount", "accent"] : ["Off Peak", ""],
+          ctx: `ATH ${fmt(d.athVal, 3)} on ${d.athDate}`,
+        },
+      ];
+
+      document.getElementById("techTableBody").innerHTML = techRows.map((tr) => `
+        <tr>
+          <td style="font-weight:600;">${escapeHtml(tr.name)}</td>
+          <td style="font-weight:700;">${escapeHtml(tr.val)}</td>
+          <td><span class="badge ${tr.badge[1]}">${escapeHtml(tr.badge[0])}</span></td>
+          <td style="text-align:left;color:var(--muted);font-size:0.75rem;">${escapeHtml(tr.ctx)}</td>
+        </tr>
+      `).join("");
+
+      // Regime distribution bar
+      const counts = REGIME_BANDS.map(() => 0);
+      for (const r of rows) {
+        const idx = REGIME_BANDS.findIndex((b) => r.value >= b.min && r.value < b.max);
+        if (idx !== -1) counts[idx]++;
+      }
+      const activeBand = getRegimeBand(spot);
+
+      document.getElementById("regimeBar").innerHTML = REGIME_BANDS.map((b, idx) => {
+        const pct = (counts[idx] / n) * 100;
+        const isActive = b.label === activeBand.label;
+        return `<div class="regime-seg${isActive ? "" : " dim"}" style="width:${pct}%;background:${b.color};" title="${escapeHtml(b.label)} (${escapeHtml(b.name)}): ${counts[idx]} days (${pct.toFixed(1)}%)">${pct >= 9 ? pct.toFixed(0) + "%" : ""}</div>`;
+      }).join("");
+
+      document.getElementById("regimeLegend").innerHTML = REGIME_BANDS.map((b, idx) => {
+        const pct = (counts[idx] / n) * 100;
+        const isActive = b.label === activeBand.label;
+        return `<span class="regime-pill${isActive ? " active" : ""}"><span class="regime-dot" style="background:${b.color};"></span>${escapeHtml(b.label)}: ${pct.toFixed(1)}%${isActive ? " (Now)" : ""}</span>`;
+      }).join("");
+
+      document.getElementById("cycleStatsGrid").innerHTML = [
+        { k: "Mean / Std", v: `${fmt(d.meanVal, 2)}`, s: `σ = ${fmt(d.stdVal, 2)}` },
+        { k: "Median", v: `${fmt(d.medianVal, 2)}`, s: `P25–P75: ${fmt(d.p25, 1)}–${fmt(d.p75, 1)}` },
+        { k: "P10 / P90", v: `${fmt(d.p10, 1)} / ${fmt(d.p90, 1)}`, s: "80% historical band" },
+        { k: "All-Time Span", v: `${fmt(d.minVal, 2)} – ${fmt(d.athVal, 2)}`, s: `${d.minDate.slice(0, 4)} low · ${d.athDate.slice(0, 4)} high` },
+      ].map((it) => `
+        <div class="mini-stat-box">
+          <div class="mini-stat-k">${escapeHtml(it.k)}</div>
+          <div class="mini-stat-v">${escapeHtml(it.v)}</div>
+          <div class="mini-stat-s">${escapeHtml(it.s)}</div>
+        </div>
+      `).join("");
+
+      // Decade breakdown
+      const decMap = new Map();
+      for (const r of rows) {
+        const y = Number(r.date.slice(0, 4));
+        const dec = Math.floor(y / 10) * 10;
+        if (!decMap.has(dec)) decMap.set(dec, []);
+        decMap.get(dec).push(r.value);
+      }
+      const decKeys = Array.from(decMap.keys()).sort((a, b) => a - b);
+      document.getElementById("decadeTableBody").innerHTML = decKeys.map((dec) => {
+        const arr = decMap.get(dec).slice().sort((a, b) => a - b);
+        const label = dec === 1990 ? "1990s (1999)" : `${dec}s`;
+        const isCurrent = dec === decKeys[decKeys.length - 1];
+        return `<tr class="${isCurrent ? "highlight-row" : ""}">
+          <td style="font-weight:600;">${escapeHtml(label)}</td>
+          <td>${fmt(mean(arr), 2)}</td>
+          <td>${fmt(quantileSorted(arr, 0.5), 2)}</td>
+          <td>${fmt(arr[0], 2)}</td>
+          <td>${fmt(arr[arr.length - 1], 2)}</td>
+          <td class="val-muted">${arr.length.toLocaleString("en-US")}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    // Section 4: Multi-Horizon Performance
+    function renderHorizons() {
+      const rows = state.dxy;
+      const latest = rows[rows.length - 1];
+      const latestYr = Number(latest.date.slice(0, 4));
+
+      const specs = [
+        { label: "1D (Prior Obs)", type: "prev" },
+        { label: "1W (7D)", cutoff: shiftUtcIso(latest.date, { days: -7 }) },
+        { label: "2W (14D)", cutoff: shiftUtcIso(latest.date, { days: -14 }) },
+        { label: "1M", cutoff: shiftUtcIso(latest.date, { months: -1 }) },
+        { label: "3M", cutoff: shiftUtcIso(latest.date, { months: -3 }) },
+        { label: "6M", cutoff: shiftUtcIso(latest.date, { months: -6 }) },
+        { label: "YTD", cutoff: `${latestYr - 1}-12-31` },
+        { label: "1Y", cutoff: shiftUtcIso(latest.date, { years: -1 }) },
+        { label: "2Y", cutoff: shiftUtcIso(latest.date, { years: -2 }) },
+        { label: "3Y", cutoff: shiftUtcIso(latest.date, { years: -3 }) },
+        { label: "5Y", cutoff: shiftUtcIso(latest.date, { years: -5 }) },
+        { label: "10Y", cutoff: shiftUtcIso(latest.date, { years: -10 }) },
+        { label: "15Y", cutoff: shiftUtcIso(latest.date, { years: -15 }) },
+        { label: "20Y", cutoff: shiftUtcIso(latest.date, { years: -20 }) },
+        { label: "Since 1999", type: "all" },
+      ];
+
+      document.getElementById("horizonTableBody").innerHTML = specs.map((sp) => {
+        let refIdx = -1;
+        if (sp.type === "prev") refIdx = rows.length - 2;
+        else if (sp.type === "all") refIdx = 0;
+        else refIdx = findAtOrBefore(rows, sp.cutoff);
+
+        if (refIdx < 0) return "";
+        const ref = rows[refIdx];
+        const pts = latest.value - ref.value;
+        const pct = ((latest.value / ref.value) - 1) * 100;
+        const elapsed = diffDays(ref.date, latest.date);
+        const yrs = elapsed / 365.25;
+        const ann = elapsed >= 340 ? (((latest.value / ref.value) ** (1 / yrs)) - 1) * 100 : null;
+
+        let pHi = -Infinity, pLo = Infinity;
+        for (let k = refIdx; k < rows.length; k++) {
+          if (rows[k].value > pHi) pHi = rows[k].value;
+          if (rows[k].value < pLo) pLo = rows[k].value;
+        }
+        const cls = pts >= 0 ? "val-pos" : "val-neg";
+        return `<tr>
+          <td style="font-weight:600;">${escapeHtml(sp.label)}</td>
+          <td class="val-muted">${escapeHtml(ref.date)}</td>
+          <td>${fmt(ref.value, 3)}</td>
+          <td style="font-weight:600;">${fmt(latest.value, 3)}</td>
+          <td class="${cls}">${fmtSigned(pts, 3)}</td>
+          <td class="${cls}">${fmtPct(pct, 2)}</td>
+          <td class="${ann === null ? "val-muted" : cls}">${ann === null ? "—" : fmtPct(ann, 2) + "/yr"}</td>
+          <td>${fmt(pHi, 3)}</td>
+          <td>${fmt(pLo, 3)}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    // Section 5: Calendar-Year & Seasonality
+    function buildAnnualData() {
+      const rows = state.dxy;
+      const byYr = new Map();
+      for (const r of rows) {
+        const y = Number(r.date.slice(0, 4));
+        if (!byYr.has(y)) byYr.set(y, []);
+        byYr.get(y).push(r);
+      }
+      const years = Array.from(byYr.keys()).sort((a, b) => a - b);
+      const out = [];
+      let prevEnd = null;
+      for (const y of years) {
+        const arr = byYr.get(y);
+        const isFirst = prevEnd === null;
+        const startVal = isFirst ? arr[0].value : prevEnd;
+        const endVal = arr[arr.length - 1].value;
+        const chg = endVal - startVal;
+        const ret = ((endVal / startVal) - 1) * 100;
+
+        let hi = arr[0], lo = arr[0];
+        let runPeak = startVal, maxDd = 0;
+        const lr = [];
+        let lastPx = startVal;
+        for (let k = 0; k < arr.length; k++) {
+          const px = arr[k].value;
+          if (px > hi.value) hi = arr[k];
+          if (px < lo.value) lo = arr[k];
+          if (px > runPeak) runPeak = px;
+          const dd = ((px / runPeak) - 1) * 100;
+          if (dd < maxDd) maxDd = dd;
+          if (!(isFirst && k === 0) && px > 0 && lastPx > 0) lr.push(Math.log(px / lastPx));
+          lastPx = px;
+        }
+        const vol = lr.length >= 20 ? stdSample(lr) * Math.sqrt(252) * 100 : null;
+        out.push({
+          year: y, isFirst, isYtd: y === years[years.length - 1] && arr[arr.length - 1].date.slice(5) < "12-28",
+          startVal, endVal, chg, ret, hiVal: hi.value, hiDate: hi.date, loVal: lo.value, loDate: lo.date,
+          maxDd, vol, days: arr.length,
+        });
+        prevEnd = endVal;
+      }
+      return out;
+    }
+
+    function renderAnnual() {
+      if (typeof Chart === "undefined") return;
+      const all = buildAnnualData();
+      let filtered = all;
+      if (state.annualFilter === "10Y") filtered = all.slice(-10);
+      else if (state.annualFilter === "2010") filtered = all.filter((x) => x.year >= 2010);
+
+      // Mini bar chart (chronological left->right)
+      if (state.charts.annual) {
+        state.charts.annual.destroy();
+        state.charts.annual = null;
+      }
+      const ctx = document.getElementById("annualChartCanvas").getContext("2d");
+      state.charts.annual = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: filtered.map((x) => (x.isYtd ? `${x.year} YTD` : String(x.year))),
+          datasets: [{
+            label: "Annual Return %",
+            data: filtered.map((x) => x.ret),
+            backgroundColor: filtered.map((x) => x.ret >= 0 ? "rgba(34,197,94,0.72)" : "rgba(244,63,94,0.72)"),
+            borderColor: filtered.map((x) => x.ret >= 0 ? "#22c55e" : "#f43f5e"),
+            borderWidth: 1,
+            borderRadius: 4,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            hLines: { lines: [{ value: 0, color: "rgba(226,232,240,0.45)", dash: [], align: "left" }] },
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "rgba(15,23,42,0.95)",
+              borderColor: "#334155",
+              borderWidth: 1,
+              callbacks: {
+                label: (item) => `Return: ${fmtPct(item.parsed.y, 2)}`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: "#94a3b8", font: { size: 10 }, maxRotation: 45, autoSkip: true },
+            },
+            y: {
+              position: "right",
+              grid: { color: "rgba(30,41,59,0.55)" },
+              ticks: { color: "#94a3b8", font: { size: 10 }, callback: (v) => `${Number(v).toFixed(0)}%` },
+            },
+          },
+        },
+      });
+
+      // Table (newest year first)
+      const desc = filtered.slice().reverse();
+      document.getElementById("annualTableBody").innerHTML = desc.map((x) => {
+        const cls = x.ret >= 0 ? "val-pos" : "val-neg";
+        return `<tr class="${x.isYtd ? "highlight-row" : ""}">
+          <td style="font-weight:700;">${x.year}${x.isFirst ? "*" : ""}${x.isYtd ? ' <span class="badge accent">YTD</span>' : ""}</td>
+          <td>${fmt(x.startVal, 3)}</td>
+          <td style="font-weight:600;">${fmt(x.endVal, 3)}</td>
+          <td class="${cls}">${fmtSigned(x.chg, 3)}</td>
+          <td class="${cls}">${fmtPct(x.ret, 2)}</td>
+          <td>${fmt(x.hiVal, 2)} <span class="val-muted" style="font-size:0.7rem;">(${x.hiDate.slice(5)})</span></td>
+          <td>${fmt(x.loVal, 2)} <span class="val-muted" style="font-size:0.7rem;">(${x.loDate.slice(5)})</span></td>
+          <td class="val-neg">${fmtPct(x.maxDd, 2)}</td>
+          <td>${Number.isFinite(x.vol) ? x.vol.toFixed(1) + "%" : "—"}</td>
+          <td class="val-muted">${x.days}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function heatBg(val, maxAbs = 1.2) {
+      if (!Number.isFinite(val)) return "transparent";
+      const ratio = Math.min(1, Math.abs(val) / maxAbs);
+      const alpha = (0.08 + ratio * 0.42).toFixed(3);
+      return val >= 0 ? `rgba(34,197,94,${alpha})` : `rgba(244,63,94,${alpha})`;
+    }
+
+    function renderSeasonality() {
+      const rows = state.dxy;
+      // Aggregate to month-end last close
+      const mMap = new Map();
+      for (const r of rows) mMap.set(r.date.slice(0, 7), r);
+      const ymKeys = Array.from(mMap.keys()).sort();
+      const latest = rows[rows.length - 1];
+      const latestYm = latest.date.slice(0, 7);
+      const latestDay = Number(latest.date.slice(8, 10));
+      const excludeLatest = latestDay < 25;
+
+      const moRets = [];
+      for (let i = 1; i < ymKeys.length; i++) {
+        const curYm = ymKeys[i], prevYm = ymKeys[i - 1];
+        if (excludeLatest && curYm === latestYm) continue;
+        // Require strictly consecutive calendar month
+        const [cy, cm] = curYm.split("-").map(Number);
+        const [py, pm] = prevYm.split("-").map(Number);
+        if ((cy - py) * 12 + (cm - pm) !== 1) continue;
+        const ret = ((mMap.get(curYm).value / mMap.get(prevYm).value) - 1) * 100;
+        moRets.push({ ym: curYm, year: cy, month: cm, ret });
+      }
+
+      const maxFullYr = Math.max(...moRets.map((r) => r.year));
+      let filtered = moRets;
+      if (state.seasonSample === "2010") filtered = moRets.filter((r) => r.year >= 2010);
+      else if (state.seasonSample === "10Y") filtered = moRets.filter((r) => r.year >= maxFullYr - 9);
+
+      const buckets = Array.from({ length: 12 }, () => []);
+      for (const r of filtered) buckets[r.month - 1].push(r.ret);
+
+      document.getElementById("seasonTableHead").innerHTML =
+        `<tr><th>Metric</th>${MONTH_NAMES.map((m) => `<th>${m}</th>`).join("")}</tr>`;
+
+      const avgRow = buckets.map((b) => {
+        const v = mean(b);
+        return `<td class="hm-cell" style="background:${heatBg(v, 1.0)};color:${v >= 0 ? "#dcfce7" : "#ffe4e6"};">${fmtPct(v, 2)}</td>`;
+      }).join("");
+      const medRow = buckets.map((b) => {
+        const s = b.slice().sort((a, c) => a - c);
+        const v = quantileSorted(s, 0.5);
+        return `<td class="hm-cell" style="background:${heatBg(v, 1.0)};">${fmtPct(v, 2)}</td>`;
+      }).join("");
+      const winRow = buckets.map((b) => {
+        if (!b.length) return "<td>—</td>";
+        const w = (b.filter((x) => x > 0).length / b.length) * 100;
+        return `<td class="${w >= 60 ? "val-pos" : w <= 40 ? "val-neg" : ""}">${w.toFixed(0)}%</td>`;
+      }).join("");
+      const bestRow = buckets.map((b) => b.length ? `<td class="val-pos" style="font-size:0.74rem;">${fmtPct(Math.max(...b), 1)}</td>` : "<td>—</td>").join("");
+      const worstRow = buckets.map((b) => b.length ? `<td class="val-neg" style="font-size:0.74rem;">${fmtPct(Math.min(...b), 1)}</td>` : "<td>—</td>").join("");
+      const cntRow = buckets.map((b) => `<td class="val-muted" style="font-size:0.73rem;">${b.length}</td>`).join("");
+
+      document.getElementById("seasonTableBody").innerHTML = `
+        <tr><td style="font-weight:700;">Avg Return %</td>${avgRow}</tr>
+        <tr><td style="font-weight:600;">Median %</td>${medRow}</tr>
+        <tr><td style="font-weight:600;">Win Rate (% Up)</td>${winRow}</tr>
+        <tr><td>Best Month</td>${bestRow}</tr>
+        <tr><td>Worst Month</td>${worstRow}</tr>
+        <tr><td class="val-muted">Sample (n)</td>${cntRow}</tr>
+      `;
+
+      document.getElementById("seasonNote").textContent =
+        `Sample spans ${filtered.length} completed month-over-month observations${excludeLatest ? ` (excludes in-progress ${latestYm} ending ${latest.date})` : ""}. Darker green/red shading indicates stronger positive/negative historical average moves.`;
+    }
+
+    // Section 6: Cross-Asset Alignment & Correlation Helpers
+    function alignLevels(dxyRows, assetRows, def) {
+      if (!assetRows || !assetRows.length) return [];
+      const out = [];
+
+      if (def.freq === "daily") {
+        const map = new Map();
+        for (const r of assetRows) map.set(r.date, r.value);
+        for (const d of dxyRows) {
+          if (map.has(d.date)) {
+            out.push({ date: d.date, ts: d.ts, dxy: d.value, asset: map.get(d.date) });
+          }
+        }
+      } else if (def.freq === "step") {
+        const firstDate = assetRows[0].date;
+        for (const d of dxyRows) {
+          if (d.date < firstDate) continue;
+          const idx = findAtOrBefore(assetRows, d.date);
+          if (idx >= 0) out.push({ date: d.date, ts: d.ts, dxy: d.value, asset: assetRows[idx].value });
+        }
+      } else if (def.freq === "weekly") {
+        const dxyFirst = dxyRows[0].date;
+        for (const w of assetRows) {
+          if (w.date < dxyFirst) continue;
+          const idx = findAtOrBefore(dxyRows, w.date);
+          if (idx < 0) continue;
+          const gap = diffDays(dxyRows[idx].date, w.date);
+          if (gap >= 0 && gap <= 6) {
+            out.push({ date: w.date, ts: w.ts, dxy: dxyRows[idx].value, asset: w.value });
+          }
+        }
+      } else if (def.freq === "monthly") {
+        const mMap = new Map();
+        for (const d of dxyRows) mMap.set(d.date.slice(0, 7), d);
+        for (const c of assetRows) {
+          const ym = c.ym || c.date.slice(0, 7);
+          if (mMap.has(ym)) {
+            out.push({ date: c.date, ts: c.ts, ym, dxy: mMap.get(ym).value, asset: c.value });
+          }
+        }
+      }
+      return out;
+    }
+
+    function buildChangeSeries(aligned, def) {
+      const chg = [];
+      for (let i = 1; i < aligned.length; i++) {
+        const prev = aligned[i - 1], cur = aligned[i];
+        // Continuity check
+        if (def.freq === "monthly") {
+          const [cy, cm] = cur.date.slice(0, 7).split("-").map(Number);
+          const [py, pm] = prev.date.slice(0, 7).split("-").map(Number);
+          if ((cy - py) * 12 + (cm - pm) !== 1) continue;
+        } else {
+          if (diffDays(prev.date, cur.date) > 14) continue;
+        }
+        if (prev.dxy <= 0 || cur.dxy <= 0) continue;
+        const dx = Math.log(cur.dxy / prev.dxy);
+        let dy = null;
+        if (def.isRate) {
+          dy = cur.asset - prev.asset;
+        } else if (prev.asset > 0 && cur.asset > 0) {
+          dy = Math.log(cur.asset / prev.asset);
+        }
+        if (Number.isFinite(dx) && Number.isFinite(dy)) {
+          chg.push({ date: cur.date, ts: cur.ts, dx, dy });
+        }
+      }
+      return chg;
+    }
+
+    function corrBadgeColor(r) {
+      if (!Number.isFinite(r)) return "transparent";
+      const mag = Math.min(1, Math.abs(r));
+      const a = (0.08 + mag * 0.36).toFixed(3);
+      return r >= 0 ? `rgba(56,189,248,${a})` : `rgba(244,63,94,${a})`;
+    }
+
+    function getCorrWindowOptions(freq) {
+      if (freq === "weekly") return [{ v: 26, l: "26W Window" }, { v: 52, l: "52W Window" }, { v: 104, l: "104W Window" }];
+      if (freq === "monthly") return [{ v: 12, l: "12M Window" }, { v: 24, l: "24M Window" }, { v: 36, l: "36M Window" }];
+      return [{ v: 60, l: "60D Window" }, { v: 90, l: "90D Window" }, { v: 252, l: "252D Window" }];
+    }
+
+    function syncCorrWinSelect(def) {
+      const sel = document.getElementById("crossCorrWin");
+      const opts = getCorrWindowOptions(def.freq);
+      sel.innerHTML = opts.map((o) => `<option value="${o.v}">${escapeHtml(o.l)}</option>`).join("");
+      const valid = opts.map((o) => o.v);
+      if (!valid.includes(state.crossCorrWin)) {
+        state.crossCorrWin = opts[1].v;
+      }
+      sel.value = String(state.crossCorrWin);
+      sel.style.display = state.crossMode === "corr" ? "inline-block" : "none";
+    }
+
+    function renderCrossStatusAndMatrix() {
+      const dxyRows = state.dxy;
+
+      // Status strip + Matrix
+      const stripHtml = [];
+      const matHtml = [];
+
+      for (const def of CROSS_DEFS) {
+        const assetRows = state.cross[def.key];
+        const ok = Boolean(state.crossLoaded[def.key] && assetRows && assetRows.length);
+        let latestValStr = "Unavailable";
+        let latestDateStr = "—";
+        let trailCorr = null;
+        let fullR = null, r3m = null, r1y = null, r3y = null, r5y = null, nPairs = 0;
+
+        if (ok) {
+          const lastA = assetRows[assetRows.length - 1];
+          latestValStr = fmtAssetVal(lastA.value, def);
+          latestDateStr = lastA.date;
+
+          const aligned = alignLevels(dxyRows, assetRows, def);
+          const chg = buildChangeSeries(aligned, def);
+          nPairs = chg.length;
+          if (chg.length) {
+            const endIso = chg[chg.length - 1].date;
+            const winSlice = (cut) => {
+              const xs = [], ys = [];
+              for (const p of chg) {
+                if (p.date >= cut) { xs.push(p.dx); ys.push(p.dy); }
+              }
+              return { xs, ys };
+            };
+            const minP = def.freq === "monthly" ? 6 : def.freq === "weekly" ? 10 : 20;
+            const s3m = winSlice(shiftUtcIso(endIso, { months: -3 }));
+            const s1y = winSlice(shiftUtcIso(endIso, { years: -1 }));
+            const s3y = winSlice(shiftUtcIso(endIso, { years: -3 }));
+            const s5y = winSlice(shiftUtcIso(endIso, { years: -5 }));
+            r3m = def.freq === "monthly" ? null : pearson(s3m.xs, s3m.ys, def.freq === "weekly" ? 8 : 20);
+            r1y = pearson(s1y.xs, s1y.ys, minP);
+            r3y = pearson(s3y.xs, s3y.ys, minP);
+            r5y = pearson(s5y.xs, s5y.ys, minP);
+            fullR = pearson(chg.map((p) => p.dx), chg.map((p) => p.dy), minP);
+            trailCorr = r1y;
+          }
+        }
+
+        const isSelected = state.crossKey === def.key;
+        const corrBadge = Number.isFinite(trailCorr)
+          ? `<span style="color:${trailCorr >= 0 ? "#7dd3fc" : "#fda4af"};font-weight:700;">1Y r ${fmtSigned(trailCorr, 2)}</span>`
+          : `<span>${ok ? "—" : "N/A"}</span>`;
+
+        stripHtml.push(`
+          <div class="cross-chip${isSelected ? " active" : ""}${ok ? "" : " unavailable"}" data-ckey="${escapeHtml(def.key)}" role="button" tabindex="${ok ? "0" : "-1"}">
+            <div class="cross-chip-name">${escapeHtml(def.shortLabel)}</div>
+            <div class="cross-chip-val">${escapeHtml(latestValStr)}</div>
+            <div class="cross-chip-meta">
+              <span>${escapeHtml(ok ? latestDateStr.slice(2) : "offline")}</span>
+              ${corrBadge}
+            </div>
+          </div>
+        `);
+
+        const cell = (val) => Number.isFinite(val)
+          ? `<td class="hm-cell" style="background:${corrBadgeColor(val)};">${fmtSigned(val, 2)}</td>`
+          : `<td class="val-muted">—</td>`;
+
+        matHtml.push(`
+          <tr class="${isSelected ? "highlight-row" : ""}">
+            <td style="font-weight:600;">${escapeHtml(def.label)}</td>
+            <td class="val-muted" style="font-size:0.74rem;">${escapeHtml(def.cat)}</td>
+            <td class="val-muted" style="font-size:0.73rem;">${escapeHtml(def.method)}</td>
+            <td class="val-muted">${escapeHtml(ok ? latestDateStr : "Unavailable")}</td>
+            ${cell(r3m)}${cell(r1y)}${cell(r3y)}${cell(r5y)}${cell(fullR)}
+            <td class="val-muted">${ok ? nPairs.toLocaleString("en-US") : "—"}</td>
+          </tr>
+        `);
+      }
+
+      const stripEl = document.getElementById("crossStatusStrip");
+      stripEl.innerHTML = stripHtml.join("");
+      stripEl.querySelectorAll(".cross-chip:not(.unavailable)").forEach((el) => {
+        const pick = () => {
+          state.crossKey = el.dataset.ckey;
+          document.getElementById("crossSelect").value = state.crossKey;
+          renderCrossStatusAndMatrix();
+          renderCrossChart();
+        };
+        el.addEventListener("click", pick);
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }
+        });
+      });
+
+      document.getElementById("crossMatrixBody").innerHTML = matHtml.join("");
+
+      // Dropdown options
+      const sel = document.getElementById("crossSelect");
+      const avail = CROSS_DEFS.filter((d) => state.crossLoaded[d.key] && state.cross[d.key]?.length);
+      if (avail.length) {
+        if (!avail.some((d) => d.key === state.crossKey)) state.crossKey = avail[0].key;
+        sel.innerHTML = avail.map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.label)} (${escapeHtml(d.cat)})</option>`).join("");
+        sel.value = state.crossKey;
+        sel.disabled = false;
+      } else {
+        sel.innerHTML = `<option value="">No cross-asset datasets loaded</option>`;
+        sel.disabled = true;
+      }
+    }
+
+    function renderCrossChart() {
+      if (typeof Chart === "undefined") return;
+      const def = CROSS_DEFS.find((d) => d.key === state.crossKey);
+      const assetRows = def ? state.cross[def.key] : null;
+      if (state.charts.cross) {
+        state.charts.cross.destroy();
+        state.charts.cross = null;
+      }
+      if (!def || !assetRows || !assetRows.length) {
+        document.getElementById("crossChartTitle").textContent = "No Cross-Asset Data Available";
+        document.getElementById("crossChartNote").textContent = "Primary DXY Proxy dashboard remains unaffected.";
+        return;
+      }
+
+      syncCorrWinSelect(def);
+
+      // Guard Indexed mode
+      const idxBtn = document.querySelector('#crossModeGroup button[data-cmode="indexed"]');
+      const invBtn = document.getElementById("crossInvertBtn");
+      if (!def.canIndex) {
+        idxBtn.disabled = true;
+        if (state.crossMode === "indexed") state.crossMode = "dual";
+      } else {
+        idxBtn.disabled = false;
+      }
+      invBtn.disabled = state.crossMode === "corr";
+      invBtn.classList.toggle("active", state.crossInvert && state.crossMode !== "corr");
+      document.querySelectorAll("#crossModeGroup .mode-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.cmode === state.crossMode);
+      });
+
+      const alignedFull = alignLevels(state.dxy, assetRows, def);
+      if (alignedFull.length < 2) {
+        document.getElementById("crossChartTitle").textContent = `DXY Proxy vs. ${def.label}`;
+        document.getElementById("crossChartNote").textContent = "Insufficient overlapping dates.";
+        return;
+      }
+
+      const endIso = alignedFull[alignedFull.length - 1].date;
+      const cutoff = state.crossRange === "ALL" ? "1900-01-01" : getRangeCutoff(endIso, state.crossRange);
+      const idxStart = Math.max(0, findAtOrBefore(alignedFull, cutoff));
+      const slice = alignedFull.slice(idxStart);
+
+      // Additional WTI / negative base guard for Indexed mode
+      let effectiveMode = state.crossMode;
+      let modeFallbackNote = "";
+      if (effectiveMode === "indexed") {
+        const badNeg = slice.some((p) => p.asset <= 0 || p.dxy <= 0);
+        if (badNeg) {
+          effectiveMode = "dual";
+          modeFallbackNote = " · Switched to Dual Axis (non-positive price in window)";
+        }
+      }
+
+      const xMin = slice[0].ts;
+      const xMax = slice[slice.length - 1].ts;
+      const spanDays = Math.max(1, Math.round((xMax - xMin) / 86400000));
+      let datasets = [];
+      let scales = {};
+      let hLines = [];
+      let isSampled = false;
+      let titleText = "";
+
+      if (effectiveMode === "corr") {
+        const win = state.crossCorrWin;
+        const chgFull = buildChangeSeries(alignedFull, def);
+        const rollPts = [];
+        for (let i = win - 1; i < chgFull.length; i++) {
+          const dt = chgFull[i];
+          if (dt.ts < xMin) continue;
+          const xs = [], ys = [];
+          for (let j = i - win + 1; j <= i; j++) {
+            xs.push(chgFull[j].dx); ys.push(chgFull[j].dy);
+          }
+          const r = pearson(xs, ys, Math.max(6, Math.floor(win * 0.7)));
+          rollPts.push({ x: dt.ts, y: r, date: dt.date });
+        }
+        const ds = downsamplePointsWeekly(rollPts);
+        isSampled = ds.sampled;
+        const winUnit = def.freq === "weekly" ? "W" : def.freq === "monthly" ? "M" : "D";
+        titleText = `Rolling ${win}${winUnit} Correlation: DXY Proxy vs. ${def.label} (${def.method})`;
+        datasets = [{
+          label: `Rolling ${win}${winUnit} Pearson r`,
+          data: ds.data,
+          borderColor: def.color,
+          backgroundColor: "rgba(56,189,248,0.12)",
+          borderWidth: 2,
+          pointRadius: def.freq === "monthly" ? 2 : 0,
+          pointHoverRadius: 4,
+          spanGaps: false,
+          fill: true,
+          tension: 0,
+        }];
+        hLines = [
+          { value: 0, label: "r = 0", color: "rgba(226,232,240,0.45)", dash: [4, 4], align: "left" },
+          { value: 0.5, label: "+0.50", color: "rgba(56,189,248,0.35)", dash: [5, 5], align: "right" },
+          { value: -0.5, label: "−0.50", color: "rgba(244,63,94,0.35)", dash: [5, 5], align: "right" },
+        ];
+        scales = {
+          x: {
+            type: "linear", min: xMin, max: xMax,
+            grid: { color: "rgba(30,41,59,0.55)" },
+            ticks: { color: "#94a3b8", maxTicksLimit: 9, font: { size: 11 }, callback: (v) => formatAxisTick(v, spanDays) },
+          },
+          y: {
+            position: "right", min: -1, max: 1,
+            grid: { color: "rgba(30,41,59,0.55)" },
+            ticks: { color: "#94a3b8", font: { size: 11 }, callback: (v) => Number(v).toFixed(2) },
+          },
+        };
+      } else if (effectiveMode === "indexed") {
+        const bDxy = slice[0].dxy;
+        const bAsset = slice[0].asset;
+        const dRaw = [];
+        const aRaw = [];
+        for (let i = 0; i < slice.length; i++) {
+          if (i > 0 && def.freq === "monthly") {
+            const [cy, cm] = slice[i].date.slice(0, 7).split("-").map(Number);
+            const [py, pm] = slice[i - 1].date.slice(0, 7).split("-").map(Number);
+            if ((cy - py) * 12 + (cm - pm) > 1) {
+              dRaw.push({ x: slice[i].ts - 86400000, y: null, date: slice[i].date });
+              aRaw.push({ x: slice[i].ts - 86400000, y: null, date: slice[i].date });
+            }
+          }
+          dRaw.push({ x: slice[i].ts, y: (slice[i].dxy / bDxy) * 100, date: slice[i].date });
+          aRaw.push({ x: slice[i].ts, y: (slice[i].asset / bAsset) * 100, date: slice[i].date });
+        }
+        const dsD = downsamplePointsWeekly(dRaw);
+        const dsA = downsamplePointsWeekly(aRaw);
+        isSampled = dsD.sampled;
+        titleText = `Indexed (Start = 100): DXY Proxy vs. ${def.label}`;
+        datasets = [
+          {
+            label: "DXY Proxy (Left/Right)",
+            data: dsD.data,
+            borderColor: "#38bdf8",
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            spanGaps: false,
+            tension: 0,
+            yAxisID: "y",
+          },
+          {
+            label: `${def.label} (Start = 100)`,
+            data: dsA.data,
+            borderColor: def.color,
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            spanGaps: false,
+            tension: 0,
+            yAxisID: state.crossInvert ? "y1" : "y",
+          },
+        ];
+        hLines = [{ value: 100, label: "Base 100", color: "rgba(148,163,184,0.45)", dash: [5, 4], align: "left" }];
+        scales = {
+          x: {
+            type: "linear", min: xMin, max: xMax,
+            grid: { color: "rgba(30,41,59,0.55)" },
+            ticks: { color: "#94a3b8", maxTicksLimit: 9, font: { size: 11 }, callback: (v) => formatAxisTick(v, spanDays) },
+          },
+          y: {
+            position: "left",
+            grid: { color: "rgba(30,41,59,0.55)" },
+            ticks: { color: "#94a3b8", font: { size: 11 }, callback: (v) => Number(v).toFixed(1) },
+          },
+        };
+        if (state.crossInvert) {
+          scales.y1 = {
+            position: "right",
+            reverse: true,
+            grid: { drawOnChartArea: false },
+            ticks: { color: def.color, font: { size: 11 }, callback: (v) => Number(v).toFixed(1) },
+            title: { display: true, text: `${def.shortLabel} (Inverted)`, color: def.color, font: { size: 10 } },
+          };
+        }
+      } else {
+        // Dual Axis raw levels
+        const dRaw = [];
+        const aRaw = [];
+        for (let i = 0; i < slice.length; i++) {
+          if (i > 0 && def.freq === "monthly") {
+            const [cy, cm] = slice[i].date.slice(0, 7).split("-").map(Number);
+            const [py, pm] = slice[i - 1].date.slice(0, 7).split("-").map(Number);
+            if ((cy - py) * 12 + (cm - pm) > 1) {
+              dRaw.push({ x: slice[i].ts - 86400000, y: null, date: slice[i].date });
+              aRaw.push({ x: slice[i].ts - 86400000, y: null, date: slice[i].date });
+            }
+          }
+          dRaw.push({ x: slice[i].ts, y: slice[i].dxy, date: slice[i].date });
+          aRaw.push({ x: slice[i].ts, y: slice[i].asset, date: slice[i].date });
+        }
+        const dsD = downsamplePointsWeekly(dRaw);
+        const dsA = downsamplePointsWeekly(aRaw);
+        isSampled = dsD.sampled;
+        titleText = `Dual Axis: DXY Proxy (Left) vs. ${def.label} (Right${state.crossInvert ? ", Inverted" : ""})`;
+        datasets = [
+          {
+            label: "DXY Proxy",
+            data: dsD.data,
+            borderColor: "#38bdf8",
+            borderWidth: 2,
+            pointRadius: def.freq === "monthly" ? 1.5 : 0,
+            pointHoverRadius: 4,
+            spanGaps: false,
+            tension: 0,
+            yAxisID: "y",
+          },
+          {
+            label: def.label,
+            data: dsA.data,
+            borderColor: def.color,
+            borderWidth: 1.9,
+            stepped: def.freq === "step" ? "before" : false,
+            pointRadius: def.freq === "monthly" ? 1.5 : 0,
+            pointHoverRadius: 4,
+            spanGaps: false,
+            tension: 0,
+            yAxisID: "y1",
+          },
+        ];
+        scales = {
+          x: {
+            type: "linear", min: xMin, max: xMax,
+            grid: { color: "rgba(30,41,59,0.55)" },
+            ticks: { color: "#94a3b8", maxTicksLimit: 9, font: { size: 11 }, callback: (v) => formatAxisTick(v, spanDays) },
+          },
+          y: {
+            position: "left",
+            grid: { color: "rgba(30,41,59,0.55)" },
+            ticks: { color: "#38bdf8", font: { size: 11 }, callback: (v) => Number(v).toFixed(1) },
+            title: { display: true, text: "DXY Proxy", color: "#38bdf8", font: { size: 10 } },
+          },
+          y1: {
+            position: "right",
+            reverse: state.crossInvert,
+            grid: { drawOnChartArea: false },
+            ticks: { color: def.color, font: { size: 11 }, callback: (v) => fmtAssetVal(Number(v), def) },
+            title: { display: true, text: `${def.shortLabel}${state.crossInvert ? " (Inv.)" : ""}`, color: def.color, font: { size: 10 } },
+          },
+        };
+      }
+
+      document.getElementById("crossChartTitle").textContent = titleText;
+      document.getElementById("crossChartNote").textContent =
+        `Overlap: ${slice[0].date} to ${endIso} · ${isSampled ? "Weekly last-close sample for display" : `${slice.length.toLocaleString("en-US")} aligned observations`}${modeFallbackNote}`;
+
+      const ctx = document.getElementById("crossChartCanvas").getContext("2d");
+      state.charts.cross = new Chart(ctx, {
+        type: "line",
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            hLines: { lines: hLines },
+            legend: {
+              position: "top",
+              align: "start",
+              labels: { color: "#cbd5e1", boxWidth: 14, font: { size: 11 } },
+            },
+            tooltip: {
+              backgroundColor: "rgba(15,23,42,0.95)",
+              borderColor: "#334155",
+              borderWidth: 1,
+              callbacks: {
+                title(items) {
+                  if (!items.length) return "";
+                  const iso = msToIso(items[0].parsed.x);
+                  return isSampled ? `${iso} (weekly sample)` : iso;
+                },
+                label(item) {
+                  const v = item.parsed.y;
+                  if (!Number.isFinite(v)) return `${item.dataset.label}: —`;
+                  if (effectiveMode === "corr") return `${item.dataset.label}: ${fmtSigned(v, 3)}`;
+                  if (effectiveMode === "indexed") return `${item.dataset.label}: ${v.toFixed(2)}`;
+                  return item.datasetIndex === 0
+                    ? `DXY Proxy: ${v.toFixed(3)}`
+                    : `${def.label}: ${fmtAssetVal(v, def)}`;
+                },
+              },
+            },
+          },
+          scales,
+        },
+      });
+    }
+
+    function renderSgInvestorLens() {
+      const dxy = state.dxy;
+      const fx = state.cross.usdsgd;
+      const sn = state.cross.sneer;
+      const gd = state.cross.gold;
+
+      const calc1Y = (rows) => {
+        if (!rows || rows.length < 2) return null;
+        const end = rows[rows.length - 1];
+        const idx = findAtOrBefore(rows, shiftUtcIso(end.date, { years: -1 }));
+        if (idx < 0 || rows[idx].value <= 0) return null;
+        return { endDate: end.date, refDate: rows[idx].date, endVal: end.value, pct: ((end.value / rows[idx].value) - 1) * 100 };
+      };
+
+      const d1y = calc1Y(dxy);
+      const fx1y = calc1Y(fx);
+      const sn1y = calc1Y(sn);
+      const gd1y = calc1Y(gd);
+
+      const box = (title, main, sub, cls = "") => `
+        <div class="mini-stat-box">
+          <div class="mini-stat-k">${escapeHtml(title)}</div>
+          <div class="mini-stat-v ${cls}">${escapeHtml(main)}</div>
+          <div class="mini-stat-s">${escapeHtml(sub)}</div>
+        </div>`;
+
+      let passStr = "—", passSub = "Requires USD/SGD & ≥1.5% DXY move";
+      if (d1y && fx1y) {
+        if (Math.abs(d1y.pct) >= 1.5) {
+          const ratio = (fx1y.pct / d1y.pct) * 100;
+          passStr = `${ratio.toFixed(0)}% pass-through`;
+          passSub = `USD/SGD 1Y ÷ DXY 1Y (${fmtPct(fx1y.pct)} ÷ ${fmtPct(d1y.pct)})`;
+        } else {
+          passStr = "Muted DXY move";
+          passSub = `DXY 1Y ${fmtPct(d1y.pct)} too small for ratio`;
+        }
+      }
+
+      let goldSgdStr = "—", goldSgdSub = "Requires Gold & USD/SGD histories";
+      let goldSgdPct = null;
+      if (gd1y && fx1y) {
+        goldSgdPct = ((1 + gd1y.pct / 100) * (1 + fx1y.pct / 100) - 1) * 100;
+        goldSgdStr = fmtPct(goldSgdPct);
+        goldSgdSub = `USD ${fmtPct(gd1y.pct)} + FX ${fmtPct(fx1y.pct)} (compounded)`;
+      }
+
+      document.getElementById("sgLensGrid").innerHTML = [
+        box(
+          "1Y DXY Proxy vs USD/SGD",
+          d1y ? `${fmtPct(d1y.pct)} / ${fx1y ? fmtPct(fx1y.pct) : "—"}` : "—",
+          `DXY thru ${d1y ? d1y.endDate : "—"}${fx1y ? ` · USD/SGD thru ${fx1y.endDate}` : ""}`,
+          d1y && d1y.pct >= 0 ? "val-pos" : "val-neg"
+        ),
+        box(
+          "USD→SGD Pass-Through / S$NEER",
+          passStr,
+          sn1y ? `S$NEER 1Y: ${fmtPct(sn1y.pct)} (${sn1y.endDate})` : passSub,
+          sn1y && sn1y.pct >= 0 ? "val-accent" : ""
+        ),
+        box(
+          "Implied 1Y Gold Return (SGD)",
+          goldSgdStr,
+          goldSgdSub,
+          goldSgdPct === null ? "" : goldSgdPct >= 0 ? "val-pos" : "val-neg"
+        ),
+      ].join("");
+
+      const lines = [];
+      if (d1y && fx1y && sn1y) {
+        if (d1y.pct > 0 && sn1y.pct > 0 && fx1y.pct < d1y.pct) {
+          lines.push(`Over the trailing year, the US dollar strengthened globally (${fmtPct(d1y.pct)}) while MAS trade-weighted S$NEER appreciated (${fmtPct(sn1y.pct)}), cushioning SGD weakness against USD to ${fmtPct(fx1y.pct)}.`);
+        } else if (d1y.pct < 0 && sn1y.pct > 0) {
+          lines.push(`A softer global USD (${fmtPct(d1y.pct)}) combined with positive S$NEER appreciation (${fmtPct(sn1y.pct)}) reinforced SGD gains versus USD (USD/SGD ${fmtPct(fx1y.pct)}).`);
+        } else {
+          lines.push(`Over the trailing year: DXY Proxy ${fmtPct(d1y.pct)}, USD/SGD ${fmtPct(fx1y.pct)}, and MAS S$NEER ${fmtPct(sn1y.pct)}. Compare the divergence carefully, as H.10 lags live spot FX by roughly 1–2 weeks.`);
+        }
+      } else if (d1y && fx1y) {
+        lines.push(`Trailing 1Y DXY Proxy moved ${fmtPct(d1y.pct)} alongside USD/SGD at ${fmtPct(fx1y.pct)}. Note the 1–2 week weekly H.10 lag versus live spot USD/SGD.`);
+      } else {
+        lines.push("Additional SGD FX / policy / Gold series will populate this comparison once available.");
+      }
+      if (goldSgdPct !== null && fx1y) {
+        lines.push(`For an SGD-funded investor, USD/SGD ${fx1y.pct >= 0 ? "added" : "subtracted"} roughly ${Math.abs(fx1y.pct).toFixed(2)} pp to unhedged 1Y USD gold performance.`);
+      }
+      document.getElementById("sgLensSummary").textContent = lines.join(" ");
+    }
+
+    // Bind interactive controls
+    function bindControls() {
+      document.querySelectorAll("#mainRangeGroup .mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.mainRange = btn.dataset.range;
+          document.querySelectorAll("#mainRangeGroup .mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          renderMainChart();
+        });
+      });
+
+      document.querySelectorAll("#mainViewGroup .mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.mainView = btn.dataset.view;
+          document.querySelectorAll("#mainViewGroup .mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          renderMainChart();
+        });
+      });
+
+      document.querySelectorAll("#mainScaleGroup .mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (btn.disabled) return;
+          state.mainScale = btn.dataset.scale;
+          document.querySelectorAll("#mainScaleGroup .mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          renderMainChart();
+        });
+      });
+
+      document.querySelectorAll("#annualFilterGroup .mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.annualFilter = btn.dataset.filter;
+          document.querySelectorAll("#annualFilterGroup .mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          renderAnnual();
+        });
+      });
+
+      document.querySelectorAll("#seasonFilterGroup .mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.seasonSample = btn.dataset.sample;
+          document.querySelectorAll("#seasonFilterGroup .mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          renderSeasonality();
+        });
+      });
+
+      document.getElementById("crossSelect").addEventListener("change", (e) => {
+        if (!e.target.value) return;
+        state.crossKey = e.target.value;
+        renderCrossStatusAndMatrix();
+        renderCrossChart();
+      });
+
+      document.querySelectorAll("#crossModeGroup .mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (btn.disabled) return;
+          state.crossMode = btn.dataset.cmode;
+          renderCrossChart();
+        });
+      });
+
+      document.getElementById("crossCorrWin").addEventListener("change", (e) => {
+        state.crossCorrWin = Number(e.target.value);
+        renderCrossChart();
+      });
+
+      document.getElementById("crossInvertBtn").addEventListener("click", () => {
+        if (state.crossMode === "corr") return;
+        state.crossInvert = !state.crossInvert;
+        renderCrossChart();
+      });
+
+      document.querySelectorAll("#crossRangeGroup .mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.crossRange = btn.dataset.crange;
+          document.querySelectorAll("#crossRangeGroup .mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          renderCrossChart();
+        });
+      });
+    }
+
+    async function fetchTextSafe(url) {
+      const res = await fetch(`${url}?v=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.text();
+    }
+
+    async function init() {
+      bindControls();
+
+      // 1. Fetch primary DXY Proxy dataset
+      let primaryText = "";
+      try {
+        primaryText = await fetchTextSafe(DATA_URLS.dxy);
+      } catch (err) {
+        showError("Unable to load the US Dollar Index historical dataset at this time.");
+        document.getElementById("metaInfo").textContent = "Data unavailable";
+        return;
+      }
+
+      const dxyRows = parseGenericSeries(
+        primaryText,
+        ["date", "observationdate"],
+        ["dxyproxy", "dxy"],
+        { allowNegative: false }
+      );
+      if (dxyRows.length < 2) {
+        showError("No valid observations were found in the US Dollar Index dataset.");
+        return;
+      }
+
+      state.dxy = dxyRows;
+      state.derived = computeDerived(dxyRows);
+
+      // Render primary sections immediately
+      renderSummary();
+      renderMainChart();
+      renderSignals();
+      renderHorizons();
+      renderAnnual();
+      renderSeasonality();
+
+      // 2. Fetch optional cross-asset datasets independently
+      const jobs = [
+        ["fxSgd", DATA_URLS.fxSgd],
+        ["sneer", DATA_URLS.sneer],
+        ["ust", DATA_URLS.ust],
+        ["fed", DATA_URLS.fed],
+        ["cpi", DATA_URLS.cpi],
+        ["sp500", DATA_URLS.sp500],
+        ["nasdaq", DATA_URLS.nasdaq],
+        ["djia", DATA_URLS.djia],
+        ["gold", DATA_URLS.gold],
+        ["crude", DATA_URLS.crude],
+      ];
+
+      const settled = await Promise.allSettled(jobs.map(([, url]) => fetchTextSafe(url)));
+      const texts = {};
+      jobs.forEach(([key], i) => {
+        if (settled[i].status === "fulfilled") texts[key] = settled[i].value;
+      });
+
+      const register = (key, arr) => {
+        state.cross[key] = arr;
+        state.crossLoaded[key] = arr.length > 0;
+      };
+
+      register("usdsgd", texts.fxSgd ? parseGenericSeries(texts.fxSgd, ["date", "observationdate"], ["usdsgd", "usdsgdquote", "usd"]) : []);
+      register("sneer", texts.sneer ? parseGenericSeries(texts.sneer, ["weekending", "date"], ["sneerindex", "sneer"]) : []);
+      register("ust2y", texts.ust ? parseGenericSeries(texts.ust, ["date", "observationdate"], ["ust2y", "dgs2", "y2"], { allowNegative: true }) : []);
+      register("ust10y", texts.ust ? parseGenericSeries(texts.ust, ["date", "observationdate"], ["ust10y", "dgs10", "y10"], { allowNegative: true }) : []);
+      register("fedMid", texts.fed ? parseFedMidpoint(texts.fed) : []);
+      register("cpiYoy", texts.cpi ? parseCpiYoy(texts.cpi) : []);
+      register("sp500", texts.sp500 ? parseGenericSeries(texts.sp500, ["date", "observationdate"], ["sp500", "close"]) : []);
+      register("nasdaq", texts.nasdaq ? parseGenericSeries(texts.nasdaq, ["date", "observationdate"], ["nasdaqcom", "close", "nasdaq"]) : []);
+      register("djia", texts.djia ? parseGenericSeries(texts.djia, ["date", "observationdate"], ["djia", "close"]) : []);
+      register("gold", texts.gold ? parseGenericSeries(texts.gold, ["date", "observationdate"], ["close", "gold", "xau", "xauusd"]) : []);
+      register("brent", texts.crude ? parseGenericSeries(texts.crude, ["date", "observationdate"], ["brentusd", "dcoilbrenteu", "brent"], { allowNegative: true }) : []);
+      register("wti", texts.crude ? parseGenericSeries(texts.crude, ["date", "observationdate"], ["wtiusd", "dcoilwtico", "wti"], { allowNegative: true }) : []);
+
+      // Update Card 4 once USD/SGD loads, then render Section 6
+      renderSummary();
+      renderCrossStatusAndMatrix();
+      renderCrossChart();
+      renderSgInvestorLens();
+    }
+
+    init();
+  </script>
+</body>
+</html>
