@@ -3,14 +3,20 @@
 
 Designed for GitHub Actions (no Colab or clipboard UI required).
 Seeds data/history/<file> from data/bootstrap/<file> on first run and merges
-via scripts/store.py without losing stored history.
+FedWatch rows via scripts/store.py without losing stored history.
+FOMC calendar maintenance marks stale future Pending + Scheduled dates Cancelled
+in place (never deleting rows), clears their rate/metric columns, reinstates
+them if they reappear on an official Fed panel, and logs all changes to
+data/history/_corrections_fomc_fedwatch.csv using store.py's 6-column schema.
 """
 
 from __future__ import annotations
 
 import argparse
+import calendar
 import csv
 import datetime as dt
+from html.parser import HTMLParser
 import importlib.util
 import io
 import os
@@ -19,7 +25,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 import pandas as pd
 import requests
@@ -36,6 +42,9 @@ HISTORY_DIR = Path(os.environ.get("HISTORY_DIR", REPO_ROOT / "data" / "history")
 FOMC_FILE = "FOMC_Dates_Decisions.csv"
 FEDWATCH_FILE = "FedWatch.csv"
 CORRECTIONS_FILE = "_corrections_fomc_fedwatch.csv"
+CORRECTIONS_HEADER = list(
+    getattr(store, "CORRECTIONS_HEADER", ["File", "Date", "Column", "Old", "New", "Run_UTC"])
+)
 
 FOMC_HEADER = [
     "Announcement Date",
@@ -74,12 +83,24 @@ FEDWATCH_KEY_COLS = [
     "Range Upper (bp)",
 ]
 
+# Last-resort fallback used only if neither history nor bootstrap CSV exists.
 FOMC_DATES = [
     "2025-12-10", "2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17",
     "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09", "2027-01-27",
     "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15",
     "2027-10-27", "2027-11-17", "2028-01-26",
 ]
+
+CANCELLED_MARKERS = {"cancelled", "canceled"}
+# Minimum non-cancelled scheduled meetings in a fomccalendars.htm year panel
+# before treating that year as authoritative enough to auto-cancel absent future
+# Pending + Scheduled rows. Partial years (e.g. 2028) remain add-only.
+MIN_MEETINGS_FOR_FULL_YEAR = int(os.environ.get("FOMC_MIN_MEETINGS_PER_YEAR", "6"))
+MAX_PRESS_RELEASES = int(os.environ.get("FOMC_MAX_PRESS_RELEASES", "6"))
+EXCLUDE_STRATEGY_FROM_FEDWATCH = (
+    os.environ.get("EXCLUDE_STRATEGY_FROM_FEDWATCH", "false").strip().lower()
+    in {"1", "true", "yes"}
+)
 
 SUM_TOLERANCE = float(os.environ.get("FEDWATCH_SUM_TOLERANCE", "0.5"))
 SOURCE_LABEL = "CME FedWatch"
@@ -114,9 +135,31 @@ RANGE_KEYS = [
     "rate_range", "target_range", "target_rate", "range_bps", "rate_bucket", "fed_funds_rate"
 ]
 MONTH_MAP = {
-    "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
-    "july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12,
+    "january": 1, "jan": 1, "february": 2, "feb": 2, "march": 3, "mar": 3,
+    "april": 4, "apr": 4, "may": 5, "june": 6, "jun": 6,
+    "july": 7, "jul": 7, "august": 8, "aug": 8,
+    "september": 9, "sep": 9, "sept": 9, "october": 10, "oct": 10,
+    "november": 11, "nov": 11, "december": 12, "dec": 12,
 }
+CANCELLED_CLEAR_COLS = [
+    "Change (bps)",
+    "Target Lower (%)",
+    "Target Upper (%)",
+    "Target Midpoint (%)",
+    "Days Since Prior Meeting",
+    "Cumulative Move in Cycle (bps)",
+    "Months at This Level",
+    "Direction Streak",
+]
+CARRY_FORWARD_COLS = [
+    "Target Lower (%)",
+    "Target Upper (%)",
+    "Target Midpoint (%)",
+    "Cycle ID",
+    "Cumulative Move in Cycle (bps)",
+    "Direction Streak",
+    "Era",
+]
 
 
 def ensure_package(import_name: str, package_name: Optional[str] = None) -> None:
@@ -132,6 +175,10 @@ def now_sgt() -> dt.datetime:
         return dt.datetime.now(ZoneInfo("Asia/Singapore"))
     except Exception:
         return dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+
+
+def now_utc_stamp() -> str:
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M")
 
 
 def parse_flexible_date(raw: str) -> Optional[dt.date]:
@@ -150,6 +197,48 @@ def fmt_display_date(d: dt.date) -> str:
     return d.strftime("%d-%b-%Y")
 
 
+def calc_months_between(anchor: dt.date, target: dt.date) -> str:
+    """Whole calendar months + residual days / 30.4375, rounded to 1 decimal place."""
+    if target <= anchor:
+        return "0.0"
+    months = (target.year - anchor.year) * 12 + (target.month - anchor.month)
+    last_day = calendar.monthrange(target.year, target.month)[1]
+    stepped = dt.date(target.year, target.month, min(anchor.day, last_day))
+    if stepped > target:
+        months -= 1
+        prev_mo = target.month - 1 if target.month > 1 else 12
+        prev_yr = target.year if target.month > 1 else target.year - 1
+        prev_last = calendar.monthrange(prev_yr, prev_mo)[1]
+        stepped = dt.date(prev_yr, prev_mo, min(anchor.day, prev_last))
+    return f"{months + (target - stepped).days / 30.4375:.1f}"
+
+
+def is_cancelled_row(row: dict) -> bool:
+    for col in ("Action", "Cycle Phase", "Announced?", "Decision Type"):
+        if (row.get(col) or "").strip().lower() in CANCELLED_MARKERS:
+            return True
+    return False
+
+
+def is_strategy_row(row: dict) -> bool:
+    return "strategy" in (row.get("Decision Type") or "").strip().lower()
+
+
+def append_corrections(rows: List[Tuple[str, str, str, str, str]]) -> None:
+    if not rows:
+        return
+    HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+    cpath = HISTORY_DIR / CORRECTIONS_FILE
+    write_header = not cpath.exists()
+    stamp = now_utc_stamp()
+    with cpath.open("a", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        if write_header:
+            writer.writerow(CORRECTIONS_HEADER)
+        for rec in rows:
+            writer.writerow(list(rec) + [stamp])
+
+
 def seed_if_missing(filename: str) -> None:
     hist_path = HISTORY_DIR / filename
     boot_path = BOOTSTRAP_DIR / filename
@@ -157,21 +246,24 @@ def seed_if_missing(filename: str) -> None:
         HISTORY_DIR.mkdir(parents=True, exist_ok=True)
         with boot_path.open("r", encoding="utf-8-sig", newline="") as src:
             content = src.read()
-        with hist_path.open("w", encoding="utf-8", newline="") as dst:
+        tmp_path = hist_path.with_suffix(hist_path.suffix + ".tmp")
+        with tmp_path.open("w", encoding="utf-8", newline="") as dst:
             dst.write(content)
+        os.replace(tmp_path, hist_path)
 
 
 def normalize_fedwatch_history_dates() -> None:
-    """Ensure existing FedWatch history uses ISO YYYY-MM-DD in Snapshot Date for store.py."""
+    """Ensure FedWatch history has no UTF-8 BOM and uses ISO YYYY-MM-DD in Snapshot Date."""
     hist_path = HISTORY_DIR / FEDWATCH_FILE
     if not hist_path.exists():
         return
+    has_bom = hist_path.read_bytes().startswith(b"\xef\xbb\xbf")
     with hist_path.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         fieldnames = reader.fieldnames or FEDWATCH_HEADER
         rows = list(reader)
 
-    changed = False
+    changed = has_bom
     for r in rows:
         raw_snap = (r.get("Snapshot Date") or "").strip()
         parsed_snap = parse_flexible_date(raw_snap)
@@ -182,7 +274,7 @@ def normalize_fedwatch_history_dates() -> None:
     if changed:
         tmp_path = hist_path.with_suffix(".csv.tmp")
         with tmp_path.open("w", encoding="utf-8", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer = csv.DictWriter(f, fieldnames=fieldnames, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
         os.replace(tmp_path, hist_path)
@@ -402,15 +494,310 @@ def parse_export_payload(raw: bytes, meeting_date: str, retrieved_at: str) -> Li
     raise RuntimeError(f"Unrecognised export for {meeting_date}: {errors}")
 
 
+class FomcCalendarHTMLParser(HTMLParser):
+    """Structured stdlib parser for Federal Reserve fomccalendars.htm year panels."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.depth = 0
+        self.panel_depth: Optional[int] = None
+        self.heading_depth: Optional[int] = None
+        self.heading_parts: List[str] = []
+        self.current_year: Optional[int] = None
+
+        self.row_depth: Optional[int] = None
+        self.row_parts: List[str] = []
+        self.cell_kind: Optional[str] = None
+        self.cell_depth: Optional[int] = None
+        self.month_parts: List[str] = []
+        self.date_parts: List[str] = []
+
+        self.rows: List[dict] = []
+        self.panel_years: List[int] = []
+
+    def _finish_row(self) -> None:
+        if self.current_year is not None:
+            m_txt = re.sub(r"\s+", " ", "".join(self.month_parts)).strip()
+            d_txt = re.sub(r"\s+", " ", "".join(self.date_parts)).strip()
+            r_txt = re.sub(r"\s+", " ", "".join(self.row_parts)).strip()
+            if m_txt and d_txt:
+                self.rows.append({
+                    "panel_year": self.current_year,
+                    "month_text": m_txt,
+                    "date_text": d_txt,
+                    "row_text": r_txt,
+                })
+        self.row_depth = None
+        self.row_parts = []
+        self.cell_kind = None
+        self.cell_depth = None
+        self.month_parts = []
+        self.date_parts = []
+
+    def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+        tag = tag.lower()
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        classes = set(attr_map.get("class", "").split())
+        if tag in ("div", "section"):
+            self.depth += 1
+            if "panel" in classes and self.panel_depth is None:
+                self.panel_depth = self.depth
+                self.current_year = None
+            if self.panel_depth is not None and "panel-heading" in classes and self.heading_depth is None:
+                self.heading_depth = self.depth
+                self.heading_parts = []
+            if self.panel_depth is not None and "fomc-meeting" in classes and self.row_depth is None:
+                self.row_depth = self.depth
+                self.row_parts = []
+                self.month_parts = []
+                self.date_parts = []
+            if self.row_depth is not None and self.cell_depth is None:
+                if "fomc-meeting__month" in classes:
+                    self.cell_kind = "month"
+                    self.cell_depth = self.depth
+                elif "fomc-meeting__date" in classes:
+                    self.cell_kind = "date"
+                    self.cell_depth = self.depth
+
+    def handle_endtag(self, tag: str) -> None:
+        tag = tag.lower()
+        if tag in ("div", "section"):
+            if self.cell_depth is not None and self.depth == self.cell_depth:
+                self.cell_kind = None
+                self.cell_depth = None
+            if self.row_depth is not None and self.depth == self.row_depth:
+                self._finish_row()
+            if self.heading_depth is not None and self.depth == self.heading_depth:
+                htxt = re.sub(r"\s+", " ", "".join(self.heading_parts)).strip()
+                m = re.search(r"\b(19\d{2}|20\d{2})\s+FOMC\s+Meetings?\b", htxt, flags=re.IGNORECASE)
+                if m:
+                    yr = int(m.group(1))
+                    self.current_year = yr
+                    if yr not in self.panel_years:
+                        self.panel_years.append(yr)
+                self.heading_depth = None
+                self.heading_parts = []
+            if self.panel_depth is not None and self.depth == self.panel_depth:
+                if self.row_depth is not None:
+                    self._finish_row()
+                self.panel_depth = None
+                self.current_year = None
+            self.depth = max(0, self.depth - 1)
+
+    def handle_data(self, data: str) -> None:
+        if self.heading_depth is not None:
+            self.heading_parts.append(data)
+        if self.row_depth is not None:
+            self.row_parts.append(data)
+            if self.cell_kind == "month":
+                self.month_parts.append(data)
+            elif self.cell_kind == "date":
+                self.date_parts.append(data)
+
+
+def resolve_meeting_row_date(panel_year: int, month_text: str, date_text: str) -> Optional[dt.date]:
+    """Resolve announcement (final meeting) date from a Fed panel row."""
+    month_alt = "|".join(sorted(MONTH_MAP.keys(), key=len, reverse=True))
+    m_full = re.search(
+        rf"\b({month_alt})\.?\s+\d{{1,2}}\s*[-–—]\s*({month_alt})\.?\s+(\d{{1,2}})\b",
+        date_text,
+        flags=re.IGNORECASE,
+    )
+    if m_full:
+        m1 = MONTH_MAP[m_full.group(1).lower()]
+        m2 = MONTH_MAP[m_full.group(2).lower()]
+        d2 = int(m_full.group(3))
+        end_yr = panel_year + 1 if m2 < m1 else panel_year
+        try:
+            return dt.date(end_yr, m2, d2)
+        except ValueError:
+            return None
+
+    month_parts = [p.strip(" .").lower() for p in re.split(r"[/\-–—]", month_text) if p.strip()]
+    months = [MONTH_MAP[p] for p in month_parts if p in MONTH_MAP]
+    if not months:
+        return None
+    m_nums = re.search(r"(\d{1,2})(?:\s*[-–—]\s*(\d{1,2}))?", date_text)
+    if not m_nums:
+        return None
+    d1 = int(m_nums.group(1))
+    d2 = int(m_nums.group(2)) if m_nums.group(2) else d1
+
+    if len(months) >= 2:
+        start_mo, end_mo = months[0], months[-1]
+        if d2 < d1:
+            end_yr = panel_year + 1 if end_mo < start_mo else panel_year
+            target_mo = end_mo
+        else:
+            end_yr = panel_year
+            target_mo = start_mo
+    else:
+        target_mo = months[0]
+        end_yr = panel_year
+    try:
+        return dt.date(end_yr, target_mo, d2)
+    except ValueError:
+        return None
+
+
+def parse_fomc_calendar_panels(html_text: str) -> Tuple[Dict[dt.date, dict], Dict[int, int]]:
+    """Return (meetings_by_date, meeting_count_by_year) from fomccalendars.htm panels."""
+    parser = FomcCalendarHTMLParser()
+    parser.feed(html_text)
+
+    meetings: Dict[dt.date, dict] = {}
+    counts_by_year: Dict[int, int] = {yr: 0 for yr in parser.panel_years}
+
+    for row in parser.rows:
+        d = resolve_meeting_row_date(row["panel_year"], row["month_text"], row["date_text"])
+        if not d:
+            continue
+        txt_low = f"{row['date_text']} {row['row_text']}".lower()
+        cancelled = ("cancelled" in txt_low) or ("canceled" in txt_low)
+        tentative = "tentative" in txt_low
+        strategy = (
+            ("strategy" in txt_low)
+            or ("no rate decision" in txt_low)
+            or ("not anticipated" in txt_low)
+        )
+        unscheduled = ("unscheduled" in txt_low) or ("notation vote" in txt_low)
+        meetings[d] = {
+            "source": FED_CALENDAR_URL,
+            "panel_year": row["panel_year"],
+            "cancelled": cancelled,
+            "tentative": tentative,
+            "strategy": strategy,
+            "unscheduled": unscheduled,
+            "raw_label": f"{row['month_text']} {row['date_text']}".strip(),
+        }
+        if not cancelled and not unscheduled:
+            counts_by_year[d.year] = counts_by_year.get(d.year, 0) + 1
+
+    return meetings, counts_by_year
+
+
+def parse_press_release_candidates(session: requests.Session, calendar_html: str) -> Dict[dt.date, dict]:
+    """Check newest schedule-related monetary*.htm press releases for newly added dates only."""
+    matches = re.findall(r'href="([^"]*monetary(\d{8})[a-z]*\.htm)"', calendar_html, flags=re.IGNORECASE)
+    ranked = sorted(set(matches), key=lambda item: (item[1], item[0]), reverse=True)
+
+    month_alt = "|".join(sorted(MONTH_MAP.keys(), key=len, reverse=True))
+    date_pat = re.compile(
+        rf"\b({month_alt})\.?\s+(\d{{1,2}})(?:\s*[-–—]\s*(?:({month_alt})\.?\s+)?(\d{{1,2}}))?,?\s+(\d{{4}})\b",
+        flags=re.IGNORECASE,
+    )
+    schedule_keywords = (
+        "schedule of meetings",
+        "meeting schedule",
+        "tentative meeting",
+        "revises its 20",
+        "fomc meeting schedule",
+    )
+    ignore_line_tokens = (
+        "last update",
+        "for release at",
+        "minutes",
+        "press release",
+        "effective ",
+    )
+    drop_context_tokens = (
+        "cancelled",
+        "canceled",
+        "previously scheduled",
+        "originally scheduled",
+        "replaces ",
+        "replaced ",
+        "removed",
+        "dropped",
+        "rescheduled from",
+    )
+
+    found: Dict[dt.date, dict] = {}
+    checked = 0
+    for lnk, _ymd in ranked:
+        if checked >= MAX_PRESS_RELEASES:
+            break
+        url = lnk if lnk.startswith("http") else f"{FED_PRESS_BASE}{lnk if lnk.startswith('/') else '/' + lnk}"
+        try:
+            pr_html = http_get(session, url).text
+        except Exception as exc:
+            print(f"WARN: Skipping press release {url}: {exc}")
+            continue
+        checked += 1
+
+        plain_all = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", pr_html))
+        if not any(kw in plain_all.lower() for kw in schedule_keywords):
+            continue
+
+        blocks = re.findall(r"<(li|p)\b[^>]*>(.*?)</\1>", pr_html, flags=re.IGNORECASE | re.DOTALL)
+        for tag_name, blk in blocks:
+            tag_low = tag_name.lower()
+            txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", blk)).strip()
+            low = txt.lower()
+            if not txt or any(tok in low for tok in ignore_line_tokens):
+                continue
+            if any(tok in low for tok in drop_context_tokens):
+                continue
+            if (
+                tag_low == "p"
+                and "meeting" not in low
+                and "schedule" not in low
+                and "tentative" not in low
+                and len(date_pat.findall(txt)) < 2
+            ):
+                continue
+            for m1_name, d1_s, m2_name, d2_s, yr_s in date_pat.findall(txt):
+                m1 = MONTH_MAP.get(m1_name.lower())
+                m2 = MONTH_MAP.get(m2_name.lower()) if m2_name else m1
+                if not m1 or not m2:
+                    continue
+                day_num = int(d2_s) if d2_s else int(d1_s)
+                yr_num = int(yr_s)
+                try:
+                    cand = dt.date(yr_num, m2, day_num)
+                except ValueError:
+                    continue
+                if cand not in found:
+                    found[cand] = {
+                        "source": url,
+                        "panel_year": yr_num,
+                        "cancelled": False,
+                        "tentative": "tentative" in low,
+                        "strategy": ("strategy" in low) or ("no rate decision" in low),
+                        "unscheduled": False,
+                        "raw_label": txt[:120],
+                    }
+    return found
+
+
 def load_fomc_dates() -> List[dt.date]:
-    dates: set[dt.date] = {pd.Timestamp(d).date() for d in FOMC_DATES}
-    for path in (HISTORY_DIR / FOMC_FILE, BOOTSTRAP_DIR / FOMC_FILE):
-        if path.exists():
-            with path.open("r", encoding="utf-8-sig", newline="") as f:
-                for row in csv.DictReader(f):
-                    parsed = parse_flexible_date(row.get("Announcement Date", ""))
-                    if parsed:
-                        dates.add(parsed)
+    """Load active (non-cancelled) FOMC meeting dates.
+
+    When data/history/FOMC_Dates_Decisions.csv exists, treat it as authoritative
+    so cancelled rows are never resurrected from bootstrap CSV or FOMC_DATES.
+    """
+    hist_path = HISTORY_DIR / FOMC_FILE
+    boot_path = BOOTSTRAP_DIR / FOMC_FILE
+    source_path: Optional[Path] = None
+    if hist_path.exists():
+        source_path = hist_path
+    elif boot_path.exists():
+        source_path = boot_path
+
+    if source_path is None:
+        return sorted({pd.Timestamp(d).date() for d in FOMC_DATES})
+
+    dates: Set[dt.date] = set()
+    with source_path.open("r", encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            parsed = parse_flexible_date(row.get("Announcement Date", ""))
+            if not parsed:
+                continue
+            if is_cancelled_row(row):
+                continue
+            if EXCLUDE_STRATEGY_FROM_FEDWATCH and is_strategy_row(row):
+                continue
+            dates.add(parsed)
     return sorted(dates)
 
 
@@ -421,94 +808,287 @@ def next_two_strictly_after(snap: dt.date, fomc_sorted: List[dt.date]) -> Option
     return later[0], later[1]
 
 
-def sync_fomc_dates(session: requests.Session) -> None:
-    seed_if_missing(FOMC_FILE)
-    fomc_path = HISTORY_DIR / FOMC_FILE
+def _find_reference_rows(by_date: Dict[dt.date, dict]) -> Tuple[dict, Optional[dt.date]]:
+    """Return (latest_decided_row, last_rate_change_date) from non-cancelled history."""
+    active_desc = [
+        (d, by_date[d])
+        for d in sorted(by_date, reverse=True)
+        if not is_cancelled_row(by_date[d])
+    ]
+    latest_decided = next(
+        (
+            r for _, r in active_desc
+            if (r.get("Action") or "").strip().lower() != "pending" and r.get("Target Lower (%)")
+        ),
+        None,
+    )
+    if latest_decided is None:
+        latest_decided = next((r for _, r in active_desc if r.get("Target Lower (%)")), {})
+
+    last_change_dt: Optional[dt.date] = None
+    for d, r in active_desc:
+        act = (r.get("Action") or "").strip().lower()
+        if act == "pending":
+            continue
+        chg_raw = (r.get("Change (bps)") or "").replace("+", "").strip()
+        try:
+            chg_nonzero = chg_raw != "" and float(chg_raw) != 0.0
+        except ValueError:
+            chg_nonzero = False
+        if act in {"hike", "cut"} or chg_nonzero:
+            last_change_dt = d
+            break
+
+    return latest_decided, last_change_dt
+
+
+def _mark_row_cancelled(
+    row: dict,
+    cand_label: str,
+    audit_entries: List[Tuple[str, str, str, str, str]],
+) -> None:
+    """Mark a future Pending + Scheduled row Cancelled in place and clear metrics."""
+    updates = {
+        "Action": "Cancelled",
+        "Cycle Phase": "Cancelled",
+        "Announced?": "Cancelled",
+    }
+    for col in CANCELLED_CLEAR_COLS:
+        updates[col] = ""
+    for col, new_val in updates.items():
+        old_val = row.get(col, "")
+        if old_val != new_val:
+            audit_entries.append((FOMC_FILE, cand_label, col, old_val, new_val))
+            row[col] = new_val
+
+
+def _serialize_fomc(by_date: Dict[dt.date, dict]) -> str:
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=FOMC_HEADER, lineterminator="\n")
+    writer.writeheader()
+    for d in sorted(by_date, reverse=True):
+        row = dict(by_date[d])
+        row["Announcement Date"] = fmt_display_date(d)
+        writer.writerow({c: row.get(c, "") for c in FOMC_HEADER})
+    return buf.getvalue()
+
+
+def sync_fomc_dates(session: requests.Session, dry_run: bool = False) -> None:
+    hist_path = HISTORY_DIR / FOMC_FILE
+    boot_path = BOOTSTRAP_DIR / FOMC_FILE
+
+    if not dry_run:
+        seed_if_missing(FOMC_FILE)
+        source_path = hist_path
+    else:
+        source_path = hist_path if hist_path.exists() else boot_path
+
     existing_rows: List[dict] = []
-    if fomc_path.exists():
-        with fomc_path.open("r", encoding="utf-8-sig", newline="") as f:
-            existing_rows = list(csv.DictReader(f))
+    existing_norm_text: Optional[str] = None
+    if source_path.exists():
+        raw_text = source_path.read_text(encoding="utf-8-sig")
+        existing_norm_text = raw_text.replace("\r\n", "\n")
+        existing_rows = list(csv.DictReader(io.StringIO(raw_text)))
 
     by_date: Dict[dt.date, dict] = {}
-    for r in existing_rows:
-        d = parse_flexible_date(r.get("Announcement Date", ""))
-        if d:
-            by_date[d] = {col: (r.get(col) or "").strip() for col in FOMC_HEADER}
+    for idx, r in enumerate(existing_rows, start=2):
+        raw_dt = (r.get("Announcement Date") or "").strip()
+        if not raw_dt:
+            continue
+        d = parse_flexible_date(raw_dt)
+        if not d:
+            raise RuntimeError(
+                f"{source_path} line {idx}: unparseable Announcement Date {raw_dt!r}; "
+                "aborting to avoid dropping history."
+            )
+        if d in by_date:
+            print(f"WARN: Duplicate Announcement Date {fmt_display_date(d)} in {source_path}; keeping last row.")
+        by_date[d] = {col: (r.get(col) or "").strip() for col in FOMC_HEADER}
 
-    try:
-        html = http_get(session, FED_CALENDAR_URL).text
-        links = re.findall(r'href="([^"]*monetary\d+[a-z]*\.htm)"', html, flags=re.IGNORECASE)
-        pages = [html]
-        for lnk in sorted(set(links))[:4]:
-            url = lnk if lnk.startswith("http") else f"{FED_PRESS_BASE}{lnk if lnk.startswith('/') else '/' + lnk}"
-            try:
-                pages.append(http_get(session, url).text)
-            except Exception:
+    html_text = http_get(session, FED_CALENDAR_URL).text
+    panel_meetings, counts_by_year = parse_fomc_calendar_panels(html_text)
+    if not panel_meetings:
+        raise RuntimeError(
+            f"Parsed 0 structured FOMC meeting rows from {FED_CALENDAR_URL}; "
+            "refusing to reconcile calendar."
+        )
+
+    pr_meetings = parse_press_release_candidates(session, html_text)
+    add_candidates: Dict[dt.date, dict] = dict(pr_meetings)
+    add_candidates.update(panel_meetings)
+
+    authoritative_years = {
+        yr for yr, cnt in counts_by_year.items() if cnt >= MIN_MEETINGS_FOR_FULL_YEAR
+    }
+    print(
+        f"Fed calendar parsed: {len(panel_meetings)} panel rows across "
+        f"{sorted(counts_by_year.items())} | authoritative years (>={MIN_MEETINGS_FOR_FULL_YEAR} mtgs): "
+        f"{sorted(authoritative_years)} | press release candidates: {len(pr_meetings)}"
+    )
+
+    today = now_sgt().date()
+    latest_row, last_change_dt = _find_reference_rows(by_date)
+
+    audit_entries: List[Tuple[str, str, str, str, str]] = []
+    added_set: Set[dt.date] = set()
+    added_dates: List[str] = []
+    cancelled_dates: List[str] = []
+    reinstated_dates: List[str] = []
+    strategy_notes: List[str] = []
+
+    # 1. Process newly discovered, explicitly cancelled, or reinstated future dates.
+    for cand in sorted(add_candidates):
+        if cand <= today:
+            continue
+        meta = add_candidates[cand]
+        cand_label = fmt_display_date(cand)
+
+        if meta.get("strategy"):
+            strategy_notes.append(f"{cand_label} ({meta['source']})")
+
+        if cand not in by_date:
+            if meta.get("cancelled"):
                 continue
+            announced_val = "Not announced" if meta.get("tentative") else "Announced"
+            months_val = calc_months_between(last_change_dt, cand) if last_change_dt else ""
+            by_date[cand] = {
+                "Announcement Date": cand_label,
+                "Decision Type": "Scheduled",
+                "Action": "Pending",
+                "Change (bps)": "",
+                "Target Lower (%)": latest_row.get("Target Lower (%)", ""),
+                "Target Upper (%)": latest_row.get("Target Upper (%)", ""),
+                "Target Midpoint (%)": latest_row.get("Target Midpoint (%)", ""),
+                "Cycle ID": latest_row.get("Cycle ID", ""),
+                "Cycle Phase": "Pending",
+                "Days Since Prior Meeting": "",
+                "Cumulative Move in Cycle (bps)": latest_row.get("Cumulative Move in Cycle (bps)", ""),
+                "Months at This Level": months_val,
+                "Direction Streak": latest_row.get("Direction Streak", ""),
+                "Era": latest_row.get("Era", "Target range"),
+                "Announced?": announced_val,
+            }
+            audit_entries.append(
+                (FOMC_FILE, cand_label, "Row", "", f"Added ({announced_val}; {meta['source']})")
+            )
+            added_set.add(cand)
+            added_dates.append(cand_label)
+            continue
 
-        pat = (
-            r"\b(January|February|March|April|May|June|July|August|September|October|November|December)"
-            r"\s+(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?,?\s+(\d{4})\b"
-        )
-        today = now_sgt().date()
-        latest_row = next(
-            (by_date[d] for d in sorted(by_date, reverse=True) if by_date[d].get("Target Lower (%)")),
-            {},
-        )
-        for pg in pages:
-            plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", pg))
-            for m_name, d1, d2, yr in re.findall(pat, plain, flags=re.IGNORECASE):
-                mo = MONTH_MAP.get(m_name.lower())
-                if not mo:
-                    continue
-                day_num = int(d2) if d2 else int(d1)
-                try:
-                    cand = dt.date(int(yr), mo, day_num)
-                except ValueError:
-                    continue
-                if cand >= today and cand not in by_date:
-                    by_date[cand] = {
-                        "Announcement Date": fmt_display_date(cand),
-                        "Decision Type": "Scheduled",
-                        "Action": "Pending",
-                        "Change (bps)": "",
-                        "Target Lower (%)": latest_row.get("Target Lower (%)", ""),
-                        "Target Upper (%)": latest_row.get("Target Upper (%)", ""),
-                        "Target Midpoint (%)": latest_row.get("Target Midpoint (%)", ""),
-                        "Cycle ID": latest_row.get("Cycle ID", ""),
-                        "Cycle Phase": "Pending",
-                        "Days Since Prior Meeting": "",
-                        "Cumulative Move in Cycle (bps)": "",
-                        "Months at This Level": "",
-                        "Direction Streak": "",
-                        "Era": latest_row.get("Era", "Target range"),
-                        "Announced?": "Not announced",
-                    }
-    except Exception as exc:
-        print(f"WARN: FOMC calendar discovery skipped ({exc}); keeping existing rows.")
+        row = by_date[cand]
+        act_low = (row.get("Action") or "").strip().lower()
+        dt_low = (row.get("Decision Type") or "").strip().lower()
 
-    HISTORY_DIR.mkdir(parents=True, exist_ok=True)
-    with fomc_path.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=FOMC_HEADER)
-        writer.writeheader()
-        for d in sorted(by_date, reverse=True):
+        if meta.get("cancelled") and act_low == "pending" and dt_low == "scheduled":
+            _mark_row_cancelled(row, cand_label, audit_entries)
+            cancelled_dates.append(cand_label)
+        elif (
+            not meta.get("cancelled")
+            and is_cancelled_row(row)
+            and meta.get("source") == FED_CALENDAR_URL
+        ):
+            announced_val = "Not announced" if meta.get("tentative") else "Announced"
+            months_val = calc_months_between(last_change_dt, cand) if last_change_dt else ""
+            restore = {
+                "Action": "Pending",
+                "Cycle Phase": "Pending",
+                "Announced?": announced_val,
+                "Months at This Level": months_val,
+            }
+            for col in CARRY_FORWARD_COLS:
+                default_val = "Target range" if col == "Era" else ""
+                restore[col] = latest_row.get(col, default_val)
+            for col, new_val in restore.items():
+                old_val = row.get(col, "")
+                if old_val != new_val:
+                    audit_entries.append((FOMC_FILE, cand_label, col, old_val, new_val))
+                    row[col] = new_val
+            reinstated_dates.append(cand_label)
+
+    # 2. Mark stale future Pending + Scheduled rows absent from authoritative year panels.
+    for d in sorted(by_date):
+        if d <= today or d.year not in authoritative_years:
+            continue
+        row = by_date[d]
+        act_low = (row.get("Action") or "").strip().lower()
+        dt_low = (row.get("Decision Type") or "").strip().lower()
+        if act_low == "pending" and dt_low == "scheduled" and d not in panel_meetings:
+            cand_label = fmt_display_date(d)
+            _mark_row_cancelled(row, cand_label, audit_entries)
+            cancelled_dates.append(cand_label)
+
+    # 3. Recompute Days Since Prior Meeting on active future Pending rows if schedule changed.
+    if added_dates or cancelled_dates or reinstated_dates:
+        prev_active: Optional[dt.date] = None
+        for d in sorted(by_date):
             row = by_date[d]
-            row["Announcement Date"] = fmt_display_date(d)
-            writer.writerow({c: row.get(c, "") for c in FOMC_HEADER})
-    print(f"FOMC file ready: {len(by_date)} rows in {fomc_path}")
+            if is_cancelled_row(row):
+                continue
+            act_low = (row.get("Action") or "").strip().lower()
+            dt_low = (row.get("Decision Type") or "").strip().lower()
+            if d > today and act_low == "pending" and dt_low == "scheduled" and prev_active is not None:
+                expected_days = str((d - prev_active).days)
+                old_days = row.get("Days Since Prior Meeting", "")
+                if old_days != expected_days:
+                    row["Days Since Prior Meeting"] = expected_days
+                    if d not in added_set:
+                        audit_entries.append(
+                            (FOMC_FILE, fmt_display_date(d), "Days Since Prior Meeting", old_days, expected_days)
+                        )
+            prev_active = d
+
+    if strategy_notes:
+        print(
+            "INFO: Strategy/no-decision meeting(s) detected on Fed calendar "
+            f"(EXCLUDE_STRATEGY_FROM_FEDWATCH={EXCLUDE_STRATEGY_FROM_FEDWATCH}): "
+            + ", ".join(strategy_notes)
+        )
+
+    print(
+        f"FOMC reconciliation summary: added={len(added_dates)} {added_dates} | "
+        f"cancelled={len(cancelled_dates)} {cancelled_dates} | "
+        f"reinstated={len(reinstated_dates)} {reinstated_dates} | "
+        f"audit_entries={len(audit_entries)}"
+    )
+
+    new_text = _serialize_fomc(by_date)
+    changed = (existing_norm_text is None) or (existing_norm_text != new_text)
+
+    if dry_run:
+        print(f"DRY RUN: FOMC CSV would change={changed}; rows={len(by_date)}. No files written.")
+        for entry in audit_entries:
+            print("  DRY RUN AUDIT:", entry)
+        return
+
+    if changed:
+        HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+        tmp_path = hist_path.with_suffix(".csv.tmp")
+        with tmp_path.open("w", encoding="utf-8", newline="") as f:
+            f.write(new_text)
+        os.replace(tmp_path, hist_path)
+        print(f"FOMC file updated atomically: {len(by_date)} rows in {hist_path}")
+    else:
+        print(f"FOMC file unchanged (zero diff): {len(by_date)} rows in {hist_path}")
+
+    if audit_entries:
+        append_corrections(audit_entries)
+        print(f"Appended {len(audit_entries)} audit row(s) to {HISTORY_DIR / CORRECTIONS_FILE}")
 
 
-def sync_fedwatch(session: requests.Session) -> None:
-    seed_if_missing(FEDWATCH_FILE)
-    normalize_fedwatch_history_dates()
+def sync_fedwatch(session: requests.Session, dry_run: bool = False) -> None:
+    if not dry_run:
+        seed_if_missing(FEDWATCH_FILE)
+        normalize_fedwatch_history_dates()
+
     fomc_sorted = load_fomc_dates()
     today_sgt = now_sgt().date()
     retrieved_stamp = now_sgt().strftime("%d-%b-%Y %H:%M")
 
+    # Query next 2 active meetings strictly after yesterday/today.
     anchor = today_sgt - dt.timedelta(days=1)
     pair_anchor = next_two_strictly_after(anchor, fomc_sorted) or next_two_strictly_after(today_sgt, fomc_sorted)
     if not pair_anchor:
-        raise RuntimeError("FOMC_DATES does not contain 2 future meetings to query.")
+        raise RuntimeError("FOMC calendar does not contain 2 active future meetings to query.")
 
     candidate_meetings = sorted(
         {m for m in fomc_sorted if pair_anchor[0] <= m <= pair_anchor[1]}
@@ -558,12 +1138,18 @@ def sync_fedwatch(session: requests.Session) -> None:
                 snap_iso = snap_d.isoformat()
                 meet_iso = m.isoformat()
                 new_keyed_rows[(snap_iso, meet_iso, lo, hi)] = {
-                    "Probability (%)": f"{prob_val:.1f}" if prob_val * 10 % 1 == 0 else str(prob_val),
+                    "Probability (%)": f"{prob_val:.1f}" if round(prob_val * 10, 6) % 1 == 0 else str(prob_val),
                     "Source": SOURCE_LABEL,
                     "Retrieved (SGT)": retrieved_stamp,
                     "Cum % in Group": f"{cum:.1f}",
                     "Group Check": "OK" if abs(cum - 100.0) <= 0.25 else "",
                 }
+
+    if dry_run:
+        dates = sorted({k[0] for k in new_keyed_rows})
+        rng = f"{dates[0]}..{dates[-1]}" if dates else "none"
+        print(f"DRY RUN: FedWatch prepared {len(new_keyed_rows)} row(s) across {rng}. No files written.")
+        return
 
     summary = store.merge_keyed(
         str(HISTORY_DIR),
@@ -587,13 +1173,19 @@ def main() -> None:
         choices=["all", "fomc", "fedwatch"],
         default=os.environ.get("FETCH_MODE", "all").lower(),
     )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=os.environ.get("DRY_RUN", "false").strip().lower() in {"1", "true", "yes"},
+        help="Preview changes without modifying history or corrections CSVs.",
+    )
     args = parser.parse_args()
 
     session = requests.Session()
     if args.mode in ("all", "fomc"):
-        sync_fomc_dates(session)
+        sync_fomc_dates(session, dry_run=args.dry_run)
     if args.mode in ("all", "fedwatch"):
-        sync_fedwatch(session)
+        sync_fedwatch(session, dry_run=args.dry_run)
 
 
 if __name__ == "__main__":
