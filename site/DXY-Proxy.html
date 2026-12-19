@@ -1406,8 +1406,8 @@
       { key: "nasdaq", label: "NASDAQ Composite", shortLabel: "NASDAQ", cat: "US Equities", freq: "daily", method: "Log-Return", color: "#4ade80", unit: "", decimals: 2, canIndex: true, isRate: false, allowNegative: false },
       { key: "djia", label: "Dow Jones (DJIA)", shortLabel: "DJIA", cat: "US Equities", freq: "daily", method: "Log-Return", color: "#86efac", unit: "", decimals: 2, canIndex: true, isRate: false, allowNegative: false },
       { key: "gold", label: "Gold (XAU/USD)", shortLabel: "Gold", cat: "Commodities", freq: "daily", method: "Log-Return", color: "#fbbf24", unit: "$", decimals: 2, canIndex: true, isRate: false, allowNegative: false },
-      { key: "brent", label: "Brent Crude", shortLabel: "Brent", cat: "Commodities", freq: "daily", method: "Log-Return", color: "#f43f5e", unit: "$", decimals: 2, canIndex: true, isRate: false, allowNegative: false },
-      { key: "wti", label: "WTI Crude", shortLabel: "WTI", cat: "Commodities", freq: "daily", method: "Log-Return*", color: "#fb7185", unit: "$", decimals: 2, canIndex: true, isRate: false, allowNegative: true },
+      { key: "brent", label: "Brent Crude", shortLabel: "Brent", cat: "Commodities", freq: "daily", method: "Log-Return", color: "#e879f9", unit: "$", decimals: 2, canIndex: true, isRate: false, allowNegative: false },
+      { key: "wti", label: "WTI Crude", shortLabel: "WTI", cat: "Commodities", freq: "daily", method: "Log-Return*", color: "#38bdf8", unit: "$", decimals: 2, canIndex: true, isRate: false, allowNegative: true },
     ];
 
     const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -3068,7 +3068,7 @@
           {
             label: "DXY Proxy (Left/Right)",
             data: dsD.data,
-            borderColor: "#38bdf8",
+            borderColor: "#ef4444",
             borderWidth: 2,
             pointRadius: 0,
             pointHoverRadius: 4,
@@ -3134,7 +3134,7 @@
           {
             label: "DXY Proxy",
             data: dsD.data,
-            borderColor: "#38bdf8",
+            borderColor: "#ef4444",
             borderWidth: 2,
             pointRadius: def.freq === "monthly" ? 1.5 : 0,
             pointHoverRadius: 4,
@@ -3164,8 +3164,8 @@
           y: {
             position: "left",
             grid: { color: "rgba(30,41,59,0.55)" },
-            ticks: { color: "#38bdf8", font: { size: 11 }, callback: (v) => Number(v).toFixed(1) },
-            title: { display: true, text: "DXY Proxy", color: "#38bdf8", font: { size: 10 } },
+            ticks: { color: "##ef4444", font: { size: 11 }, callback: (v) => Number(v).toFixed(1) },
+            title: { display: true, text: "DXY Proxy", color: "#ef4444", font: { size: 10 } },
           },
           y1: {
             position: "right",
