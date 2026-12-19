@@ -172,6 +172,16 @@
       gap: 16px;
     }
 
+    .dash-grid-2col {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (max-width: 680px) {
+      .dash-grid-2col {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .dash-card {
       display: flex;
       flex-direction: column;
@@ -401,16 +411,16 @@
           Return to Top
         </a>
       </div>
-      <div class="dash-grid">
-        <a class="dash-card" href="./MAS-FX.html">
+      <div class="dash-grid dash-grid-2col">
+        <a class="dash-card" href="./DXY-Proxy.html">
           <div>
             <span class="dash-status">Live</span>
-            <h3 class="dash-title">USD/SGD &amp; MYR/SGD FOREX</h3>
+            <h3 class="dash-title">US Dollar Index (DXY Proxy)</h3>
             <p class="dash-desc">
-              Dual-axis historical exchange rates for USD/SGD (SGD per 1 USD) and MYR/SGD (MYR per 1 SGD) with latest spot cards, previous-day % change badges, and 1W&ndash;All timeframe filters.
+              Synthetic ICE-formula U.S. Dollar Index (since 1999) derived from official Federal Reserve H.10 spot series, with moving averages, RSI-14, percentile bands, drawdowns, seasonality, and optional USD/SGD, Treasury, Fed, CPI, equity, Gold &amp; crude oil overlays.
             </p>
           </div>
-          <div class="dash-link">Open FX Dashboard &rarr;</div>
+          <div class="dash-link">Open Dollar Index Dashboard &rarr;</div>
         </a>
 
         <a class="dash-card" href="./MAS-SNEER.html">
@@ -422,6 +432,17 @@
             </p>
           </div>
           <div class="dash-link">Open S$NEER Dashboard &rarr;</div>
+        </a>
+
+        <a class="dash-card" href="./MAS-FX.html">
+          <div>
+            <span class="dash-status">Live</span>
+            <h3 class="dash-title">USD/SGD &amp; MYR/SGD FOREX</h3>
+            <p class="dash-desc">
+              Dual-axis historical exchange rates for USD/SGD (SGD per 1 USD) and MYR/SGD (MYR per 1 SGD) with latest spot cards, previous-day % change badges, and 1W&ndash;All timeframe filters.
+            </p>
+          </div>
+          <div class="dash-link">Open FX Dashboard &rarr;</div>
         </a>
       </div>
     </section>
