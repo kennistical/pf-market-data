@@ -15,6 +15,7 @@ on:
       - "Cash Funds Daily and Historical NAV Rates"
       - "Fetch FD Quotes"
       - "Gold and Silver Historical OHLC"
+      - "Fetch FRED series"
     types:
       - completed
   workflow_dispatch:
