@@ -1,0 +1,86 @@
+name: Fetch S-REIT and ES3 history
+
+on:
+  schedule:
+    # Mon-Fri 10:37 UTC = Mon-Fri 18:37 SGT (37 min after SGX 18:00 SGT cutoff; clears 17:43 FX & 19:14 SingStat)
+    - cron: "37 10 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      lookback_days:
+        description: "Lookback window in calendar days (default: 30)"
+        required: false
+        default: "30"
+        type: string
+
+permissions:
+  contents: write
+  actions: write  # needed to dispatch deploy-pages.yml (Option A)
+
+concurrency:
+  group: sreit-group
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install pandas yfinance ftgo
+
+      - name: Fetch S-REIT and ES3 history
+        env:
+          SREIT_LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '30' }}
+        run: python scripts/fetch_sreit.py
+
+      - name: Commit updated CSVs and trigger Deploy Pages
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BRANCH="${GITHUB_REF_NAME:-main}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for f in data/history/S-REIT.csv data/history/_corrections_sreit.csv; do
+            if [ -f "$f" ]; then
+              git add -- "$f"
+            fi
+          done
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          git commit -m "Update S-REIT and ES3 history"
+
+          PUSHED=0
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "${BRANCH}" && git push origin "HEAD:${BRANCH}"; then
+              PUSHED=1
+              break
+            fi
+            echo "Push attempt ${attempt} failed; retrying..."
+            git rebase --abort 2>/dev/null || true
+            if [ "${attempt}" -lt 3 ]; then
+              sleep 3
+            fi
+          done
+
+          if [ "${PUSHED}" -ne 1 ]; then
+            echo "::error::Failed to push commit after 3 attempts."
+            exit 1
+          fi
+
+          echo "Triggering deploy-pages.yml for updated S-REIT data..."
+          gh workflow run deploy-pages.yml --ref "${BRANCH}"
