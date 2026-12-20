@@ -4,10 +4,13 @@
 Designed for GitHub Actions (no Colab or clipboard UI required).
 Seeds data/history/<file> from data/bootstrap/<file> on first run and merges
 FedWatch rows via scripts/store.py without losing stored history.
-FOMC calendar maintenance marks stale future Pending + Scheduled dates Cancelled
-in place (never deleting rows), clears their rate/metric columns, reinstates
-them if they reappear on an official Fed panel, and logs all changes to
-data/history/_corrections_fomc_fedwatch.csv using store.py's 6-column schema.
+FOMC calendar maintenance marks stale future Pending + Scheduled/Non-Decision
+dates Cancelled in place (never deleting rows), clears their rate/metric columns,
+reinstates them if they reappear on an official Fed panel, marks strategy-only /
+non-rate-decision future Pending meetings as Decision Type "Non-Decision" while
+keeping Action "Pending", excludes them from FedWatch polling by default, and
+logs all changes to data/history/_corrections_fomc_fedwatch.csv using store.py's
+6-column schema.
 """
 
 from __future__ import annotations
@@ -92,13 +95,28 @@ FOMC_DATES = [
 ]
 
 CANCELLED_MARKERS = {"cancelled", "canceled"}
+NON_DECISION_TYPE = "Non-Decision"
+NON_DECISION_MARKERS = (
+    "non-decision",
+    "non decision",
+    "non_decision",
+    "strategy",
+    "no rate decision",
+    "no decision",
+    "not anticipated",
+)
+# Known non-rate-decision (strategy-only) meetings in case a Fed calendar row
+# puts its footnote outside the meeting <div>. Override with comma-separated
+# YYYY-MM-DD values via NON_DECISION_DATES (or "" to clear).
+DEFAULT_NON_DECISION_DATES = {"2027-10-27"}
+
 # Minimum non-cancelled scheduled meetings in a fomccalendars.htm year panel
 # before treating that year as authoritative enough to auto-cancel absent future
-# Pending + Scheduled rows. Partial years (e.g. 2028) remain add-only.
+# Pending + Scheduled/Non-Decision rows. Partial years (e.g. 2028) remain add-only.
 MIN_MEETINGS_FOR_FULL_YEAR = int(os.environ.get("FOMC_MIN_MEETINGS_PER_YEAR", "6"))
 MAX_PRESS_RELEASES = int(os.environ.get("FOMC_MAX_PRESS_RELEASES", "6"))
 EXCLUDE_STRATEGY_FROM_FEDWATCH = (
-    os.environ.get("EXCLUDE_STRATEGY_FROM_FEDWATCH", "false").strip().lower()
+    os.environ.get("EXCLUDE_STRATEGY_FROM_FEDWATCH", "true").strip().lower()
     in {"1", "true", "yes"}
 )
 
@@ -193,6 +211,24 @@ def parse_flexible_date(raw: str) -> Optional[dt.date]:
     return None
 
 
+def _load_known_non_decision_dates() -> Set[dt.date]:
+    raw = os.environ.get("NON_DECISION_DATES")
+    tokens = (
+        DEFAULT_NON_DECISION_DATES
+        if raw is None
+        else {tok.strip() for tok in raw.split(",") if tok.strip()}
+    )
+    out: Set[dt.date] = set()
+    for tok in tokens:
+        parsed = parse_flexible_date(tok)
+        if parsed:
+            out.add(parsed)
+    return out
+
+
+KNOWN_NON_DECISION_DATES: Set[dt.date] = _load_known_non_decision_dates()
+
+
 def fmt_display_date(d: dt.date) -> str:
     return d.strftime("%d-%b-%Y")
 
@@ -220,8 +256,9 @@ def is_cancelled_row(row: dict) -> bool:
     return False
 
 
-def is_strategy_row(row: dict) -> bool:
-    return "strategy" in (row.get("Decision Type") or "").strip().lower()
+def is_non_decision_row(row: dict) -> bool:
+    dt_low = (row.get("Decision Type") or "").strip().lower()
+    return any(tok in dt_low for tok in NON_DECISION_MARKERS)
 
 
 def append_corrections(rows: List[Tuple[str, str, str, str, str]]) -> None:
@@ -655,11 +692,7 @@ def parse_fomc_calendar_panels(html_text: str) -> Tuple[Dict[dt.date, dict], Dic
         txt_low = f"{row['date_text']} {row['row_text']}".lower()
         cancelled = ("cancelled" in txt_low) or ("canceled" in txt_low)
         tentative = "tentative" in txt_low
-        strategy = (
-            ("strategy" in txt_low)
-            or ("no rate decision" in txt_low)
-            or ("not anticipated" in txt_low)
-        )
+        strategy = any(tok in txt_low for tok in NON_DECISION_MARKERS)
         unscheduled = ("unscheduled" in txt_low) or ("notation vote" in txt_low)
         meetings[d] = {
             "source": FED_CALENDAR_URL,
@@ -738,15 +771,17 @@ def parse_press_release_candidates(session: requests.Session, calendar_html: str
                 continue
             if any(tok in low for tok in drop_context_tokens):
                 continue
+            date_matches = list(date_pat.finditer(txt))
             if (
                 tag_low == "p"
                 and "meeting" not in low
                 and "schedule" not in low
                 and "tentative" not in low
-                and len(date_pat.findall(txt)) < 2
+                and len(date_matches) < 2
             ):
                 continue
-            for m1_name, d1_s, m2_name, d2_s, yr_s in date_pat.findall(txt):
+            for idx, m in enumerate(date_matches):
+                m1_name, d1_s, m2_name, d2_s, yr_s = m.groups()
                 m1 = MONTH_MAP.get(m1_name.lower())
                 m2 = MONTH_MAP.get(m2_name.lower()) if m2_name else m1
                 if not m1 or not m2:
@@ -757,21 +792,42 @@ def parse_press_release_candidates(session: requests.Session, calendar_html: str
                     cand = dt.date(yr_num, m2, day_num)
                 except ValueError:
                     continue
+                if len(date_matches) == 1:
+                    ctx_low = low
+                else:
+                    left_raw = (
+                        txt[date_matches[idx - 1].end():m.start()]
+                        if idx > 0
+                        else txt[max(0, m.start() - 40):m.start()]
+                    )
+                    if idx > 0:
+                        # Strip a parenthetical note belonging to the preceding date.
+                        left_raw = re.sub(r"^\s*\([^)]*\)", "", left_raw)
+                    right_raw = (
+                        txt[m.end():date_matches[idx + 1].start()]
+                        if idx + 1 < len(date_matches)
+                        else txt[m.end():min(len(txt), m.end() + 80)]
+                    )
+                    right_raw = re.split(r"[;.]|\band\b", right_raw, maxsplit=1)[0]
+                    ctx_low = f"{left_raw} {txt[m.start():m.end()]} {right_raw}".lower()
+                is_strat = any(tok in ctx_low for tok in NON_DECISION_MARKERS)
                 if cand not in found:
                     found[cand] = {
                         "source": url,
                         "panel_year": yr_num,
                         "cancelled": False,
-                        "tentative": "tentative" in low,
-                        "strategy": ("strategy" in low) or ("no rate decision" in low),
+                        "tentative": "tentative" in ctx_low,
+                        "strategy": is_strat,
                         "unscheduled": False,
                         "raw_label": txt[:120],
                     }
+                elif is_strat and not found[cand]["strategy"]:
+                    found[cand]["strategy"] = True
     return found
 
 
 def load_fomc_dates() -> List[dt.date]:
-    """Load active (non-cancelled) FOMC meeting dates.
+    """Load active (non-cancelled, and optionally decision-only) FOMC meeting dates.
 
     When data/history/FOMC_Dates_Decisions.csv exists, treat it as authoritative
     so cancelled rows are never resurrected from bootstrap CSV or FOMC_DATES.
@@ -785,9 +841,19 @@ def load_fomc_dates() -> List[dt.date]:
         source_path = boot_path
 
     if source_path is None:
-        return sorted({pd.Timestamp(d).date() for d in FOMC_DATES})
+        fallback = {pd.Timestamp(d).date() for d in FOMC_DATES}
+        if EXCLUDE_STRATEGY_FROM_FEDWATCH:
+            skipped = sorted(d for d in fallback if d in KNOWN_NON_DECISION_DATES)
+            if skipped:
+                print(
+                    "INFO: Excluded non-decision meeting(s) from fallback FedWatch schedule: "
+                    + ", ".join(fmt_display_date(d) for d in skipped)
+                )
+            fallback -= KNOWN_NON_DECISION_DATES
+        return sorted(fallback)
 
     dates: Set[dt.date] = set()
+    skipped_non_decision: Set[dt.date] = set()
     with source_path.open("r", encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             parsed = parse_flexible_date(row.get("Announcement Date", ""))
@@ -795,9 +861,18 @@ def load_fomc_dates() -> List[dt.date]:
                 continue
             if is_cancelled_row(row):
                 continue
-            if EXCLUDE_STRATEGY_FROM_FEDWATCH and is_strategy_row(row):
+            if EXCLUDE_STRATEGY_FROM_FEDWATCH and (
+                is_non_decision_row(row) or parsed in KNOWN_NON_DECISION_DATES
+            ):
+                skipped_non_decision.add(parsed)
                 continue
             dates.add(parsed)
+
+    if skipped_non_decision:
+        print(
+            f"INFO: Excluded {len(skipped_non_decision)} non-decision meeting(s) from FedWatch schedule: "
+            + ", ".join(fmt_display_date(d) for d in sorted(skipped_non_decision))
+        )
     return sorted(dates)
 
 
@@ -847,7 +922,7 @@ def _mark_row_cancelled(
     cand_label: str,
     audit_entries: List[Tuple[str, str, str, str, str]],
 ) -> None:
-    """Mark a future Pending + Scheduled row Cancelled in place and clear metrics."""
+    """Mark a future Pending + Scheduled/Non-Decision row Cancelled in place and clear metrics."""
     updates = {
         "Action": "Cancelled",
         "Cycle Phase": "Cancelled",
@@ -932,28 +1007,38 @@ def sync_fomc_dates(session: requests.Session, dry_run: bool = False) -> None:
     audit_entries: List[Tuple[str, str, str, str, str]] = []
     added_set: Set[dt.date] = set()
     added_dates: List[str] = []
+    retyped_dates: List[str] = []
     cancelled_dates: List[str] = []
     reinstated_dates: List[str] = []
     strategy_notes: List[str] = []
 
-    # 1. Process newly discovered, explicitly cancelled, or reinstated future dates.
+    # 1. Process newly discovered, explicitly cancelled, reinstated, or non-decision future dates.
     for cand in sorted(add_candidates):
         if cand <= today:
             continue
         meta = add_candidates[cand]
         cand_label = fmt_display_date(cand)
+        is_non_decision = bool(
+            meta.get("strategy")
+            or pr_meetings.get(cand, {}).get("strategy")
+            or (cand in KNOWN_NON_DECISION_DATES)
+        )
 
-        if meta.get("strategy"):
-            strategy_notes.append(f"{cand_label} ({meta['source']})")
+        if is_non_decision:
+            source_note = meta["source"]
+            if not meta.get("strategy") and cand in KNOWN_NON_DECISION_DATES:
+                source_note = "DEFAULT_NON_DECISION_DATES/NON_DECISION_DATES"
+            strategy_notes.append(f"{cand_label} ({source_note})")
 
         if cand not in by_date:
             if meta.get("cancelled"):
                 continue
             announced_val = "Not announced" if meta.get("tentative") else "Announced"
+            decision_type_val = NON_DECISION_TYPE if is_non_decision else "Scheduled"
             months_val = calc_months_between(last_change_dt, cand) if last_change_dt else ""
             by_date[cand] = {
                 "Announcement Date": cand_label,
-                "Decision Type": "Scheduled",
+                "Decision Type": decision_type_val,
                 "Action": "Pending",
                 "Change (bps)": "",
                 "Target Lower (%)": latest_row.get("Target Lower (%)", ""),
@@ -969,7 +1054,7 @@ def sync_fomc_dates(session: requests.Session, dry_run: bool = False) -> None:
                 "Announced?": announced_val,
             }
             audit_entries.append(
-                (FOMC_FILE, cand_label, "Row", "", f"Added ({announced_val}; {meta['source']})")
+                (FOMC_FILE, cand_label, "Row", "", f"Added ({decision_type_val}; {announced_val}; {meta['source']})")
             )
             added_set.add(cand)
             added_dates.append(cand_label)
@@ -979,7 +1064,7 @@ def sync_fomc_dates(session: requests.Session, dry_run: bool = False) -> None:
         act_low = (row.get("Action") or "").strip().lower()
         dt_low = (row.get("Decision Type") or "").strip().lower()
 
-        if meta.get("cancelled") and act_low == "pending" and dt_low == "scheduled":
+        if meta.get("cancelled") and act_low == "pending" and dt_low in {"scheduled", "non-decision"}:
             _mark_row_cancelled(row, cand_label, audit_entries)
             cancelled_dates.append(cand_label)
         elif (
@@ -995,6 +1080,8 @@ def sync_fomc_dates(session: requests.Session, dry_run: bool = False) -> None:
                 "Announced?": announced_val,
                 "Months at This Level": months_val,
             }
+            if is_non_decision:
+                restore["Decision Type"] = NON_DECISION_TYPE
             for col in CARRY_FORWARD_COLS:
                 default_val = "Target range" if col == "Era" else ""
                 restore[col] = latest_row.get(col, default_val)
@@ -1004,15 +1091,27 @@ def sync_fomc_dates(session: requests.Session, dry_run: bool = False) -> None:
                     audit_entries.append((FOMC_FILE, cand_label, col, old_val, new_val))
                     row[col] = new_val
             reinstated_dates.append(cand_label)
+        elif (
+            is_non_decision
+            and not meta.get("cancelled")
+            and not is_cancelled_row(row)
+            and act_low == "pending"
+            and dt_low in {"", "scheduled"}
+        ):
+            old_dt = row.get("Decision Type", "")
+            if old_dt != NON_DECISION_TYPE:
+                audit_entries.append((FOMC_FILE, cand_label, "Decision Type", old_dt, NON_DECISION_TYPE))
+                row["Decision Type"] = NON_DECISION_TYPE
+                retyped_dates.append(cand_label)
 
-    # 2. Mark stale future Pending + Scheduled rows absent from authoritative year panels.
+    # 2. Mark stale future Pending + Scheduled/Non-Decision rows absent from authoritative year panels.
     for d in sorted(by_date):
         if d <= today or d.year not in authoritative_years:
             continue
         row = by_date[d]
         act_low = (row.get("Action") or "").strip().lower()
         dt_low = (row.get("Decision Type") or "").strip().lower()
-        if act_low == "pending" and dt_low == "scheduled" and d not in panel_meetings:
+        if act_low == "pending" and dt_low in {"scheduled", "non-decision"} and d not in panel_meetings:
             cand_label = fmt_display_date(d)
             _mark_row_cancelled(row, cand_label, audit_entries)
             cancelled_dates.append(cand_label)
@@ -1026,7 +1125,12 @@ def sync_fomc_dates(session: requests.Session, dry_run: bool = False) -> None:
                 continue
             act_low = (row.get("Action") or "").strip().lower()
             dt_low = (row.get("Decision Type") or "").strip().lower()
-            if d > today and act_low == "pending" and dt_low == "scheduled" and prev_active is not None:
+            if (
+                d > today
+                and act_low == "pending"
+                and dt_low in {"scheduled", "non-decision"}
+                and prev_active is not None
+            ):
                 expected_days = str((d - prev_active).days)
                 old_days = row.get("Days Since Prior Meeting", "")
                 if old_days != expected_days:
@@ -1039,13 +1143,15 @@ def sync_fomc_dates(session: requests.Session, dry_run: bool = False) -> None:
 
     if strategy_notes:
         print(
-            "INFO: Strategy/no-decision meeting(s) detected on Fed calendar "
-            f"(EXCLUDE_STRATEGY_FROM_FEDWATCH={EXCLUDE_STRATEGY_FROM_FEDWATCH}): "
+            "INFO: Non-decision/strategy meeting(s) detected "
+            f"(Decision Type='{NON_DECISION_TYPE}', Action remains 'Pending', "
+            f"EXCLUDE_STRATEGY_FROM_FEDWATCH={EXCLUDE_STRATEGY_FROM_FEDWATCH}): "
             + ", ".join(strategy_notes)
         )
 
     print(
         f"FOMC reconciliation summary: added={len(added_dates)} {added_dates} | "
+        f"non_decision_updated={len(retyped_dates)} {retyped_dates} | "
         f"cancelled={len(cancelled_dates)} {cancelled_dates} | "
         f"reinstated={len(reinstated_dates)} {reinstated_dates} | "
         f"audit_entries={len(audit_entries)}"
@@ -1084,7 +1190,7 @@ def sync_fedwatch(session: requests.Session, dry_run: bool = False) -> None:
     today_sgt = now_sgt().date()
     retrieved_stamp = now_sgt().strftime("%d-%b-%Y %H:%M")
 
-    # Query next 2 active meetings strictly after yesterday/today.
+    # Query next 2 active decision meetings strictly after yesterday/today.
     anchor = today_sgt - dt.timedelta(days=1)
     pair_anchor = next_two_strictly_after(anchor, fomc_sorted) or next_two_strictly_after(today_sgt, fomc_sorted)
     if not pair_anchor:
