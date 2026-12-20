@@ -58,6 +58,7 @@ CSV_COLUMNS = [
 
 TENORS = ["1D", "1W", "1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M", "9M", "10M", "11M", "1Y"]
 SKIP_AUTO_BANKS = {"Maybank MY", "RHB SG"}
+CANCELLED_MARKERS = {"cancelled", "canceled"}
 
 # Parked reference from SGD FD Quotes Master v1.7.2 (not emitted into live CSV rows)
 MAYBANK_SG_INDEXED_REFERENCE = {
@@ -136,16 +137,29 @@ def add_working_days(base: dt.date, delta: int) -> dt.date:
     return cur
 
 
+def is_cancelled_fomc_row(row: Dict[str, str]) -> bool:
+    for col in ("Action", "Decision Type", "Cycle Phase", "Announced?"):
+        if (row.get(col) or "").strip().lower() in CANCELLED_MARKERS:
+            return True
+    return False
+
+
 def load_fomc_dates(fomc_path: Path) -> List[dt.date]:
     if not fomc_path.exists():
         return []
     dates: List[dt.date] = []
+    skipped_cancelled = 0
     with fomc_path.open("r", newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
         for row in reader:
+            if is_cancelled_fomc_row(row):
+                skipped_cancelled += 1
+                continue
             d = parse_any_date(row.get("Announcement Date"))
             if d:
                 dates.append(d)
+    if skipped_cancelled:
+        print(f"FOMC loader: skipped {skipped_cancelled} cancelled row(s) in {fomc_path}")
     return dates
 
 
