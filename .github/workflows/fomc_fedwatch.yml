@@ -17,6 +17,11 @@ on:
           - all
           - fomc
           - fedwatch
+      dry_run:
+        description: "Preview updates without writing or committing CSVs"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -53,9 +58,18 @@ jobs:
           fi
 
       - name: Fetch FOMC and FedWatch updates
-        run: python scripts/fetch_fomc_fedwatch.py --mode "${{ steps.run_mode.outputs.mode }}"
+        env:
+          RUN_MODE: ${{ steps.run_mode.outputs.mode }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: |
+          ARGS=(--mode "$RUN_MODE")
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          python scripts/fetch_fomc_fedwatch.py "${ARGS[@]}"
 
       - name: Commit and push updated history CSVs
+        if: ${{ success() && !inputs.dry_run }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
