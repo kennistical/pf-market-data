@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render Maybank MY FCArates.pdf, dynamically anchor columns/rows, and write USD/SGD Fixed rates to FD_Quotes.csv."""
+"""Render Maybank MY FCA*.pdf, dynamically anchor columns/rows, and write USD/SGD Fixed rates to FD_Quotes.csv."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ import pypdfium2 as pdfium
 import pytesseract
 from PIL import Image, ImageEnhance, ImageOps
 
-HARDCODED_PDF_PATH = Path("data/bootstrap/FCArates.pdf")
 HARDCODED_DROP_DIR = Path("data/bootstrap")
+HARDCODED_PDF_GLOB = "FCA*.pdf"
 DEFAULT_CSV = Path(os.environ.get("FD_QUOTES_CSV", "data/history/FD_Quotes.csv"))
 
 MIN_REQUIRED_TENORS = 12
@@ -123,14 +123,55 @@ def parse_bool_env(val: Optional[str], default: bool = True) -> bool:
     return str(val).strip().lower() in ("1", "true", "yes", "on")
 
 
+def parse_any_date(value: Optional[str]) -> Optional[dt.date]:
+    s = re.sub(r"\s+", " ", str(value or "")).strip()
+    if not s:
+        return None
+    s_norm = re.sub(r"\bSept\b", "Sep", s, flags=re.I)
+    for fmt in (
+        "%d %b %Y",
+        "%d-%b-%Y",
+        "%d %B %Y",
+        "%d-%B-%Y",
+        "%Y-%m-%d",
+        "%d/%m/%Y",
+    ):
+        try:
+            return dt.datetime.strptime(s_norm, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def sort_fd_rows(rows: List[Dict[str, str]]) -> List[Dict[str, str]]:
+    """Sort rows by Date Quoted descending (latest first), Bank A-Z, Ccy A-Z, Type A-Z."""
+    def _key(r: Dict[str, str]) -> Tuple[int, int, str, str, str]:
+        d = parse_any_date(r.get("Date Quoted"))
+        if d is not None:
+            return (
+                0,
+                -d.toordinal(),
+                (r.get("Bank") or "").strip().lower(),
+                (r.get("Ccy") or "").strip().lower(),
+                (r.get("Type") or "").strip().lower(),
+            )
+        return (
+            1,
+            0,
+            (r.get("Bank") or "").strip().lower(),
+            (r.get("Ccy") or "").strip().lower(),
+            (r.get("Type") or "").strip().lower(),
+        )
+
+    return sorted(rows, key=_key)
+
+
 def resolve_target_pdfs(explicit_path: Optional[str]) -> List[Path]:
     if explicit_path:
         p = Path(explicit_path)
         return [p] if p.exists() and p.is_file() else []
-    if HARDCODED_PDF_PATH.exists() and HARDCODED_PDF_PATH.is_file():
-        return [HARDCODED_PDF_PATH]
     if HARDCODED_DROP_DIR.exists():
-        matches = sorted(HARDCODED_DROP_DIR.glob("*.pdf"))
+        matches = sorted(HARDCODED_DROP_DIR.glob(HARDCODED_PDF_GLOB))
         return [m for m in matches if m.is_file()]
     return []
 
@@ -605,6 +646,8 @@ def upsert_csv(csv_path: Path, new_rows: List[Dict[str, str]]) -> None:
     for nr in new_rows:
         kept.append({col: nr.get(col, "") for col in fieldnames})
 
+    kept = sort_fd_rows(kept)
+
     with csv_path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
@@ -633,7 +676,7 @@ def main() -> int:
     query_date_str = get_sgt_now().strftime("%d %b %Y")
     pdfs = resolve_target_pdfs(args.pdf or None)
     if not pdfs:
-        print(f"No PDF found at {HARDCODED_PDF_PATH} or in {HARDCODED_DROP_DIR}. Nothing to ingest.")
+        print(f"No PDF matching {HARDCODED_DROP_DIR / HARDCODED_PDF_GLOB} found. Nothing to ingest.")
         return 0
 
     rows_to_write: List[Dict[str, str]] = []
