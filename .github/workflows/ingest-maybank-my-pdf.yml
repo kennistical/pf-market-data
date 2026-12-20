@@ -1,32 +1,77 @@
 name: Ingest Maybank MY PDF
 
 on:
-  schedule:
-    - cron: "0 2 * * 1-5" # 10:00 AM SGT (02:00 UTC) Mon-Fri
+  push:
+    branches:
+      - main
+    paths:
+      - "data/bootstrap/FCA*.pdf"
   workflow_dispatch:
     inputs:
       pdf_path:
-        description: "Optional specific path to uploaded PDF (leave blank to auto-detect in data/bootstrap/)"
+        description: "Optional specific path to uploaded PDF (leave blank to auto-detect data/bootstrap/FCA*.pdf)"
         required: false
         default: ""
         type: string
 
 permissions:
   contents: write
+  actions: write
+
+concurrency:
+  group: fd-quotes-writer
+  cancel-in-progress: false
 
 jobs:
   ocr-maybank-my:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check for matching FCA*.pdf file(s)
+        id: check_pdfs
+        env:
+          MBMY_PDF_PATH: ${{ inputs.pdf_path }}
+        run: |
+          set -euo pipefail
+          if [ -n "${MBMY_PDF_PATH}" ]; then
+            if [ -f "${MBMY_PDF_PATH}" ]; then
+              echo "Found explicit pdf_path: ${MBMY_PDF_PATH}"
+              echo "has_pdf=true" >> "${GITHUB_OUTPUT}"
+            else
+              echo "::error::Specified pdf_path not found: ${MBMY_PDF_PATH}"
+              exit 1
+            fi
+            exit 0
+          fi
+
+          shopt -s nullglob
+          matches=()
+          for f in data/bootstrap/FCA*.pdf; do
+            if [ -f "$f" ]; then
+              matches+=("$f")
+            fi
+          done
+
+          if [ "${#matches[@]}" -eq 0 ]; then
+            echo "No matching data/bootstrap/FCA*.pdf file found; skipping OCR and install steps."
+            echo "has_pdf=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "Found ${#matches[@]} matching PDF(s):"
+            printf '  - %s\n' "${matches[@]}"
+            echo "has_pdf=true" >> "${GITHUB_OUTPUT}"
+          fi
+
       - name: Set up Python
+        if: success() && steps.check_pdfs.outputs.has_pdf == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install system OCR & Python packages
+        if: success() && steps.check_pdfs.outputs.has_pdf == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends tesseract-ocr libtesseract-dev
@@ -34,30 +79,65 @@ jobs:
           pip install pypdfium2 pillow pytesseract
 
       - name: Run Maybank MY PDF ingestion script
+        if: success() && steps.check_pdfs.outputs.has_pdf == 'true'
         env:
           MBMY_PDF_PATH: ${{ inputs.pdf_path }}
           MBMY_PDF_FILE: ${{ inputs.pdf_path }}
           MBMY_DELETE_PDF: "true"
         run: python scripts/ingest_maybank_my_pdf.py
 
-      - name: Commit updated FD_Quotes.csv and remove processed PDF
+      - name: Commit updated FD_Quotes.csv, remove processed PDF, and trigger Deploy Pages
+        if: success() && steps.check_pdfs.outputs.has_pdf == 'true'
         env:
           MBMY_PDF_PATH: ${{ inputs.pdf_path }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          BRANCH="${GITHUB_REF_NAME:-main}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add -A -- data/history/FD_Quotes.csv
-          if git ls-files -- 'data/bootstrap/*.pdf' | grep -q .; then
-            git add -u -- 'data/bootstrap/*.pdf'
+          if [ -n "$(git ls-files -- 'data/bootstrap/FCA*.pdf')" ]; then
+            git add -u -- 'data/bootstrap/FCA*.pdf'
           fi
-          if [ -n "${MBMY_PDF_PATH}" ] && git ls-files -- "${MBMY_PDF_PATH}" | grep -q .; then
+          if [ -n "${MBMY_PDF_PATH}" ] && [ -n "$(git ls-files -- "${MBMY_PDF_PATH}")" ]; then
             git add -u -- "${MBMY_PDF_PATH}"
           fi
+
           if git diff --staged --quiet; then
             echo "No changes to commit."
+            exit 0
+          fi
+
+          CSV_CHANGED=0
+          if ! git diff --staged --quiet -- data/history/FD_Quotes.csv; then
+            CSV_CHANGED=1
+          fi
+
+          git commit -m "Ingest Maybank MY PDF rates into FD_Quotes.csv"
+
+          PUSHED=0
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "${BRANCH}" && git push origin "HEAD:${BRANCH}"; then
+              PUSHED=1
+              break
+            fi
+            echo "Push attempt ${attempt} failed; retrying..."
+            git rebase --abort 2>/dev/null || true
+            if [ "${attempt}" -lt 3 ]; then
+              sleep 3
+            fi
+          done
+
+          if [ "${PUSHED}" -ne 1 ]; then
+            echo "::error::Failed to push commit after 3 attempts."
+            exit 1
+          fi
+
+          if [ "${CSV_CHANGED}" -eq 1 ]; then
+            echo "Triggering deploy-pages.yml for updated FD_Quotes.csv..."
+            gh workflow run deploy-pages.yml --ref "${BRANCH}"
           else
-            git commit -m "Ingest Maybank MY PDF rates into FD_Quotes.csv"
-            git pull --rebase origin "${GITHUB_REF_NAME:-main}"
-            git push origin "HEAD:${GITHUB_REF_NAME:-main}"
+            echo "Only PDF cleanup committed; FD_Quotes.csv unchanged — skipping Deploy Pages."
           fi
