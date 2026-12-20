@@ -3,10 +3,12 @@ name: Fetch MAS SNEER series
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 11 1-7 * *"
+    # Monthly days 1-7 at 11:44 UTC = 19:44 SGT (UTC+8); keep day-of-week as * to avoid cron OR bug
+    - cron: "44 11 1-7 * *"
 
 permissions:
   contents: write
+  actions: write               # needed to dispatch deploy-pages.yml (Option A)
 
 concurrency:
   group: sneer-group
@@ -44,20 +46,44 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Commit updated SNEER CSV
+      - name: Commit updated SNEER CSV and trigger Deploy Pages
         if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          BRANCH="${GITHUB_REF_NAME:-main}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           if [ -f "data/history/sneer.csv" ]; then
-            git add "data/history/sneer.csv"
+            git add -- "data/history/sneer.csv"
           fi
 
-          if git diff --cached --quiet; then
+          if git diff --staged --quiet; then
             echo "No changes to SNEER data."
-          else
-            git commit -m "Update complete MAS SNEER history"
-            git pull --rebase
-            git push
+            exit 0
           fi
+
+          git commit -m "Update complete MAS SNEER history"
+
+          PUSHED=0
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "${BRANCH}" && git push origin "HEAD:${BRANCH}"; then
+              PUSHED=1
+              break
+            fi
+            echo "Push attempt ${attempt} failed; retrying..."
+            git rebase --abort 2>/dev/null || true
+            if [ "${attempt}" -lt 3 ]; then
+              sleep 3
+            fi
+          done
+
+          if [ "${PUSHED}" -ne 1 ]; then
+            echo "::error::Failed to push commit after 3 attempts."
+            exit 1
+          fi
+
+          echo "Triggering deploy-pages.yml for updated MAS SNEER data..."
+          gh workflow run deploy-pages.yml --ref "${BRANCH}"
