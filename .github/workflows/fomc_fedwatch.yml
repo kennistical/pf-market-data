@@ -66,6 +66,7 @@ jobs:
         env:
           RUN_MODE: ${{ steps.run_mode.outputs.mode }}
           INPUT_DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          EXCLUDE_STRATEGY_FROM_FEDWATCH: "true"
         run: |
           ARGS=(--mode "$RUN_MODE")
           if [ "$INPUT_DRY_RUN" = "true" ]; then
