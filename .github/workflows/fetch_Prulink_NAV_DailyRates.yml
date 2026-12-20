@@ -2,16 +2,22 @@ name: PRULink Fund NAV Daily Rates
 
 on:
   schedule:
-    # Monday to Friday at 8:30 PM SGT (12:30 UTC)
-    - cron: '30 12 * * 1-5'
+    # Mon-Fri 12:43 UTC = Mon-Fri 20:43 SGT (UTC+8)
+    - cron: "43 12 * * 1-5"
   # Lets you trigger a run manually anytime
   workflow_dispatch:
+
+concurrency:
+  group: prulink-nav
+  cancel-in-progress: false
 
 jobs:
   scrape-prulink-nav:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
+      actions: write  # needed to dispatch deploy-pages.yml (Option A)
 
     steps:
       - name: 1. Download repository files
@@ -28,10 +34,44 @@ jobs:
       - name: 4. Run PRULink NAV scraper
         run: python scripts/fetch_Prulink_NAV_DailyRates.py
 
-      - name: 5. Save updated CSV file back to repository
+      - name: 5. Save updated CSV file back to repository and trigger Deploy Pages
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          BRANCH="${GITHUB_REF_NAME:-main}"
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add data/current/latest_prulink_nav.csv
-          git diff --staged --quiet || git commit -m "Update PRULink fund NAVs ($(TZ='Asia/Singapore' date +'%Y-%m-%d %H:%M SGT'))"
-          git push
+
+          if [ -f "data/current/latest_prulink_nav.csv" ]; then
+            git add -- "data/current/latest_prulink_nav.csv"
+          fi
+
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          git commit -m "Update PRULink fund NAVs ($(TZ='Asia/Singapore' date +'%Y-%m-%d %H:%M SGT'))"
+
+          PUSHED=0
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "${BRANCH}" && git push origin "HEAD:${BRANCH}"; then
+              PUSHED=1
+              break
+            fi
+            echo "Push attempt ${attempt} failed; retrying..."
+            git rebase --abort 2>/dev/null || true
+            if [ "${attempt}" -lt 3 ]; then
+              sleep 3
+            fi
+          done
+
+          if [ "${PUSHED}" -ne 1 ]; then
+            echo "::error::Failed to push commit after 3 attempts."
+            exit 1
+          fi
+
+          echo "Triggering deploy-pages.yml for updated PRULink NAV data..."
+          gh workflow run deploy-pages.yml --ref "${BRANCH}"
