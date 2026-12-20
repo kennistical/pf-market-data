@@ -1,0 +1,2888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SG High-Dividend Equities · Personal Finance Dashboards</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #0f172a;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --pos: #22c55e;
+      --pos-soft: rgba(34, 197, 94, 0.14);
+      --neg: #f43f5e;
+      --neg-soft: rgba(244, 63, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --purple: #a78bfa;
+      --teal: #2dd4bf;
+      --gold: #fbbf24;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(circle at 12% 0%, #13203d 0%, var(--bg) 42%);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .home-link:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .home-link svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .meta-info {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: right;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+
+    .intro-note {
+      margin: 4px 0 12px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      max-width: 980px;
+    }
+
+    .intro-note strong {
+      color: var(--text);
+    }
+
+    .section-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: rgba(17, 24, 39, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .section-nav-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .jump-link {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 999px;
+      padding: 4px 11px;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .jump-link:hover {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--accent);
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.12);
+      color: #fecdd3;
+    }
+
+    .error-banner.warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.11);
+      color: #fde68a;
+    }
+
+    .global-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+    }
+
+    .ctrl-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ctrl-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .era-notice {
+      font-size: 0.8rem;
+      color: #fde68a;
+      background: var(--warn-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px;
+      padding: 5px 10px;
+    }
+
+    .era-notice.current {
+      color: #bae6fd;
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.28);
+    }
+
+    .mode-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+    }
+
+    .mode-btn,
+    .tool-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .mode-btn:hover:not(:disabled),
+    .tool-btn:hover:not(:disabled) {
+      color: var(--text);
+      background: rgba(148, 163, 184, 0.12);
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #0b1120;
+    }
+
+    .tool-btn {
+      border-color: var(--border-strong);
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .tool-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .mode-btn:disabled,
+    .tool-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .page-subsection {
+      margin-top: 24px;
+      scroll-margin-top: 16px;
+    }
+
+    .section-heading-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .return-top-wrap {
+      margin: 0 0 12px;
+    }
+
+    .return-top-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.14s ease;
+    }
+
+    .return-top-link:hover {
+      color: var(--accent);
+    }
+
+    .return-top-link svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 16px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.62rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .stat-delta {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--muted);
+    }
+
+    .stat-delta.pos {
+      background: var(--pos-soft);
+      color: var(--pos);
+    }
+
+    .stat-delta.neg {
+      background: var(--neg-soft);
+      color: var(--neg);
+    }
+
+    .stat-delta.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .stat-delta.accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .stat-sub {
+      font-size: 0.79rem;
+      color: var(--muted);
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sub-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 9px 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .peer-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .peer-swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    .chart-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .chart-panel + .chart-panel {
+      margin-top: 14px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .chart-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 410px;
+      width: 100%;
+    }
+
+    .chart-wrap.compact {
+      height: 260px;
+    }
+
+    .signals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .signal-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .signal-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .signal-headline {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .signal-detail {
+      font-size: 0.79rem;
+      color: var(--muted);
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .badge.pos {
+      background: var(--pos-soft);
+      color: var(--pos);
+    }
+
+    .badge.neg {
+      background: var(--neg-soft);
+      color: var(--neg);
+    }
+
+    .badge.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .badge.neutral {
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--muted);
+    }
+
+    .badge.accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .table-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .table-panel + .table-panel {
+      margin-top: 14px;
+    }
+
+    .table-sub {
+      font-size: 0.79rem;
+      color: var(--muted);
+      margin: -4px 0 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+      min-width: 640px;
+    }
+
+    th {
+      text-align: right;
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    td {
+      text-align: right;
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.highlight-row td {
+      background: rgba(56, 189, 248, 0.07);
+    }
+
+    .val-pos {
+      color: var(--pos);
+      font-weight: 600;
+    }
+
+    .val-neg {
+      color: var(--neg);
+      font-weight: 600;
+    }
+
+    .val-warn {
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    .val-accent {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .muted-cell {
+      color: var(--muted);
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .note-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .note-card-title {
+      margin: 0 0 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .note-card p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .note-card strong {
+      color: var(--text);
+    }
+
+    .footer-note {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 14px 12px 36px;
+      }
+
+      .meta-info {
+        text-align: left;
+        white-space: normal;
+      }
+
+      .chart-wrap {
+        height: 310px;
+      }
+
+      .chart-wrap.compact {
+        height: 220px;
+      }
+
+      .global-controls {
+        padding: 10px 12px;
+      }
+
+      .table-panel,
+      .chart-panel {
+        padding: 12px;
+      }
+
+      .jump-link {
+        font-size: 0.75rem;
+        padding: 4px 9px;
+      }
+    }
+  </style>
+</head>
+<body id="page-top">
+  <div class="container">
+    <header class="top-bar">
+      <div class="title-group">
+        <a class="home-link" href="./index.html" title="Back to Dashboard Home" aria-label="Back to Dashboard Home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"></path>
+          </svg>
+        </a>
+        <div>
+          <h1>SG High-Dividend Equities</h1>
+          <p class="intro-note">
+            MSCI Singapore High Dividend Yield Index (<strong>709308</strong>) — era-segmented Net Total Return (<strong>NETR</strong>) vs. Price Return (<strong>STRD</strong>), implied trailing 1Y net yield bands, <strong>MA21/MA50/MA200</strong> early-warning trends, USD/SGD return decomposition, and cross-comparison against SG REIT &amp; STI benchmarks.
+          </p>
+        </div>
+      </div>
+      <div class="meta-info" id="metaInfo">
+        Loading market history…
+      </div>
+    </header>
+
+    <nav class="section-nav" aria-label="Page section shortcuts">
+      <span class="section-nav-label">Jump to</span>
+      <a class="jump-link" href="#sec-kpis">KPI Snapshot</a>
+      <a class="jump-link" href="#sec-chart">Interactive Charts</a>
+      <a class="jump-link" href="#sec-technicals">Technicals &amp; MA21</a>
+      <a class="jump-link" href="#sec-returns">Returns &amp; Annual Matrix</a>
+      <a class="jump-link" href="#sec-seasonality">Monthly Seasonality</a>
+      <a class="jump-link" href="#sec-methodology">Methodology &amp; Caveats</a>
+    </nav>
+
+    <div class="error-banner" id="errorBanner" role="alert"></div>
+
+    <div class="global-controls" aria-label="Global dashboard filters">
+      <div class="ctrl-cluster">
+        <span class="ctrl-label">Era Segment</span>
+        <div class="mode-group" role="group" aria-label="Era segment toggle">
+          <button class="mode-btn active" data-era="current" id="btnEraCurrent">Current Series (May 2021–Present)</button>
+          <button class="mode-btn" data-era="pre" id="btnEraPre">Pre-Rebase (2010–2020)</button>
+        </div>
+      </div>
+      <div class="ctrl-cluster">
+        <span class="ctrl-label">Display Currency</span>
+        <div class="mode-group" role="group" aria-label="Currency toggle">
+          <button class="mode-btn active" data-ccy="SGD" id="btnCcySGD">SGD Translated</button>
+          <button class="mode-btn" data-ccy="USD" id="btnCcyUSD">Native USD</button>
+        </div>
+      </div>
+      <div class="era-notice current" id="eraNotice">
+        Detecting series boundary…
+      </div>
+    </div>
+
+    <!-- Section 1: KPI Cards -->
+    <section class="page-subsection" id="sec-kpis">
+      <div class="section-heading-row">
+        <h2 class="section-title">1. Executive KPI Snapshot</h2>
+      </div>
+      <div class="return-top-wrap">
+        <a class="return-top-link" href="#page-top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+          </svg>
+          Back to Top
+        </a>
+      </div>
+
+      <div class="cards-grid">
+        <div class="stat-card">
+          <div class="stat-label">
+            <span>NETR &amp; STRD Level</span>
+            <span class="badge accent" id="kpiCcyBadge">SGD</span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value" id="kpiNetrVal">--</div>
+            <div class="stat-delta" id="kpiNetrDelta">--</div>
+          </div>
+          <div class="stat-sub" id="kpiNetrSub">STRD: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">
+            <span>FX Return Contribution</span>
+            <span class="badge neutral" id="kpiFxBadge">YTD / 1Y</span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value" id="kpiFxVal">--</div>
+            <div class="stat-delta" id="kpiFxDelta">--</div>
+          </div>
+          <div class="stat-sub" id="kpiFxSub">USD vs SGD translation impact</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">
+            <span>Implied 1Y TTM Net Yield</span>
+            <span class="badge neutral" id="kpiYieldBadge">--</span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value" id="kpiYieldVal">--</div>
+            <div class="stat-delta" id="kpiYieldDelta">--</div>
+          </div>
+          <div class="stat-sub" id="kpiYieldSub">Era P25 / Median / P75: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">
+            <span>Dividend Share of Total Return</span>
+            <span class="badge neutral" id="kpiDivBadge">Era USD</span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value" id="kpiDivVal">--</div>
+            <div class="stat-delta" id="kpiDivDelta">--</div>
+          </div>
+          <div class="stat-sub" id="kpiDivSub">NETR vs STRD cumulative spread</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Multi-View Chart -->
+    <section class="page-subsection" id="sec-chart">
+      <div class="section-heading-row">
+        <h2 class="section-title">2. Interactive Multi-View Chart</h2>
+      </div>
+      <div class="return-top-wrap">
+        <a class="return-top-link" href="#page-top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+          </svg>
+          Back to Top
+        </a>
+      </div>
+
+      <div class="controls-row">
+        <div class="mode-group" role="group" aria-label="Chart view selector">
+          <button class="mode-btn active" data-view="level">NETR vs. STRD &amp; MAs</button>
+          <button class="mode-btn" data-view="yield">Implied 1Y Yield Bands</button>
+          <button class="mode-btn" data-view="compare">vs. S-REITs &amp; ES3</button>
+          <button class="mode-btn" data-view="drawdown">Underwater Drawdown</button>
+        </div>
+
+        <div class="ctrl-cluster">
+          <div class="mode-group" role="group" aria-label="Timeframe range">
+            <button class="mode-btn" data-range="1M">1M</button>
+            <button class="mode-btn" data-range="3M">3M</button>
+            <button class="mode-btn" data-range="6M">6M</button>
+            <button class="mode-btn" data-range="YTD">YTD</button>
+            <button class="mode-btn" data-range="1Y">1Y</button>
+            <button class="mode-btn" data-range="3Y">3Y</button>
+            <button class="mode-btn" data-range="5Y">5Y</button>
+            <button class="mode-btn active" data-range="Max">Max</button>
+          </div>
+          <button class="tool-btn" id="btnLogScale" title="Toggle logarithmic Y-axis">Log</button>
+        </div>
+      </div>
+
+      <!-- Level view options -->
+      <div class="sub-controls-row" id="levelOptions">
+        <span class="ctrl-label">Display</span>
+        <div class="mode-group" role="group" aria-label="Level display mode">
+          <button class="mode-btn active" data-norm="indexed">Rebased = 100</button>
+          <button class="mode-btn" data-norm="raw">Index Level</button>
+        </div>
+        <span class="ctrl-label" style="margin-left:6px;">MA Overlay Target</span>
+        <div class="mode-group" role="group" aria-label="Moving average target">
+          <button class="mode-btn active" data-matarget="netr">NETR (MA21 / 50 / 200)</button>
+          <button class="mode-btn" data-matarget="strd">STRD (MA21 / 50 / 200)</button>
+        </div>
+        <span class="chart-note" id="maNote" style="margin-left:auto;">Click legend items to toggle MA21, MA50, or MA200</span>
+      </div>
+
+      <!-- Comparison view options -->
+      <div class="sub-controls-row hidden" id="compareOptions">
+        <span class="ctrl-label">ETF Return Basis</span>
+        <div class="mode-group" role="group" aria-label="SGX ETF return basis">
+          <button class="mode-btn active" data-etfbasis="adj">Total Return (Adj Close)</button>
+          <button class="mode-btn" data-etfbasis="close">Price Return (Close)</button>
+        </div>
+        <span class="ctrl-label" style="margin-left:6px;">Benchmarks (SGD)</span>
+        <label class="peer-toggle"><input type="checkbox" id="chkCLR" checked /><span class="peer-swatch" style="background:#2dd4bf;"></span>CLR (S-REIT)</label>
+        <label class="peer-toggle"><input type="checkbox" id="chkSRT" checked /><span class="peer-swatch" style="background:#a78bfa;"></span>SRT (S-REIT)</label>
+        <label class="peer-toggle"><input type="checkbox" id="chkES3" checked /><span class="peer-swatch" style="background:#22c55e;"></span>ES3 (STI ETF)</label>
+        <label class="peer-toggle"><input type="checkbox" id="chkFTSE" /><span class="peer-swatch" style="background:#f59e0b;"></span>FTSE ST REIT (Price)</label>
+      </div>
+
+      <div class="chart-panel">
+        <div class="chart-header">
+          <h3 class="chart-title" id="mainChartTitle">NETR vs. STRD &amp; Moving Averages</h3>
+          <div class="chart-note" id="mainChartNote">--</div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="mainChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-panel hidden" id="corrPanel">
+        <div class="chart-header">
+          <h3 class="chart-title">90-Trading-Day Rolling Return Correlation vs. MSCI 709308 NETR (SGD)</h3>
+          <div class="chart-note" id="corrChartNote">Daily log-return correlation on exact overlapping trading dates</div>
+        </div>
+        <div class="chart-wrap compact">
+          <canvas id="corrChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Technicals & MA21 Early-Warning Signals -->
+    <section class="page-subsection" id="sec-technicals">
+      <div class="section-heading-row">
+        <h2 class="section-title">3. Entry-Timing Technicals &amp; MA21 Early-Warning Context</h2>
+      </div>
+      <div class="return-top-wrap">
+        <a class="return-top-link" href="#page-top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+          </svg>
+          Back to Top
+        </a>
+      </div>
+
+      <div class="signals-grid">
+        <div class="signal-card">
+          <div class="signal-title">
+            <span>MA21 / MA50 Inflection</span>
+            <span class="badge neutral" id="sigMa21Badge">--</span>
+          </div>
+          <div class="signal-headline" id="sigMa21Headline">--</div>
+          <div class="signal-detail" id="sigMa21Detail">Contextual early-warning signal (~25–35 trading days lead ahead of MA50/MA200).</div>
+        </div>
+
+        <div class="signal-card">
+          <div class="signal-title">
+            <span>MA50 / MA200 Regime</span>
+            <span class="badge neutral" id="sigMa50Badge">--</span>
+          </div>
+          <div class="signal-headline" id="sigMa50Headline">--</div>
+          <div class="signal-detail" id="sigMa50Detail">Primary medium-to-long trend regime within the selected era.</div>
+        </div>
+
+        <div class="signal-card">
+          <div class="signal-title">
+            <span>RSI-14 (Wilder, NETR)</span>
+            <span class="badge neutral" id="sigRsiBadge">--</span>
+          </div>
+          <div class="signal-headline" id="sigRsiHeadline">--</div>
+          <div class="signal-detail" id="sigRsiDetail">&lt; 30 oversold · 30–70 neutral · &gt; 70 overbought.</div>
+        </div>
+
+        <div class="signal-card">
+          <div class="signal-title">
+            <span>Bollinger %B (20D, 2σ)</span>
+            <span class="badge neutral" id="sigBbBadge">--</span>
+          </div>
+          <div class="signal-headline" id="sigBbHeadline">--</div>
+          <div class="signal-detail" id="sigBbDetail">0% = lower band · 50% = 20D mean · 100% = upper band.</div>
+        </div>
+      </div>
+
+      <div class="table-panel">
+        <p class="table-sub" id="techTableSub">Computed strictly within the selected era segment using active display currency.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Series</th>
+                <th>Latest</th>
+                <th>MA21</th>
+                <th>vs MA21</th>
+                <th>MA50</th>
+                <th>vs MA50</th>
+                <th>MA200</th>
+                <th>vs MA200</th>
+                <th>RSI-14</th>
+                <th>BB %B</th>
+                <th>Era Peak</th>
+                <th>Drawdown</th>
+              </tr>
+            </thead>
+            <tbody id="techTableBody">
+              <tr><td colspan="12" class="muted-cell">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Multi-Horizon Returns & Calendar-Year Matrix -->
+    <section class="page-subsection" id="sec-returns">
+      <div class="section-heading-row">
+        <h2 class="section-title">4. FX-Decomposed Returns &amp; Calendar-Year Matrix</h2>
+      </div>
+      <div class="return-top-wrap">
+        <a class="return-top-link" href="#page-top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+          </svg>
+          Back to Top
+        </a>
+      </div>
+
+      <div class="table-panel">
+        <h3 class="chart-title" style="margin-bottom:4px;">Multi-Horizon Returns (Local USD vs. SGD Translation)</h3>
+        <p class="table-sub" id="horizonSub">FX effect = NETR (SGD) − NETR (USD). Volatility &amp; Max DD computed on NETR (USD) within each window.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Horizon</th>
+                <th>Start Date</th>
+                <th>NETR (USD)</th>
+                <th>STRD (USD)</th>
+                <th>Div Contrib</th>
+                <th>USD/SGD Δ</th>
+                <th>NETR (SGD)</th>
+                <th>FX Effect</th>
+                <th>Ann. Vol (USD)</th>
+                <th>Max DD (USD)</th>
+              </tr>
+            </thead>
+            <tbody id="horizonTableBody">
+              <tr><td colspan="10" class="muted-cell">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-panel">
+        <h3 class="chart-title" style="margin-bottom:4px;">Calendar-Year Return Matrix</h3>
+        <p class="table-sub" id="annualSub">Partial boundary years (e.g., 2010, 2020, 2021, and YTD) are explicitly marked.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th>NETR (USD)</th>
+                <th>STRD (USD)</th>
+                <th>Div Spread</th>
+                <th>USD/SGD Δ</th>
+                <th>NETR (SGD)</th>
+                <th>FX Effect</th>
+                <th>Max DD (USD)</th>
+                <th>Obs</th>
+              </tr>
+            </thead>
+            <tbody id="annualTableBody">
+              <tr><td colspan="9" class="muted-cell">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Monthly Seasonality -->
+    <section class="page-subsection" id="sec-seasonality">
+      <div class="section-heading-row">
+        <h2 class="section-title">5. Monthly Seasonality (NETR)</h2>
+      </div>
+      <div class="return-top-wrap">
+        <a class="return-top-link" href="#page-top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+          </svg>
+          Back to Top
+        </a>
+      </div>
+
+      <div class="table-panel">
+        <p class="table-sub" id="seasonSub">Month-end to month-end returns within the selected era segment (excludes the era's opening partial month).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Count (n)</th>
+                <th>Average</th>
+                <th>Median</th>
+                <th>Win Rate</th>
+                <th>Best</th>
+                <th>Worst</th>
+              </tr>
+            </thead>
+            <tbody id="seasonTableBody">
+              <tr><td colspan="7" class="muted-cell">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Methodology & Caveats -->
+    <section class="page-subsection" id="sec-methodology">
+      <div class="section-heading-row">
+        <h2 class="section-title">6. Methodology, Data Quirks &amp; Caveats</h2>
+      </div>
+      <div class="return-top-wrap">
+        <a class="return-top-link" href="#page-top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+          </svg>
+          Back to Top
+        </a>
+      </div>
+
+      <div class="notes-grid">
+        <div class="note-card">
+          <h3 class="note-card-title">May 2021 Hiatus &amp; Rebase (No Chaining)</h3>
+          <p>The MSCI index history contains a genuine <strong>179-calendar-day hiatus</strong> between <strong>2020-11-30</strong> and <strong>2021-05-28</strong>, when levels restarted with the cumulative dividend factor reset to <strong>1.0000</strong>. All analytics dynamically split eras across any gap &gt; 60 calendar days and never chain yields, returns, moving averages, or drawdowns across the break.</p>
+        </div>
+
+        <div class="note-card">
+          <h3 class="note-card-title">Back-Test vs. Live Index Launch</h3>
+          <p>MSCI launched index <strong>709308</strong> on <strong>29 Feb 2016</strong>. Observations prior to that date represent MSCI back-tested history rather than live real-time index calculations.</p>
+        </div>
+
+        <div class="note-card">
+          <h3 class="note-card-title">Benchmark vs. Investable Portfolio</h3>
+          <p>Index <strong>709308</strong> is a non-investable benchmark (no single SGX ETF tracks it directly) with a <strong>high-turnover profile</strong> (79.94% 12-month turnover reported as of Nov 30, 2026) and excludes REITs. Use it for timing broad SG dividend equities alongside directly investable SGX ETFs (SRT, CLR, ES3).</p>
+        </div>
+
+        <div class="note-card">
+          <h3 class="note-card-title">Implied Trailing Yield &amp; Tax Basis</h3>
+          <p>Implied 1Y TTM net yield is derived from the exact 1-year change in the cumulative dividend factor (<strong>NETR ÷ STRD</strong>), which is currency-invariant. It reflects <strong>trailing</strong> net dividends under MSCI's Net Daily Total Return convention (withholding tax assumptions), which differs from forward factsheet yields and Singapore's 0% resident dividend tax.</p>
+        </div>
+
+        <div class="note-card">
+          <h3 class="note-card-title">FX Translation &amp; Holiday Alignment</h3>
+          <p>SGD-translated values multiply USD index levels by the latest available MAS USD/SGD observation on or before the index date (up to <strong>7 calendar days</strong> back to bridge US/SG holiday differences). Index prices themselves are never forward-filled. In the cross-comparison chart, all series are converted/shown in SGD and rebased to 100 on their common overlap start.</p>
+        </div>
+
+        <div class="note-card">
+          <h3 class="note-card-title">MA21 Early-Warning Standard</h3>
+          <p><strong>MA21</strong> is displayed strictly as a contextual early-warning overlay alongside <strong>MA50</strong> and <strong>MA200</strong>. Use <strong>MA21/MA50</strong> crossovers as the primary inflection watch rather than raw daily Price/MA21 flips (higher short-term whipsaw noise). MA21 is never treated as an independent entry scoring leg.</p>
+        </div>
+      </div>
+
+      <p class="footer-note">
+        Sources: MSCI Singapore High Dividend Yield Index (709308) historical series, Singapore REIT &amp; STI ETF historical benchmark series, and Monetary Authority of Singapore USD/SGD daily exchange rate history. All calculations run client-side in read-only mode.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    "use strict";
+
+    // Internal relative data paths (never rendered in visible UI or errors)
+    const DATA_URLS = {
+      dividend: "../data/history/Dividend.csv",
+      sreit: "../data/history/S-REIT.csv",
+      fx: "../data/history/fx_sgd_history.csv",
+    };
+
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const GAP_SPLIT_DAYS = 60;
+    const FX_LOOKBACK_DAYS = 7;
+    const MAX_MA21_AUTO_POINTS = 3000;
+
+    // Application state
+    const state = {
+      eraKey: "current",       // "current" | "pre"
+      ccy: "SGD",              // "SGD" | "USD"
+      view: "level",           // "level" | "yield" | "compare" | "drawdown"
+      range: "Max",            // "1M" | "3M" | "6M" | "YTD" | "1Y" | "3Y" | "5Y" | "Max"
+      norm: "indexed",         // "indexed" | "raw"
+      maTarget: "netr",        // "netr" | "strd"
+      logScale: false,
+      etfBasis: "adj",         // "adj" | "close"
+      fxAvailable: false,
+      sreitAvailable: false,
+      eras: { pre: [], current: [] },
+      enriched: { pre: [], current: [] },
+      sreitRows: [],
+      fxRows: [],
+      mainChart: null,
+      corrChart: null,
+    };
+
+    // Custom Chart.js plugin for horizontal reference lines (e.g., yield P25 / Median / P75)
+    const hlinesPlugin = {
+      id: "hlinesPlugin",
+      afterDatasetsDraw(chart) {
+        const lines = chart.options?.plugins?.hlines;
+        if (!Array.isArray(lines) || lines.length === 0) return;
+        const { ctx, chartArea, scales } = chart;
+        const yScale = scales?.y;
+        if (!yScale || !chartArea) return;
+
+        ctx.save();
+        lines.forEach((line) => {
+          if (!Number.isFinite(line.y)) return;
+          const yPos = yScale.getPixelForValue(line.y);
+          if (yPos < chartArea.top || yPos > chartArea.bottom) return;
+          ctx.beginPath();
+          ctx.setLineDash(line.dash || [5, 5]);
+          ctx.strokeStyle = line.color || "#94a3b8";
+          ctx.lineWidth = line.width || 1.25;
+          ctx.moveTo(chartArea.left, yPos);
+          ctx.lineTo(chartArea.right, yPos);
+          ctx.stroke();
+
+          if (line.label) {
+            ctx.setLineDash([]);
+            ctx.font = "600 10px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+            ctx.fillStyle = line.color || "#cbd5e1";
+            ctx.textAlign = "right";
+            ctx.textBaseline = "bottom";
+            ctx.fillText(line.label, chartArea.right - 4, yPos - 3);
+          }
+        });
+        ctx.restore();
+      },
+    };
+
+    if (window.Chart) {
+      window.Chart.register(hlinesPlugin);
+    }
+
+    // ---------- Utility Helpers ----------
+    function showBanner(messages, isWarn = false) {
+      const el = document.getElementById("errorBanner");
+      if (!messages || messages.length === 0) {
+        el.style.display = "none";
+        el.textContent = "";
+        return;
+      }
+      el.classList.toggle("warn", isWarn);
+      el.textContent = messages.join(" ");
+      el.style.display = "block";
+    }
+
+    function splitCSVLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === "," && !inQuotes) {
+          result.push(current);
+          current = "";
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current);
+      return result;
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function normalizeDateISO(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return null;
+      let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (m) {
+        return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`;
+      }
+      m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m) {
+        // Seed files in day-first format (D/M/YYYY)
+        return `${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;
+      }
+      return null;
+    }
+
+    function isoToUtcMs(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return Date.UTC(y, m - 1, d);
+    }
+
+    function daysBetween(isoA, isoB) {
+      return Math.round((isoToUtcMs(isoB) - isoToUtcMs(isoA)) / 86400000);
+    }
+
+    function shiftYearsISO(iso, deltaYears) {
+      const [y, m, d] = iso.split("-").map(Number);
+      const ny = y + deltaYears;
+      const maxD = new Date(Date.UTC(ny, m, 0)).getUTCDate();
+      return `${ny}-${pad2(m)}-${pad2(Math.min(d, maxD))}`;
+    }
+
+    function shiftMonthsISO(iso, deltaMonths) {
+      const [y, m, d] = iso.split("-").map(Number);
+      const total = y * 12 + (m - 1) + deltaMonths;
+      const ny = Math.floor(total / 12);
+      const nm = (total % 12) + 1;
+      const maxD = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+      return `${ny}-${pad2(nm)}-${pad2(Math.min(d, maxD))}`;
+    }
+
+    function toNum(raw) {
+      if (raw === undefined || raw === null) return null;
+      const cleaned = String(raw).replace(/,/g, "").replace(/%/g, "").trim();
+      if (cleaned === "") return null;
+      const v = Number(cleaned);
+      return Number.isFinite(v) ? v : null;
+    }
+
+    function normHdr(s) {
+      return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function fmtNum(v, dp = 2) {
+      if (!Number.isFinite(v)) return "--";
+      return v.toLocaleString("en-US", {
+        minimumFractionDigits: dp,
+        maximumFractionDigits: dp,
+      });
+    }
+
+    function fmtPct(v, dp = 2, showPlus = true) {
+      if (!Number.isFinite(v)) return "--";
+      const sign = showPlus && v > 0 ? "+" : "";
+      return `${sign}${v.toFixed(dp)}%`;
+    }
+
+    function fmtPP(v, dp = 2) {
+      if (!Number.isFinite(v)) return "--";
+      const sign = v > 0 ? "+" : "";
+      return `${sign}${v.toFixed(dp)}pp`;
+    }
+
+    function quantile(sorted, p) {
+      if (!sorted.length) return null;
+      const idx = (sorted.length - 1) * p;
+      const lo = Math.floor(idx);
+      const hi = Math.ceil(idx);
+      if (lo === hi) return sorted[lo];
+      return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+    }
+
+    function mean(arr) {
+      if (!arr.length) return null;
+      let s = 0;
+      for (let i = 0; i < arr.length; i++) s += arr[i];
+      return s / arr.length;
+    }
+
+    function stdPop(arr) {
+      if (arr.length < 2) return null;
+      const m = mean(arr);
+      let s = 0;
+      for (let i = 0; i < arr.length; i++) {
+        const d = arr[i] - m;
+        s += d * d;
+      }
+      return Math.sqrt(s / arr.length);
+    }
+
+    function stdSample(arr) {
+      if (arr.length < 2) return null;
+      const m = mean(arr);
+      let s = 0;
+      for (let i = 0; i < arr.length; i++) {
+        const d = arr[i] - m;
+        s += d * d;
+      }
+      return Math.sqrt(s / (arr.length - 1));
+    }
+
+    function pearson(xs, ys) {
+      const n = xs.length;
+      if (n < 10 || n !== ys.length) return null;
+      const mx = mean(xs);
+      const my = mean(ys);
+      let num = 0;
+      let dx2 = 0;
+      let dy2 = 0;
+      for (let i = 0; i < n; i++) {
+        const dx = xs[i] - mx;
+        const dy = ys[i] - my;
+        num += dx * dy;
+        dx2 += dx * dx;
+        dy2 += dy * dy;
+      }
+      const den = Math.sqrt(dx2 * dy2);
+      return den > 0 ? num / den : null;
+    }
+
+    function setDeltaClass(el, v) {
+      el.classList.remove("pos", "neg", "warn", "accent");
+      if (!Number.isFinite(v)) return;
+      if (v > 0) el.classList.add("pos");
+      else if (v < 0) el.classList.add("neg");
+    }
+
+    function valClass(v) {
+      if (!Number.isFinite(v)) return "muted-cell";
+      if (v > 0) return "val-pos";
+      if (v < 0) return "val-neg";
+      return "";
+    }
+
+    // ---------- Fetch & Parse ----------
+    async function fetchText(url) {
+      const res = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.text()).replace(/^\uFEFF/, "");
+    }
+
+    function parseDividendCSV(text) {
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) throw new Error("Empty dividend series");
+      const headers = splitCSVLine(lines[0]).map((h) => normHdr(h.replace(/^"|"$/g, "")));
+
+      let dateIdx = headers.findIndex((h) => ["date", "observationdate", "tradedate"].includes(h));
+      let netrIdx = headers.findIndex((h) => h.includes("netr") || h.includes("nettotalreturn"));
+      let strdIdx = headers.findIndex((h) => h.includes("strd") || h.includes("pricereturn"));
+
+      if (dateIdx === -1) dateIdx = 0;
+      if (netrIdx === -1) netrIdx = 1;
+      if (strdIdx === -1) strdIdx = 2;
+
+      const byDate = new Map();
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]);
+        const date = normalizeDateISO(cols[dateIdx]);
+        const netr = toNum(cols[netrIdx]);
+        const strd = toNum(cols[strdIdx]);
+        if (!date || !(netr > 0) || !(strd > 0)) continue;
+        byDate.set(date, { date, netr, strd, factor: netr / strd });
+      }
+      return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function parseSreitCSV(text) {
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = splitCSVLine(lines[0]).map((h) => normHdr(h.replace(/^"|"$/g, "")));
+      const find = (cands) => headers.findIndex((h) => cands.includes(h));
+
+      const dateIdx = find(["date", "observationdate", "tradedate"]);
+      const ftseIdx = find(["ftsestreitindexclose", "ftsestreitindex"]);
+      const srtIdx = find(["srtclose"]);
+      const srtAdjIdx = find(["srtadjclose"]);
+      const clrIdx = find(["clrclose"]);
+      const clrAdjIdx = find(["clradjclose"]);
+      const es3Idx = find(["es3close"]);
+      const es3AdjIdx = find(["es3adjclose"]);
+
+      const byDate = new Map();
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]);
+        const date = normalizeDateISO(cols[dateIdx !== -1 ? dateIdx : 0]);
+        if (!date) continue;
+        byDate.set(date, {
+          date,
+          ftse: ftseIdx !== -1 ? toNum(cols[ftseIdx]) : null,
+          srt: srtIdx !== -1 ? toNum(cols[srtIdx]) : null,
+          srtAdj: srtAdjIdx !== -1 ? toNum(cols[srtAdjIdx]) : null,
+          clr: clrIdx !== -1 ? toNum(cols[clrIdx]) : null,
+          clrAdj: clrAdjIdx !== -1 ? toNum(cols[clrAdjIdx]) : null,
+          es3: es3Idx !== -1 ? toNum(cols[es3Idx]) : null,
+          es3Adj: es3AdjIdx !== -1 ? toNum(cols[es3AdjIdx]) : null,
+        });
+      }
+      return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function parseFxCSV(text) {
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = splitCSVLine(lines[0]).map((h) => normHdr(h.replace(/^"|"$/g, "")));
+      const find = (cands) => headers.findIndex((h) => cands.includes(h));
+
+      const dateIdx = find(["date", "observationdate", "endofday", "tradedate"]);
+      const usdIdx = find(["usdsgd", "usdsgdquote", "usd"]);
+      if (usdIdx === -1) return [];
+
+      const byDate = new Map();
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]);
+        const date = normalizeDateISO(cols[dateIdx !== -1 ? dateIdx : 0]);
+        const usdSgd = toNum(cols[usdIdx]);
+        if (!date || !(usdSgd > 0)) continue;
+        byDate.set(date, { date, usdSgd });
+      }
+      return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function splitIntoEras(rows) {
+      if (!rows.length) return { pre: [], current: [] };
+      const segments = [[rows[0]]];
+      for (let i = 1; i < rows.length; i++) {
+        if (daysBetween(rows[i - 1].date, rows[i].date) > GAP_SPLIT_DAYS) {
+          segments.push([rows[i]]);
+        } else {
+          segments[segments.length - 1].push(rows[i]);
+        }
+      }
+      if (segments.length === 1) {
+        return { pre: [], current: segments[0] };
+      }
+      const current = segments[segments.length - 1];
+      const pre = segments[segments.length - 2];
+      return { pre, current };
+    }
+
+    function attachFxAndEnrich(segmentRows, fxRows) {
+      const out = [];
+      let fxPtr = 0;
+
+      // Pass 1: align FX (latest <= row.date within FX_LOOKBACK_DAYS)
+      for (let i = 0; i < segmentRows.length; i++) {
+        const r = segmentRows[i];
+        let fxRate = null;
+        let fxDate = null;
+        if (fxRows.length > 0) {
+          while (fxPtr + 1 < fxRows.length && fxRows[fxPtr + 1].date <= r.date) {
+            fxPtr++;
+          }
+          if (fxRows[fxPtr].date <= r.date && daysBetween(fxRows[fxPtr].date, r.date) <= FX_LOOKBACK_DAYS) {
+            fxRate = fxRows[fxPtr].usdSgd;
+            fxDate = fxRows[fxPtr].date;
+          }
+        }
+        out.push({
+          date: r.date,
+          netrUsd: r.netr,
+          strdUsd: r.strd,
+          factor: r.factor,
+          fxRate,
+          fxDate,
+          netrSgd: fxRate ? r.netr * fxRate : null,
+          strdSgd: fxRate ? r.strd * fxRate : null,
+          ttmYield: null,
+        });
+      }
+
+      // Pass 2: exact 1Y calendar implied trailing net yield (factor_t / factor_{t-1Y} - 1)
+      let yPtr = 0;
+      for (let i = 0; i < out.length; i++) {
+        const target = shiftYearsISO(out[i].date, -1);
+        if (target < out[0].date) continue;
+        while (yPtr + 1 < i && out[yPtr + 1].date <= target) {
+          yPtr++;
+        }
+        if (out[yPtr].date <= target && daysBetween(out[yPtr].date, target) <= 10) {
+          out[i].ttmYield = (out[i].factor / out[yPtr].factor - 1) * 100;
+        }
+      }
+
+      return out;
+    }
+
+    // ---------- Analytics Helpers ----------
+    function computeRollingMA(vals, n) {
+      const out = new Array(vals.length).fill(null);
+      for (let i = n - 1; i < vals.length; i++) {
+        let sum = 0;
+        let ok = true;
+        for (let k = i - n + 1; k <= i; k++) {
+          const v = vals[k];
+          if (!Number.isFinite(v)) {
+            ok = false;
+            break;
+          }
+          sum += v;
+        }
+        if (ok) out[i] = sum / n;
+      }
+      return out;
+    }
+
+    function computeWilderRSI(vals, period = 14) {
+      const out = new Array(vals.length).fill(null);
+      const validIndices = [];
+      for (let i = 0; i < vals.length; i++) {
+        if (Number.isFinite(vals[i])) validIndices.push(i);
+      }
+      if (validIndices.length <= period) return out;
+
+      let gainSum = 0;
+      let lossSum = 0;
+      for (let p = 1; p <= period; p++) {
+        const diff = vals[validIndices[p]] - vals[validIndices[p - 1]];
+        if (diff > 0) gainSum += diff;
+        else lossSum += -diff;
+      }
+      let avgGain = gainSum / period;
+      let avgLoss = lossSum / period;
+      out[validIndices[period]] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+
+      for (let p = period + 1; p < validIndices.length; p++) {
+        const diff = vals[validIndices[p]] - vals[validIndices[p - 1]];
+        const g = diff > 0 ? diff : 0;
+        const l = diff < 0 ? -diff : 0;
+        avgGain = (avgGain * (period - 1) + g) / period;
+        avgLoss = (avgLoss * (period - 1) + l) / period;
+        out[validIndices[p]] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+      }
+      return out;
+    }
+
+    function computeBollingerPctB(vals, period = 20, mult = 2) {
+      const out = new Array(vals.length).fill(null);
+      for (let i = period - 1; i < vals.length; i++) {
+        const slice = [];
+        let ok = true;
+        for (let k = i - period + 1; k <= i; k++) {
+          if (!Number.isFinite(vals[k])) {
+            ok = false;
+            break;
+          }
+          slice.push(vals[k]);
+        }
+        if (!ok) continue;
+        const m = mean(slice);
+        const sd = stdPop(slice);
+        if (!Number.isFinite(sd) || sd === 0) {
+          out[i] = 50;
+        } else {
+          const lower = m - mult * sd;
+          const upper = m + mult * sd;
+          out[i] = ((vals[i] - lower) / (upper - lower)) * 100;
+        }
+      }
+      return out;
+    }
+
+    function computeDrawdowns(vals) {
+      const out = new Array(vals.length).fill(null);
+      let peak = -Infinity;
+      let peakIdx = -1;
+      for (let i = 0; i < vals.length; i++) {
+        const v = vals[i];
+        if (!Number.isFinite(v) || v <= 0) continue;
+        if (v > peak) {
+          peak = v;
+          peakIdx = i;
+        }
+        out[i] = (v / peak - 1) * 100;
+      }
+      return { series: out, peak: peak > 0 ? peak : null, peakIdx };
+    }
+
+    function computeMaxDDInSlice(vals) {
+      let peak = -Infinity;
+      let maxDD = 0;
+      let hasData = false;
+      for (let i = 0; i < vals.length; i++) {
+        const v = vals[i];
+        if (!Number.isFinite(v) || v <= 0) continue;
+        hasData = true;
+        if (v > peak) peak = v;
+        const dd = (v / peak - 1) * 100;
+        if (dd < maxDD) maxDD = dd;
+      }
+      return hasData ? maxDD : null;
+    }
+
+    function computeAnnVol(vals) {
+      const rets = [];
+      for (let i = 1; i < vals.length; i++) {
+        if (vals[i] > 0 && vals[i - 1] > 0) {
+          rets.push(Math.log(vals[i] / vals[i - 1]));
+        }
+      }
+      if (rets.length < 15) return null;
+      const sd = stdSample(rets);
+      return sd !== null ? sd * Math.sqrt(252) * 100 : null;
+    }
+
+    function findLastCross(fast, slow, dates) {
+      for (let i = fast.length - 1; i >= 1; i--) {
+        const f0 = fast[i - 1];
+        const s0 = slow[i - 1];
+        const f1 = fast[i];
+        const s1 = slow[i];
+        if (![f0, s0, f1, s1].every(Number.isFinite)) continue;
+        const d0 = f0 - s0;
+        const d1 = f1 - s1;
+        if (d0 <= 0 && d1 > 0) {
+          return {
+            type: "Bullish Cross",
+            date: dates[i],
+            tradingDaysAgo: fast.length - 1 - i,
+            calDaysAgo: daysBetween(dates[i], dates[dates.length - 1]),
+          };
+        }
+        if (d0 >= 0 && d1 < 0) {
+          return {
+            type: "Bearish Cross",
+            date: dates[i],
+            tradingDaysAgo: fast.length - 1 - i,
+            calDaysAgo: daysBetween(dates[i], dates[dates.length - 1]),
+          };
+        }
+      }
+      return null;
+    }
+
+    function latestFiniteIndex(arr) {
+      for (let i = arr.length - 1; i >= 0; i--) {
+        if (Number.isFinite(arr[i])) return i;
+      }
+      return -1;
+    }
+
+    function getActiveRows() {
+      return state.enriched[state.eraKey] || [];
+    }
+
+    function getValPair(row) {
+      const useSgd = state.ccy === "SGD" && state.fxAvailable;
+      return {
+        netr: useSgd ? row.netrSgd : row.netrUsd,
+        strd: useSgd ? row.strdSgd : row.strdUsd,
+        ccy: useSgd ? "SGD" : "USD",
+      };
+    }
+
+    function getRangeStartIdx(rows, rangeKey) {
+      if (!rows.length || rangeKey === "Max") return 0;
+      const latest = rows[rows.length - 1].date;
+      let target;
+      if (rangeKey === "YTD") {
+        target = `${Number(latest.slice(0, 4)) - 1}-12-31`;
+      } else if (rangeKey === "1M") {
+        target = shiftMonthsISO(latest, -1);
+      } else if (rangeKey === "3M") {
+        target = shiftMonthsISO(latest, -3);
+      } else if (rangeKey === "6M") {
+        target = shiftMonthsISO(latest, -6);
+      } else if (rangeKey === "1Y") {
+        target = shiftYearsISO(latest, -1);
+      } else if (rangeKey === "3Y") {
+        target = shiftYearsISO(latest, -3);
+      } else if (rangeKey === "5Y") {
+        target = shiftYearsISO(latest, -5);
+      } else {
+        return 0;
+      }
+      // Latest row <= target inside the active segment (baseline)
+      let idx = -1;
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].date <= target) idx = i;
+        else break;
+      }
+      return idx >= 0 ? idx : 0;
+    }
+
+    function computeYieldStats(rows) {
+      const vals = rows.map((r) => r.ttmYield).filter(Number.isFinite);
+      if (!vals.length) return null;
+      const sorted = [...vals].sort((a, b) => a - b);
+      const latestRow = [...rows].reverse().find((r) => Number.isFinite(r.ttmYield));
+      const latest = latestRow ? latestRow.ttmYield : null;
+      const belowEq = latest !== null ? sorted.filter((x) => x <= latest).length : 0;
+      return {
+        count: sorted.length,
+        min: sorted[0],
+        p25: quantile(sorted, 0.25),
+        median: quantile(sorted, 0.5),
+        p75: quantile(sorted, 0.75),
+        max: sorted[sorted.length - 1],
+        latest,
+        latestDate: latestRow?.date || null,
+        percentile: latest !== null ? (belowEq / sorted.length) * 100 : null,
+      };
+    }
+
+    function computeWindowReturn(rows, startIdx, endIdx) {
+      if (startIdx < 0 || endIdx <= startIdx) return null;
+      const a = rows[startIdx];
+      const b = rows[endIdx];
+      const netrUsd = (b.netrUsd / a.netrUsd - 1) * 100;
+      const strdUsd = (b.strdUsd / a.strdUsd - 1) * 100;
+      const divContrib = netrUsd - strdUsd;
+      const hasFx = Number.isFinite(a.fxRate) && Number.isFinite(b.fxRate);
+      const fxChg = hasFx ? (b.fxRate / a.fxRate - 1) * 100 : null;
+      const netrSgd = hasFx ? (b.netrSgd / a.netrSgd - 1) * 100 : null;
+      const fxEffect = netrSgd !== null ? netrSgd - netrUsd : null;
+      const sliceUsd = rows.slice(startIdx, endIdx + 1).map((r) => r.netrUsd);
+      return {
+        startDate: a.date,
+        endDate: b.date,
+        obs: endIdx - startIdx + 1,
+        netrUsd,
+        strdUsd,
+        divContrib,
+        fxChg,
+        netrSgd,
+        fxEffect,
+        annVol: computeAnnVol(sliceUsd),
+        maxDD: computeMaxDDInSlice(sliceUsd),
+      };
+    }
+
+    // ---------- Rendering Functions ----------
+    function renderHeaderAndNotice() {
+      const rows = getActiveRows();
+      const latest = rows[rows.length - 1];
+      const oldest = rows[0];
+      const otherPre = state.enriched.pre;
+      const cur = state.enriched.current;
+
+      const meta = document.getElementById("metaInfo");
+      if (cur.length) {
+        const lastFx = state.fxRows.length ? state.fxRows[state.fxRows.length - 1].date : "unavailable";
+        meta.innerHTML =
+          `Latest index close: <strong>${cur[cur.length - 1].date}</strong><br>` +
+          `FX series latest: <strong>${lastFx}</strong> · Current era: ${cur.length.toLocaleString()} rows`;
+      } else {
+        meta.textContent = "No valid dividend observations loaded.";
+      }
+
+      const notice = document.getElementById("eraNotice");
+      if (state.eraKey === "current") {
+        const gapDays = otherPre.length && cur.length
+          ? daysBetween(otherPre[otherPre.length - 1].date, cur[0].date)
+          : null;
+        notice.classList.add("current");
+        notice.textContent = oldest && latest
+          ? `Current Era: ${oldest.date} → ${latest.date} (${rows.length.toLocaleString()} rows${gapDays ? `, post-${gapDays}d hiatus rebase` : ""})`
+          : "Current Era unavailable";
+      } else {
+        notice.classList.remove("current");
+        notice.textContent = oldest && latest
+          ? `Pre-Rebase Era: ${oldest.date} → ${latest.date} (${rows.length.toLocaleString()} rows · ends before 2021 rebase)`
+          : "Pre-Rebase Era unavailable";
+      }
+
+      document.getElementById("btnEraPre").disabled = !otherPre.length;
+      document.getElementById("btnCcySGD").disabled = !state.fxAvailable;
+      document.getElementById("btnEraCurrent").classList.toggle("active", state.eraKey === "current");
+      document.getElementById("btnEraPre").classList.toggle("active", state.eraKey === "pre");
+      document.getElementById("btnCcySGD").classList.toggle("active", state.ccy === "SGD" && state.fxAvailable);
+      document.getElementById("btnCcyUSD").classList.toggle("active", state.ccy === "USD" || !state.fxAvailable);
+    }
+
+    function renderKPIs() {
+      const rows = getActiveRows();
+      if (rows.length < 2) return;
+      const useSgd = state.ccy === "SGD" && state.fxAvailable;
+      const activeCcy = useSgd ? "SGD" : "USD";
+
+      const netrSeries = rows.map((r) => (useSgd ? r.netrSgd : r.netrUsd));
+      const strdSeries = rows.map((r) => (useSgd ? r.strdSgd : r.strdUsd));
+      const lastIdx = latestFiniteIndex(netrSeries);
+      let prevIdx = -1;
+      for (let i = lastIdx - 1; i >= 0; i--) {
+        if (Number.isFinite(netrSeries[i])) {
+          prevIdx = i;
+          break;
+        }
+      }
+
+      // Card 1: Latest NETR & STRD
+      document.getElementById("kpiCcyBadge").textContent = activeCcy;
+      if (lastIdx >= 0) {
+        const lastRow = rows[lastIdx];
+        const curN = netrSeries[lastIdx];
+        const curS = strdSeries[lastIdx];
+        const prevN = prevIdx >= 0 ? netrSeries[prevIdx] : null;
+        const dayChg = prevN ? (curN / prevN - 1) * 100 : null;
+        const dayChgS = prevIdx >= 0 && strdSeries[prevIdx] ? (curS / strdSeries[prevIdx] - 1) * 100 : null;
+
+        document.getElementById("kpiNetrVal").textContent = fmtNum(curN, 2);
+        const deltaEl = document.getElementById("kpiNetrDelta");
+        deltaEl.textContent = dayChg !== null ? `${fmtPct(dayChg)} d/d` : "--";
+        setDeltaClass(deltaEl, dayChg);
+
+        const altText = useSgd
+          ? `USD: ${fmtNum(lastRow.netrUsd, 2)} / ${fmtNum(lastRow.strdUsd, 2)} (FX ${fmtNum(lastRow.fxRate, 4)})`
+          : Number.isFinite(lastRow.netrSgd)
+            ? `SGD: ${fmtNum(lastRow.netrSgd, 2)} / ${fmtNum(lastRow.strdSgd, 2)}`
+            : `Date: ${lastRow.date}`;
+        document.getElementById("kpiNetrSub").textContent =
+          `STRD: ${fmtNum(curS, 2)} (${dayChgS !== null ? fmtPct(dayChgS) : "--"}) · ${altText}`;
+      }
+
+      // Card 2: FX Contribution (YTD / 1Y)
+      const latestEnd = rows.length - 1;
+      const ytdStart = getRangeStartIdx(rows, "YTD");
+      const y1Target = shiftYearsISO(rows[latestEnd].date, -1);
+      let y1Start = -1;
+      for (let i = 0; i <= latestEnd; i++) {
+        if (rows[i].date <= y1Target) y1Start = i;
+        else break;
+      }
+      if (y1Start >= 0 && daysBetween(rows[y1Start].date, y1Target) > 10) y1Start = -1;
+
+      const ytdRet = ytdStart < latestEnd ? computeWindowReturn(rows, ytdStart, latestEnd) : null;
+      const y1Ret = y1Start >= 0 ? computeWindowReturn(rows, y1Start, latestEnd) : null;
+      const fxEl = document.getElementById("kpiFxVal");
+      const fxDeltaEl = document.getElementById("kpiFxDelta");
+      const fxBadge = document.getElementById("kpiFxBadge");
+      if (state.fxAvailable && ytdRet && ytdRet.fxEffect !== null) {
+        fxBadge.textContent = "YTD & 1Y";
+        fxEl.textContent = fmtPP(ytdRet.fxEffect, 2);
+        fxDeltaEl.textContent = y1Ret && y1Ret.fxEffect !== null ? `1Y: ${fmtPP(y1Ret.fxEffect, 2)}` : "1Y: N/A";
+        setDeltaClass(fxDeltaEl, y1Ret ? y1Ret.fxEffect : null);
+        document.getElementById("kpiFxSub").textContent =
+          `YTD USD ${fmtPct(ytdRet.netrUsd)} → SGD ${fmtPct(ytdRet.netrSgd)} · USD/SGD ${fmtPct(ytdRet.fxChg)}` +
+          (y1Ret && y1Ret.fxChg !== null ? ` | 1Y FX ${fmtPct(y1Ret.fxChg)}` : "");
+      } else {
+        fxBadge.textContent = state.fxAvailable ? "N/A" : "USD ONLY";
+        fxEl.textContent = "--";
+        fxDeltaEl.textContent = "No FX window";
+        setDeltaClass(fxDeltaEl, null);
+        document.getElementById("kpiFxSub").textContent = state.fxAvailable
+          ? "Insufficient overlapping FX observations for YTD."
+          : "FX history unavailable; showing native USD series.";
+      }
+
+      // Card 3: Implied 1Y TTM Net Yield
+      const yStats = computeYieldStats(rows);
+      const yBadge = document.getElementById("kpiYieldBadge");
+      const yDelta = document.getElementById("kpiYieldDelta");
+      if (yStats && Number.isFinite(yStats.latest)) {
+        document.getElementById("kpiYieldVal").textContent = `${yStats.latest.toFixed(2)}%`;
+        const p = yStats.percentile;
+        yBadge.className = "badge " + (p >= 75 ? "pos" : p <= 25 ? "warn" : "accent");
+        yBadge.textContent = `P${Math.round(p)} ERA`;
+        yDelta.textContent = `vs Med ${fmtPP(yStats.latest - yStats.median, 2)}`;
+        setDeltaClass(yDelta, yStats.latest - yStats.median);
+        document.getElementById("kpiYieldSub").textContent =
+          `P25 ${yStats.p25.toFixed(2)}% · Med ${yStats.median.toFixed(2)}% · P75 ${yStats.p75.toFixed(2)}% (n=${yStats.count.toLocaleString()}). Trailing net, not forward.`;
+      } else {
+        yBadge.className = "badge neutral";
+        yBadge.textContent = "N/A";
+        document.getElementById("kpiYieldVal").textContent = "--";
+        yDelta.textContent = "--";
+        setDeltaClass(yDelta, null);
+        document.getElementById("kpiYieldSub").textContent = "Requires ≥ 1Y of continuous era history.";
+      }
+
+      // Card 4: Dividend Share of Total Return (Era USD)
+      const fullRet = computeWindowReturn(rows, 0, rows.length - 1);
+      const dBadge = document.getElementById("kpiDivBadge");
+      const dDelta = document.getElementById("kpiDivDelta");
+      if (fullRet) {
+        dBadge.textContent = state.eraKey === "current" ? "Seg 2 USD" : "Seg 1 USD";
+        if (fullRet.netrUsd > 0) {
+          const share = (fullRet.divContrib / fullRet.netrUsd) * 100;
+          document.getElementById("kpiDivVal").textContent = `${share.toFixed(1)}%`;
+          dDelta.textContent = `${fmtPP(fullRet.divContrib, 2)} spread`;
+          setDeltaClass(dDelta, fullRet.divContrib);
+        } else {
+          document.getElementById("kpiDivVal").textContent = fmtPP(fullRet.divContrib, 2);
+          dDelta.textContent = "NETR ≤ 0%";
+          setDeltaClass(dDelta, null);
+        }
+        document.getElementById("kpiDivSub").textContent =
+          `Era (${fullRet.startDate} → ${fullRet.endDate}): NETR ${fmtPct(fullRet.netrUsd)} vs STRD ${fmtPct(fullRet.strdUsd)} · Factor ${rows[rows.length - 1].factor.toFixed(4)}×`;
+      }
+    }
+
+    function renderTechnicals() {
+      const rows = getActiveRows();
+      const useSgd = state.ccy === "SGD" && state.fxAvailable;
+      const ccy = useSgd ? "SGD" : "USD";
+      const netr = rows.map((r) => (useSgd ? r.netrSgd : r.netrUsd));
+      const strd = rows.map((r) => (useSgd ? r.strdSgd : r.strdUsd));
+      const dates = rows.map((r) => r.date);
+
+      document.getElementById("techTableSub").textContent =
+        `Computed strictly within ${state.eraKey === "current" ? "Current Series (May 2021–Present)" : "Pre-Rebase Era (2010–2020)"} in ${ccy}. MA21 is contextual only.`;
+
+      const nMa21 = computeRollingMA(netr, 21);
+      const nMa50 = computeRollingMA(netr, 50);
+      const nMa200 = computeRollingMA(netr, 200);
+      const nRsi = computeWilderRSI(netr, 14);
+      const nBb = computeBollingerPctB(netr, 20, 2);
+      const nDd = computeDrawdowns(netr);
+
+      const sMa21 = computeRollingMA(strd, 21);
+      const sMa50 = computeRollingMA(strd, 50);
+      const sMa200 = computeRollingMA(strd, 200);
+      const sRsi = computeWilderRSI(strd, 14);
+      const sBb = computeBollingerPctB(strd, 20, 2);
+      const sDd = computeDrawdowns(strd);
+
+      // Signal Strip (NETR in active currency)
+      const li = latestFiniteIndex(netr);
+      const m21 = li >= 0 ? nMa21[li] : null;
+      const m50 = li >= 0 ? nMa50[li] : null;
+      const m200 = li >= 0 ? nMa200[li] : null;
+
+      const b21 = document.getElementById("sigMa21Badge");
+      if (Number.isFinite(m21) && Number.isFinite(m50)) {
+        const sp = (m21 / m50 - 1) * 100;
+        const bull = sp >= 0;
+        b21.className = "badge " + (bull ? "pos" : "neg");
+        b21.textContent = bull ? "Bullish Watch" : "Bearish Watch";
+        document.getElementById("sigMa21Headline").textContent = `MA21 ${bull ? ">" : "<"} MA50 (${fmtPct(sp)})`;
+        const cross = findLastCross(nMa21, nMa50, dates);
+        document.getElementById("sigMa21Detail").textContent = cross
+          ? `Last cross: ${cross.type} on ${cross.date} (${cross.tradingDaysAgo} td ago). Contextual early-warning (~25–35 td lead).`
+          : "No MA21/MA50 crossover recorded in this era segment.";
+      } else {
+        b21.className = "badge neutral";
+        b21.textContent = "N/A";
+        document.getElementById("sigMa21Headline").textContent = "--";
+      }
+
+      const b50 = document.getElementById("sigMa50Badge");
+      if (Number.isFinite(m50) && Number.isFinite(m200)) {
+        const sp = (m50 / m200 - 1) * 100;
+        const golden = sp >= 0;
+        b50.className = "badge " + (golden ? "pos" : "neg");
+        b50.textContent = golden ? "Golden Cross" : "Death Cross";
+        document.getElementById("sigMa50Headline").textContent = `MA50 ${golden ? ">" : "<"} MA200 (${fmtPct(sp)})`;
+        const cross = findLastCross(nMa50, nMa200, dates);
+        document.getElementById("sigMa50Detail").textContent = cross
+          ? `Last cross: ${cross.type} on ${cross.date} (${cross.tradingDaysAgo} td ago).`
+          : "No MA50/MA200 crossover recorded in this era segment.";
+      } else {
+        b50.className = "badge neutral";
+        b50.textContent = "N/A";
+        document.getElementById("sigMa50Headline").textContent = "--";
+      }
+
+      const lastRsi = li >= 0 ? nRsi[li] : null;
+      const bRsi = document.getElementById("sigRsiBadge");
+      if (Number.isFinite(lastRsi)) {
+        const cls = lastRsi < 30 ? "pos" : lastRsi > 70 ? "neg" : "neutral";
+        const lbl = lastRsi < 30 ? "Oversold" : lastRsi > 70 ? "Overbought" : "Neutral";
+        bRsi.className = `badge ${cls}`;
+        bRsi.textContent = lbl;
+        document.getElementById("sigRsiHeadline").textContent = lastRsi.toFixed(1);
+        document.getElementById("sigRsiDetail").textContent = `As of ${dates[li]} (${ccy}) · < 30 oversold · > 70 overbought.`;
+      } else {
+        bRsi.className = "badge neutral";
+        bRsi.textContent = "N/A";
+        document.getElementById("sigRsiHeadline").textContent = "--";
+      }
+
+      const lastBb = li >= 0 ? nBb[li] : null;
+      const bBb = document.getElementById("sigBbBadge");
+      if (Number.isFinite(lastBb)) {
+        const cls = lastBb <= 10 ? "pos" : lastBb >= 90 ? "neg" : "accent";
+        const lbl = lastBb < 0 ? "Below Band" : lastBb > 100 ? "Above Band" : lastBb < 20 ? "Lower Zone" : lastBb > 80 ? "Upper Zone" : "Mid Band";
+        bBb.className = `badge ${cls}`;
+        bBb.textContent = lbl;
+        document.getElementById("sigBbHeadline").textContent = `${lastBb.toFixed(1)}%`;
+        document.getElementById("sigBbDetail").textContent = `As of ${dates[li]} (${ccy}) · 0% lower · 50% mean · 100% upper.`;
+      } else {
+        bBb.className = "badge neutral";
+        bBb.textContent = "N/A";
+        document.getElementById("sigBbHeadline").textContent = "--";
+      }
+
+      // Technical table rows
+      function buildTechRow(label, vals, ma21, ma50, ma200, rsi, bb, ddObj) {
+        const idx = latestFiniteIndex(vals);
+        if (idx < 0) {
+          return `<tr><td><strong>${label}</strong></td><td colspan="11" class="muted-cell">Insufficient data</td></tr>`;
+        }
+        const v = vals[idx];
+        const diffPct = (ref) => (Number.isFinite(ref) && ref > 0 ? (v / ref - 1) * 100 : null);
+        const d21 = diffPct(ma21[idx]);
+        const d50 = diffPct(ma50[idx]);
+        const d200 = diffPct(ma200[idx]);
+        const dd = ddObj.series[idx];
+        return `
+          <tr>
+            <td><strong>${label}</strong></td>
+            <td>${fmtNum(v, 2)}</td>
+            <td>${fmtNum(ma21[idx], 2)}</td>
+            <td class="${valClass(d21)}">${fmtPct(d21)}</td>
+            <td>${fmtNum(ma50[idx], 2)}</td>
+            <td class="${valClass(d50)}">${fmtPct(d50)}</td>
+            <td>${fmtNum(ma200[idx], 2)}</td>
+            <td class="${valClass(d200)}">${fmtPct(d200)}</td>
+            <td>${Number.isFinite(rsi[idx]) ? rsi[idx].toFixed(1) : "--"}</td>
+            <td>${Number.isFinite(bb[idx]) ? `${bb[idx].toFixed(1)}%` : "--"}</td>
+            <td>${fmtNum(ddObj.peak, 2)}${ddObj.peakIdx >= 0 ? ` <span class="muted-cell">(${dates[ddObj.peakIdx]})</span>` : ""}</td>
+            <td class="${valClass(dd)}">${fmtPct(dd, 2, false)}</td>
+          </tr>`;
+      }
+
+      document.getElementById("techTableBody").innerHTML =
+        buildTechRow(`NETR (${ccy})`, netr, nMa21, nMa50, nMa200, nRsi, nBb, nDd) +
+        buildTechRow(`STRD (${ccy})`, strd, sMa21, sMa50, sMa200, sRsi, sBb, sDd);
+    }
+
+    function renderReturnsTables() {
+      const rows = getActiveRows();
+      if (rows.length < 2) return;
+      const lastIdx = rows.length - 1;
+      const lastDate = rows[lastIdx].date;
+
+      // Multi-Horizon table
+      const horizons = [
+        { label: "1M", target: shiftMonthsISO(lastDate, -1) },
+        { label: "3M", target: shiftMonthsISO(lastDate, -3) },
+        { label: "6M", target: shiftMonthsISO(lastDate, -6) },
+        { label: "YTD", target: `${Number(lastDate.slice(0, 4)) - 1}-12-31`, allowEraStartInYear: true },
+        { label: "1Y", target: shiftYearsISO(lastDate, -1) },
+        { label: "3Y", target: shiftYearsISO(lastDate, -3) },
+        { label: "5Y", target: shiftYearsISO(lastDate, -5) },
+        { label: "Era Full", target: null },
+      ];
+
+      const hHtml = horizons.map((h) => {
+        let startIdx = -1;
+        if (h.target === null) {
+          startIdx = 0;
+        } else {
+          for (let i = 0; i <= lastIdx; i++) {
+            if (rows[i].date <= h.target) startIdx = i;
+            else break;
+          }
+          if (startIdx >= 0 && !h.allowEraStartInYear && daysBetween(rows[startIdx].date, h.target) > 15) {
+            startIdx = -1;
+          }
+          if (startIdx < 0 && h.allowEraStartInYear && rows[0].date.slice(0, 4) === lastDate.slice(0, 4)) {
+            startIdx = 0;
+          }
+        }
+        const r = startIdx >= 0 ? computeWindowReturn(rows, startIdx, lastIdx) : null;
+        if (!r) {
+          return `<tr><td><strong>${h.label}</strong></td><td colspan="9" class="muted-cell">Exceeds selected era start (${rows[0].date})</td></tr>`;
+        }
+        const hl = h.label === "Era Full" ? ' class="highlight-row"' : "";
+        return `
+          <tr${hl}>
+            <td><strong>${h.label}</strong></td>
+            <td class="muted-cell">${r.startDate}</td>
+            <td class="${valClass(r.netrUsd)}">${fmtPct(r.netrUsd)}</td>
+            <td class="${valClass(r.strdUsd)}">${fmtPct(r.strdUsd)}</td>
+            <td class="${valClass(r.divContrib)}">${fmtPP(r.divContrib)}</td>
+            <td class="${valClass(r.fxChg)}">${fmtPct(r.fxChg)}</td>
+            <td class="${valClass(r.netrSgd)}">${fmtPct(r.netrSgd)}</td>
+            <td class="${valClass(r.fxEffect)}">${fmtPP(r.fxEffect)}</td>
+            <td>${r.annVol !== null ? `${r.annVol.toFixed(1)}%` : "--"}</td>
+            <td class="${valClass(r.maxDD)}">${fmtPct(r.maxDD, 2, false)}</td>
+          </tr>`;
+      }).join("");
+      document.getElementById("horizonTableBody").innerHTML = hHtml;
+
+      // Calendar-Year matrix
+      const years = Array.from(new Set(rows.map((r) => r.date.slice(0, 4)))).sort((a, b) => b.localeCompare(a));
+      const latestYear = lastDate.slice(0, 4);
+      const aHtml = years.map((yr) => {
+        const yIdxs = [];
+        for (let i = 0; i < rows.length; i++) {
+          if (rows[i].date.slice(0, 4) === yr) yIdxs.push(i);
+        }
+        if (!yIdxs.length) return "";
+        const firstInYear = yIdxs[0];
+        const lastInYear = yIdxs[yIdxs.length - 1];
+        const startIdx = firstInYear > 0 ? firstInYear - 1 : firstInYear;
+        const r = computeWindowReturn(rows, startIdx, lastInYear);
+
+        const mStart = Number(rows[firstInYear].date.slice(5, 7));
+        const mEnd = Number(rows[lastInYear].date.slice(5, 7));
+        let tag = "";
+        if (yr === latestYear && lastInYear === rows.length - 1 && mEnd < 12) {
+          tag = ` <span class="muted-cell">(YTD)</span>`;
+        } else if (mStart > 1 || mEnd < 12) {
+          tag = ` <span class="muted-cell">(${MONTHS[mStart - 1]}–${MONTHS[mEnd - 1]})</span>`;
+        } else if (yr === latestYear && Number(lastDate.slice(8, 10)) < 28) {
+          tag = ` <span class="muted-cell">(YTD)</span>`;
+        }
+
+        if (!r) {
+          return `<tr><td><strong>${yr}</strong>${tag}</td><td colspan="8" class="muted-cell">Insufficient rows</td></tr>`;
+        }
+        const hl = yr === latestYear ? ' class="highlight-row"' : "";
+        return `
+          <tr${hl}>
+            <td><strong>${yr}</strong>${tag}</td>
+            <td class="${valClass(r.netrUsd)}">${fmtPct(r.netrUsd)}</td>
+            <td class="${valClass(r.strdUsd)}">${fmtPct(r.strdUsd)}</td>
+            <td class="${valClass(r.divContrib)}">${fmtPP(r.divContrib)}</td>
+            <td class="${valClass(r.fxChg)}">${fmtPct(r.fxChg)}</td>
+            <td class="${valClass(r.netrSgd)}">${fmtPct(r.netrSgd)}</td>
+            <td class="${valClass(r.fxEffect)}">${fmtPP(r.fxEffect)}</td>
+            <td class="${valClass(r.maxDD)}">${fmtPct(r.maxDD, 2, false)}</td>
+            <td class="muted-cell">${yIdxs.length}</td>
+          </tr>`;
+      }).join("");
+      document.getElementById("annualTableBody").innerHTML = aHtml;
+    }
+
+    function renderSeasonality() {
+      const rows = getActiveRows();
+      const useSgd = state.ccy === "SGD" && state.fxAvailable;
+      const ccy = useSgd ? "SGD" : "USD";
+      document.getElementById("seasonSub").textContent =
+        `Month-end to month-end NETR returns (${ccy}) within ${state.eraKey === "current" ? "Current Series" : "Pre-Rebase Era"}. Opening partial month excluded.`;
+
+      const monthEnds = [];
+      let curYm = null;
+      for (let i = 0; i < rows.length; i++) {
+        const ym = rows[i].date.slice(0, 7);
+        const v = useSgd ? rows[i].netrSgd : rows[i].netrUsd;
+        if (!Number.isFinite(v)) continue;
+        if (ym !== curYm) {
+          monthEnds.push({ ym, date: rows[i].date, val: v });
+          curYm = ym;
+        } else {
+          monthEnds[monthEnds.length - 1] = { ym, date: rows[i].date, val: v };
+        }
+      }
+
+      const buckets = Array.from({ length: 12 }, () => []);
+      for (let i = 1; i < monthEnds.length; i++) {
+        const prev = monthEnds[i - 1];
+        const curr = monthEnds[i];
+        // Verify consecutive calendar months
+        const py = Number(prev.ym.slice(0, 4));
+        const pm = Number(prev.ym.slice(5, 7));
+        const cy = Number(curr.ym.slice(0, 4));
+        const cm = Number(curr.ym.slice(5, 7));
+        if ((cy - py) * 12 + (cm - pm) !== 1) continue;
+        const ret = (curr.val / prev.val - 1) * 100;
+        buckets[cm - 1].push(ret);
+      }
+
+      const html = MONTHS.map((mName, idx) => {
+        const arr = buckets[idx];
+        if (!arr.length) {
+          return `<tr><td><strong>${mName}</strong></td><td class="muted-cell">0</td><td colspan="5" class="muted-cell">--</td></tr>`;
+        }
+        const sorted = [...arr].sort((a, b) => a - b);
+        const avg = mean(arr);
+        const med = quantile(sorted, 0.5);
+        const wins = arr.filter((x) => x > 0).length;
+        const winPct = (wins / arr.length) * 100;
+        return `
+          <tr>
+            <td><strong>${mName}</strong></td>
+            <td class="muted-cell">${arr.length}</td>
+            <td class="${valClass(avg)}">${fmtPct(avg)}</td>
+            <td class="${valClass(med)}">${fmtPct(med)}</td>
+            <td class="${winPct >= 60 ? "val-pos" : winPct <= 40 ? "val-neg" : ""}">${winPct.toFixed(0)}%</td>
+            <td class="${valClass(sorted[sorted.length - 1])}">${fmtPct(sorted[sorted.length - 1])}</td>
+            <td class="${valClass(sorted[0])}">${fmtPct(sorted[0])}</td>
+          </tr>`;
+      }).join("");
+      document.getElementById("seasonTableBody").innerHTML = html;
+    }
+
+    function destroyCharts() {
+      if (state.mainChart) {
+        state.mainChart.destroy();
+        state.mainChart = null;
+      }
+      if (state.corrChart) {
+        state.corrChart.destroy();
+        state.corrChart = null;
+      }
+    }
+
+    function commonChartOptions(yTickFmt, tooltipFmt, extraPlugins = {}) {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            position: "top",
+            labels: {
+              color: "#cbd5e1",
+              boxWidth: 12,
+              boxHeight: 3,
+              padding: 12,
+              font: { size: 11, weight: "600" },
+            },
+          },
+          tooltip: {
+            backgroundColor: "rgba(15, 23, 42, 0.96)",
+            borderColor: "#334155",
+            borderWidth: 1,
+            titleColor: "#f8fafc",
+            bodyColor: "#e2e8f0",
+            padding: 10,
+            callbacks: {
+              label: tooltipFmt,
+            },
+          },
+          ...extraPlugins,
+        },
+        scales: {
+          x: {
+            grid: { color: "rgba(51, 65, 85, 0.25)" },
+            ticks: {
+              color: "#94a3b8",
+              maxTicksLimit: 9,
+              font: { size: 11 },
+            },
+          },
+          y: {
+            type: state.logScale ? "logarithmic" : "linear",
+            grid: { color: "rgba(51, 65, 85, 0.3)" },
+            ticks: {
+              color: "#94a3b8",
+              font: { size: 11 },
+              callback: yTickFmt,
+            },
+          },
+        },
+      };
+    }
+
+    function renderCharts() {
+      if (!window.Chart) return;
+      destroyCharts();
+
+      const rows = getActiveRows();
+      if (!rows.length) return;
+
+      const useSgd = state.ccy === "SGD" && state.fxAvailable;
+      const ccy = useSgd ? "SGD" : "USD";
+
+      const isLevel = state.view === "level";
+      const isYield = state.view === "yield";
+      const isCompare = state.view === "compare";
+      const isDrawdown = state.view === "drawdown";
+
+      document.getElementById("levelOptions").classList.toggle("hidden", !isLevel);
+      document.getElementById("compareOptions").classList.toggle("hidden", !isCompare);
+      document.getElementById("corrPanel").classList.toggle("hidden", !isCompare);
+
+      // Update Log button availability
+      const logBtn = document.getElementById("btnLogScale");
+      const canLog = isLevel || isCompare;
+      if (!canLog && state.logScale) {
+        state.logScale = false;
+      }
+      logBtn.disabled = !canLog;
+      logBtn.classList.toggle("active", state.logScale);
+
+      // Active view / range / option buttons
+      document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === state.view));
+      document.querySelectorAll("[data-range]").forEach((b) => b.classList.toggle("active", b.dataset.range === state.range));
+      document.querySelectorAll("[data-norm]").forEach((b) => b.classList.toggle("active", b.dataset.norm === state.norm));
+      document.querySelectorAll("[data-matarget]").forEach((b) => b.classList.toggle("active", b.dataset.matarget === state.maTarget));
+      document.querySelectorAll("[data-etfbasis]").forEach((b) => b.classList.toggle("active", b.dataset.etfbasis === state.etfBasis));
+
+      const startIdx = getRangeStartIdx(rows, state.range);
+      const canvas = document.getElementById("mainChart");
+      const titleEl = document.getElementById("mainChartTitle");
+      const noteEl = document.getElementById("mainChartNote");
+
+      // -------- VIEW 1: NETR vs STRD & MA21/MA50/MA200 --------
+      if (isLevel) {
+        const fullNetr = rows.map((r) => (useSgd ? r.netrSgd : r.netrUsd));
+        const fullStrd = rows.map((r) => (useSgd ? r.strdSgd : r.strdUsd));
+        const targetFull = state.maTarget === "netr" ? fullNetr : fullStrd;
+        const ma21Full = computeRollingMA(targetFull, 21);
+        const ma50Full = computeRollingMA(targetFull, 50);
+        const ma200Full = computeRollingMA(targetFull, 200);
+
+        const sliceRows = rows.slice(startIdx);
+        const labels = sliceRows.map((r) => r.date);
+        const nSlice = fullNetr.slice(startIdx);
+        const sSlice = fullStrd.slice(startIdx);
+        const m21Slice = ma21Full.slice(startIdx);
+        const m50Slice = ma50Full.slice(startIdx);
+        const m200Slice = ma200Full.slice(startIdx);
+
+        const indexed = state.norm === "indexed";
+        let baseN = 1;
+        let baseS = 1;
+        let maBase = 1;
+        if (indexed) {
+          baseN = nSlice.find((v) => Number.isFinite(v) && v > 0) || 1;
+          baseS = sSlice.find((v) => Number.isFinite(v) && v > 0) || 1;
+          maBase = state.maTarget === "netr" ? baseN : baseS;
+        }
+        const scaleArr = (arr, base) => arr.map((v) => (Number.isFinite(v) ? (indexed ? (v / base) * 100 : v) : null));
+        const autoHideMa21 = labels.length > MAX_MA21_AUTO_POINTS;
+        const targetName = state.maTarget === "netr" ? "NETR" : "STRD";
+
+        titleEl.textContent = indexed
+          ? `NETR vs. STRD — Rebased to 100 (${ccy})`
+          : `NETR vs. STRD — Index Level (${ccy})`;
+        noteEl.textContent = `${labels[0]} → ${labels[labels.length - 1]} (${labels.length.toLocaleString()} pts) · MAs on ${targetName}`;
+        document.getElementById("maNote").textContent = autoHideMa21
+          ? "MA21 auto-hidden (> 3,000 pts) — click legend to show."
+          : "MA21 default-on (contextual early-warning) — click legend to toggle.";
+
+        state.mainChart = new window.Chart(canvas, {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: `NETR (${ccy})`,
+                data: scaleArr(nSlice, baseN),
+                borderColor: "#38bdf8",
+                backgroundColor: "rgba(56, 189, 248, 0.08)",
+                borderWidth: 2,
+                pointRadius: 0,
+                spanGaps: false,
+              },
+              {
+                label: `STRD (${ccy})`,
+                data: scaleArr(sSlice, baseS),
+                borderColor: "#f59e0b",
+                borderWidth: 1.75,
+                pointRadius: 0,
+                spanGaps: false,
+              },
+              {
+                label: `${targetName} MA21`,
+                data: scaleArr(m21Slice, maBase),
+                borderColor: "#2dd4bf",
+                borderWidth: 1.35,
+                pointRadius: 0,
+                spanGaps: false,
+                hidden: autoHideMa21,
+              },
+              {
+                label: `${targetName} MA50`,
+                data: scaleArr(m50Slice, maBase),
+                borderColor: "#a78bfa",
+                borderWidth: 1.4,
+                pointRadius: 0,
+                spanGaps: false,
+              },
+              {
+                label: `${targetName} MA200`,
+                data: scaleArr(m200Slice, maBase),
+                borderColor: "#f43f5e",
+                borderWidth: 1.5,
+                borderDash: [6, 4],
+                pointRadius: 0,
+                spanGaps: false,
+              },
+            ],
+          },
+          options: commonChartOptions(
+            (v) => fmtNum(v, indexed ? 0 : 0),
+            (ctx) => ` ${ctx.dataset.label}: ${fmtNum(ctx.parsed.y, 2)}`
+          ),
+        });
+        return;
+      }
+
+      // -------- VIEW 2: IMPLIED 1Y TTM NET YIELD BANDS --------
+      if (isYield) {
+        const stats = computeYieldStats(rows);
+        const sliceRows = rows.slice(startIdx).filter((r) => Number.isFinite(r.ttmYield));
+        const labels = sliceRows.map((r) => r.date);
+        const yVals = sliceRows.map((r) => r.ttmYield);
+
+        titleEl.textContent = "Implied 1Y TTM Net Yield (%) & Era Distribution Bands";
+        noteEl.textContent = stats
+          ? `Era bands (n=${stats.count.toLocaleString()}): P25 ${stats.p25.toFixed(2)}% · Median ${stats.median.toFixed(2)}% · P75 ${stats.p75.toFixed(2)}% · Currency-invariant`
+          : "Insufficient continuous 1Y history in selected era.";
+
+        const hlines = stats
+          ? [
+              { y: stats.p75, color: "#22c55e", label: `P75 ${stats.p75.toFixed(2)}%`, dash: [5, 4] },
+              { y: stats.median, color: "#38bdf8", label: `Median ${stats.median.toFixed(2)}%`, dash: [3, 3] },
+              { y: stats.p25, color: "#f59e0b", label: `P25 ${stats.p25.toFixed(2)}%`, dash: [5, 4] },
+            ]
+          : [];
+
+        state.mainChart = new window.Chart(canvas, {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "Implied 1Y TTM Net Yield (%)",
+                data: yVals,
+                borderColor: "#2dd4bf",
+                backgroundColor: "rgba(45, 212, 191, 0.12)",
+                borderWidth: 2,
+                fill: true,
+                pointRadius: 0,
+                spanGaps: false,
+              },
+            ],
+          },
+          options: commonChartOptions(
+            (v) => `${v.toFixed(1)}%`,
+            (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}%`,
+            { hlines }
+          ),
+        });
+        return;
+      }
+
+      // -------- VIEW 3: CROSS-COMPARISON vs S-REITs & ES3 (SGD NORMALIZED) --------
+      if (isCompare) {
+        const useAdj = state.etfBasis === "adj";
+        const sreitMap = new Map(state.sreitRows.map((r) => [r.date, r]));
+
+        const wantCLR = document.getElementById("chkCLR").checked;
+        const wantSRT = document.getElementById("chkSRT").checked;
+        const wantES3 = document.getElementById("chkES3").checked;
+        const wantFTSE = document.getElementById("chkFTSE").checked;
+
+        const defs = [{ key: "msci", label: "MSCI 709308 NETR (SGD)", color: "#38bdf8" }];
+        if (state.sreitAvailable) {
+          if (wantCLR) defs.push({ key: "clr", label: useAdj ? "CLR (Adj TR)" : "CLR (Price)", color: "#2dd4bf" });
+          if (wantSRT) defs.push({ key: "srt", label: useAdj ? "SRT (Adj TR)" : "SRT (Price)", color: "#a78bfa" });
+          if (wantES3) defs.push({ key: "es3", label: useAdj ? "ES3 (Adj TR)" : "ES3 (Price)", color: "#22c55e" });
+          if (wantFTSE) defs.push({ key: "ftse", label: "FTSE ST REIT (Price)", color: "#f59e0b" });
+        }
+
+        const sliceRows = rows.slice(startIdx).map((r) => {
+          const sr = sreitMap.get(r.date);
+          return {
+            date: r.date,
+            msci: r.netrSgd,
+            clr: sr ? (useAdj ? sr.clrAdj : sr.clr) : null,
+            srt: sr ? (useAdj ? sr.srtAdj : sr.srt) : null,
+            es3: sr ? (useAdj ? sr.es3Adj : sr.es3) : null,
+            ftse: sr ? sr.ftse : null,
+          };
+        });
+
+        // Align common start: first row where ALL selected series have finite positive values
+        let commonIdx = sliceRows.findIndex((row) =>
+          defs.every((d) => Number.isFinite(row[d.key]) && row[d.key] > 0)
+        );
+
+        const basisNote = state.ccy === "USD" ? " (forced SGD for SGX ETF parity)" : "";
+        if (!state.fxAvailable) {
+          titleEl.textContent = "vs. S-REITs & ES3 — Unavailable";
+          noteEl.textContent = "USD/SGD FX history is required to normalize MSCI 709308 into SGD.";
+          document.getElementById("corrChartNote").textContent = "FX history unavailable.";
+          return;
+        }
+        if (commonIdx === -1) {
+          titleEl.textContent = "vs. S-REITs & ES3 (SGD, Rebased = 100)";
+          noteEl.textContent = "No overlapping dates for the selected era/benchmarks. Uncheck newer benchmarks (e.g., SRT or FTSE ST REIT) to view older history.";
+          document.getElementById("corrChartNote").textContent = "No overlapping dates for rolling correlation.";
+          return;
+        }
+
+        const aligned = sliceRows.slice(commonIdx);
+        const labels = aligned.map((r) => r.date);
+        const bases = {};
+        defs.forEach((d) => {
+          bases[d.key] = aligned[0][d.key];
+        });
+
+        titleEl.textContent = `MSCI 709308 NETR vs. S-REITs & ES3 (SGD, Start = 100)${basisNote}`;
+        noteEl.textContent = `Aligned common overlap: ${labels[0]} → ${labels[labels.length - 1]} (${labels.length.toLocaleString()} dates)`;
+
+        state.mainChart = new window.Chart(canvas, {
+          type: "line",
+          data: {
+            labels,
+            datasets: defs.map((d) => ({
+              label: d.label,
+              data: aligned.map((row) => (Number.isFinite(row[d.key]) ? (row[d.key] / bases[d.key]) * 100 : null)),
+              borderColor: d.color,
+              borderWidth: d.key === "msci" ? 2.2 : 1.7,
+              pointRadius: 0,
+              spanGaps: false,
+            })),
+          },
+          options: commonChartOptions(
+            (v) => fmtNum(v, 0),
+            (ctx) => ` ${ctx.dataset.label}: ${fmtNum(ctx.parsed.y, 2)} (${fmtPct(ctx.parsed.y - 100)})`
+          ),
+        });
+
+        // Secondary chart: 90-trading-day rolling log-return correlation vs MSCI 709308 (SGD)
+        const corrCanvas = document.getElementById("corrChart");
+        const benchDefs = defs.filter((d) => d.key !== "msci");
+        const corrDatasets = benchDefs.map((d) => {
+          // Compute daily log return pairs where BOTH msci and benchmark exist on consecutive aligned rows
+          const corrArr = new Array(aligned.length).fill(null);
+          const pairRets = [];
+          for (let i = 1; i < aligned.length; i++) {
+            const m0 = aligned[i - 1].msci;
+            const m1 = aligned[i].msci;
+            const b0 = aligned[i - 1][d.key];
+            const b1 = aligned[i][d.key];
+            if (m0 > 0 && m1 > 0 && b0 > 0 && b1 > 0) {
+              pairRets.push({ i, rm: Math.log(m1 / m0), rb: Math.log(b1 / b0) });
+              if (pairRets.length >= 90) {
+                const win = pairRets.slice(pairRets.length - 90);
+                corrArr[i] = pearson(
+                  win.map((w) => w.rm),
+                  win.map((w) => w.rb)
+                );
+              }
+            }
+          }
+          return {
+            label: `90D Corr vs ${d.label}`,
+            data: corrArr,
+            borderColor: d.color,
+            borderWidth: 1.65,
+            pointRadius: 0,
+            spanGaps: false,
+          };
+        });
+
+        document.getElementById("corrChartNote").textContent =
+          aligned.length < 95
+            ? "Select at least a 6M–1Y window for 90-trading-day rolling correlations to populate."
+            : "Range: −1.0 (inverse) to +1.0 (moves in lockstep) · 0.0 dashed line shown";
+
+        state.corrChart = new window.Chart(corrCanvas, {
+          type: "line",
+          data: { labels, datasets: corrDatasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: {
+                position: "top",
+                labels: {
+                  color: "#cbd5e1",
+                  boxWidth: 12,
+                  boxHeight: 3,
+                  font: { size: 11, weight: "600" },
+                },
+              },
+              tooltip: {
+                backgroundColor: "rgba(15, 23, 42, 0.96)",
+                borderColor: "#334155",
+                borderWidth: 1,
+                callbacks: {
+                  label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}`,
+                },
+              },
+              hlines: [{ y: 0, color: "#64748b", label: "0.00", dash: [4, 4], width: 1 }],
+            },
+            scales: {
+              x: {
+                grid: { color: "rgba(51, 65, 85, 0.25)" },
+                ticks: { color: "#94a3b8", maxTicksLimit: 9, font: { size: 11 } },
+              },
+              y: {
+                min: -1,
+                max: 1,
+                grid: { color: "rgba(51, 65, 85, 0.3)" },
+                ticks: { color: "#94a3b8", font: { size: 11 }, callback: (v) => v.toFixed(1) },
+              },
+            },
+          },
+        });
+        return;
+      }
+
+      // -------- VIEW 4: UNDERWATER DRAWDOWN --------
+      if (isDrawdown) {
+        const fullNetr = rows.map((r) => (useSgd ? r.netrSgd : r.netrUsd));
+        const fullStrd = rows.map((r) => (useSgd ? r.strdSgd : r.strdUsd));
+        const ddN = computeDrawdowns(fullNetr).series.slice(startIdx);
+        const ddS = computeDrawdowns(fullStrd).series.slice(startIdx);
+        const labels = rows.slice(startIdx).map((r) => r.date);
+
+        const validDdN = ddN.filter(Number.isFinite);
+        const worstN = validDdN.length ? Math.min(...validDdN) : null;
+        titleEl.textContent = `Underwater Drawdown — % Below Running Era Peak (${ccy})`;
+        noteEl.textContent = `Window max NETR drawdown: ${worstN !== null ? fmtPct(worstN, 2, false) : "--"} · Running peak resets at era start`;
+
+        state.mainChart = new window.Chart(canvas, {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: `NETR Drawdown (${ccy})`,
+                data: ddN,
+                borderColor: "#38bdf8",
+                backgroundColor: "rgba(56, 189, 248, 0.14)",
+                borderWidth: 1.8,
+                fill: true,
+                pointRadius: 0,
+                spanGaps: false,
+              },
+              {
+                label: `STRD Drawdown (${ccy})`,
+                data: ddS,
+                borderColor: "#f43f5e",
+                borderWidth: 1.4,
+                pointRadius: 0,
+                spanGaps: false,
+              },
+            ],
+          },
+          options: commonChartOptions(
+            (v) => `${v.toFixed(0)}%`,
+            (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}%`
+          ),
+        });
+      }
+    }
+
+    function renderAll() {
+      renderHeaderAndNotice();
+      renderKPIs();
+      renderTechnicals();
+      renderReturnsTables();
+      renderSeasonality();
+      renderCharts();
+    }
+
+    // ---------- Event Listeners ----------
+    function wireControls() {
+      document.querySelectorAll("[data-era]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = btn.dataset.era;
+          if (!state.enriched[next]?.length || state.eraKey === next) return;
+          state.eraKey = next;
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll("[data-ccy]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = btn.dataset.ccy;
+          if (next === "SGD" && !state.fxAvailable) return;
+          if (state.ccy === next) return;
+          state.ccy = next;
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll("[data-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.view === btn.dataset.view) return;
+          state.view = btn.dataset.view;
+          renderCharts();
+        });
+      });
+
+      document.querySelectorAll("[data-range]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.range === btn.dataset.range) return;
+          state.range = btn.dataset.range;
+          renderCharts();
+        });
+      });
+
+      document.querySelectorAll("[data-norm]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.norm === btn.dataset.norm) return;
+          state.norm = btn.dataset.norm;
+          renderCharts();
+        });
+      });
+
+      document.querySelectorAll("[data-matarget]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.maTarget === btn.dataset.matarget) return;
+          state.maTarget = btn.dataset.matarget;
+          renderCharts();
+        });
+      });
+
+      document.querySelectorAll("[data-etfbasis]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.etfBasis === btn.dataset.etfbasis) return;
+          state.etfBasis = btn.dataset.etfbasis;
+          renderCharts();
+        });
+      });
+
+      document.getElementById("btnLogScale").addEventListener("click", () => {
+        if (document.getElementById("btnLogScale").disabled) return;
+        state.logScale = !state.logScale;
+        renderCharts();
+      });
+
+      ["chkCLR", "chkSRT", "chkES3", "chkFTSE"].forEach((id) => {
+        document.getElementById(id).addEventListener("change", () => renderCharts());
+      });
+    }
+
+    // ---------- Bootstrap ----------
+    async function init() {
+      wireControls();
+      const warnings = [];
+
+      if (!window.Chart) {
+        showBanner(["Charting library failed to load. Summary tables remain available; check network connectivity and reload."], true);
+      }
+
+      const [divRes, sreitRes, fxRes] = await Promise.allSettled([
+        fetchText(DATA_URLS.dividend),
+        fetchText(DATA_URLS.sreit),
+        fetchText(DATA_URLS.fx),
+      ]);
+
+      if (divRes.status !== "fulfilled") {
+        showBanner(["Unable to load the MSCI Singapore High Dividend Yield historical series. Please try again later."], false);
+        document.getElementById("metaInfo").textContent = "Data load failed";
+        return;
+      }
+
+      let divRows;
+      try {
+        divRows = parseDividendCSV(divRes.value);
+      } catch {
+        showBanner(["The MSCI Singapore High Dividend Yield historical series could not be parsed."], false);
+        return;
+      }
+
+      if (!divRows.length) {
+        showBanner(["No valid dividend index observations were returned."], false);
+        return;
+      }
+
+      if (fxRes.status === "fulfilled") {
+        try {
+          state.fxRows = parseFxCSV(fxRes.value);
+          state.fxAvailable = state.fxRows.length > 0;
+        } catch {
+          state.fxAvailable = false;
+        }
+      }
+      if (!state.fxAvailable) {
+        state.ccy = "USD";
+        warnings.push("MAS USD/SGD exchange rate history is currently unavailable — displaying native USD values.");
+      }
+
+      if (sreitRes.status === "fulfilled") {
+        try {
+          state.sreitRows = parseSreitCSV(sreitRes.value);
+          state.sreitAvailable = state.sreitRows.length > 0;
+        } catch {
+          state.sreitAvailable = false;
+        }
+      }
+      if (!state.sreitAvailable) {
+        warnings.push("Singapore REIT & STI benchmark series is currently unavailable — peer comparison lines are hidden.");
+      }
+
+      state.eras = splitIntoEras(divRows);
+      state.enriched.pre = attachFxAndEnrich(state.eras.pre, state.fxRows);
+      state.enriched.current = attachFxAndEnrich(state.eras.current, state.fxRows);
+      state.eraKey = state.enriched.current.length ? "current" : "pre";
+
+      if (warnings.length) showBanner(warnings, true);
+      renderAll();
+    }
+
+    init();
+  </script>
+</body>
+</html>
