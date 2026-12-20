@@ -289,32 +289,125 @@ def seed_if_missing(filename: str) -> None:
         os.replace(tmp_path, hist_path)
 
 
+def parse_flexible_datetime(raw: str) -> Optional[dt.datetime]:
+    if not raw:
+        return None
+    s = re.sub(r"\bSept\b", "Sep", str(raw).strip(), flags=re.IGNORECASE)
+    for fmt in (
+        "%d-%b-%Y %H:%M:%S",
+        "%d-%b-%Y %H:%M",
+        "%d-%B-%Y %H:%M:%S",
+        "%d-%B-%Y %H:%M",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%d %H:%M",
+    ):
+        try:
+            return dt.datetime.strptime(s, fmt)
+        except ValueError:
+            continue
+    return None
+
+
 def normalize_fedwatch_history_dates() -> None:
-    """Ensure FedWatch history has no UTF-8 BOM and uses ISO YYYY-MM-DD in Snapshot Date."""
+    """Ensure FedWatch history uses LF/UTF-8 (no BOM), ISO dates, and unique keys.
+
+    Normalizes both Snapshot Date and FOMC Meeting Date to YYYY-MM-DD (handling
+    DD-Mon-YYYY including Sept) and deduplicates overlapping normalized keys by
+    keeping the latest Retrieved (SGT) timestamp (breaking ties toward ISO
+    FOMC Meeting Date, then ISO Snapshot Date) so re-seeding from immutable
+    data/bootstrap/FedWatch.csv cannot reintroduce duplicate pairs.
+    """
     hist_path = HISTORY_DIR / FEDWATCH_FILE
     if not hist_path.exists():
         return
-    has_bom = hist_path.read_bytes().startswith(b"\xef\xbb\xbf")
+    raw_bytes = hist_path.read_bytes()
+    has_bom = raw_bytes.startswith(b"\xef\xbb\xbf")
+    has_crlf = b"\r\n" in raw_bytes
     with hist_path.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         fieldnames = reader.fieldnames or FEDWATCH_HEADER
         rows = list(reader)
 
-    changed = has_bom
+    iso_re = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+    dates_normalized = 0
+    deduped = 0
+    changed = has_bom or has_crlf
+    dedup_map: Dict[Tuple[str, str, str, str], Tuple[Tuple[dt.datetime, int, int], dict]] = {}
+    unparsed_rows: List[dict] = []
+
     for r in rows:
-        raw_snap = (r.get("Snapshot Date") or "").strip()
+        raw_snap_cell = r.get("Snapshot Date") or ""
+        raw_mtg_cell = r.get("FOMC Meeting Date") or ""
+        raw_snap = raw_snap_cell.strip()
+        raw_mtg = raw_mtg_cell.strip()
+        orig_snap_iso = bool(iso_re.fullmatch(raw_snap))
+        orig_mtg_iso = bool(iso_re.fullmatch(raw_mtg))
+
         parsed_snap = parse_flexible_date(raw_snap)
-        if parsed_snap and raw_snap != parsed_snap.isoformat():
-            r["Snapshot Date"] = parsed_snap.isoformat()
+        parsed_mtg = parse_flexible_date(raw_mtg)
+
+        if parsed_snap:
+            snap_iso = parsed_snap.isoformat()
+            if raw_snap_cell != snap_iso:
+                r["Snapshot Date"] = snap_iso
+                dates_normalized += 1
+                changed = True
+        if parsed_mtg:
+            mtg_iso = parsed_mtg.isoformat()
+            if raw_mtg_cell != mtg_iso:
+                r["FOMC Meeting Date"] = mtg_iso
+                dates_normalized += 1
+                changed = True
+
+        lo_cell = r.get("Range Lower (bp)") or ""
+        hi_cell = r.get("Range Upper (bp)") or ""
+        lo = lo_cell.strip()
+        hi = hi_cell.strip()
+        if lo_cell != lo:
+            r["Range Lower (bp)"] = lo
+            changed = True
+        if hi_cell != hi:
+            r["Range Upper (bp)"] = hi
             changed = True
 
+        if not (parsed_snap and parsed_mtg and lo and hi):
+            unparsed_rows.append(r)
+            continue
+
+        key = (r["Snapshot Date"], r["FOMC Meeting Date"], lo, hi)
+        ret_dt = parse_flexible_datetime((r.get("Retrieved (SGT)") or "").strip())
+        rank = (
+            ret_dt or dt.datetime.min,
+            1 if orig_mtg_iso else 0,
+            1 if orig_snap_iso else 0,
+        )
+        if key in dedup_map:
+            deduped += 1
+            changed = True
+            prev_rank, _ = dedup_map[key]
+            if rank > prev_rank:
+                dedup_map[key] = (rank, r)
+        else:
+            dedup_map[key] = (rank, r)
+
     if changed:
+        # Match store.merge_keyed() order: Snapshot Date desc, then remaining key cols asc.
+        order = sorted(dedup_map, key=lambda k: tuple(k[1:]))
+        order.sort(key=lambda k: k[0], reverse=True)
+        out_rows = [dedup_map[k][1] for k in order] + unparsed_rows
+
         tmp_path = hist_path.with_suffix(".csv.tmp")
         with tmp_path.open("w", encoding="utf-8", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames, lineterminator="\n")
             writer.writeheader()
-            writer.writerows(rows)
+            writer.writerows(out_rows)
         os.replace(tmp_path, hist_path)
+        print(
+            f"FedWatch history normalized ({hist_path}): "
+            f"dates_normalized={dates_normalized}, duplicates_removed={deduped}, "
+            f"bom_stripped={has_bom}, crlf_normalized={has_crlf}, "
+            f"rows={len(rows)}->{len(out_rows)}"
+        )
 
 
 def http_get(session: requests.Session, url: str, referer: Optional[str] = None) -> requests.Response:
