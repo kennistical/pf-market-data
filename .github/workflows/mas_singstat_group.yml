@@ -2,12 +2,13 @@ name: Fetch SingStat CPI series
 
 on:
   schedule:
-    # Mon-Fri 11:00 UTC = Mon-Fri 19:00 SGT (UTC+8)
-    - cron: "0 11 * * 1-5"
+    # Monthly days 22-28 at 11:14 UTC = 19:14 SGT (UTC+8)
+    - cron: "14 11 22-28 * *"
   workflow_dispatch:          # enables the manual "Run workflow" button
 
 permissions:
   contents: write             # needed to commit CSV files back to the repo
+  actions: write              # needed to dispatch deploy-pages.yml (Option A)
 
 concurrency:
   group: mas-singstat-group
@@ -33,9 +34,13 @@ jobs:
       - name: Fetch Singapore CPI series
         run: python scripts/fetch_mas_singstat.py
 
-      - name: Commit updated CPI CSVs
-        if: ${{ !cancelled() }}
+      - name: Commit updated CPI CSVs and trigger Deploy Pages
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          BRANCH="${GITHUB_REF_NAME:-main}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -44,14 +49,34 @@ jobs:
             data/history/_corrections_singstat.csv
           do
             if [ -f "$f" ]; then
-              git add "$f"
+              git add -- "$f"
             fi
           done
 
-          if git diff --cached --quiet; then
+          if git diff --staged --quiet; then
             echo "No changes to commit."
-          else
-            git commit -m "Update Singapore CPI data"
-            git pull --rebase
-            git push
+            exit 0
           fi
+
+          git commit -m "Update Singapore CPI data"
+
+          PUSHED=0
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "${BRANCH}" && git push origin "HEAD:${BRANCH}"; then
+              PUSHED=1
+              break
+            fi
+            echo "Push attempt ${attempt} failed; retrying..."
+            git rebase --abort 2>/dev/null || true
+            if [ "${attempt}" -lt 3 ]; then
+              sleep 3
+            fi
+          done
+
+          if [ "${PUSHED}" -ne 1 ]; then
+            echo "::error::Failed to push commit after 3 attempts."
+            exit 1
+          fi
+
+          echo "Triggering deploy-pages.yml for updated SingStat CPI data..."
+          gh workflow run deploy-pages.yml --ref "${BRANCH}"
