@@ -259,7 +259,7 @@ def main() -> int:
         return 1
 
     combined = pd.concat(frames.values(), axis=1).reindex(columns=VALUE_COLS)
-    combined = combined[(combined.index.dayofweek < 5) & (combined.index <= pd.Timestamp(end_date))]
+    combined = combined[(combined.index.day_of_week < 5) & (combined.index <= pd.Timestamp(end_date))]
     combined = combined.dropna(how="all").sort_index(ascending=False)
 
     new_rows: Dict[str, Dict[str, str]] = {}
