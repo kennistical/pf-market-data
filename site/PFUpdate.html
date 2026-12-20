@@ -118,7 +118,7 @@
 
     .subtitle {
       margin: 0 0 24px;
-      max-width: 880px;
+      max-width: 960px;
       font-size: 0.96rem;
       line-height: 1.7;
       color: var(--muted);
@@ -530,7 +530,7 @@
       font-weight: 600;
     }
 
-    /* Cash Funds PF.xlsx matrix styling */
+    /* Matrix styling shared by Cash Funds, S-REIT, and Dividend tables */
     .cash-matrix-table {
       border-collapse: separate;
       border-spacing: 0;
@@ -573,6 +573,11 @@
       border-bottom: 1px solid var(--border);
     }
 
+    .cash-matrix-table thead tr.nav-banner-row th.banner-mixed {
+      text-transform: none;
+      letter-spacing: 0.02em;
+    }
+
     .cash-matrix-table thead th.nav-banner-cell {
       background: var(--surface-3);
       color: var(--accent);
@@ -585,6 +590,51 @@
       white-space: normal;
       padding: 10px 11px;
       border-bottom: 1px solid var(--border);
+    }
+
+    .cash-matrix-table thead th.matrix-col-head {
+      min-width: 112px;
+      vertical-align: top;
+      white-space: normal;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cash-matrix-table thead th.matrix-col-head-wide {
+      min-width: 195px;
+      vertical-align: top;
+      white-space: normal;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cash-matrix-table th.col-check,
+    .cash-matrix-table td.col-check {
+      width: 46px;
+      min-width: 46px;
+      text-align: center;
+      padding: 7px 6px;
+    }
+
+    .cash-matrix-table th.col-action,
+    .cash-matrix-table td.col-action {
+      width: 72px;
+      min-width: 72px;
+      text-align: center;
+      padding: 6px 8px;
+    }
+
+    .row-select-cb {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      vertical-align: middle;
+    }
+
+    .row-select-cb:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
     }
 
     .fund-head-top {
@@ -631,8 +681,20 @@
       border-bottom: 1px solid var(--border);
     }
 
+    .cash-matrix-table tbody tr.row-selected td {
+      background: rgba(56, 189, 248, 0.11);
+    }
+
     .cash-matrix-table tbody tr:hover td:not(.month-merged) {
       background: rgba(56, 189, 248, 0.05);
+    }
+
+    .cash-matrix-table tbody tr.row-selected:hover td {
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    .cash-matrix-table tbody td.blank-cell {
+      background: rgba(251, 191, 36, 0.06);
     }
 
     .cash-matrix-table tbody tr:last-child td {
@@ -643,7 +705,7 @@
       background: var(--surface-2);
       border-top: 1px solid var(--border);
       border-bottom: none;
-      padding: 9px 10px;
+      padding: 9px 8px;
     }
 
     .cash-matrix-table tfoot td.copy-row-label {
@@ -651,6 +713,14 @@
       font-size: 0.76rem;
       font-weight: 600;
       color: var(--muted);
+    }
+
+    .cash-matrix-table tfoot td.copy-corner-label {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 9px 4px;
     }
 
     .empty-state-cell {
@@ -667,6 +737,13 @@
 
     .fallback-box.open {
       display: block;
+    }
+
+    .fallback-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
     }
 
     .fallback-box textarea {
@@ -730,9 +807,11 @@
       Reads the latest snapshots from
       <a class="table-shortcut" href="#sec-forex">Forex &amp; Metals</a>,
       <a class="table-shortcut" href="#sec-fd">FD Quotes</a>,
-      <a class="table-shortcut" href="#sec-cash">Cash Funds</a>, and
+      <a class="table-shortcut" href="#sec-cash">Cash Funds</a>,
       <a class="table-shortcut" href="#sec-prulink">PRULink Funds</a>,
-      formatting values so you can sort, inspect, and copy directly into your spreadsheet with blank cells preserved.
+      <a class="table-shortcut" href="#sec-sreit">S-REIT Prices</a>, and
+      <a class="table-shortcut" href="#sec-dividend">Dividend Data</a>,
+      formatting values so you can filter, inspect, and copy directly into your spreadsheet with blank cells preserved.
     </p>
 
     <section class="sections">
@@ -953,6 +1032,134 @@
           </div>
         </div>
       </article>
+
+      <!-- 5. S-REIT Historical Prices (Columns B–I, newest first, Start Date filter + row/table/column copy) -->
+      <article class="section-card" id="sec-sreit">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">S-REIT Historical Prices</h2>
+            <p class="section-sub">
+              Daily closes (SGX dealing days), newest first (Columns <code>B–I</code>). Pick the earliest Start Date or check specific rows to copy directly into your spreadsheet; blank cells stay blank and dates default to Excel serials to avoid locale flips.
+            </p>
+            <p class="section-sub">
+              <a class="back-to-top" href="#top" aria-label="Back to Top">
+                <span>Back to Top</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+                  <path d="m13 9 4-4 4 4" />
+                </svg>
+              </a>
+            </p>
+          </div>
+          <div class="btn-group">
+            <button class="btn primary" id="copy-sreit-all" type="button" disabled>Copy Table (Col B–I)</button>
+            <button class="btn" id="copy-sreit-selected" type="button" disabled>Copy Selected (0)</button>
+            <button class="btn" id="toggle-sreit-text" type="button" disabled>Show/Hide Text</button>
+            <button class="btn collapse-btn" type="button" data-collapse-target="sec-sreit" aria-expanded="true">Collapse ▾</button>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="section-meta" id="meta-sreit"></div>
+
+          <div class="controls-bar">
+            <div class="control-group" aria-label="S-REIT Filter Controls">
+              <label class="control-label" for="sreit-start-date">Start Date:</label>
+              <input class="date-ctrl" id="sreit-start-date" type="date" />
+              <div class="btn-group" id="sreit-preset-group" role="group" aria-label="S-REIT Quick Start Date Presets">
+                <button class="btn row-btn" type="button" data-sreit-preset="7">7D</button>
+                <button class="btn row-btn active-filter" type="button" data-sreit-preset="14">14D</button>
+                <button class="btn row-btn" type="button" data-sreit-preset="mtd">Month Start</button>
+                <button class="btn row-btn" type="button" data-sreit-preset="30">30D</button>
+                <button class="btn row-btn" type="button" data-sreit-preset="all">All</button>
+              </div>
+              <label class="control-label" for="sreit-date-fmt">Copy Date:</label>
+              <select class="select-ctrl" id="sreit-date-fmt">
+                <option value="serial" selected>Excel Serial</option>
+                <option value="dmy">d mmm yyyy</option>
+              </select>
+            </div>
+            <div class="control-summary" id="sreit-range-summary">Loading date range…</div>
+          </div>
+
+          <div class="table-wrap cash-table-wrap">
+            <table class="cash-matrix-table">
+              <thead id="thead-sreit"></thead>
+              <tbody id="tbody-sreit">
+                <tr><td colspan="10">Loading…</td></tr>
+              </tbody>
+              <tfoot id="tfoot-sreit"></tfoot>
+            </table>
+          </div>
+          <div class="fallback-box" id="fb-sreit">
+            <div class="fallback-label" id="fb-label-sreit">Showing: Full Table (Col B–I)</div>
+            <textarea id="ta-sreit" readonly aria-label="S-REIT Historical Prices copy text (Columns B to I)"></textarea>
+          </div>
+        </div>
+      </article>
+
+      <!-- 6. Dividend Historical Data (Columns B–D, newest first, bottom of page) -->
+      <article class="section-card" id="sec-dividend">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Dividend Historical Data</h2>
+            <p class="section-sub">
+              MSCI Singapore IMI High Dividend Yield (709308, USD), newest first (Columns <code>B–D</code> only so Column <code>E</code>'s ratio formula in your spreadsheet stays untouched). Pick the earliest Start Date or check specific rows to copy; values paste without commas at 2 decimals.
+            </p>
+            <p class="section-sub">
+              <a class="back-to-top" href="#top" aria-label="Back to Top">
+                <span>Back to Top</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 5v9a5 5 0 0 0 10 0V5" />
+                  <path d="m13 9 4-4 4 4" />
+                </svg>
+              </a>
+            </p>
+          </div>
+          <div class="btn-group">
+            <button class="btn primary" id="copy-dividend-all" type="button" disabled>Copy Table (Col B–D)</button>
+            <button class="btn" id="copy-dividend-selected" type="button" disabled>Copy Selected (0)</button>
+            <button class="btn" id="toggle-dividend-text" type="button" disabled>Show/Hide Text</button>
+            <button class="btn collapse-btn" type="button" data-collapse-target="sec-dividend" aria-expanded="true">Collapse ▾</button>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="section-meta" id="meta-dividend"></div>
+
+          <div class="controls-bar">
+            <div class="control-group" aria-label="Dividend Filter Controls">
+              <label class="control-label" for="dividend-start-date">Start Date:</label>
+              <input class="date-ctrl" id="dividend-start-date" type="date" />
+              <div class="btn-group" id="dividend-preset-group" role="group" aria-label="Dividend Quick Start Date Presets">
+                <button class="btn row-btn" type="button" data-dividend-preset="7">7D</button>
+                <button class="btn row-btn active-filter" type="button" data-dividend-preset="14">14D</button>
+                <button class="btn row-btn" type="button" data-dividend-preset="mtd">Month Start</button>
+                <button class="btn row-btn" type="button" data-dividend-preset="30">30D</button>
+                <button class="btn row-btn" type="button" data-dividend-preset="all">All</button>
+              </div>
+              <label class="control-label" for="dividend-date-fmt">Copy Date:</label>
+              <select class="select-ctrl" id="dividend-date-fmt">
+                <option value="serial" selected>Excel Serial</option>
+                <option value="dmy">d mmm yyyy</option>
+              </select>
+            </div>
+            <div class="control-summary" id="dividend-range-summary">Loading date range…</div>
+          </div>
+
+          <div class="table-wrap cash-table-wrap">
+            <table class="cash-matrix-table">
+              <thead id="thead-dividend"></thead>
+              <tbody id="tbody-dividend">
+                <tr><td colspan="5">Loading…</td></tr>
+              </tbody>
+              <tfoot id="tfoot-dividend"></tfoot>
+            </table>
+          </div>
+          <div class="fallback-box" id="fb-dividend">
+            <div class="fallback-label" id="fb-label-dividend">Showing: Full Table (Col B–D)</div>
+            <textarea id="ta-dividend" readonly aria-label="Dividend Historical Data copy text (Columns B to D)"></textarea>
+          </div>
+        </div>
+      </article>
     </section>
   </main>
 
@@ -980,6 +1187,14 @@
       cashHistory: [
         "../data/history/Cash_Funds_NAV.csv",
         "./data/history/Cash_Funds_NAV.csv",
+      ],
+      sreit: [
+        "../data/history/S-REIT.csv",
+        "./data/history/S-REIT.csv",
+      ],
+      dividend: [
+        "../data/history/Dividend.csv",
+        "./data/history/Dividend.csv",
       ],
     };
 
@@ -1025,6 +1240,21 @@
       },
     ];
 
+    const SREIT_COLUMNS = [
+      { col: "C", label: "FTSE ST REIT Index close", decimals: 2, aliases: ["ftsestreitindexclose", "ftsestreitclose"] },
+      { col: "D", label: "SRT close", decimals: 3, aliases: ["srtclose"] },
+      { col: "E", label: "SRT adj close", decimals: 4, aliases: ["srtadjclose"] },
+      { col: "F", label: "CLR close", decimals: 3, aliases: ["clrclose"] },
+      { col: "G", label: "CLR adj close", decimals: 4, aliases: ["clradjclose"] },
+      { col: "H", label: "ES3 close", decimals: 3, aliases: ["es3close"] },
+      { col: "I", label: "ES3 adj close", decimals: 4, aliases: ["es3adjclose"] },
+    ];
+
+    const DIVIDEND_COLUMNS = [
+      { col: "C", label: "Net Total Return level (NETR, USD)", decimals: 2, aliases: ["nettotalreturnlevelnetrusd", "netr", "nettotalreturn"] },
+      { col: "D", label: "Price Return level (STRD, USD)", decimals: 2, aliases: ["pricereturnlevelstrdusd", "strd", "pricereturn"] },
+    ];
+
     const MONTH_MAP = {
       jan: 0, january: 0,
       feb: 1, february: 1,
@@ -1041,6 +1271,9 @@
     };
 
     const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const EXCEL_EPOCH_UTC_MS = Date.UTC(1899, 11, 30);
+    const MS_PER_DAY = 86400000;
+    const ALL_SECTION_IDS = ["sec-forex", "sec-fd", "sec-cash", "sec-prulink", "sec-sreit", "sec-dividend"];
 
     const fdState = {
       latestRows: [],
@@ -1063,6 +1296,30 @@
       visibleRows: [],
     };
 
+    const sreitState = {
+      rows: [], // sorted newest-first (descending isoDate)
+      error: "",
+      firstDate: "",
+      lastDate: "",
+      startDate: "",
+      activePreset: "14",
+      dateFormat: "serial",
+      visibleRows: [],
+      selectedDates: new Set(),
+    };
+
+    const dividendState = {
+      rows: [], // sorted newest-first (descending isoDate)
+      error: "",
+      firstDate: "",
+      lastDate: "",
+      startDate: "",
+      activePreset: "14",
+      dateFormat: "serial",
+      visibleRows: [],
+      selectedDates: new Set(),
+    };
+
     const clipboardPayload = {
       fdUsd: "",
       fdSgd: "",
@@ -1071,6 +1328,10 @@
       forexCombined: "",
       cashAll: "",
       cashCols: ["", "", "", "", ""],
+      sreitAll: "",
+      sreitCols: [],
+      dividendAll: "",
+      dividendCols: [],
     };
 
     function parseCsvRaw(text) {
@@ -1203,6 +1464,24 @@
       return `${m[3]}-${mon}-${m[1].slice(2)}`;
     }
 
+    function formatDateDMmmYyyy(isoDate) {
+      const m = String(isoDate || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return String(isoDate || "");
+      const mon = SHORT_MONTHS[Number(m[2]) - 1] || m[2];
+      return `${Number(m[3])} ${mon} ${m[1]}`;
+    }
+
+    function isoToExcelSerial(isoDate) {
+      const m = String(isoDate || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return "";
+      const utcMs = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return String(Math.round((utcMs - EXCEL_EPOCH_UTC_MS) / MS_PER_DAY));
+    }
+
+    function formatCopyDate(isoDate, dateFormat) {
+      return dateFormat === "dmy" ? formatDateDMmmYyyy(isoDate) : isoToExcelSerial(isoDate);
+    }
+
     function formatMonthLabel(isoDate, multiYear) {
       const m = String(isoDate || "").match(/^(\d{4})-(\d{2})-\d{2}$/);
       if (!m) return "";
@@ -1224,6 +1503,109 @@
       const decMatch = s.match(/\.(\d+)/);
       const decLen = decMatch ? decMatch[1].length : 0;
       return decLen > 6 ? s : n.toFixed(6);
+    }
+
+    function formatFixedNumber(raw, decimals) {
+      const s = String(raw ?? "").replace(/,/g, "").trim();
+      if (!s || s === "-" || ["na", "n/a", "null", "nan", "none", "."].includes(s.toLowerCase())) {
+        return "";
+      }
+      const exactMatch = s.match(/^-?\d+\.(\d+)$/);
+      if (exactMatch && exactMatch[1].length === decimals) {
+        return s;
+      }
+      const n = Number(s);
+      if (!Number.isFinite(n)) return s;
+      return n.toFixed(decimals);
+    }
+
+    function formatDisplayWithCommas(fixedStr, decimals) {
+      if (!fixedStr) return "";
+      const n = Number(fixedStr);
+      if (!Number.isFinite(n)) return fixedStr;
+      return n.toLocaleString("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+    }
+
+    function matchColumnHeader(headers, dateHeader, colDef) {
+      const exact = headers.find(h => h !== dateHeader && h === colDef.label);
+      if (exact) return exact;
+
+      const labelLower = colDef.label.toLowerCase();
+      const ci = headers.find(h => h !== dateHeader && h.toLowerCase() === labelLower);
+      if (ci) return ci;
+
+      const normLabel = normalizeKey(colDef.label);
+      const normMatch = headers.find(h => {
+        if (h === dateHeader) return false;
+        const nh = normalizeKey(h);
+        return nh === normLabel || colDef.aliases.includes(nh);
+      });
+      if (normMatch) return normMatch;
+
+      return headers.find(h => {
+        if (h === dateHeader) return false;
+        const nh = normalizeKey(h);
+        return colDef.aliases.some(alias => alias.length >= 4 && nh.includes(alias));
+      }) || "";
+    }
+
+    function findDateHeader(headers) {
+      return (
+        headers.find(h =>
+          ["date", "tradedate", "observationdate", "navdate", "valuationdate"].includes(normalizeKey(h))
+        ) || headers[0] || ""
+      );
+    }
+
+    function analyzeDateGaps(descRows) {
+      let missingWeekdays = 0;
+      const missingSamples = [];
+      const hiatusGaps = [];
+
+      for (let i = 0; i < descRows.length - 1; i++) {
+        const newerIso = descRows[i].isoDate;
+        const olderIso = descRows[i + 1].isoDate;
+        const newerMs = parseDateMs(newerIso);
+        const olderMs = parseDateMs(olderIso);
+        if (!Number.isFinite(newerMs) || !Number.isFinite(olderMs) || newerMs <= olderMs) continue;
+
+        const diffDays = Math.round((newerMs - olderMs) / MS_PER_DAY);
+        if (diffDays <= 1) continue;
+
+        if (diffDays > 60) {
+          hiatusGaps.push({ olderIso, newerIso, diffDays });
+          continue;
+        }
+
+        for (let t = olderMs + MS_PER_DAY; t < newerMs; t += MS_PER_DAY) {
+          const d = new Date(t);
+          const dow = d.getUTCDay();
+          if (dow !== 0 && dow !== 6) {
+            missingWeekdays++;
+            if (missingSamples.length < 12) {
+              missingSamples.push(formatDateDMmmYyyy(d.toISOString().slice(0, 10)));
+            }
+          }
+        }
+      }
+
+      return { missingWeekdays, missingSamples, hiatusGaps };
+    }
+
+    function buildMatrixTsv(rows, dateFormat) {
+      return rows
+        .map(r => [formatCopyDate(r.isoDate, dateFormat), ...r.values].join("\t"))
+        .join("\n");
+    }
+
+    function updateFallbackPreview(textareaId, labelId, text, description) {
+      const ta = document.getElementById(textareaId);
+      const lbl = document.getElementById(labelId);
+      if (ta) ta.value = text;
+      if (lbl) lbl.textContent = `Showing: ${description}`;
     }
 
     function parseRateNum(str) {
@@ -2018,6 +2400,699 @@
       }).join("");
     }
 
+    /* ---------------- 5. S-REIT Historical Prices (Columns B–I, newest first) ---------------- */
+    function parseSeriesDescending(payload, colDefs) {
+      const { headers, rows } = payload;
+      if (!headers.length || !rows.length) return [];
+
+      const dateHeader = findDateHeader(headers);
+      const colHeaders = colDefs.map(def => matchColumnHeader(headers, dateHeader, def));
+
+      const byDate = new Map();
+      for (const r of rows) {
+        const isoDate = parseIsoDateKey(r[dateHeader]);
+        if (!isoDate || byDate.has(isoDate)) continue;
+        const values = colDefs.map((def, idx) => {
+          const hdr = colHeaders[idx];
+          return hdr ? formatFixedNumber(r[hdr], def.decimals) : "";
+        });
+        byDate.set(isoDate, { isoDate, values });
+      }
+
+      return Array.from(byDate.values()).sort((a, b) => b.isoDate.localeCompare(a.isoDate));
+    }
+
+    function syncPresetButtons(attrName, activePreset) {
+      document.querySelectorAll(`[${attrName}]`).forEach(btn => {
+        btn.classList.toggle("active-filter", btn.getAttribute(attrName) === activePreset);
+      });
+    }
+
+    function syncSreitSelectionUi() {
+      const visibleDates = new Set(sreitState.visibleRows.map(r => r.isoDate));
+      for (const d of Array.from(sreitState.selectedDates)) {
+        if (!visibleDates.has(d)) sreitState.selectedDates.delete(d);
+      }
+      const total = sreitState.visibleRows.length;
+      const selCount = sreitState.selectedDates.size;
+
+      const selectAllEl = document.getElementById("sreit-select-all");
+      if (selectAllEl) {
+        selectAllEl.disabled = total === 0;
+        selectAllEl.checked = total > 0 && selCount === total;
+        selectAllEl.indeterminate = selCount > 0 && selCount < total;
+      }
+
+      const btnSel = document.getElementById("copy-sreit-selected");
+      btnSel.disabled = selCount === 0;
+      btnSel.textContent = `Copy Selected (${selCount})`;
+    }
+
+    function renderSreitHeader() {
+      const thead = document.getElementById("thead-sreit");
+      const valueHeads = SREIT_COLUMNS.map(col => `
+        <th class="matrix-col-head">
+          <div class="fund-head-top">
+            <span class="mini-pill col">Col ${escapeHtml(col.col)}</span>
+          </div>
+          <div class="fund-head-name">${escapeHtml(col.label)}</div>
+        </th>
+      `).join("");
+
+      thead.innerHTML = `
+        <tr class="nav-banner-row">
+          <th rowspan="2" class="col-check" style="vertical-align: middle;">
+            <input type="checkbox" class="row-select-cb" id="sreit-select-all" aria-label="Select all visible S-REIT rows" title="Select / deselect all visible rows" disabled />
+          </th>
+          <th rowspan="2" class="center" style="vertical-align: middle; min-width: 112px;">
+            <div style="margin-bottom: 5px;"><span class="mini-pill col">Col B</span></div>
+            <div style="color: var(--text);">Date</div>
+          </th>
+          <th colspan="${SREIT_COLUMNS.length}" class="nav-banner-cell banner-mixed">S-REIT DAILY PRICES (SGD) · newest first · index C: FT Markets/LSEG</th>
+          <th rowspan="2" class="col-action" style="vertical-align: middle;">Row</th>
+        </tr>
+        <tr>
+          ${valueHeads}
+        </tr>
+      `;
+
+      const selectAllEl = document.getElementById("sreit-select-all");
+      if (selectAllEl) {
+        selectAllEl.addEventListener("change", () => {
+          const checkAll = selectAllEl.checked;
+          if (checkAll) {
+            sreitState.visibleRows.forEach(r => sreitState.selectedDates.add(r.isoDate));
+          } else {
+            sreitState.selectedDates.clear();
+          }
+          document.querySelectorAll(".sreit-row-cb").forEach(cb => {
+            cb.checked = checkAll;
+            cb.closest("tr")?.classList.toggle("row-selected", checkAll);
+          });
+          syncSreitSelectionUi();
+        });
+      }
+    }
+
+    function renderSreitOverview() {
+      const metaEl = document.getElementById("meta-sreit");
+      if (sreitState.error) {
+        metaEl.innerHTML = `<span class="status-pill error">Data Unavailable</span>`;
+        return;
+      }
+      if (!sreitState.rows.length) {
+        metaEl.innerHTML = `<span class="status-pill error">No rows</span>`;
+        return;
+      }
+
+      const parts = [
+        `<span class="status-pill">Loaded · ${sreitState.rows.length.toLocaleString()} rows</span>`,
+        `<span class="meta-item">Available History: <strong>${escapeHtml(formatDateDMmmYyyy(sreitState.firstDate))} – ${escapeHtml(formatDateDMmmYyyy(sreitState.lastDate))}</strong></span>`,
+      ];
+
+      if (sreitState.visibleRows.length) {
+        let blankCount = 0;
+        sreitState.visibleRows.forEach(r => r.values.forEach(v => { if (v === "") blankCount++; }));
+        if (blankCount > 0) {
+          parts.push(`<span class="status-pill stale">${blankCount} blank cell${blankCount === 1 ? "" : "s"} in view</span>`);
+        } else {
+          parts.push(`<span class="meta-item">Blank cells in view: <strong>none</strong></span>`);
+        }
+
+        const gaps = analyzeDateGaps(sreitState.visibleRows);
+        if (gaps.missingWeekdays > 0) {
+          const tip = gaps.missingSamples.join(", ") + (gaps.missingWeekdays > gaps.missingSamples.length ? ", …" : "");
+          parts.push(`<span class="meta-item" title="Non-trading weekdays or source gaps: ${escapeHtml(tip)}">Weekdays with no print: <strong>${gaps.missingWeekdays.toLocaleString()}</strong></span>`);
+        }
+      }
+
+      parts.push(`<span class="meta-item">Order: <strong>Newest first</strong></span>`);
+      metaEl.innerHTML = parts.join("");
+    }
+
+    function renderSreitFooter() {
+      const tfoot = document.getElementById("tfoot-sreit");
+      const rows = sreitState.visibleRows;
+      const dateDisabled = !rows.length ? "disabled" : "";
+      const dateLabel = sreitState.dateFormat === "dmy" ? "d mmm yyyy" : "Excel serial";
+
+      const valueButtons = SREIT_COLUMNS.map((col, idx) => {
+        const hasValues = rows.some(r => r.values[idx] !== "");
+        const disabledAttr = !rows.length || !hasValues ? "disabled" : "";
+        const title = !rows.length
+          ? "No rows displayed"
+          : hasValues
+            ? `Copy ${col.label} (Col ${col.col})`
+            : `No values for ${col.label} in this range`;
+        return `
+          <td>
+            <button
+              class="btn col-copy-btn sreit-col-copy"
+              type="button"
+              data-sreit-col-idx="${idx + 1}"
+              title="${escapeHtml(title)}"
+              ${disabledAttr}
+            >Copy Col ${escapeHtml(col.col)}</button>
+          </td>
+        `;
+      }).join("");
+
+      tfoot.innerHTML = `
+        <tr>
+          <td class="copy-corner-label">Copy:</td>
+          <td>
+            <button
+              class="btn col-copy-btn sreit-col-copy"
+              type="button"
+              data-sreit-col-idx="0"
+              title="${escapeHtml(rows.length ? `Copy Dates (Col B, ${dateLabel})` : "No rows displayed")}"
+              ${dateDisabled}
+            >Copy Col B</button>
+          </td>
+          ${valueButtons}
+          <td class="col-action"></td>
+        </tr>
+      `;
+
+      tfoot.querySelectorAll(".sreit-col-copy").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.sreitColIdx);
+          const rowCount = sreitState.visibleRows.length;
+          const payload = clipboardPayload.sreitCols[idx] ?? "";
+          const desc = idx === 0
+            ? `Date (Col B, ${dateLabel}, ${rowCount} row${rowCount === 1 ? "" : "s"})`
+            : `${SREIT_COLUMNS[idx - 1].label} (Col ${SREIT_COLUMNS[idx - 1].col}, ${rowCount} row${rowCount === 1 ? "" : "s"})`;
+          updateFallbackPreview("ta-sreit", "fb-label-sreit", payload, `Single Column — ${desc}`);
+          copyText(payload, desc);
+        });
+      });
+    }
+
+    function renderSreitView() {
+      const tbody = document.getElementById("tbody-sreit");
+      const summaryEl = document.getElementById("sreit-range-summary");
+      const btnAll = document.getElementById("copy-sreit-all");
+      const btnToggle = document.getElementById("toggle-sreit-text");
+
+      if (sreitState.error || !sreitState.rows.length) {
+        sreitState.visibleRows = [];
+        sreitState.selectedDates.clear();
+        clipboardPayload.sreitAll = "";
+        clipboardPayload.sreitCols = [];
+        updateFallbackPreview("ta-sreit", "fb-label-sreit", "", "Unavailable");
+        btnAll.disabled = true;
+        btnToggle.disabled = true;
+        summaryEl.textContent = "History unavailable";
+        tbody.innerHTML = `<tr><td colspan="10" class="flag-err">${escapeHtml(sreitState.error || "No S-REIT Historical Prices records available.")}</td></tr>`;
+        renderSreitOverview();
+        renderSreitFooter();
+        syncSreitSelectionUi();
+        return;
+      }
+
+      if (!sreitState.startDate) {
+        sreitState.visibleRows = [];
+        sreitState.selectedDates.clear();
+        clipboardPayload.sreitAll = "";
+        clipboardPayload.sreitCols = [];
+        updateFallbackPreview("ta-sreit", "fb-label-sreit", "", "Select a Start Date");
+        btnAll.disabled = true;
+        btnToggle.disabled = true;
+        summaryEl.textContent = "Select a Start Date";
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-state-cell">Select a Start Date above to display S-REIT price records.</td></tr>`;
+        renderSreitOverview();
+        renderSreitFooter();
+        syncSreitSelectionUi();
+        return;
+      }
+
+      const visible = sreitState.rows.filter(r => r.isoDate >= sreitState.startDate);
+      sreitState.visibleRows = visible;
+
+      if (!visible.length) {
+        sreitState.selectedDates.clear();
+        clipboardPayload.sreitAll = "";
+        clipboardPayload.sreitCols = [];
+        updateFallbackPreview("ta-sreit", "fb-label-sreit", "", "No rows in range");
+        btnAll.disabled = true;
+        btnToggle.disabled = true;
+        summaryEl.textContent = "0 days shown";
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-state-cell">No price records found on or after <strong>${escapeHtml(formatDateDMmmYyyy(sreitState.startDate))}</strong>. Latest available date is <strong>${escapeHtml(formatDateDMmmYyyy(sreitState.lastDate))}</strong>.</td></tr>`;
+        renderSreitOverview();
+        renderSreitFooter();
+        syncSreitSelectionUi();
+        return;
+      }
+
+      const newestShown = visible[0].isoDate;
+      const oldestShown = visible[visible.length - 1].isoDate;
+      summaryEl.innerHTML =
+        `Showing <strong>${visible.length.toLocaleString()}</strong> day${visible.length === 1 ? "" : "s"} ` +
+        `(<strong>${escapeHtml(formatDateDMmmYyyy(newestShown))}</strong> down to <strong>${escapeHtml(formatDateDMmmYyyy(oldestShown))}</strong>)`;
+
+      clipboardPayload.sreitAll = buildMatrixTsv(visible, sreitState.dateFormat);
+      clipboardPayload.sreitCols = [
+        visible.map(r => formatCopyDate(r.isoDate, sreitState.dateFormat)).join("\n"),
+        ...SREIT_COLUMNS.map((_, idx) => visible.map(r => r.values[idx]).join("\n")),
+      ];
+      updateFallbackPreview(
+        "ta-sreit",
+        "fb-label-sreit",
+        clipboardPayload.sreitAll,
+        `Full Table (${visible.length} row${visible.length === 1 ? "" : "s"}, Col B–I, ${sreitState.dateFormat === "dmy" ? "d mmm yyyy" : "Excel Serial"})`
+      );
+
+      btnAll.disabled = false;
+      btnToggle.disabled = false;
+
+      const trs = visible.map(r => {
+        const checked = sreitState.selectedDates.has(r.isoDate);
+        const rowCls = checked ? ` class="row-selected"` : "";
+        const valueCells = r.values.map(val => {
+          if (val === "") {
+            return `<td class="num blank-cell" title="Blank — no verified print yet"></td>`;
+          }
+          return `<td class="num">${escapeHtml(val)}</td>`;
+        }).join("");
+
+        return `
+          <tr${rowCls}>
+            <td class="col-check">
+              <input type="checkbox" class="row-select-cb sreit-row-cb" data-iso="${escapeHtml(r.isoDate)}" aria-label="Select ${escapeHtml(formatDateDMmmYyyy(r.isoDate))}" ${checked ? "checked" : ""} />
+            </td>
+            <td class="date-cell center" title="ISO: ${escapeHtml(r.isoDate)} | Excel serial: ${escapeHtml(isoToExcelSerial(r.isoDate))}">${escapeHtml(formatDateDMmmYyyy(r.isoDate))}</td>
+            ${valueCells}
+            <td class="col-action">
+              <button class="btn row-btn sreit-row-copy" type="button" data-iso="${escapeHtml(r.isoDate)}" title="Copy this row (Col B–I)">Copy</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = trs.join("");
+
+      tbody.querySelectorAll(".sreit-row-cb").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const iso = cb.dataset.iso;
+          if (cb.checked) sreitState.selectedDates.add(iso);
+          else sreitState.selectedDates.delete(iso);
+          cb.closest("tr")?.classList.toggle("row-selected", cb.checked);
+          syncSreitSelectionUi();
+        });
+      });
+
+      tbody.querySelectorAll(".sreit-row-copy").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const iso = btn.dataset.iso;
+          const row = sreitState.visibleRows.find(r => r.isoDate === iso);
+          if (!row) return;
+          const payload = buildMatrixTsv([row], sreitState.dateFormat);
+          const lbl = `S-REIT row ${formatDateDMmmYyyy(iso)} (Col B–I)`;
+          updateFallbackPreview("ta-sreit", "fb-label-sreit", payload, `Row ${formatDateDMmmYyyy(iso)} (Col B–I)`);
+          copyText(payload, lbl);
+        });
+      });
+
+      renderSreitOverview();
+      renderSreitFooter();
+      syncSreitSelectionUi();
+    }
+
+    function applySreitData(res) {
+      if (res.status === "fulfilled") {
+        sreitState.rows = parseSeriesDescending(res.value, SREIT_COLUMNS);
+        sreitState.error = "";
+        if (sreitState.rows.length) {
+          sreitState.lastDate = sreitState.rows[0].isoDate;
+          sreitState.firstDate = sreitState.rows[sreitState.rows.length - 1].isoDate;
+
+          const input = document.getElementById("sreit-start-date");
+          input.min = sreitState.firstDate;
+          input.max = sreitState.lastDate;
+
+          if (!sreitState.startDate || sreitState.startDate < sreitState.firstDate || sreitState.startDate > sreitState.lastDate) {
+            sreitState.activePreset = "14";
+            sreitState.startDate = computePresetStartDate("14", sreitState.firstDate, sreitState.lastDate);
+          } else if (sreitState.activePreset) {
+            sreitState.startDate = computePresetStartDate(sreitState.activePreset, sreitState.firstDate, sreitState.lastDate);
+          }
+          input.value = sreitState.startDate;
+        } else {
+          sreitState.firstDate = "";
+          sreitState.lastDate = "";
+          sreitState.startDate = "";
+        }
+      } else {
+        sreitState.rows = [];
+        sreitState.firstDate = "";
+        sreitState.lastDate = "";
+        sreitState.error = "Unable to load S-REIT Historical Prices dataset. Wait for deployment to finish and refresh.";
+      }
+
+      syncPresetButtons("data-sreit-preset", sreitState.activePreset);
+      renderSreitView();
+    }
+
+    /* ---------------- 6. Dividend Historical Data (Columns B–D, newest first) ---------------- */
+    function syncDividendSelectionUi() {
+      const visibleDates = new Set(dividendState.visibleRows.map(r => r.isoDate));
+      for (const d of Array.from(dividendState.selectedDates)) {
+        if (!visibleDates.has(d)) dividendState.selectedDates.delete(d);
+      }
+      const total = dividendState.visibleRows.length;
+      const selCount = dividendState.selectedDates.size;
+
+      const selectAllEl = document.getElementById("dividend-select-all");
+      if (selectAllEl) {
+        selectAllEl.disabled = total === 0;
+        selectAllEl.checked = total > 0 && selCount === total;
+        selectAllEl.indeterminate = selCount > 0 && selCount < total;
+      }
+
+      const btnSel = document.getElementById("copy-dividend-selected");
+      btnSel.disabled = selCount === 0;
+      btnSel.textContent = `Copy Selected (${selCount})`;
+    }
+
+    function renderDividendHeader() {
+      const thead = document.getElementById("thead-dividend");
+      const valueHeads = DIVIDEND_COLUMNS.map(col => `
+        <th class="matrix-col-head-wide">
+          <div class="fund-head-top">
+            <span class="mini-pill col">Col ${escapeHtml(col.col)}</span>
+          </div>
+          <div class="fund-head-name">${escapeHtml(col.label)}</div>
+        </th>
+      `).join("");
+
+      thead.innerHTML = `
+        <tr class="nav-banner-row">
+          <th rowspan="2" class="col-check" style="vertical-align: middle;">
+            <input type="checkbox" class="row-select-cb" id="dividend-select-all" aria-label="Select all visible Dividend rows" title="Select / deselect all visible rows" disabled />
+          </th>
+          <th colspan="3" class="nav-banner-cell">MSCI SINGAPORE IMI HIGH DIVIDEND YIELD (709308)</th>
+          <th rowspan="2" class="col-action" style="vertical-align: middle;">Row</th>
+        </tr>
+        <tr>
+          <th class="matrix-col-head center" style="vertical-align: top; min-width: 120px;">
+            <div class="fund-head-top" style="justify-content: center;">
+              <span class="mini-pill col">Col B</span>
+            </div>
+            <div class="fund-head-name">Date</div>
+          </th>
+          ${valueHeads}
+        </tr>
+      `;
+
+      const selectAllEl = document.getElementById("dividend-select-all");
+      if (selectAllEl) {
+        selectAllEl.addEventListener("change", () => {
+          const checkAll = selectAllEl.checked;
+          if (checkAll) {
+            dividendState.visibleRows.forEach(r => dividendState.selectedDates.add(r.isoDate));
+          } else {
+            dividendState.selectedDates.clear();
+          }
+          document.querySelectorAll(".dividend-row-cb").forEach(cb => {
+            cb.checked = checkAll;
+            cb.closest("tr")?.classList.toggle("row-selected", checkAll);
+          });
+          syncDividendSelectionUi();
+        });
+      }
+    }
+
+    function renderDividendOverview() {
+      const metaEl = document.getElementById("meta-dividend");
+      if (dividendState.error) {
+        metaEl.innerHTML = `<span class="status-pill error">Data Unavailable</span>`;
+        return;
+      }
+      if (!dividendState.rows.length) {
+        metaEl.innerHTML = `<span class="status-pill error">No rows</span>`;
+        return;
+      }
+
+      const parts = [
+        `<span class="status-pill">Loaded · ${dividendState.rows.length.toLocaleString()} rows</span>`,
+        `<span class="meta-item">Available History: <strong>${escapeHtml(formatDateDMmmYyyy(dividendState.firstDate))} – ${escapeHtml(formatDateDMmmYyyy(dividendState.lastDate))}</strong></span>`,
+      ];
+
+      const latestComplete = dividendState.rows.find(r => {
+        const n = Number(r.values[0]);
+        const p = Number(r.values[1]);
+        return r.values[0] !== "" && r.values[1] !== "" && Number.isFinite(n) && Number.isFinite(p) && p > 0;
+      });
+      if (latestComplete) {
+        const ratio = Number(latestComplete.values[0]) / Number(latestComplete.values[1]);
+        parts.push(`<span class="meta-item">Latest Ratio (Net/Price): <strong>${ratio.toFixed(4)}</strong></span>`);
+      }
+
+      if (dividendState.visibleRows.length) {
+        let blankCount = 0;
+        dividendState.visibleRows.forEach(r => r.values.forEach(v => { if (v === "") blankCount++; }));
+        if (blankCount > 0) {
+          parts.push(`<span class="status-pill stale">${blankCount} blank cell${blankCount === 1 ? "" : "s"} in view</span>`);
+        }
+
+        const gaps = analyzeDateGaps(dividendState.visibleRows);
+        if (gaps.hiatusGaps.length > 0) {
+          const g = gaps.hiatusGaps[0];
+          parts.push(`<span class="status-pill stale">Includes source gap (${escapeHtml(formatDateDMmmYyyy(g.olderIso))} → ${escapeHtml(formatDateDMmmYyyy(g.newerIso))})</span>`);
+        }
+        if (gaps.missingWeekdays > 0) {
+          const tip = gaps.missingSamples.join(", ") + (gaps.missingWeekdays > gaps.missingSamples.length ? ", …" : "");
+          parts.push(`<span class="meta-item" title="Weekdays with no published level: ${escapeHtml(tip)}">Weekdays with no print: <strong>${gaps.missingWeekdays.toLocaleString()}</strong></span>`);
+        }
+      }
+
+      parts.push(`<span class="meta-item">Order: <strong>Newest first · Col E untouched</strong></span>`);
+      metaEl.innerHTML = parts.join("");
+    }
+
+    function renderDividendFooter() {
+      const tfoot = document.getElementById("tfoot-dividend");
+      const rows = dividendState.visibleRows;
+      const dateDisabled = !rows.length ? "disabled" : "";
+      const dateLabel = dividendState.dateFormat === "dmy" ? "d mmm yyyy" : "Excel serial";
+
+      const valueButtons = DIVIDEND_COLUMNS.map((col, idx) => {
+        const hasValues = rows.some(r => r.values[idx] !== "");
+        const disabledAttr = !rows.length || !hasValues ? "disabled" : "";
+        const title = !rows.length
+          ? "No rows displayed"
+          : hasValues
+            ? `Copy ${col.label} (Col ${col.col})`
+            : `No values for ${col.label} in this range`;
+        return `
+          <td>
+            <button
+              class="btn col-copy-btn dividend-col-copy"
+              type="button"
+              data-dividend-col-idx="${idx + 1}"
+              title="${escapeHtml(title)}"
+              ${disabledAttr}
+            >Copy Col ${escapeHtml(col.col)}</button>
+          </td>
+        `;
+      }).join("");
+
+      tfoot.innerHTML = `
+        <tr>
+          <td class="copy-corner-label">Copy:</td>
+          <td>
+            <button
+              class="btn col-copy-btn dividend-col-copy"
+              type="button"
+              data-dividend-col-idx="0"
+              title="${escapeHtml(rows.length ? `Copy Dates (Col B, ${dateLabel})` : "No rows displayed")}"
+              ${dateDisabled}
+            >Copy Col B</button>
+          </td>
+          ${valueButtons}
+          <td class="col-action"></td>
+        </tr>
+      `;
+
+      tfoot.querySelectorAll(".dividend-col-copy").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.dividendColIdx);
+          const rowCount = dividendState.visibleRows.length;
+          const payload = clipboardPayload.dividendCols[idx] ?? "";
+          const desc = idx === 0
+            ? `Date (Col B, ${dateLabel}, ${rowCount} row${rowCount === 1 ? "" : "s"})`
+            : `${DIVIDEND_COLUMNS[idx - 1].label} (Col ${DIVIDEND_COLUMNS[idx - 1].col}, ${rowCount} row${rowCount === 1 ? "" : "s"})`;
+          updateFallbackPreview("ta-dividend", "fb-label-dividend", payload, `Single Column — ${desc}`);
+          copyText(payload, desc);
+        });
+      });
+    }
+
+    function renderDividendView() {
+      const tbody = document.getElementById("tbody-dividend");
+      const summaryEl = document.getElementById("dividend-range-summary");
+      const btnAll = document.getElementById("copy-dividend-all");
+      const btnToggle = document.getElementById("toggle-dividend-text");
+
+      if (dividendState.error || !dividendState.rows.length) {
+        dividendState.visibleRows = [];
+        dividendState.selectedDates.clear();
+        clipboardPayload.dividendAll = "";
+        clipboardPayload.dividendCols = [];
+        updateFallbackPreview("ta-dividend", "fb-label-dividend", "", "Unavailable");
+        btnAll.disabled = true;
+        btnToggle.disabled = true;
+        summaryEl.textContent = "History unavailable";
+        tbody.innerHTML = `<tr><td colspan="5" class="flag-err">${escapeHtml(dividendState.error || "No Dividend Historical Data records available.")}</td></tr>`;
+        renderDividendOverview();
+        renderDividendFooter();
+        syncDividendSelectionUi();
+        return;
+      }
+
+      if (!dividendState.startDate) {
+        dividendState.visibleRows = [];
+        dividendState.selectedDates.clear();
+        clipboardPayload.dividendAll = "";
+        clipboardPayload.dividendCols = [];
+        updateFallbackPreview("ta-dividend", "fb-label-dividend", "", "Select a Start Date");
+        btnAll.disabled = true;
+        btnToggle.disabled = true;
+        summaryEl.textContent = "Select a Start Date";
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state-cell">Select a Start Date above to display dividend index records.</td></tr>`;
+        renderDividendOverview();
+        renderDividendFooter();
+        syncDividendSelectionUi();
+        return;
+      }
+
+      const visible = dividendState.rows.filter(r => r.isoDate >= dividendState.startDate);
+      dividendState.visibleRows = visible;
+
+      if (!visible.length) {
+        dividendState.selectedDates.clear();
+        clipboardPayload.dividendAll = "";
+        clipboardPayload.dividendCols = [];
+        updateFallbackPreview("ta-dividend", "fb-label-dividend", "", "No rows in range");
+        btnAll.disabled = true;
+        btnToggle.disabled = true;
+        summaryEl.textContent = "0 days shown";
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state-cell">No dividend index records found on or after <strong>${escapeHtml(formatDateDMmmYyyy(dividendState.startDate))}</strong>. Latest available date is <strong>${escapeHtml(formatDateDMmmYyyy(dividendState.lastDate))}</strong>.</td></tr>`;
+        renderDividendOverview();
+        renderDividendFooter();
+        syncDividendSelectionUi();
+        return;
+      }
+
+      const newestShown = visible[0].isoDate;
+      const oldestShown = visible[visible.length - 1].isoDate;
+      summaryEl.innerHTML =
+        `Showing <strong>${visible.length.toLocaleString()}</strong> day${visible.length === 1 ? "" : "s"} ` +
+        `(<strong>${escapeHtml(formatDateDMmmYyyy(newestShown))}</strong> down to <strong>${escapeHtml(formatDateDMmmYyyy(oldestShown))}</strong>)`;
+
+      clipboardPayload.dividendAll = buildMatrixTsv(visible, dividendState.dateFormat);
+      clipboardPayload.dividendCols = [
+        visible.map(r => formatCopyDate(r.isoDate, dividendState.dateFormat)).join("\n"),
+        ...DIVIDEND_COLUMNS.map((_, idx) => visible.map(r => r.values[idx]).join("\n")),
+      ];
+      updateFallbackPreview(
+        "ta-dividend",
+        "fb-label-dividend",
+        clipboardPayload.dividendAll,
+        `Full Table (${visible.length} row${visible.length === 1 ? "" : "s"}, Col B–D, ${dividendState.dateFormat === "dmy" ? "d mmm yyyy" : "Excel Serial"})`
+      );
+
+      btnAll.disabled = false;
+      btnToggle.disabled = false;
+
+      const trs = visible.map(r => {
+        const checked = dividendState.selectedDates.has(r.isoDate);
+        const rowCls = checked ? ` class="row-selected"` : "";
+        const valueCells = r.values.map((val, idx) => {
+          if (val === "") {
+            return `<td class="num blank-cell" title="Blank — no verified level yet"></td>`;
+          }
+          return `<td class="num">${escapeHtml(formatDisplayWithCommas(val, DIVIDEND_COLUMNS[idx].decimals))}</td>`;
+        }).join("");
+
+        return `
+          <tr${rowCls}>
+            <td class="col-check">
+              <input type="checkbox" class="row-select-cb dividend-row-cb" data-iso="${escapeHtml(r.isoDate)}" aria-label="Select ${escapeHtml(formatDateDMmmYyyy(r.isoDate))}" ${checked ? "checked" : ""} />
+            </td>
+            <td class="date-cell center" title="ISO: ${escapeHtml(r.isoDate)} | Excel serial: ${escapeHtml(isoToExcelSerial(r.isoDate))}">${escapeHtml(formatDateDMmmYyyy(r.isoDate))}</td>
+            ${valueCells}
+            <td class="col-action">
+              <button class="btn row-btn dividend-row-copy" type="button" data-iso="${escapeHtml(r.isoDate)}" title="Copy this row (Col B–D)">Copy</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = trs.join("");
+
+      tbody.querySelectorAll(".dividend-row-cb").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const iso = cb.dataset.iso;
+          if (cb.checked) dividendState.selectedDates.add(iso);
+          else dividendState.selectedDates.delete(iso);
+          cb.closest("tr")?.classList.toggle("row-selected", cb.checked);
+          syncDividendSelectionUi();
+        });
+      });
+
+      tbody.querySelectorAll(".dividend-row-copy").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const iso = btn.dataset.iso;
+          const row = dividendState.visibleRows.find(r => r.isoDate === iso);
+          if (!row) return;
+          const payload = buildMatrixTsv([row], dividendState.dateFormat);
+          const lbl = `Dividend row ${formatDateDMmmYyyy(iso)} (Col B–D)`;
+          updateFallbackPreview("ta-dividend", "fb-label-dividend", payload, `Row ${formatDateDMmmYyyy(iso)} (Col B–D)`);
+          copyText(payload, lbl);
+        });
+      });
+
+      renderDividendOverview();
+      renderDividendFooter();
+      syncDividendSelectionUi();
+    }
+
+    function applyDividendData(res) {
+      if (res.status === "fulfilled") {
+        dividendState.rows = parseSeriesDescending(res.value, DIVIDEND_COLUMNS);
+        dividendState.error = "";
+        if (dividendState.rows.length) {
+          dividendState.lastDate = dividendState.rows[0].isoDate;
+          dividendState.firstDate = dividendState.rows[dividendState.rows.length - 1].isoDate;
+
+          const input = document.getElementById("dividend-start-date");
+          input.min = dividendState.firstDate;
+          input.max = dividendState.lastDate;
+
+          if (!dividendState.startDate || dividendState.startDate < dividendState.firstDate || dividendState.startDate > dividendState.lastDate) {
+            dividendState.activePreset = "14";
+            dividendState.startDate = computePresetStartDate("14", dividendState.firstDate, dividendState.lastDate);
+          } else if (dividendState.activePreset) {
+            dividendState.startDate = computePresetStartDate(dividendState.activePreset, dividendState.firstDate, dividendState.lastDate);
+          }
+          input.value = dividendState.startDate;
+        } else {
+          dividendState.firstDate = "";
+          dividendState.lastDate = "";
+          dividendState.startDate = "";
+        }
+      } else {
+        dividendState.rows = [];
+        dividendState.firstDate = "";
+        dividendState.lastDate = "";
+        dividendState.error = "Unable to load Dividend Historical Data dataset. Wait for deployment to finish and refresh.";
+      }
+
+      syncPresetButtons("data-dividend-preset", dividendState.activePreset);
+      renderDividendView();
+    }
+
     function setSectionCollapsed(sectionId, collapsed) {
       const card = document.getElementById(sectionId);
       if (!card) return;
@@ -2033,12 +3108,14 @@
       const loadedLabel = document.getElementById("page-loaded-at");
       loadedLabel.textContent = "Refreshing data…";
 
-      const [fxRes, fdRes, cashMetaRes, cashHistRes, pruRes] = await Promise.allSettled([
+      const [fxRes, fdRes, cashMetaRes, cashHistRes, pruRes, sreitRes, divRes] = await Promise.allSettled([
         fetchCsvFromCandidates(CANDIDATE_PATHS.forex),
         fetchCsvFromCandidates(CANDIDATE_PATHS.fd),
         fetchCsvFromCandidates(CANDIDATE_PATHS.cash),
         fetchCsvFromCandidates(CANDIDATE_PATHS.cashHistory),
         fetchCsvFromCandidates(CANDIDATE_PATHS.prulink),
+        fetchCsvFromCandidates(CANDIDATE_PATHS.sreit),
+        fetchCsvFromCandidates(CANDIDATE_PATHS.dividend),
       ]);
 
       if (fxRes.status === "fulfilled") {
@@ -2072,6 +3149,9 @@
           `<tr><td colspan="3" class="flag-err">${escapeHtml(pruRes.reason?.message || pruRes.reason)}</td></tr>`;
       }
 
+      applySreitData(sreitRes);
+      applyDividendData(divRes);
+
       loadedLabel.textContent = `Checked: ${new Date().toLocaleString()}`;
     }
 
@@ -2096,11 +3176,11 @@
     });
 
     document.getElementById("expand-all-btn").addEventListener("click", () => {
-      ["sec-forex", "sec-fd", "sec-cash", "sec-prulink"].forEach(id => setSectionCollapsed(id, false));
+      ALL_SECTION_IDS.forEach(id => setSectionCollapsed(id, false));
     });
 
     document.getElementById("collapse-all-btn").addEventListener("click", () => {
-      ["sec-forex", "sec-fd", "sec-cash", "sec-prulink"].forEach(id => setSectionCollapsed(id, true));
+      ALL_SECTION_IDS.forEach(id => setSectionCollapsed(id, true));
     });
 
     // FD currency filter listeners
@@ -2158,6 +3238,56 @@
       });
     });
 
+    // S-REIT controls
+    document.getElementById("sreit-start-date").addEventListener("change", e => {
+      sreitState.startDate = e.target.value;
+      sreitState.activePreset = "";
+      syncPresetButtons("data-sreit-preset", "");
+      renderSreitView();
+    });
+
+    document.querySelectorAll("[data-sreit-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!sreitState.firstDate || !sreitState.lastDate) return;
+        const preset = btn.dataset.sreitPreset;
+        sreitState.activePreset = preset;
+        sreitState.startDate = computePresetStartDate(preset, sreitState.firstDate, sreitState.lastDate);
+        document.getElementById("sreit-start-date").value = sreitState.startDate;
+        syncPresetButtons("data-sreit-preset", preset);
+        renderSreitView();
+      });
+    });
+
+    document.getElementById("sreit-date-fmt").addEventListener("change", e => {
+      sreitState.dateFormat = e.target.value === "dmy" ? "dmy" : "serial";
+      renderSreitView();
+    });
+
+    // Dividend controls
+    document.getElementById("dividend-start-date").addEventListener("change", e => {
+      dividendState.startDate = e.target.value;
+      dividendState.activePreset = "";
+      syncPresetButtons("data-dividend-preset", "");
+      renderDividendView();
+    });
+
+    document.querySelectorAll("[data-dividend-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!dividendState.firstDate || !dividendState.lastDate) return;
+        const preset = btn.dataset.dividendPreset;
+        dividendState.activePreset = preset;
+        dividendState.startDate = computePresetStartDate(preset, dividendState.firstDate, dividendState.lastDate);
+        document.getElementById("dividend-start-date").value = dividendState.startDate;
+        syncPresetButtons("data-dividend-preset", preset);
+        renderDividendView();
+      });
+    });
+
+    document.getElementById("dividend-date-fmt").addEventListener("change", e => {
+      dividendState.dateFormat = e.target.value === "dmy" ? "dmy" : "serial";
+      renderDividendView();
+    });
+
     // Toolbar & copy listeners
     document.getElementById("refresh-btn").addEventListener("click", loadAll);
 
@@ -2199,8 +3329,46 @@
       document.getElementById("fb-prulink").classList.toggle("open")
     );
 
+    document.getElementById("copy-sreit-all").addEventListener("click", () => {
+      const rowCount = sreitState.visibleRows.length;
+      const fmtLabel = sreitState.dateFormat === "dmy" ? "d mmm yyyy" : "Excel Serial";
+      updateFallbackPreview("ta-sreit", "fb-label-sreit", clipboardPayload.sreitAll, `Full Table (${rowCount} row${rowCount === 1 ? "" : "s"}, Col B–I, ${fmtLabel})`);
+      copyText(clipboardPayload.sreitAll, `${rowCount} S-REIT row${rowCount === 1 ? "" : "s"} (Col B–I)`);
+    });
+    document.getElementById("copy-sreit-selected").addEventListener("click", () => {
+      const selected = sreitState.visibleRows.filter(r => sreitState.selectedDates.has(r.isoDate));
+      if (!selected.length) return;
+      const payload = buildMatrixTsv(selected, sreitState.dateFormat);
+      const fmtLabel = sreitState.dateFormat === "dmy" ? "d mmm yyyy" : "Excel Serial";
+      updateFallbackPreview("ta-sreit", "fb-label-sreit", payload, `Selected ${selected.length} row${selected.length === 1 ? "" : "s"} (Col B–I, ${fmtLabel})`);
+      copyText(payload, `${selected.length} selected S-REIT row${selected.length === 1 ? "" : "s"} (Col B–I)`);
+    });
+    document.getElementById("toggle-sreit-text").addEventListener("click", () =>
+      document.getElementById("fb-sreit").classList.toggle("open")
+    );
+
+    document.getElementById("copy-dividend-all").addEventListener("click", () => {
+      const rowCount = dividendState.visibleRows.length;
+      const fmtLabel = dividendState.dateFormat === "dmy" ? "d mmm yyyy" : "Excel Serial";
+      updateFallbackPreview("ta-dividend", "fb-label-dividend", clipboardPayload.dividendAll, `Full Table (${rowCount} row${rowCount === 1 ? "" : "s"}, Col B–D, ${fmtLabel})`);
+      copyText(clipboardPayload.dividendAll, `${rowCount} Dividend row${rowCount === 1 ? "" : "s"} (Col B–D)`);
+    });
+    document.getElementById("copy-dividend-selected").addEventListener("click", () => {
+      const selected = dividendState.visibleRows.filter(r => dividendState.selectedDates.has(r.isoDate));
+      if (!selected.length) return;
+      const payload = buildMatrixTsv(selected, dividendState.dateFormat);
+      const fmtLabel = dividendState.dateFormat === "dmy" ? "d mmm yyyy" : "Excel Serial";
+      updateFallbackPreview("ta-dividend", "fb-label-dividend", payload, `Selected ${selected.length} row${selected.length === 1 ? "" : "s"} (Col B–D, ${fmtLabel})`);
+      copyText(payload, `${selected.length} selected Dividend row${selected.length === 1 ? "" : "s"} (Col B–D)`);
+    });
+    document.getElementById("toggle-dividend-text").addEventListener("click", () =>
+      document.getElementById("fb-dividend").classList.toggle("open")
+    );
+
     renderFdHeader();
     renderCashHeader();
+    renderSreitHeader();
+    renderDividendHeader();
     loadAll();
   </script>
 </body>
