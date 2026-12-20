@@ -3,7 +3,7 @@ name: Gold and Silver Historical OHLC
 on:
   schedule:
     # Runs Tue-Sat at 08:20 SGT (00:20 UTC) to capture completed Mon-Fri UTC days.
-    # Avoids colliding with the 08:30 SGT current valuation snapshot workflow.
+    # Avoids colliding with the 08:37 SGT current valuation snapshot workflow.
     - cron: "20 0 * * 2-6"
   workflow_dispatch:
     inputs:
@@ -39,8 +39,10 @@ env:
 jobs:
   fetch-ohlc:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
+      actions: write  # needed to dispatch deploy-pages.yml (Option A)
 
     steps:
       - name: 1. Checkout repository
@@ -74,11 +76,46 @@ jobs:
           fi
           python scripts/fetch_gold_silver_history.py "${ARGS[@]}"
 
-      - name: 4. Commit updated historical CSVs
-        if: ${{ !inputs.dry_run }}
+      - name: 4. Commit updated historical CSVs and trigger Deploy Pages
+        if: ${{ success() && !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          BRANCH="${GITHUB_REF_NAME:-main}"
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add "$GOLD_HISTORY_CSV" "$SILVER_HISTORY_CSV"
-          git diff --staged --quiet || git commit -m "Update gold & silver historical OHLC ($(TZ='Asia/Singapore' date +'%Y-%m-%d %H:%M SGT'))"
-          git push
+
+          for f in "$GOLD_HISTORY_CSV" "$SILVER_HISTORY_CSV"; do
+            if [ -f "$f" ]; then
+              git add -- "$f"
+            fi
+          done
+
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          git commit -m "Update gold & silver historical OHLC ($(TZ='Asia/Singapore' date +'%Y-%m-%d %H:%M SGT'))"
+
+          PUSHED=0
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "${BRANCH}" && git push origin "HEAD:${BRANCH}"; then
+              PUSHED=1
+              break
+            fi
+            echo "Push attempt ${attempt} failed; retrying..."
+            git rebase --abort 2>/dev/null || true
+            if [ "${attempt}" -lt 3 ]; then
+              sleep 3
+            fi
+          done
+
+          if [ "${PUSHED}" -ne 1 ]; then
+            echo "::error::Failed to push commit after 3 attempts."
+            exit 1
+          fi
+
+          echo "Triggering deploy-pages.yml for updated gold & silver historical OHLC..."
+          gh workflow run deploy-pages.yml --ref "${BRANCH}"
