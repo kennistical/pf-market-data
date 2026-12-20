@@ -1,7 +1,7 @@
 Announcement Date,Decision Type,Action,Change (bps),Target Lower (%),Target Upper (%),Target Midpoint (%),Cycle ID,Cycle Phase,Days Since Prior Meeting,Cumulative Move in Cycle (bps),Months at This Level,Direction Streak,Era,Announced?
 26-Jan-2028,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,70,+175,13.6,24,Target range,Announced
 17-Nov-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,21,+175,11.3,24,Target range,Announced
-27-Oct-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,42,+175,10.6,24,Target range,Announced
+27-Oct-2027,Non-Decision,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,42,+175,10.6,24,Target range,Announced
 15-Sep-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,49,+175,9.2,24,Target range,Announced
 28-Jul-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,49,+175,7.6,24,Target range,Announced
 09-Jun-2027,Scheduled,Pending,,4.00%,4.25%,4.13%,Hiking 2026,Pending,42,+175,6.0,24,Target range,Announced
