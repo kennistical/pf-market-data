@@ -2,10 +2,10 @@ name: FOMC & FedWatch Monitor
 
 on:
   schedule:
-    # Mon-Sat 09:00 SGT (UTC+8) = 01:00 UTC Mon-Sat
-    - cron: "0 1 * * 1-6"
-    # Weekly Thu 11:30 SGT (UTC+8) = 03:30 UTC Thu
-    - cron: "30 3 * * 4"
+    # Mon-Sat 09:11 SGT (UTC+8) = 01:11 UTC Mon-Sat
+    - cron: "11 1 * * 1-6"
+    # Weekly Thu 11:31 SGT (UTC+8) = 03:31 UTC Thu
+    - cron: "31 3 * * 4"
   workflow_dispatch:
     inputs:
       mode:
@@ -25,6 +25,7 @@ on:
 
 permissions:
   contents: write
+  actions: write  # needed to dispatch deploy-pages.yml (Option A)
 
 concurrency:
   group: fomc-fedwatch
@@ -48,10 +49,14 @@ jobs:
 
       - name: Resolve run mode
         id: run_mode
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          INPUT_MODE: ${{ inputs.mode || '' }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "30 3 * * 4" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "mode=$INPUT_MODE" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_SCHEDULE" = "31 3 * * 4" ]; then
             echo "mode=fomc" >> "$GITHUB_OUTPUT"
           else
             echo "mode=fedwatch" >> "$GITHUB_OUTPUT"
@@ -68,11 +73,17 @@ jobs:
           fi
           python scripts/fetch_fomc_fedwatch.py "${ARGS[@]}"
 
-      - name: Commit and push updated history CSVs
+      - name: Commit and push updated history CSVs and trigger Deploy Pages
         if: ${{ success() && !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_MODE: ${{ steps.run_mode.outputs.mode }}
         run: |
+          set -euo pipefail
+          BRANCH="${GITHUB_REF_NAME:-main}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           echo "=== Git status before add ==="
           git status --short
           for target in \
@@ -87,10 +98,31 @@ jobs:
           git status --short
           echo "=== Staged diff summary ==="
           git diff --cached --stat
+
           if git diff --cached --quiet; then
             echo "No changes to commit."
-          else
-            git commit -m "Update FOMC and FedWatch history (${{ steps.run_mode.outputs.mode }})"
-            git pull --rebase
-            git push
+            exit 0
           fi
+
+          git commit -m "Update FOMC and FedWatch history (${RUN_MODE})"
+
+          PUSHED=0
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "${BRANCH}" && git push origin "HEAD:${BRANCH}"; then
+              PUSHED=1
+              break
+            fi
+            echo "Push attempt ${attempt} failed; retrying..."
+            git rebase --abort 2>/dev/null || true
+            if [ "${attempt}" -lt 3 ]; then
+              sleep 3
+            fi
+          done
+
+          if [ "${PUSHED}" -ne 1 ]; then
+            echo "::error::Failed to push commit after 3 attempts."
+            exit 1
+          fi
+
+          echo "Triggering deploy-pages.yml for updated FOMC and FedWatch history..."
+          gh workflow run deploy-pages.yml --ref "${BRANCH}"
