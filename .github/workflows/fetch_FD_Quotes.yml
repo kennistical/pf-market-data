@@ -3,7 +3,7 @@ name: Fetch FD Quotes
 on:
   schedule:
     # 12:07 SGT (04:07 UTC) Mon-Fri; fail-open gate skips Playwright install only when
-    # confirmed outside Friday and outside +/-4 working days of active FOMC dates
+    # confirmed outside Friday and outside +/-4 working days of active decision FOMC dates
     - cron: "7 4 * * 1-5"
   workflow_dispatch:
     inputs:
@@ -66,11 +66,8 @@ jobs:
               event_name = os.environ.get("GITHUB_EVENT_NAME", "")
               force_run = os.environ.get("INPUT_FORCE_RUN", "").strip().lower() == "true"
 
-              if event_name == "workflow_dispatch":
-                  emit(True, f"Manual workflow_dispatch (force_run={force_run})")
-                  raise SystemExit(0)
               if force_run:
-                  emit(True, "force_run=true")
+                  emit(True, f"force_run=true (event={event_name or 'unknown'})")
                   raise SystemExit(0)
 
               try:
@@ -92,6 +89,23 @@ jobs:
               def is_cancelled(row: dict) -> bool:
                   for col in ("Action", "Decision Type", "Cycle Phase", "Announced?"):
                       if (row.get(col) or "").strip().lower() in cancelled_markers:
+                          return True
+                  return False
+
+              non_decision_markers = (
+                  "non-decision",
+                  "non decision",
+                  "non_decision",
+                  "strategy",
+                  "no rate decision",
+                  "no-decision",
+                  "no decision",
+                  "not anticipated",
+              )
+              def is_non_decision(row: dict) -> bool:
+                  for col in ("Decision Type", "Action", "Cycle Phase"):
+                      val = (row.get(col) or "").strip().lower()
+                      if any(marker in val for marker in non_decision_markers):
                           return True
                   return False
 
@@ -118,20 +132,26 @@ jobs:
                   return cur
 
               dates = []
-              skipped = 0
+              skipped_cancelled = 0
+              skipped_non_decision = 0
               with fomc_path.open("r", newline="", encoding="utf-8-sig") as fh:
                   for row in csv.DictReader(fh):
                       if is_cancelled(row):
-                          skipped += 1
+                          skipped_cancelled += 1
+                          continue
+                      if is_non_decision(row):
+                          skipped_non_decision += 1
                           continue
                       d = parse_any_date(row.get("Announcement Date"))
                       if d:
                           dates.append(d)
 
-              if skipped:
-                  print(f"FOMC loader: skipped {skipped} cancelled row(s) in {fomc_path}")
+              if skipped_cancelled:
+                  print(f"FOMC loader: skipped {skipped_cancelled} cancelled row(s) in {fomc_path}")
+              if skipped_non_decision:
+                  print(f"FOMC loader: skipped {skipped_non_decision} non-decision row(s) in {fomc_path}")
               if not dates:
-                  emit(True, f"No active FOMC dates parsed from {fomc_path} (fail-open)")
+                  emit(True, f"No active decision FOMC dates parsed from {fomc_path} (fail-open)")
                   raise SystemExit(0)
 
               for fd in dates:
@@ -141,7 +161,7 @@ jobs:
                       emit(True, f"Within +/-4 working days of FOMC {fd.isoformat()} ({start} to {end})")
                       raise SystemExit(0)
 
-              emit(False, f"Scheduled run outside FOMC +/-4 working days and not Friday ({today.strftime('%A')} {today.isoformat()})")
+              emit(False, f"Event '{event_name or 'unknown'}' (force_run={force_run}) outside FOMC +/-4 working days and not Friday ({today.strftime('%A')} {today.isoformat()})")
           except SystemExit:
               raise
           except Exception as exc:
