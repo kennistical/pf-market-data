@@ -2,7 +2,8 @@ name: Fetch MAS SGS auctions
 
 on:
   schedule:
-    - cron: "30 11 * * 1-5"   # weekdays 11:30 UTC (19:30 SGT); picks up results published after each auction
+    # Mon-Fri 11:37 UTC = Mon-Fri 19:37 SGT (UTC+8); picks up results published after each auction
+    - cron: "37 11 * * 1-5"
   workflow_dispatch:           # manual run; default is a DRY RUN (report only)
     inputs:
       write:
@@ -12,6 +13,7 @@ on:
 
 permissions:
   contents: write              # needed to commit the CSV files back to the repo
+  actions: write               # needed to dispatch deploy-pages.yml (Option A)
 
 concurrency:
   group: mas-auctions-group
@@ -39,18 +41,50 @@ jobs:
           SCHEDULED: ${{ github.event_name == 'schedule' }}
         run: python scripts/fetch_mas_auctions.py
 
-      - name: Commit updated CSVs
-        if: ${{ (github.event_name == 'schedule' || inputs.write) && !cancelled() }}
+      - name: Commit updated CSVs and trigger Deploy Pages
+        if: ${{ success() && (github.event_name == 'schedule' || inputs.write) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          BRANCH="${GITHUB_REF_NAME:-main}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in data/history/sg_auctions.csv data/history/sg_auction_yields.csv data/history/_corrections_mas_auctions.csv; do
-            if [ -f "$f" ]; then git add "$f"; fi
+
+          for f in \
+            data/history/sg_auctions.csv \
+            data/history/sg_auction_yields.csv \
+            data/history/_corrections_mas_auctions.csv
+          do
+            if [ -f "$f" ]; then
+              git add -- "$f"
+            fi
           done
-          if git diff --cached --quiet; then
+
+          if git diff --staged --quiet; then
             echo "No changes to commit."
-          else
-            git commit -m "Update MAS SGS auction data"
-            git pull --rebase
-            git push
+            exit 0
           fi
+
+          git commit -m "Update MAS SGS auction data"
+
+          PUSHED=0
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "${BRANCH}" && git push origin "HEAD:${BRANCH}"; then
+              PUSHED=1
+              break
+            fi
+            echo "Push attempt ${attempt} failed; retrying..."
+            git rebase --abort 2>/dev/null || true
+            if [ "${attempt}" -lt 3 ]; then
+              sleep 3
+            fi
+          done
+
+          if [ "${PUSHED}" -ne 1 ]; then
+            echo "::error::Failed to push commit after 3 attempts."
+            exit 1
+          fi
+
+          echo "Triggering deploy-pages.yml for updated MAS SGS auction data..."
+          gh workflow run deploy-pages.yml --ref "${BRANCH}"
