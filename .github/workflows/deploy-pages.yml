@@ -16,6 +16,7 @@ on:
       - "Fetch FD Quotes"
       - "Gold and Silver Historical OHLC"
       - "Fetch FRED series"
+      - "FOMC & FedWatch Monitor"
     types:
       - completed
   workflow_dispatch:
