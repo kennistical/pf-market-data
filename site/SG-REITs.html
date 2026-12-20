@@ -1,0 +1,2628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>S-REITs &amp; STI Income Benchmark | pf-market-data</title>
+  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-elev: #0f172a;
+      --card: #111b2e;
+      --card-2: #152238;
+      --border: #1f2f4a;
+      --border-soft: #1a2740;
+      --text: #e2e8f0;
+      --text-dim: #94a3b8;
+      --text-mute: #64748b;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.14);
+      --red: #f87171;
+      --red-bg: rgba(248, 113, 113, 0.14);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.14);
+      --teal: #2dd4bf;
+      --purple: #a78bfa;
+      --rose: #fb7185;
+      --orange: #fb923c;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(900px 420px at 15% -10%, rgba(56, 189, 248, 0.08), transparent 60%),
+        radial-gradient(800px 400px at 90% 0%, rgba(45, 212, 191, 0.06), transparent 60%),
+        var(--bg);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 20px 48px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .home-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .home-btn:hover {
+      background: var(--card-2);
+      border-color: var(--accent);
+      color: var(--accent);
+      text-decoration: none;
+      transform: translateY(-1px);
+    }
+
+    .title-block {
+      min-width: 0;
+      flex: 1;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--text-dim);
+      max-width: 82ch;
+    }
+
+    .jump-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 18px;
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+    }
+
+    .jump-bar span.jump-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-mute);
+      align-self: center;
+      margin-right: 4px;
+      font-weight: 600;
+    }
+
+    .jump-link {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .jump-link:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #f8fafc;
+      text-decoration: none;
+    }
+
+    /* Notices */
+    .banner {
+      display: none;
+      margin: 0 0 16px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .banner.show {
+      display: block;
+    }
+
+    .banner.error {
+      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(248, 113, 113, 0.1);
+      color: #fecaca;
+    }
+
+    .banner.warn {
+      border-color: rgba(251, 191, 36, 0.4);
+      background: rgba(251, 191, 36, 0.09);
+      color: #fde68a;
+    }
+
+    .banner.info {
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.09);
+      color: #bae6fd;
+    }
+
+    /* Controls bar */
+    .controls-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+      align-items: center;
+      box-shadow: var(--shadow);
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-mute);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text-dim);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      font-family: inherit;
+    }
+
+    .seg-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .seg-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #f0f9ff;
+    }
+
+    .seg-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Sections */
+    section.block {
+      margin-bottom: 24px;
+      scroll-margin-top: 16px;
+    }
+
+    .section-head {
+      margin-bottom: 12px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+    }
+
+    .back-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 4px;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    .back-top:hover {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .back-top svg {
+      width: 13px;
+      height: 13px;
+      flex: 0 0 13px;
+    }
+
+    .section-note {
+      margin: 6px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-dim);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: linear-gradient(180deg, var(--card-2) 0%, var(--card) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      min-width: 0;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .kpi-card:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .kpi-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), var(--shadow);
+    }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .kpi-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .kpi-tag {
+      font-size: 0.68rem;
+      color: var(--text-mute);
+      margin-top: 1px;
+    }
+
+    .kpi-date-pill {
+      font-size: 0.69rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-dim);
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .kpi-date-pill.lag {
+      background: var(--amber-bg);
+      border-color: rgba(251, 191, 36, 0.38);
+      color: var(--amber);
+    }
+
+    .kpi-val {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+      margin: 2px 0 4px;
+    }
+
+    .kpi-deltas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 10px;
+    }
+
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .neu { color: var(--text-dim); }
+    .amb { color: var(--amber); }
+
+    .kpi-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.71rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.1);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-dim);
+      font-weight: 600;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill.yield {
+      background: rgba(45, 212, 191, 0.12);
+      border-color: rgba(45, 212, 191, 0.35);
+      color: #5eead4;
+    }
+
+    .pill.warn {
+      background: var(--amber-bg);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
+
+    .pill.good {
+      background: var(--green-bg);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
+    }
+
+    .pill.bad {
+      background: var(--red-bg);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: #fca5a5;
+    }
+
+    /* Card / Chart Container */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .view-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .sub-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      background: rgba(11, 17, 32, 0.55);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+    }
+
+    .chk-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+    }
+
+    .chk-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.79rem;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chk-label input {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .chart-readout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-bottom: 10px;
+      font-size: 0.81rem;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-readout strong {
+      color: #f8fafc;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 370px;
+      width: 100%;
+    }
+
+    .chart-wrap.compact {
+      height: 215px;
+      margin-top: 14px;
+    }
+
+    .chart-msg {
+      display: none;
+      margin: 8px 0 0;
+      padding: 8px 11px;
+      border-radius: 7px;
+      font-size: 0.79rem;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #bae6fd;
+    }
+
+    .chart-msg.show {
+      display: block;
+    }
+
+    .spread-heading {
+      display: none;
+      margin: 14px 0 4px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .spread-heading.show {
+      display: block;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      background: var(--bg-elev);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      min-width: 680px;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: var(--bg-elev);
+      z-index: 1;
+    }
+
+    thead th {
+      background: #132036;
+      color: var(--text-dim);
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th:first-child {
+      background: #132036;
+      z-index: 2;
+    }
+
+    tbody tr:hover td {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    tbody tr:hover td:first-child {
+      background: #13223a;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.focus-row td {
+      background: rgba(56, 189, 248, 0.07);
+    }
+
+    tr.focus-row td:first-child {
+      background: #132741;
+    }
+
+    .row-title {
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .row-sub {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 400;
+      color: var(--text-mute);
+    }
+
+    .dual-tables {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .table-caption {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin: 0 0 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Heatmap */
+    table.heatmap {
+      min-width: 820px;
+    }
+
+    table.heatmap th, table.heatmap td {
+      text-align: center;
+      padding: 6px 6px;
+      font-size: 0.76rem;
+    }
+
+    table.heatmap th:first-child, table.heatmap td:first-child {
+      text-align: left;
+      font-weight: 700;
+      padding-left: 10px;
+    }
+
+    .hm-summary td {
+      border-top: 1px solid var(--border);
+      background: rgba(19, 32, 54, 0.85);
+      font-weight: 700;
+    }
+
+    /* Methodology */
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .method-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .method-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      color: #f8fafc;
+    }
+
+    .method-card p, .method-card li {
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      margin: 0 0 6px;
+    }
+
+    .method-card ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .method-card li:last-child, .method-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 0.77rem;
+      color: var(--text-mute);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .loading-box {
+      padding: 28px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .method-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 14px 12px 36px;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .chart-wrap {
+        height: 290px;
+      }
+      .chart-wrap.compact {
+        height: 195px;
+      }
+      .controls-panel {
+        padding: 10px 11px;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="top" class="container">
+    <header class="topbar">
+      <a class="home-btn" href="./index.html" aria-label="Home" title="Back to Dashboard Hub">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5"></path>
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"></path>
+        </svg>
+      </a>
+      <div class="title-block">
+        <h1>S-REITs &amp; STI Income Benchmark</h1>
+        <p class="subtitle">
+          Singapore REIT index and SGX income ETF analytics tracking price versus total return, implied trailing 12-month distribution yields, S-REIT / STI relative valuation ratios, contextual MA21/MA50/MA200 trends, drawdowns, and monthly seasonality.
+        </p>
+      </div>
+    </header>
+
+    <nav class="jump-bar" aria-label="Page sections">
+      <span class="jump-label">Jump to:</span>
+      <a class="jump-link" href="#sec-overview">Snapshot</a>
+      <a class="jump-link" href="#sec-charts">Interactive Charts</a>
+      <a class="jump-link" href="#sec-technicals">Technicals &amp; MA21</a>
+      <a class="jump-link" href="#sec-returns">Multi-Horizon Returns</a>
+      <a class="jump-link" href="#sec-calendar">Calendar Years</a>
+      <a class="jump-link" href="#sec-seasonality">Seasonality</a>
+      <a class="jump-link" href="#sec-methodology">Methodology</a>
+    </nav>
+
+    <div id="global-banner" class="banner" role="status"></div>
+
+    <div class="controls-panel" aria-label="Global dashboard controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Focus</span>
+        <button class="seg-btn" data-focus="INDEX">FTSE ST REIT</button>
+        <button class="seg-btn" data-focus="SRT">SRT</button>
+        <button class="seg-btn active" data-focus="CLR">CLR</button>
+        <button class="seg-btn" data-focus="ES3">ES3</button>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Window</span>
+        <button class="seg-btn" data-tf="1M">1M</button>
+        <button class="seg-btn" data-tf="3M">3M</button>
+        <button class="seg-btn" data-tf="6M">6M</button>
+        <button class="seg-btn" data-tf="1Y">1Y</button>
+        <button class="seg-btn active" data-tf="3Y">3Y</button>
+        <button class="seg-btn" data-tf="5Y">5Y</button>
+        <button class="seg-btn" data-tf="10Y">10Y</button>
+        <button class="seg-btn" data-tf="ALL">All</button>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Basis</span>
+        <button class="seg-btn active" id="basis-total" data-basis="total">Total Return</button>
+        <button class="seg-btn" id="basis-price" data-basis="price">Price Only</button>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Scale</span>
+        <button class="seg-btn active" id="scale-linear" data-scale="linear">Linear</button>
+        <button class="seg-btn" id="scale-log" data-scale="log">Log</button>
+      </div>
+    </div>
+
+    <!-- Section 1: KPI Cards -->
+    <section id="sec-overview" class="block">
+      <div class="section-head">
+        <h2>1. Executive Snapshot</h2>
+        <a class="back-top" href="#top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 5v9a5 5 0 0 0 10 0V5"></path>
+            <path d="M10 10l5-5 5 5"></path>
+          </svg>
+          Return to Top
+        </a>
+        <p class="section-note">Click any card to switch the active focus series across charts, returns, calendar matrix, and seasonality. Implied 1Y TTM distribution yields are derived from ETF backward-adjusted total-return factors.</p>
+      </div>
+      <div id="kpi-grid" class="kpi-grid">
+        <div class="loading-box" style="grid-column: 1 / -1;">Loading S-REITs &amp; STI historical dataset&hellip;</div>
+      </div>
+    </section>
+
+    <!-- Section 2: Multi-View Interactive Chart -->
+    <section id="sec-charts" class="block">
+      <div class="section-head">
+        <h2>2. Interactive Comparison &amp; Trend Charts</h2>
+        <a class="back-top" href="#top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 5v9a5 5 0 0 0 10 0V5"></path>
+            <path d="M10 10l5-5 5 5"></path>
+          </svg>
+          Return to Top
+        </a>
+      </div>
+
+      <div class="panel">
+        <div class="view-tabs" role="tablist" aria-label="Chart views">
+          <button class="seg-btn active" data-view="price_ma">Price &amp; MAs (MA21/50/200)</button>
+          <button class="seg-btn" data-view="price_tr">Price vs. Total Return</button>
+          <button class="seg-btn" data-view="head2head">SRT vs. CLR vs. Index</button>
+          <button class="seg-btn" data-view="ratio">S-REIT &divide; ES3 Ratio</button>
+          <button class="seg-btn" data-view="yield">Implied TTM Dist. Yield (%)</button>
+          <button class="seg-btn" data-view="drawdown">Underwater Drawdown (%)</button>
+        </div>
+
+        <div id="sub-controls" class="sub-controls">
+          <div id="overlay-checks" class="chk-row"></div>
+          <div id="chart-hint" style="font-size:0.75rem;color:var(--text-mute);"></div>
+        </div>
+
+        <div id="chart-readout" class="chart-readout"></div>
+        <div id="chart-msg" class="chart-msg"></div>
+
+        <div class="chart-wrap">
+          <canvas id="main-chart"></canvas>
+        </div>
+
+        <div id="spread-heading" class="spread-heading">Tracking Spread vs. Rebased Common Start (percentage points)</div>
+        <div id="spread-wrap" class="chart-wrap compact" style="display:none;">
+          <canvas id="spread-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Entry-Timing Technicals -->
+    <section id="sec-technicals" class="block">
+      <div class="section-head">
+        <h2>3. Entry-Timing Technicals &amp; MA21 Early-Warning Context</h2>
+        <a class="back-top" href="#top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 5v9a5 5 0 0 0 10 0V5"></path>
+            <path d="M10 10l5-5 5 5"></path>
+          </svg>
+          Return to Top
+        </a>
+        <p class="section-note">Computed strictly on raw closing prices (daily series precision, zero interpolation). MA21 vs. MA50 serves strictly as a contextual early-warning inflection marker alongside MA50/MA200 — never as a standalone entry score.</p>
+      </div>
+      <div class="table-wrap">
+        <table id="tech-table">
+          <thead>
+            <tr>
+              <th>Instrument</th>
+              <th>Latest Date</th>
+              <th>Close</th>
+              <th>MA21 (% vs)</th>
+              <th>MA50 (% vs)</th>
+              <th>MA200 (% vs)</th>
+              <th>MA21 vs MA50</th>
+              <th>200D Mult.</th>
+              <th>RSI-14</th>
+              <th>BB %B</th>
+              <th>52W Range</th>
+              <th>Off Peak</th>
+              <th>DD Pctile</th>
+              <th>TTM Yield</th>
+              <th>Yield Pctile</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Multi-Horizon Returns & Distribution Gap -->
+    <section id="sec-returns" class="block">
+      <div class="section-head">
+        <h2>4. Multi-Horizon Returns &amp; Distribution Compounding Gap</h2>
+        <a class="back-top" href="#top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 5v9a5 5 0 0 0 10 0V5"></path>
+            <path d="M10 10l5-5 5 5"></path>
+          </svg>
+          Return to Top
+        </a>
+        <p class="section-note">Exact calendar-date lookbacks with up to 10-day prior-session snapping for weekends/holidays. Horizons prior to an instrument's inception display &ldquo;--&rdquo;.</p>
+      </div>
+      <div class="dual-tables">
+        <div>
+          <div class="table-caption">
+            <span id="focus-ret-title">Price vs. Total Return Breakdown</span>
+            <span style="font-size:0.74rem;font-weight:500;color:var(--text-mute);">Gap = Total Return &minus; Price Return (pp)</span>
+          </div>
+          <div class="table-wrap">
+            <table id="focus-ret-table">
+              <thead>
+                <tr>
+                  <th>Return Type</th>
+                  <th>1D</th>
+                  <th>1W</th>
+                  <th>1M</th>
+                  <th>3M</th>
+                  <th>6M</th>
+                  <th>YTD</th>
+                  <th>1Y</th>
+                  <th>3Y</th>
+                  <th>5Y</th>
+                  <th>10Y</th>
+                  <th>Max (Cum.)</th>
+                  <th>Max (CAGR)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="table-caption">
+            <span id="cross-ret-title">Cross-Instrument Comparison</span>
+            <span style="font-size:0.74rem;font-weight:500;color:var(--text-mute);">Follows active Basis toggle (FTSE ST REIT is Price Only)</span>
+          </div>
+          <div class="table-wrap">
+            <table id="cross-ret-table">
+              <thead>
+                <tr>
+                  <th>Instrument</th>
+                  <th>1D</th>
+                  <th>1W</th>
+                  <th>1M</th>
+                  <th>3M</th>
+                  <th>6M</th>
+                  <th>YTD</th>
+                  <th>1Y</th>
+                  <th>3Y</th>
+                  <th>5Y</th>
+                  <th>10Y</th>
+                  <th>Max (Cum.)</th>
+                  <th>Max (CAGR)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Calendar-Year Performance Matrix -->
+    <section id="sec-calendar" class="block">
+      <div class="section-head">
+        <h2>5. Calendar-Year Returns Matrix</h2>
+        <a class="back-top" href="#top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 5v9a5 5 0 0 0 10 0V5"></path>
+            <path d="M10 10l5-5 5 5"></path>
+          </svg>
+          Return to Top
+        </a>
+        <p class="section-note">Uses each instrument's last trading close of the prior year as the baseline (inception years measure from first available print and are marked partial). Basis toggle switches ETF columns between Total Return and Price Only.</p>
+      </div>
+      <div class="table-wrap">
+        <table id="cal-table">
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>FTSE ST REIT (Price)</th>
+              <th>SRT</th>
+              <th>CLR</th>
+              <th>ES3</th>
+              <th>CLR &minus; ES3 (pp)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 6: Monthly Seasonality Heatmap -->
+    <section id="sec-seasonality" class="block">
+      <div class="section-head">
+        <h2>6. Monthly Seasonality Heatmap</h2>
+        <a class="back-top" href="#top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 5v9a5 5 0 0 0 10 0V5"></path>
+            <path d="M10 10l5-5 5 5"></path>
+          </svg>
+          Return to Top
+        </a>
+        <p id="season-note" class="section-note">Displays end-of-month percentage returns for the active focus series (Price Only exposes ex-distribution price dips around semi-annual payout months; Total Return reflects reinvested payout impact).</p>
+      </div>
+      <div class="table-wrap">
+        <table id="season-table" class="heatmap">
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th>
+              <th>May</th><th>Jun</th><th>Jul</th><th>Aug</th>
+              <th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th>
+              <th>Full Yr</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 7: Methodology & Data Notes -->
+    <section id="sec-methodology" class="block">
+      <div class="section-head">
+        <h2>7. Methodology, Inception Dates &amp; Tax Notes</h2>
+        <a class="back-top" href="#top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 5v9a5 5 0 0 0 10 0V5"></path>
+            <path d="M10 10l5-5 5 5"></path>
+          </svg>
+          Return to Top
+        </a>
+      </div>
+
+      <div class="method-grid">
+        <div class="method-card">
+          <h3>Instruments &amp; Coverage History</h3>
+          <ul>
+            <li><strong>FTSE ST REIT Index:</strong> Broad Singapore REIT price benchmark tracked from 2025-02-05 onward (price close only; source updates may lag SGX ETF closes by 1 business day, flagged automatically in amber).</li>
+            <li><strong>SRT (SGX S-REIT ETF):</strong> Large, liquid S-REIT leaders ETF tracked from 2021-11-18. Semi-annual payouts; TER capped at 0.60% p.a.</li>
+            <li><strong>CLR (SGX S-REIT ETF):</strong> Yield-focused S-REIT ETF tracked from 2017-11-01. Semi-annual payouts; TER capped at 0.60% p.a.</li>
+            <li><strong>ES3 (SGX STI ETF):</strong> Singapore Straits Times Index ETF (bank-heavy blue-chip benchmark) tracked from 2008-01-02. Semi-annual payouts; TER capped at 0.28% p.a.</li>
+          </ul>
+        </div>
+        <div class="method-card">
+          <h3>Implied TTM Distribution Yield Proxy</h3>
+          <p>
+            For SRT, CLR, and ES3, backward-adjusted close divided by raw close steps up whenever a distribution goes ex-dividend. Taking the 1-year calendar growth rate of that ratio approximates realized trailing 12-month distribution yield without needing a separate dividend feed.
+          </p>
+          <p>
+            <strong>Caveat:</strong> Small year-over-year shifts in ex-dividend dates (by a few trading days) can briefly wobble the trailing 1-year window and even produce minor edge-case dips around flat payout cycles.
+          </p>
+        </div>
+        <div class="method-card">
+          <h3>MA21 Early-Warning Standard &amp; Tax Treatment</h3>
+          <ul>
+            <li><strong>MA21 Context:</strong> Plotted on daily price/index trend charts alongside MA50 and MA200 (default-on on daily windows, user-toggleable via chart legend, and auto-hidden when visual point density exceeds 3,000 observations). Returns blank if fewer than 21 closes exist. MA21 vs. MA50 crossovers act strictly as an early-warning inflection cue rather than a standalone trading score.</li>
+            <li><strong>Singapore Tax Note:</strong> Individual Singapore tax residents currently incur <strong>0% dividend withholding tax</strong> on qualifying SGX-listed S-REIT and STI ETF distributions (notwithstanding underlying overseas asset taxes inside fund portfolios).</li>
+          </ul>
+        </div>
+        <div class="method-card">
+          <h3>Data Hygiene &amp; Missing-Value Policy</h3>
+          <ul>
+            <li>Missing prints remain blank and are never forward-filled, interpolated, or estimated (<code>spanGaps: false</code> across every chart).</li>
+            <li>Head-to-head rebased overlays and S-REIT &divide; ES3 ratios match strictly on shared trading dates; windows exceeding 3,000 points apply weekly sampling strictly for canvas rendering while keeping KPI cards, indicators, and all tables on full daily precision.</li>
+            <li>Source observation dates are displayed separately from retrieval timing; this page is read-only public market data and contains no personal holdings or account details.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Data Source: S-REITs &amp; STI historical dataset (FT Markets/LSEG &amp; Yahoo Finance SGX feeds, public market data only).</span>
+      <span id="footer-freshness">Last observation: &mdash;</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DATA_URL = '../data/history/S-REIT.csv';
+      const DAY_MS = 86400000;
+      const MAX_RENDER_POINTS = 3000;
+      const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      const SERIES_META = {
+        INDEX: {
+          key: 'INDEX',
+          label: 'FTSE ST REIT Index',
+          short: 'FTSE ST REIT',
+          tag: 'Broad S-REIT Price Index',
+          colClose: 'FTSE ST REIT Index close',
+          colAdj: null,
+          dp: 2,
+          color: '#38bdf8',
+          hasTotal: false,
+          ter: null
+        },
+        SRT: {
+          key: 'SRT',
+          label: 'SRT (SGX S-REIT ETF)',
+          short: 'SRT',
+          tag: 'Large/Liquid S-REITs · 0.60% TER cap',
+          colClose: 'SRT close',
+          colAdj: 'SRT adj close',
+          dp: 3,
+          color: '#2dd4bf',
+          hasTotal: true,
+          ter: '0.60%'
+        },
+        CLR: {
+          key: 'CLR',
+          label: 'CLR (SGX S-REIT ETF)',
+          short: 'CLR',
+          tag: 'Yield-Focused S-REITs · 0.60% TER cap',
+          colClose: 'CLR close',
+          colAdj: 'CLR adj close',
+          dp: 3,
+          color: '#a78bfa',
+          hasTotal: true,
+          ter: '0.60%'
+        },
+        ES3: {
+          key: 'ES3',
+          label: 'ES3 (SGX STI ETF)',
+          short: 'ES3',
+          tag: 'SG Blue-Chip Benchmark · 0.28% TER cap',
+          colClose: 'ES3 close',
+          colAdj: 'ES3 adj close',
+          dp: 3,
+          color: '#fb923c',
+          hasTotal: true,
+          ter: '0.28%'
+        }
+      };
+      const ORDER = ['INDEX', 'SRT', 'CLR', 'ES3'];
+
+      const state = {
+        focus: 'CLR',
+        tf: '3Y',
+        basis: 'total', // 'total' | 'price'
+        scale: 'linear', // 'linear' | 'log'
+        view: 'price_ma', // 'price_ma' | 'price_tr' | 'head2head' | 'ratio' | 'yield' | 'drawdown'
+        h2h: { INDEX: true, SRT: true, CLR: true, ES3: false },
+        ratioSet: { INDEX: true, SRT: true, CLR: true },
+        yieldSet: { SRT: true, CLR: true, ES3: true },
+        ddSet: { INDEX: true, SRT: true, CLR: true, ES3: true },
+        data: {},       // key -> sorted ascending array of { date, t, close, adj, ratio, ma21, ma50, ma200, ddPrice, ddTotal, yieldPct }
+        ratios: {},     // key -> sorted ascending array of { date, t, val } (key / ES3)
+        latestEtfDate: null,
+        mainChart: null,
+        spreadChart: null
+      };
+
+      function escapeHtml(val) {
+        return String(val ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function parseISO(str) {
+        if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return NaN;
+        const p = str.split('-').map(Number);
+        return Date.UTC(p[0], p[1] - 1, p[2]);
+      }
+
+      function formatISO(ms) {
+        const d = new Date(ms);
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const day = String(d.getUTCDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function formatTickDate(ms, spanDays) {
+        const d = new Date(ms);
+        const m = MONTHS[d.getUTCMonth()];
+        const y = d.getUTCFullYear();
+        if (spanDays <= 140) {
+          return `${String(d.getUTCDate()).padStart(2, '0')} ${m}`;
+        }
+        if (spanDays <= 760) {
+          return `${m} ${String(y).slice(2)}`;
+        }
+        return `${m} '${String(y).slice(2)}`;
+      }
+
+      function addYearsUTC(ms, years) {
+        const d = new Date(ms);
+        const y = d.getUTCFullYear() + years;
+        const m = d.getUTCMonth();
+        const origDay = d.getUTCDate();
+        const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+        return Date.UTC(y, m, Math.min(origDay, lastDay));
+      }
+
+      function addMonthsUTC(ms, months) {
+        const d = new Date(ms);
+        const total = d.getUTCFullYear() * 12 + d.getUTCMonth() + months;
+        const y = Math.floor(total / 12);
+        const m = ((total % 12) + 12) % 12;
+        const origDay = d.getUTCDate();
+        const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+        return Date.UTC(y, m, Math.min(origDay, lastDay));
+      }
+
+      function fmtNum(v, dp = 2) {
+        return Number.isFinite(v) ? v.toFixed(dp) : '--';
+      }
+
+      function fmtPct(v, dp = 2, showSign = true) {
+        if (!Number.isFinite(v)) return '--';
+        const s = showSign && v > 0 ? '+' : '';
+        return `${s}${v.toFixed(dp)}%`;
+      }
+
+      function fmtPP(v, dp = 2) {
+        if (!Number.isFinite(v)) return '--';
+        const s = v > 0 ? '+' : '';
+        return `${s}${v.toFixed(dp)}pp`;
+      }
+
+      function pctClass(v) {
+        if (!Number.isFinite(v)) return 'neu';
+        if (v > 0.0001) return 'pos';
+        if (v < -0.0001) return 'neg';
+        return 'neu';
+      }
+
+      function showBanner(type, text) {
+        const el = document.getElementById('global-banner');
+        if (!text) {
+          el.className = 'banner';
+          el.textContent = '';
+          return;
+        }
+        el.className = `banner show ${type}`;
+        el.textContent = text;
+      }
+
+      function showChartMsg(text) {
+        const el = document.getElementById('chart-msg');
+        if (!text) {
+          el.className = 'chart-msg';
+          el.textContent = '';
+          return;
+        }
+        el.className = 'chart-msg show';
+        el.textContent = text;
+      }
+
+      function parseCSVLine(line) {
+        const out = [];
+        let cur = '';
+        let inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (inQ) {
+            if (ch === '"') {
+              if (line[i + 1] === '"') {
+                cur += '"';
+                i++;
+              } else {
+                inQ = false;
+              }
+            } else {
+              cur += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQ = true;
+            } else if (ch === ',') {
+              out.push(cur);
+              cur = '';
+            } else {
+              cur += ch;
+            }
+          }
+        }
+        out.push(cur);
+        return out;
+      }
+
+      function parseCSV(text) {
+        const clean = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        const lines = clean.split('\n').filter(l => l.trim() !== '');
+        if (!lines.length) return { headers: [], rows: [] };
+        const headers = parseCSVLine(lines[0]).map(h => h.trim());
+        const rows = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseCSVLine(lines[i]);
+          if (!cols.length) continue;
+          const obj = {};
+          for (let j = 0; j < headers.length; j++) {
+            obj[headers[j]] = (cols[j] ?? '').trim();
+          }
+          rows.push(obj);
+        }
+        return { headers, rows };
+      }
+
+      function toNum(raw) {
+        if (raw === '' || raw == null) return NaN;
+        const n = Number(String(raw).replace(/,/g, ''));
+        return Number.isFinite(n) ? n : NaN;
+      }
+
+      function findPriorIndexByMs(arr, targetMs, maxLagDays = 10) {
+        let lo = 0;
+        let hi = arr.length - 1;
+        let ans = -1;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          if (arr[mid].t <= targetMs) {
+            ans = mid;
+            lo = mid + 1;
+          } else {
+            hi = mid - 1;
+          }
+        }
+        if (ans === -1) return -1;
+        if (maxLagDays !== null && (targetMs - arr[ans].t) > maxLagDays * DAY_MS) return -1;
+        return ans;
+      }
+
+      function computeSMA(arr, field, period) {
+        const out = new Array(arr.length).fill(null);
+        let sum = 0;
+        let count = 0;
+        for (let i = 0; i < arr.length; i++) {
+          const v = arr[i][field];
+          if (!Number.isFinite(v)) continue;
+          sum += v;
+          count++;
+          if (i >= period) {
+            const old = arr[i - period][field];
+            if (Number.isFinite(old)) {
+              sum -= old;
+              count--;
+            }
+          }
+          if (i >= period - 1 && count === period) {
+            out[i] = sum / period;
+          }
+        }
+        return out;
+      }
+
+      function computeWilderRSI(values, period = 14) {
+        if (values.length < period + 1) return null;
+        let gains = 0;
+        let losses = 0;
+        for (let i = 1; i <= period; i++) {
+          const diff = values[i] - values[i - 1];
+          if (diff >= 0) gains += diff;
+          else losses -= diff;
+        }
+        let avgGain = gains / period;
+        let avgLoss = losses / period;
+        for (let i = period + 1; i < values.length; i++) {
+          const diff = values[i] - values[i - 1];
+          const g = diff > 0 ? diff : 0;
+          const l = diff < 0 ? -diff : 0;
+          avgGain = (avgGain * (period - 1) + g) / period;
+          avgLoss = (avgLoss * (period - 1) + l) / period;
+        }
+        if (avgLoss === 0) return avgGain === 0 ? 50 : 100;
+        const rs = avgGain / avgLoss;
+        return 100 - 100 / (1 + rs);
+      }
+
+      function computeBollingerPctB(values, period = 20, mult = 2) {
+        if (values.length < period) return null;
+        const slice = values.slice(values.length - period);
+        const mean = slice.reduce((a, b) => a + b, 0) / period;
+        const variance = slice.reduce((a, b) => a + (b - mean) * (b - mean), 0) / period;
+        const std = Math.sqrt(variance);
+        if (!Number.isFinite(std) || std === 0) return null;
+        const upper = mean + mult * std;
+        const lower = mean - mult * std;
+        return ((slice[slice.length - 1] - lower) / (upper - lower)) * 100;
+      }
+
+      function percentileRank(sortedOrUnsorted, value) {
+        const valid = sortedOrUnsorted.filter(Number.isFinite);
+        if (!valid.length || !Number.isFinite(value)) return null;
+        let le = 0;
+        for (let i = 0; i < valid.length; i++) {
+          if (valid[i] <= value) le++;
+        }
+        return (le / valid.length) * 100;
+      }
+
+      function percentileValue(values, p) {
+        const arr = values.filter(Number.isFinite).sort((a, b) => a - b);
+        if (!arr.length) return null;
+        const idx = (p / 100) * (arr.length - 1);
+        const lo = Math.floor(idx);
+        const hi = Math.ceil(idx);
+        if (lo === hi) return arr[lo];
+        return arr[lo] + (arr[hi] - arr[lo]) * (idx - lo);
+      }
+
+      function enrichSeries(key, rawRows) {
+        const meta = SERIES_META[key];
+        const pts = [];
+        for (let i = 0; i < rawRows.length; i++) {
+          const r = rawRows[i];
+          const t = parseISO(r.Date);
+          if (!Number.isFinite(t)) continue;
+          const close = toNum(r[meta.colClose]);
+          if (!Number.isFinite(close) || close <= 0) continue;
+          const adj = meta.colAdj ? toNum(r[meta.colAdj]) : NaN;
+          const validAdj = Number.isFinite(adj) && adj > 0 ? adj : NaN;
+          const ratio = Number.isFinite(validAdj) ? validAdj / close : NaN;
+          pts.push({
+            date: r.Date,
+            t,
+            close,
+            adj: validAdj,
+            ratio,
+            ma21: null,
+            ma50: null,
+            ma200: null,
+            ma21Adj: null,
+            ma50Adj: null,
+            ma200Adj: null,
+            ddPrice: null,
+            ddTotal: null,
+            yieldPct: null
+          });
+        }
+        pts.sort((a, b) => a.t - b.t);
+
+        const ma21 = computeSMA(pts, 'close', 21);
+        const ma50 = computeSMA(pts, 'close', 50);
+        const ma200 = computeSMA(pts, 'close', 200);
+        const ma21Adj = meta.hasTotal ? computeSMA(pts, 'adj', 21) : [];
+        const ma50Adj = meta.hasTotal ? computeSMA(pts, 'adj', 50) : [];
+        const ma200Adj = meta.hasTotal ? computeSMA(pts, 'adj', 200) : [];
+
+        let peakP = -Infinity;
+        let peakT = -Infinity;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          p.ma21 = ma21[i];
+          p.ma50 = ma50[i];
+          p.ma200 = ma200[i];
+          if (meta.hasTotal) {
+            p.ma21Adj = ma21Adj[i] ?? null;
+            p.ma50Adj = ma50Adj[i] ?? null;
+            p.ma200Adj = ma200Adj[i] ?? null;
+          }
+          if (p.close > peakP) peakP = p.close;
+          p.ddPrice = ((p.close / peakP) - 1) * 100;
+          if (Number.isFinite(p.adj)) {
+            if (p.adj > peakT) peakT = p.adj;
+            p.ddTotal = ((p.adj / peakT) - 1) * 100;
+          }
+          if (Number.isFinite(p.ratio) && p.ratio > 0) {
+            const target = addYearsUTC(p.t, -1);
+            const j = findPriorIndexByMs(pts, target, 10);
+            if (j >= 0 && Number.isFinite(pts[j].ratio) && pts[j].ratio > 0 && (p.t - pts[j].t) >= 355 * DAY_MS) {
+              p.yieldPct = ((p.ratio / pts[j].ratio) - 1) * 100;
+            }
+          }
+        }
+        return pts;
+      }
+
+      function computeRatios() {
+        const es3 = state.data.ES3 || [];
+        const es3Map = new Map();
+        for (const p of es3) es3Map.set(p.date, p.close);
+
+        ['INDEX', 'SRT', 'CLR'].forEach(key => {
+          const arr = [];
+          for (const p of (state.data[key] || [])) {
+            const denom = es3Map.get(p.date);
+            if (Number.isFinite(denom) && denom > 0) {
+              arr.push({ date: p.date, t: p.t, val: p.close / denom });
+            }
+          }
+          state.ratios[key] = arr;
+        });
+      }
+
+      function getEffectiveBasis(key) {
+        if (!SERIES_META[key].hasTotal) return 'price';
+        return state.basis;
+      }
+
+      function getVal(pt, basis) {
+        return basis === 'total' && Number.isFinite(pt.adj) ? pt.adj : pt.close;
+      }
+
+      function getWindowStartMs(endMs) {
+        switch (state.tf) {
+          case '1M': return addMonthsUTC(endMs, -1);
+          case '3M': return addMonthsUTC(endMs, -3);
+          case '6M': return addMonthsUTC(endMs, -6);
+          case '1Y': return addYearsUTC(endMs, -1);
+          case '3Y': return addYearsUTC(endMs, -3);
+          case '5Y': return addYearsUTC(endMs, -5);
+          case '10Y': return addYearsUTC(endMs, -10);
+          case 'ALL':
+          default: return -Infinity;
+        }
+      }
+
+      function getISOWeekKey(ms) {
+        const d = new Date(ms);
+        const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+        const dayNum = target.getUTCDay() || 7;
+        target.setUTCDate(target.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+        const weekNo = Math.ceil((((target - yearStart) / DAY_MS) + 1) / 7);
+        return `${target.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+      }
+
+      function downsampleWeekly(items) {
+        if (items.length <= MAX_RENDER_POINTS) return { items, downsampled: false };
+        const byWeek = new Map();
+        for (const it of items) {
+          byWeek.set(getISOWeekKey(it.t), it);
+        }
+        return { items: Array.from(byWeek.values()).sort((a, b) => a.t - b.t), downsampled: true };
+      }
+
+      function computeHorizonReturn(series, horizon, basis) {
+        if (!series || series.length < 2) return null;
+        const lastIdx = series.length - 1;
+        const last = series[lastIdx];
+        const lastVal = getVal(last, basis);
+        if (!Number.isFinite(lastVal)) return null;
+
+        if (horizon === '1D') {
+          const prevVal = getVal(series[lastIdx - 1], basis);
+          return Number.isFinite(prevVal) ? ((lastVal / prevVal) - 1) * 100 : null;
+        }
+        if (horizon === 'MAX_CUM') {
+          const firstVal = getVal(series[0], basis);
+          return Number.isFinite(firstVal) ? ((lastVal / firstVal) - 1) * 100 : null;
+        }
+        if (horizon === 'MAX_CAGR') {
+          const days = (last.t - series[0].t) / DAY_MS;
+          const firstVal = getVal(series[0], basis);
+          if (!Number.isFinite(firstVal) || days < 180) return null;
+          return (Math.pow(lastVal / firstVal, 365.25 / days) - 1) * 100;
+        }
+        if (horizon === 'YTD') {
+          const yr = new Date(last.t).getUTCFullYear();
+          const prevYearEnd = Date.UTC(yr - 1, 11, 31);
+          const idx = findPriorIndexByMs(series, prevYearEnd, 15);
+          if (idx < 0) return null;
+          const bv = getVal(series[idx], basis);
+          return Number.isFinite(bv) ? ((lastVal / bv) - 1) * 100 : null;
+        }
+
+        let targetMs;
+        if (horizon === '1W') targetMs = last.t - 7 * DAY_MS;
+        else if (horizon === '1M') targetMs = addMonthsUTC(last.t, -1);
+        else if (horizon === '3M') targetMs = addMonthsUTC(last.t, -3);
+        else if (horizon === '6M') targetMs = addMonthsUTC(last.t, -6);
+        else if (horizon === '1Y') targetMs = addYearsUTC(last.t, -1);
+        else if (horizon === '3Y') targetMs = addYearsUTC(last.t, -3);
+        else if (horizon === '5Y') targetMs = addYearsUTC(last.t, -5);
+        else if (horizon === '10Y') targetMs = addYearsUTC(last.t, -10);
+        else return null;
+
+        const idx = findPriorIndexByMs(series, targetMs, 10);
+        if (idx < 0) return null;
+        const bv = getVal(series[idx], basis);
+        return Number.isFinite(bv) ? ((lastVal / bv) - 1) * 100 : null;
+      }
+
+      function computeCalendarReturns(series, basis) {
+        const out = {};
+        if (!series || !series.length) return out;
+        const byYear = new Map();
+        for (const p of series) {
+          const y = new Date(p.t).getUTCFullYear();
+          if (!byYear.has(y)) byYear.set(y, []);
+          byYear.get(y).push(p);
+        }
+        const years = Array.from(byYear.keys()).sort((a, b) => a - b);
+        const latestYear = years[years.length - 1];
+
+        for (let i = 0; i < years.length; i++) {
+          const y = years[i];
+          const arr = byYear.get(y);
+          const endPt = arr[arr.length - 1];
+          const endVal = getVal(endPt, basis);
+          const prevArr = byYear.get(y - 1);
+          let startPt;
+          let label = '';
+          if (prevArr && prevArr.length) {
+            startPt = prevArr[prevArr.length - 1];
+          } else {
+            startPt = arr[0];
+            const sm = MONTHS[new Date(startPt.t).getUTCMonth()];
+            const em = MONTHS[new Date(endPt.t).getUTCMonth()];
+            label = `${sm}\u2013${em}`;
+          }
+          if (y === latestYear && new Date(endPt.t).getUTCMonth() < 11) {
+            label = label ? `${label} YTD` : 'YTD';
+          }
+          const startVal = getVal(startPt, basis);
+          const ret = Number.isFinite(startVal) && Number.isFinite(endVal) && startVal > 0
+            ? ((endVal / startVal) - 1) * 100
+            : null;
+          out[y] = { ret, label };
+        }
+        return out;
+      }
+
+      function computeSeasonality(series, basis) {
+        const monthlyLast = new Map(); // "YYYY-MM" -> { t, val, y, m }
+        for (const p of series) {
+          const d = new Date(p.t);
+          const y = d.getUTCFullYear();
+          const m = d.getUTCMonth();
+          const k = `${y}-${String(m + 1).padStart(2, '0')}`;
+          monthlyLast.set(k, { t: p.t, val: getVal(p, basis), y, m });
+        }
+
+        const yearsSet = new Set();
+        const grid = new Map(); // year -> array(12)
+        for (const [k, cur] of monthlyLast.entries()) {
+          yearsSet.add(cur.y);
+          const prevDate = new Date(Date.UTC(cur.y, cur.m - 1, 1));
+          const pk = `${prevDate.getUTCFullYear()}-${String(prevDate.getUTCMonth() + 1).padStart(2, '0')}`;
+          const prev = monthlyLast.get(pk);
+          if (!grid.has(cur.y)) grid.set(cur.y, new Array(12).fill(null));
+          if (prev && prev.val > 0 && cur.val > 0) {
+            grid.get(cur.y)[cur.m] = ((cur.val / prev.val) - 1) * 100;
+          }
+        }
+        const years = Array.from(yearsSet).sort((a, b) => b - a);
+        const avg = new Array(12).fill(null);
+        const med = new Array(12).fill(null);
+        const win = new Array(12).fill(null);
+        for (let m = 0; m < 12; m++) {
+          const col = [];
+          for (const y of years) {
+            const v = grid.get(y)[m];
+            if (Number.isFinite(v)) col.push(v);
+          }
+          if (col.length) {
+            avg[m] = col.reduce((a, b) => a + b, 0) / col.length;
+            med[m] = percentileValue(col, 50);
+            win[m] = (col.filter(v => v > 0).length / col.length) * 100;
+          }
+        }
+        return { years, grid, avg, med, win };
+      }
+
+      function heatBg(val) {
+        if (!Number.isFinite(val)) return 'transparent';
+        const capped = Math.max(-10, Math.min(10, val)) / 10;
+        if (capped >= 0) {
+          return `rgba(52, 211, 153, ${(0.08 + capped * 0.42).toFixed(3)})`;
+        }
+        return `rgba(248, 113, 113, ${(0.08 + Math.abs(capped) * 0.42).toFixed(3)})`;
+      }
+
+      function renderKPIs() {
+        const container = document.getElementById('kpi-grid');
+        container.innerHTML = ORDER.map(key => {
+          const meta = SERIES_META[key];
+          const s = state.data[key] || [];
+          if (!s.length) return '';
+          const last = s[s.length - 1];
+          const d1 = computeHorizonReturn(s, '1D', 'price');
+          const w1 = computeHorizonReturn(s, '1W', 'price');
+          const isLag = state.latestEtfDate && key === 'INDEX' && last.date < state.latestEtfDate;
+          const yields = s.map(p => p.yieldPct).filter(Number.isFinite);
+          const yPct = Number.isFinite(last.yieldPct) ? percentileRank(yields, last.yieldPct) : null;
+          const maState = (Number.isFinite(last.ma21) && Number.isFinite(last.ma50))
+            ? (last.ma21 >= last.ma50 ? { txt: 'MA21 ≥ MA50', cls: 'good' } : { txt: 'MA21 < MA50', cls: 'warn' })
+            : { txt: 'MA21 Warming', cls: '' };
+
+          return `
+            <div class="kpi-card ${state.focus === key ? 'selected' : ''}" data-card-focus="${escapeHtml(key)}" role="button" tabindex="0" aria-label="Focus ${escapeHtml(meta.short)}">
+              <div class="kpi-top">
+                <div>
+                  <div class="kpi-name">${escapeHtml(meta.short)}</div>
+                  <div class="kpi-tag">${escapeHtml(meta.tag)}</div>
+                </div>
+                <span class="kpi-date-pill ${isLag ? 'lag' : ''}" title="${isLag ? 'Index print trails latest SGX ETF close' : 'Latest observation date'}">
+                  ${escapeHtml(last.date)}${isLag ? ' · Lag' : ''}
+                </span>
+              </div>
+              <div class="kpi-val">${fmtNum(last.close, meta.dp)}</div>
+              <div class="kpi-deltas">
+                <span class="${pctClass(d1)}">1D ${fmtPct(d1)}</span>
+                <span class="${pctClass(w1)}">1W ${fmtPct(w1)}</span>
+                <span class="${pctClass(last.ddPrice)}">Peak ${fmtPct(last.ddPrice, 1)}</span>
+              </div>
+              <div class="kpi-badges">
+                ${Number.isFinite(last.yieldPct)
+                  ? `<span class="pill yield" title="Derived 1Y trailing distribution yield from adjusted/raw close ratio">TTM ${fmtPct(last.yieldPct, 2, false)}${Number.isFinite(yPct) ? ` · P${Math.round(yPct)}` : ''}</span>`
+                  : `<span class="pill">Price Index</span>`}
+                <span class="pill ${maState.cls}">${escapeHtml(maState.txt)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.kpi-card').forEach(card => {
+          const activate = () => {
+            state.focus = card.getAttribute('data-card-focus');
+            syncControlsAndRender();
+          };
+          card.addEventListener('click', activate);
+          card.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              activate();
+            }
+          });
+        });
+      }
+
+      function renderSubControls() {
+        const checks = document.getElementById('overlay-checks');
+        const hint = document.getElementById('chart-hint');
+        checks.innerHTML = '';
+        hint.textContent = '';
+
+        const makeChk = (id, label, color, checked, onChange) => {
+          const lbl = document.createElement('label');
+          lbl.className = 'chk-label';
+          lbl.innerHTML = `<input type="checkbox" id="${escapeHtml(id)}" ${checked ? 'checked' : ''} /><span class="swatch" style="background:${escapeHtml(color)};"></span><span>${escapeHtml(label)}</span>`;
+          lbl.querySelector('input').addEventListener('change', e => onChange(e.target.checked));
+          checks.appendChild(lbl);
+        };
+
+        if (state.view === 'price_ma') {
+          hint.textContent = 'Click legend items to toggle MA21 / MA50 / MA200 overlays. Log scale supported.';
+        } else if (state.view === 'price_tr') {
+          hint.textContent = 'Rebased to 100 at window start. ETFs only (FTSE ST REIT provides price close only).';
+        } else if (state.view === 'head2head') {
+          ORDER.forEach(k => {
+            makeChk(`h2h-${k}`, SERIES_META[k].short, SERIES_META[k].color, state.h2h[k], val => {
+              state.h2h[k] = val;
+              renderCharts();
+            });
+          });
+          hint.textContent = 'Rebased on exact common overlap start date (spanGaps: false).';
+        } else if (state.view === 'ratio') {
+          ['INDEX', 'SRT', 'CLR'].forEach(k => {
+            makeChk(`rat-${k}`, `${SERIES_META[k].short} ÷ ES3`, SERIES_META[k].color, state.ratioSet[k], val => {
+              state.ratioSet[k] = val;
+              renderCharts();
+            });
+          });
+          hint.textContent = 'Dashed bands show P25 / Median / P75 for the active focus series (or CLR if ES3 selected).';
+        } else if (state.view === 'yield') {
+          ['SRT', 'CLR', 'ES3'].forEach(k => {
+            makeChk(`yld-${k}`, SERIES_META[k].short, SERIES_META[k].color, state.yieldSet[k], val => {
+              state.yieldSet[k] = val;
+              renderCharts();
+            });
+          });
+          hint.textContent = 'Derived from 1-year change in adjusted / raw close ratio.';
+        } else if (state.view === 'drawdown') {
+          ORDER.forEach(k => {
+            makeChk(`dd-${k}`, SERIES_META[k].short, SERIES_META[k].color, state.ddSet[k], val => {
+              state.ddSet[k] = val;
+              renderCharts();
+            });
+          });
+          hint.textContent = 'Measured from running inception-to-date peak (follows Basis toggle for ETFs).';
+        }
+      }
+
+      function destroyCharts() {
+        if (state.mainChart) {
+          state.mainChart.destroy();
+          state.mainChart = null;
+        }
+        if (state.spreadChart) {
+          state.spreadChart.destroy();
+          state.spreadChart = null;
+        }
+      }
+
+      function baseChartOptions(yFmt, xSpanDays, useLog = false, yTitle = '') {
+        return {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: 'nearest', axis: 'x', intersect: false },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top',
+              align: 'start',
+              labels: {
+                color: '#cbd5e1',
+                boxWidth: 12,
+                boxHeight: 12,
+                padding: 12,
+                font: { size: 11, weight: '600' }
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.96)',
+              borderColor: '#334155',
+              borderWidth: 1,
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0',
+              padding: 10,
+              callbacks: {
+                title(items) {
+                  if (!items.length) return '';
+                  return formatISO(items[0].parsed.x);
+                },
+                label(ctx) {
+                  const v = ctx.parsed.y;
+                  return `${ctx.dataset.label}: ${Number.isFinite(v) ? yFmt(v) : '--'}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              type: 'linear',
+              grid: { color: 'rgba(148, 163, 184, 0.08)' },
+              ticks: {
+                color: '#94a3b8',
+                maxTicksLimit: 9,
+                font: { size: 11 },
+                callback(val) {
+                  return formatTickDate(val, xSpanDays);
+                }
+              }
+            },
+            y: {
+              type: useLog ? 'logarithmic' : 'linear',
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              title: yTitle ? { display: true, text: yTitle, color: '#94a3b8', font: { size: 11 } } : { display: false },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 11 },
+                callback(val) {
+                  return yFmt(val);
+                }
+              }
+            }
+          }
+        };
+      }
+
+      function renderCharts() {
+        destroyCharts();
+        showChartMsg('');
+        const readout = document.getElementById('chart-readout');
+        readout.innerHTML = '';
+        const spreadHeading = document.getElementById('spread-heading');
+        const spreadWrap = document.getElementById('spread-wrap');
+        spreadHeading.className = 'spread-heading';
+        spreadWrap.style.display = 'none';
+
+        if (typeof Chart === 'undefined') {
+          showChartMsg('Chart rendering library could not be loaded. Refresh or check network access.');
+          return;
+        }
+
+        const ctx = document.getElementById('main-chart').getContext('2d');
+        const focusMeta = SERIES_META[state.focus];
+        const focusSeries = state.data[state.focus] || [];
+        if (!focusSeries.length) return;
+
+        const effBasis = getEffectiveBasis(state.focus);
+        const allowLog = (state.view === 'price_ma' || state.view === 'price_tr');
+        const useLog = allowLog && state.scale === 'log';
+
+        // View 1: Price & MAs (MA21, MA50, MA200)
+        if (state.view === 'price_ma') {
+          const endMs = focusSeries[focusSeries.length - 1].t;
+          const startMs = getWindowStartMs(endMs);
+          const filtered = focusSeries.filter(p => p.t >= startMs);
+          const { items, downsampled } = downsampleWeekly(filtered);
+          const spanDays = items.length >= 2 ? (items[items.length - 1].t - items[0].t) / DAY_MS : 365;
+          const last = focusSeries[focusSeries.length - 1];
+          const valKey = effBasis === 'total' ? 'adj' : 'close';
+          const ma21Key = effBasis === 'total' ? 'ma21Adj' : 'ma21';
+          const ma50Key = effBasis === 'total' ? 'ma50Adj' : 'ma50';
+          const ma200Key = effBasis === 'total' ? 'ma200Adj' : 'ma200';
+
+          if (downsampled) {
+            showChartMsg('Long window rendered with weekly sampling for clarity (indicators & tables retain full daily precision). MA21 is auto-hidden on >3,000-point views; click its legend item to display.');
+          } else if (state.focus === 'INDEX' && state.basis === 'total') {
+            showChartMsg('FTSE ST REIT Index provides price close only; displaying Price series.');
+          }
+
+          const datasets = [
+            {
+              label: `${focusMeta.short} (${effBasis === 'total' ? 'Total Return Adj.' : 'Price Close'})`,
+              data: items.map(p => ({ x: p.t, y: Number.isFinite(p[valKey]) ? p[valKey] : null })),
+              borderColor: focusMeta.color,
+              backgroundColor: focusMeta.color,
+              borderWidth: 2,
+              pointRadius: 0,
+              spanGaps: false
+            },
+            {
+              label: 'MA21 (Early Warning)',
+              data: items.map(p => ({ x: p.t, y: Number.isFinite(p[ma21Key]) ? p[ma21Key] : null })),
+              borderColor: '#2dd4bf',
+              borderWidth: 1.5,
+              pointRadius: 0,
+              spanGaps: false,
+              hidden: downsampled
+            },
+            {
+              label: 'MA50',
+              data: items.map(p => ({ x: p.t, y: Number.isFinite(p[ma50Key]) ? p[ma50Key] : null })),
+              borderColor: '#a78bfa',
+              borderWidth: 1.5,
+              pointRadius: 0,
+              spanGaps: false
+            },
+            {
+              label: 'MA200',
+              data: items.map(p => ({ x: p.t, y: Number.isFinite(p[ma200Key]) ? p[ma200Key] : null })),
+              borderColor: '#fb7185',
+              borderWidth: 1.6,
+              borderDash: [5, 4],
+              pointRadius: 0,
+              spanGaps: false
+            }
+          ];
+
+          const curVal = last[valKey];
+          const cur21 = last[ma21Key];
+          const cur50 = last[ma50Key];
+          const cur200 = last[ma200Key];
+          readout.innerHTML = `
+            <span>Latest (${escapeHtml(last.date)}): <strong>${fmtNum(curVal, focusMeta.dp)}</strong></span>
+            <span>MA21: <strong>${fmtNum(cur21, focusMeta.dp)}</strong> ${Number.isFinite(cur21) ? `(${fmtPct((curVal / cur21 - 1) * 100)})` : ''}</span>
+            <span>MA50: <strong>${fmtNum(cur50, focusMeta.dp)}</strong> ${Number.isFinite(cur50) ? `(${fmtPct((curVal / cur50 - 1) * 100)})` : ''}</span>
+            <span>MA200: <strong>${fmtNum(cur200, focusMeta.dp)}</strong> ${Number.isFinite(cur200) ? `(${fmtPct((curVal / cur200 - 1) * 100)})` : ''}</span>
+          `;
+
+          state.mainChart = new Chart(ctx, {
+            type: 'line',
+            data: { datasets },
+            options: baseChartOptions(v => v.toFixed(focusMeta.dp), spanDays, useLog, effBasis === 'total' ? 'Adj. Price' : 'Price')
+          });
+          return;
+        }
+
+        // View 2: Price vs Total Return (Rebased = 100)
+        if (state.view === 'price_tr') {
+          if (!focusMeta.hasTotal) {
+            showChartMsg('The FTSE ST REIT Index feed publishes price close only (no total-return adjusted series). Select SRT, CLR, or ES3 to inspect Price vs. Total Return compounding.');
+            return;
+          }
+          const endMs = focusSeries[focusSeries.length - 1].t;
+          const startMs = getWindowStartMs(endMs);
+          const filtered = focusSeries.filter(p => p.t >= startMs && Number.isFinite(p.adj) && p.close > 0);
+          if (filtered.length < 2) {
+            showChartMsg('Insufficient data inside selected window.');
+            return;
+          }
+          const { items, downsampled } = downsampleWeekly(filtered);
+          const baseP = filtered[0].close;
+          const baseT = filtered[0].adj;
+          const endP = filtered[filtered.length - 1].close;
+          const endT = filtered[filtered.length - 1].adj;
+          const retP = ((endP / baseP) - 1) * 100;
+          const retT = ((endT / baseT) - 1) * 100;
+          const gap = retT - retP;
+          const spanDays = (items[items.length - 1].t - items[0].t) / DAY_MS;
+
+          if (downsampled) showChartMsg('Weekly sampling applied strictly for rendering above 3,000 points.');
+
+          readout.innerHTML = `
+            <span>Period (${escapeHtml(filtered[0].date)} &rarr; ${escapeHtml(filtered[filtered.length - 1].date)})</span>
+            <span>Price Return: <strong class="${pctClass(retP)}">${fmtPct(retP)}</strong></span>
+            <span>Total Return: <strong class="${pctClass(retT)}">${fmtPct(retT)}</strong></span>
+            <span>Distribution Gap: <strong class="pos">${fmtPP(gap)}</strong></span>
+          `;
+
+          state.mainChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+              datasets: [
+                {
+                  label: `${focusMeta.short} Total Return (Adj. Close, Base=100)`,
+                  data: items.map(p => ({ x: p.t, y: (p.adj / baseT) * 100 })),
+                  borderColor: '#34d399',
+                  borderWidth: 2,
+                  pointRadius: 0,
+                  spanGaps: false
+                },
+                {
+                  label: `${focusMeta.short} Price Return (Close, Base=100)`,
+                  data: items.map(p => ({ x: p.t, y: (p.close / baseP) * 100 })),
+                  borderColor: '#38bdf8',
+                  borderWidth: 1.8,
+                  borderDash: [5, 3],
+                  pointRadius: 0,
+                  spanGaps: false
+                }
+              ]
+            },
+            options: baseChartOptions(v => v.toFixed(1), spanDays, useLog, 'Indexed = 100')
+          });
+          return;
+        }
+
+        // View 3: Head-to-Head (SRT vs CLR vs Index [+ optional ES3])
+        if (state.view === 'head2head') {
+          const activeKeys = ORDER.filter(k => state.h2h[k] && (state.data[k] || []).length);
+          if (!activeKeys.length) {
+            showChartMsg('Select at least one instrument checkbox above to compare.');
+            return;
+          }
+
+          let maxEnd = -Infinity;
+          const mapByKey = {};
+          activeKeys.forEach(k => {
+            const arr = state.data[k];
+            if (arr[arr.length - 1].t > maxEnd) maxEnd = arr[arr.length - 1].t;
+            const m = new Map();
+            const b = getEffectiveBasis(k);
+            arr.forEach(p => m.set(p.date, getVal(p, b)));
+            mapByKey[k] = m;
+          });
+
+          const winStart = getWindowStartMs(maxEnd);
+          const allDates = new Set();
+          activeKeys.forEach(k => {
+            state.data[k].forEach(p => {
+              if (p.t >= winStart) allDates.add(p.date);
+            });
+          });
+          const sortedDates = Array.from(allDates).sort();
+          const commonStart = sortedDates.find(d => activeKeys.every(k => Number.isFinite(mapByKey[k].get(d))));
+          if (!commonStart) {
+            showChartMsg('No shared trading date exists across all checked instruments in this window.');
+            return;
+          }
+
+          const commonDates = sortedDates.filter(d => d >= commonStart);
+          const baseMap = {};
+          activeKeys.forEach(k => { baseMap[k] = mapByKey[k].get(commonStart); });
+
+          const wrappedDates = commonDates.map(d => ({ date: d, t: parseISO(d) }));
+          const { items: plotDates, downsampled } = downsampleWeekly(wrappedDates);
+          const spanDays = plotDates.length >= 2 ? (plotDates[plotDates.length - 1].t - plotDates[0].t) / DAY_MS : 365;
+
+          if (downsampled) showChartMsg('Weekly sampling applied strictly for rendering above 3,000 points.');
+
+          const basisLabel = state.basis === 'total' ? 'ETFs Total Return · Index Price' : 'All Price Only';
+          const readoutParts = [`<span>Common Start: <strong>${escapeHtml(commonStart)}</strong> (${escapeHtml(basisLabel)})</span>`];
+
+          const datasets = activeKeys.map(k => {
+            const lastDateWithVal = [...commonDates].reverse().find(d => Number.isFinite(mapByKey[k].get(d)));
+            const endRet = lastDateWithVal ? ((mapByKey[k].get(lastDateWithVal) / baseMap[k]) - 1) * 100 : null;
+            readoutParts.push(`<span>${escapeHtml(SERIES_META[k].short)}: <strong class="${pctClass(endRet)}">${fmtPct(endRet)}</strong></span>`);
+            return {
+              label: `${SERIES_META[k].short}${SERIES_META[k].hasTotal && state.basis === 'total' ? ' (TR)' : ' (Price)'}`,
+              data: plotDates.map(wd => {
+                const v = mapByKey[k].get(wd.date);
+                return { x: wd.t, y: Number.isFinite(v) ? (v / baseMap[k]) * 100 : null };
+              }),
+              borderColor: SERIES_META[k].color,
+              borderWidth: 2,
+              pointRadius: 0,
+              spanGaps: false
+            };
+          });
+
+          readout.innerHTML = readoutParts.join('');
+
+          state.mainChart = new Chart(ctx, {
+            type: 'line',
+            data: { datasets },
+            options: baseChartOptions(v => v.toFixed(1), spanDays, false, 'Rebased = 100')
+          });
+
+          // Companion Tracking Spread chart
+          const spreadSets = [];
+          const pairs = [
+            { a: 'CLR', b: 'SRT', label: 'CLR − SRT (pp)', color: '#a78bfa' },
+            { a: 'SRT', b: 'INDEX', label: 'SRT − FTSE ST REIT (pp)', color: '#2dd4bf' },
+            { a: 'CLR', b: 'INDEX', label: 'CLR − FTSE ST REIT (pp)', color: '#38bdf8' }
+          ];
+          pairs.forEach(pair => {
+            if (!state.h2h[pair.a] || !state.h2h[pair.b]) return;
+            const dataPts = plotDates.map(wd => {
+              const va = mapByKey[pair.a]?.get(wd.date);
+              const vb = mapByKey[pair.b]?.get(wd.date);
+              if (!Number.isFinite(va) || !Number.isFinite(vb)) return { x: wd.t, y: null };
+              return { x: wd.t, y: ((va / baseMap[pair.a]) - (vb / baseMap[pair.b])) * 100 };
+            });
+            if (dataPts.some(pt => Number.isFinite(pt.y))) {
+              spreadSets.push({
+                label: pair.label,
+                data: dataPts,
+                borderColor: pair.color,
+                borderWidth: 1.6,
+                pointRadius: 0,
+                spanGaps: false
+              });
+            }
+          });
+
+          if (spreadSets.length) {
+            spreadHeading.className = 'spread-heading show';
+            spreadWrap.style.display = 'block';
+            const sCtx = document.getElementById('spread-chart').getContext('2d');
+            state.spreadChart = new Chart(sCtx, {
+              type: 'line',
+              data: { datasets: spreadSets },
+              options: baseChartOptions(v => `${v >= 0 ? '+' : ''}${v.toFixed(2)}pp`, spanDays, false, 'Spread (pp)')
+            });
+          }
+          return;
+        }
+
+        // View 4: S-REIT / ES3 Relative Strength Ratio
+        if (state.view === 'ratio') {
+          const activeKeys = ['INDEX', 'SRT', 'CLR'].filter(k => state.ratioSet[k] && (state.ratios[k] || []).length);
+          if (!activeKeys.length) {
+            showChartMsg('Select at least one S-REIT ratio above.');
+            return;
+          }
+          const bandKey = activeKeys.includes(state.focus) ? state.focus : (activeKeys.includes('CLR') ? 'CLR' : activeKeys[0]);
+          const fullBandArr = state.ratios[bandKey].map(p => p.val);
+          const p25 = percentileValue(fullBandArr, 25);
+          const p50 = percentileValue(fullBandArr, 50);
+          const p75 = percentileValue(fullBandArr, 75);
+
+          let maxEnd = -Infinity;
+          activeKeys.forEach(k => {
+            const arr = state.ratios[k];
+            if (arr[arr.length - 1].t > maxEnd) maxEnd = arr[arr.length - 1].t;
+          });
+          const winStart = getWindowStartMs(maxEnd);
+          const datasets = [];
+          const readoutParts = [];
+          let minX = Infinity;
+
+          activeKeys.forEach(k => {
+            const filtered = state.ratios[k].filter(p => p.t >= winStart);
+            if (!filtered.length) return;
+            if (filtered[0].t < minX) minX = filtered[0].t;
+            const last = filtered[filtered.length - 1];
+            const pct = percentileRank(state.ratios[k].map(x => x.val), last.val);
+            readoutParts.push(`<span>${escapeHtml(SERIES_META[k].short)}&divide;ES3: <strong>${last.val.toFixed(k === 'INDEX' ? 1 : 4)}</strong> (P${Math.round(pct)} own hist.)</span>`);
+            datasets.push({
+              label: `${SERIES_META[k].short} ÷ ES3 (Price Ratio)`,
+              data: filtered.map(p => ({ x: p.t, y: p.val })),
+              borderColor: SERIES_META[k].color,
+              borderWidth: 2,
+              pointRadius: 0,
+              spanGaps: false
+            });
+          });
+
+          if (Number.isFinite(minX) && Number.isFinite(maxEnd)) {
+            [
+              { lbl: `${SERIES_META[bandKey].short}÷ES3 P75`, val: p75, color: 'rgba(248, 113, 113, 0.65)' },
+              { lbl: `${SERIES_META[bandKey].short}÷ES3 Median`, val: p50, color: 'rgba(251, 191, 36, 0.7)' },
+              { lbl: `${SERIES_META[bandKey].short}÷ES3 P25`, val: p25, color: 'rgba(52, 211, 153, 0.7)' }
+            ].forEach(ref => {
+              if (Number.isFinite(ref.val)) {
+                datasets.push({
+                  label: `${ref.lbl} (${ref.val.toFixed(bandKey === 'INDEX' ? 1 : 4)})`,
+                  data: [{ x: minX, y: ref.val }, { x: maxEnd, y: ref.val }],
+                  borderColor: ref.color,
+                  borderWidth: 1.3,
+                  borderDash: [5, 5],
+                  pointRadius: 0
+                });
+              }
+            });
+          }
+
+          if (activeKeys.includes('INDEX') && (activeKeys.includes('SRT') || activeKeys.includes('CLR'))) {
+            showChartMsg('Note: FTSE ST REIT ÷ ES3 (~120x scale) differs from ETF ÷ ES3 (~0.15x scale). Uncheck FTSE ST REIT to inspect SRT/CLR ratios closely.');
+          }
+
+          readout.innerHTML = readoutParts.join('');
+          const spanDays = Number.isFinite(minX) ? (maxEnd - minX) / DAY_MS : 365;
+          const dpAxis = (activeKeys.length === 1 && activeKeys[0] === 'INDEX') ? 1 : 3;
+          state.mainChart = new Chart(ctx, {
+            type: 'line',
+            data: { datasets },
+            options: baseChartOptions(v => v.toFixed(dpAxis), spanDays, false, 'Ratio')
+          });
+          return;
+        }
+
+        // View 5: Implied 1Y TTM Distribution Yield (%)
+        if (state.view === 'yield') {
+          const activeKeys = ['SRT', 'CLR', 'ES3'].filter(k => state.yieldSet[k] && (state.data[k] || []).length);
+          if (!activeKeys.length) {
+            showChartMsg('Select at least one ETF (SRT, CLR, or ES3) above. Index price feed has no adjusted dividend factor.');
+            return;
+          }
+          let maxEnd = -Infinity;
+          activeKeys.forEach(k => {
+            const arr = state.data[k];
+            if (arr[arr.length - 1].t > maxEnd) maxEnd = arr[arr.length - 1].t;
+          });
+          const winStart = getWindowStartMs(maxEnd);
+          const datasets = [];
+          const readoutParts = [];
+          let minX = Infinity;
+
+          activeKeys.forEach(k => {
+            const validAll = state.data[k].filter(p => Number.isFinite(p.yieldPct));
+            const filtered = validAll.filter(p => p.t >= winStart);
+            if (!filtered.length) return;
+            const { items } = downsampleWeekly(filtered);
+            if (items[0].t < minX) minX = items[0].t;
+            const last = validAll[validAll.length - 1];
+            const med = percentileValue(validAll.map(p => p.yieldPct), 50);
+            const pct = percentileRank(validAll.map(p => p.yieldPct), last.yieldPct);
+            readoutParts.push(`<span>${escapeHtml(SERIES_META[k].short)}: <strong>${fmtPct(last.yieldPct, 2, false)}</strong> (Med ${fmtPct(med, 2, false)} · P${Math.round(pct)})</span>`);
+            datasets.push({
+              label: `${SERIES_META[k].short} Implied 1Y TTM Yield (%)`,
+              data: items.map(p => ({ x: p.t, y: p.yieldPct })),
+              borderColor: SERIES_META[k].color,
+              borderWidth: 2,
+              pointRadius: 0,
+              spanGaps: false
+            });
+          });
+
+          const medFocus = activeKeys.includes(state.focus) ? state.focus : activeKeys[0];
+          const medVal = percentileValue(state.data[medFocus].map(p => p.yieldPct).filter(Number.isFinite), 50);
+          if (Number.isFinite(medVal) && Number.isFinite(minX)) {
+            datasets.push({
+              label: `${SERIES_META[medFocus].short} Hist. Median (${medVal.toFixed(2)}%)`,
+              data: [{ x: minX, y: medVal }, { x: maxEnd, y: medVal }],
+              borderColor: 'rgba(251, 191, 36, 0.7)',
+              borderWidth: 1.3,
+              borderDash: [5, 5],
+              pointRadius: 0
+            });
+          }
+
+          readout.innerHTML = readoutParts.join('');
+          const spanDays = Number.isFinite(minX) ? (maxEnd - minX) / DAY_MS : 365;
+          state.mainChart = new Chart(ctx, {
+            type: 'line',
+            data: { datasets },
+            options: baseChartOptions(v => `${v.toFixed(2)}%`, spanDays, false, 'Yield (%)')
+          });
+          return;
+        }
+
+        // View 6: Underwater Drawdown (%)
+        if (state.view === 'drawdown') {
+          const activeKeys = ORDER.filter(k => state.ddSet[k] && (state.data[k] || []).length);
+          if (!activeKeys.length) {
+            showChartMsg('Select at least one instrument above.');
+            return;
+          }
+          let maxEnd = -Infinity;
+          activeKeys.forEach(k => {
+            const arr = state.data[k];
+            if (arr[arr.length - 1].t > maxEnd) maxEnd = arr[arr.length - 1].t;
+          });
+          const winStart = getWindowStartMs(maxEnd);
+          const datasets = [];
+          const readoutParts = [];
+          let minX = Infinity;
+
+          activeKeys.forEach(k => {
+            const b = getEffectiveBasis(k);
+            const field = b === 'total' ? 'ddTotal' : 'ddPrice';
+            const filtered = state.data[k].filter(p => p.t >= winStart && Number.isFinite(p[field]));
+            if (!filtered.length) return;
+            const { items } = downsampleWeekly(filtered);
+            if (items[0].t < minX) minX = items[0].t;
+            const lastVal = filtered[filtered.length - 1][field];
+            const worst = Math.min(...filtered.map(p => p[field]));
+            readoutParts.push(`<span>${escapeHtml(SERIES_META[k].short)}: <strong class="neg">${fmtPct(lastVal, 1)}</strong> (Min ${fmtPct(worst, 1)})</span>`);
+            datasets.push({
+              label: `${SERIES_META[k].short}${b === 'total' ? ' (TR)' : ' (Price)'} Drawdown`,
+              data: items.map(p => ({ x: p.t, y: p[field] })),
+              borderColor: SERIES_META[k].color,
+              backgroundColor: 'transparent',
+              borderWidth: 1.9,
+              pointRadius: 0,
+              spanGaps: false
+            });
+          });
+
+          readout.innerHTML = readoutParts.join('');
+          const spanDays = Number.isFinite(minX) ? (maxEnd - minX) / DAY_MS : 365;
+          state.mainChart = new Chart(ctx, {
+            type: 'line',
+            data: { datasets },
+            options: baseChartOptions(v => `${v.toFixed(1)}%`, spanDays, false, 'Below Peak (%)')
+          });
+        }
+      }
+
+      function renderTechnicalsTable() {
+        const tbody = document.querySelector('#tech-table tbody');
+        tbody.innerHTML = ORDER.map(key => {
+          const meta = SERIES_META[key];
+          const s = state.data[key] || [];
+          if (!s.length) return '';
+          const last = s[s.length - 1];
+          const closes = s.map(p => p.close);
+          const rsi = computeWilderRSI(closes, 14);
+          const bb = computeBollingerPctB(closes, 20, 2);
+
+          const cutoff52 = addYearsUTC(last.t, -1);
+          const s52 = s.filter(p => p.t >= cutoff52).map(p => p.close);
+          const hi52 = s52.length ? Math.max(...s52) : NaN;
+          const lo52 = s52.length ? Math.min(...s52) : NaN;
+          const rng52 = (Number.isFinite(hi52) && Number.isFinite(lo52) && hi52 > lo52)
+            ? ((last.close - lo52) / (hi52 - lo52)) * 100
+            : null;
+
+          const ddPct = percentileRank(s.map(p => p.ddPrice), last.ddPrice);
+          const yAll = s.map(p => p.yieldPct).filter(Number.isFinite);
+          const yPct = Number.isFinite(last.yieldPct) ? percentileRank(yAll, last.yieldPct) : null;
+
+          const pct21 = Number.isFinite(last.ma21) ? (last.close / last.ma21 - 1) * 100 : null;
+          const pct50 = Number.isFinite(last.ma50) ? (last.close / last.ma50 - 1) * 100 : null;
+          const pct200 = Number.isFinite(last.ma200) ? (last.close / last.ma200 - 1) * 100 : null;
+          const mult200 = Number.isFinite(last.ma200) ? last.close / last.ma200 : null;
+          const ma2150 = (Number.isFinite(last.ma21) && Number.isFinite(last.ma50))
+            ? (last.ma21 >= last.ma50 ? `<span class="pill good">Above (${fmtPct((last.ma21 / last.ma50 - 1) * 100, 1)})</span>` : `<span class="pill bad">Below (${fmtPct((last.ma21 / last.ma50 - 1) * 100, 1)})</span>`)
+            : '--';
+
+          return `
+            <tr class="${state.focus === key ? 'focus-row' : ''}">
+              <td><span class="row-title">${escapeHtml(meta.short)}</span><span class="row-sub">${escapeHtml(s[0].date)} &rarr; ${escapeHtml(last.date)}</span></td>
+              <td>${escapeHtml(last.date)}</td>
+              <td><strong>${fmtNum(last.close, meta.dp)}</strong></td>
+              <td>${fmtNum(last.ma21, meta.dp)} <span class="${pctClass(pct21)}">(${fmtPct(pct21, 1)})</span></td>
+              <td>${fmtNum(last.ma50, meta.dp)} <span class="${pctClass(pct50)}">(${fmtPct(pct50, 1)})</span></td>
+              <td>${fmtNum(last.ma200, meta.dp)} <span class="${pctClass(pct200)}">(${fmtPct(pct200, 1)})</span></td>
+              <td>${ma2150}</td>
+              <td>${Number.isFinite(mult200) ? `${mult200.toFixed(3)}x` : '--'}</td>
+              <td class="${Number.isFinite(rsi) ? (rsi < 35 ? 'pos' : (rsi > 70 ? 'neg' : 'neu')) : 'neu'}">${fmtNum(rsi, 1)}</td>
+              <td>${fmtPct(bb, 1, false)}</td>
+              <td>${fmtPct(rng52, 1, false)}</td>
+              <td class="${pctClass(last.ddPrice)}">${fmtPct(last.ddPrice, 1)}</td>
+              <td>${Number.isFinite(ddPct) ? `P${Math.round(ddPct)}` : '--'}</td>
+              <td class="${Number.isFinite(last.yieldPct) ? 'pos' : 'neu'}">${fmtPct(last.yieldPct, 2, false)}</td>
+              <td>${Number.isFinite(yPct) ? `P${Math.round(yPct)}` : '--'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderReturnsTables() {
+        const horizons = ['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y', '3Y', '5Y', '10Y', 'MAX_CUM', 'MAX_CAGR'];
+        const meta = SERIES_META[state.focus];
+        const s = state.data[state.focus] || [];
+        document.getElementById('focus-ret-title').textContent = `${meta.short} — Price vs. Total Return Breakdown`;
+
+        const fBody = document.querySelector('#focus-ret-table tbody');
+        const rows = [];
+        const pVals = horizons.map(h => computeHorizonReturn(s, h, 'price'));
+        rows.push(`<tr><td><span class="row-title">Price Return (Close)</span></td>${pVals.map(v => `<td class="${pctClass(v)}">${fmtPct(v)}</td>`).join('')}</tr>`);
+
+        if (meta.hasTotal) {
+          const tVals = horizons.map(h => computeHorizonReturn(s, h, 'total'));
+          const gVals = horizons.map((_, i) => (Number.isFinite(tVals[i]) && Number.isFinite(pVals[i])) ? (tVals[i] - pVals[i]) : null);
+          rows.push(`<tr><td><span class="row-title">Total Return (Adj. Close)</span></td>${tVals.map(v => `<td class="${pctClass(v)}">${fmtPct(v)}</td>`).join('')}</tr>`);
+          rows.push(`<tr><td><span class="row-title">Distribution Gap (pp)</span></td>${gVals.map(v => `<td class="${Number.isFinite(v) && v >= 0 ? 'pos' : 'neu'}">${fmtPP(v)}</td>`).join('')}</tr>`);
+        } else {
+          rows.push(`<tr><td><span class="row-title">Total Return / Gap</span></td><td colspan="12" style="text-align:center;color:var(--text-mute);">Price index feed only (no adjusted total-return series).</td></tr>`);
+        }
+        fBody.innerHTML = rows.join('');
+
+        document.getElementById('cross-ret-title').textContent = `Cross-Instrument Comparison (${state.basis === 'total' ? 'ETFs Total Return' : 'Price Only'})`;
+        const cBody = document.querySelector('#cross-ret-table tbody');
+        cBody.innerHTML = ORDER.map(key => {
+          const m = SERIES_META[key];
+          const b = getEffectiveBasis(key);
+          const arr = state.data[key] || [];
+          const vals = horizons.map(h => computeHorizonReturn(arr, h, b));
+          return `
+            <tr class="${state.focus === key ? 'focus-row' : ''}">
+              <td><span class="row-title">${escapeHtml(m.short)}</span><span class="row-sub">${b === 'total' ? 'Total Return' : 'Price Only'}</span></td>
+              ${vals.map(v => `<td class="${pctClass(v)}">${fmtPct(v)}</td>`).join('')}
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderCalendarTable() {
+        const maps = {};
+        const yearsSet = new Set();
+        ORDER.forEach(key => {
+          const b = getEffectiveBasis(key);
+          const r = computeCalendarReturns(state.data[key] || [], b);
+          maps[key] = r;
+          Object.keys(r).forEach(y => yearsSet.add(Number(y)));
+        });
+        const years = Array.from(yearsSet).sort((a, b) => b - a);
+        const thead = document.querySelector('#cal-table thead tr');
+        const tag = state.basis === 'total' ? '(TR)' : '(Price)';
+        thead.innerHTML = `
+          <th>Year</th>
+          <th>FTSE ST REIT (Price)</th>
+          <th>SRT ${tag}</th>
+          <th>CLR ${tag}</th>
+          <th>ES3 ${tag}</th>
+          <th>CLR &minus; ES3 (pp)</th>
+        `;
+
+        const tbody = document.querySelector('#cal-table tbody');
+        tbody.innerHTML = years.map(y => {
+          const cell = k => {
+            const obj = maps[k][y];
+            if (!obj) return '<td class="neu">--</td>';
+            const lbl = obj.label ? `<span class="row-sub">${escapeHtml(obj.label)}</span>` : '';
+            return `<td class="${pctClass(obj.ret)}">${fmtPct(obj.ret)}${lbl}</td>`;
+          };
+          const cObj = maps.CLR[y];
+          const eObj = maps.ES3[y];
+          const spread = (cObj && eObj && Number.isFinite(cObj.ret) && Number.isFinite(eObj.ret)) ? (cObj.ret - eObj.ret) : null;
+          return `
+            <tr>
+              <td><span class="row-title">${y}</span></td>
+              ${cell('INDEX')}
+              ${cell('SRT')}
+              ${cell('CLR')}
+              ${cell('ES3')}
+              <td class="${pctClass(spread)}">${fmtPP(spread)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderSeasonalityTable() {
+        const meta = SERIES_META[state.focus];
+        const b = getEffectiveBasis(state.focus);
+        const s = state.data[state.focus] || [];
+        const { years, grid, avg, med, win } = computeSeasonality(s, b);
+        const calMap = computeCalendarReturns(s, b);
+
+        document.getElementById('season-note').textContent =
+          `Showing ${meta.short} (${b === 'total' ? 'Total Return / Adj. Close' : 'Price Return / Raw Close'}) end-of-month returns. Switch Basis to Price Only to highlight ex-distribution price dips around semi-annual payout months.`;
+
+        const tbody = document.querySelector('#season-table tbody');
+        const rows = years.map(y => {
+          const mArr = grid.get(y);
+          const yrObj = calMap[y];
+          const cells = mArr.map(v => Number.isFinite(v)
+            ? `<td style="background:${heatBg(v)};color:#f8fafc;">${fmtPct(v, 1)}</td>`
+            : `<td class="neu">--</td>`
+          ).join('');
+          const yrCell = yrObj && Number.isFinite(yrObj.ret)
+            ? `<td class="${pctClass(yrObj.ret)}" style="font-weight:700;">${fmtPct(yrObj.ret, 1)}${yrObj.label ? `<span class="row-sub">${escapeHtml(yrObj.label)}</span>` : ''}</td>`
+            : '<td class="neu">--</td>';
+          return `<tr><td>${y}</td>${cells}${yrCell}</tr>`;
+        });
+
+        rows.push(`<tr class="hm-summary"><td>Average</td>${avg.map(v => `<td class="${pctClass(v)}">${fmtPct(v, 1)}</td>`).join('')}<td>--</td></tr>`);
+        rows.push(`<tr class="hm-summary"><td>Median</td>${med.map(v => `<td class="${pctClass(v)}">${fmtPct(v, 1)}</td>`).join('')}<td>--</td></tr>`);
+        rows.push(`<tr class="hm-summary"><td>% Positive</td>${win.map(v => `<td>${Number.isFinite(v) ? `${Math.round(v)}%` : '--'}</td>`).join('')}<td>--</td></tr>`);
+
+        tbody.innerHTML = rows.join('');
+      }
+
+      function syncControlsAndRender() {
+        document.querySelectorAll('[data-focus]').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-focus') === state.focus);
+        });
+        document.querySelectorAll('[data-tf]').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-tf') === state.tf);
+        });
+        document.querySelectorAll('[data-view]').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-view') === state.view);
+        });
+        document.querySelectorAll('[data-basis]').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-basis') === state.basis);
+        });
+
+        const totalBtn = document.getElementById('basis-total');
+        totalBtn.disabled = (state.view === 'price_ma' && !SERIES_META[state.focus].hasTotal) || (state.view === 'ratio');
+
+        const allowLog = (state.view === 'price_ma' || state.view === 'price_tr');
+        document.getElementById('scale-log').disabled = !allowLog;
+        document.getElementById('scale-linear').disabled = !allowLog;
+        if (!allowLog) state.scale = 'linear';
+        document.querySelectorAll('[data-scale]').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-scale') === state.scale);
+        });
+
+        renderKPIs();
+        renderSubControls();
+        renderCharts();
+        renderTechnicalsTable();
+        renderReturnsTables();
+        renderCalendarTable();
+        renderSeasonalityTable();
+      }
+
+      function bindControls() {
+        document.querySelectorAll('[data-focus]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.focus = btn.getAttribute('data-focus');
+            syncControlsAndRender();
+          });
+        });
+        document.querySelectorAll('[data-tf]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.tf = btn.getAttribute('data-tf');
+            syncControlsAndRender();
+          });
+        });
+        document.querySelectorAll('[data-basis]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            state.basis = btn.getAttribute('data-basis');
+            syncControlsAndRender();
+          });
+        });
+        document.querySelectorAll('[data-scale]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            state.scale = btn.getAttribute('data-scale');
+            syncControlsAndRender();
+          });
+        });
+        document.querySelectorAll('[data-view]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.view = btn.getAttribute('data-view');
+            syncControlsAndRender();
+          });
+        });
+      }
+
+      async function init() {
+        bindControls();
+        try {
+          const resp = await fetch(DATA_URL, { cache: 'no-store' });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const text = await resp.text();
+          const { headers, rows } = parseCSV(text);
+
+          const required = [
+            'Date',
+            'FTSE ST REIT Index close',
+            'SRT close', 'SRT adj close',
+            'CLR close', 'CLR adj close',
+            'ES3 close', 'ES3 adj close'
+          ];
+          const missing = required.filter(c => !headers.includes(c));
+          if (missing.length) {
+            throw new Error('Unexpected dataset structure');
+          }
+
+          ORDER.forEach(k => {
+            state.data[k] = enrichSeries(k, rows);
+          });
+          computeRatios();
+
+          const etfDates = ['SRT', 'CLR', 'ES3']
+            .map(k => (state.data[k].length ? state.data[k][state.data[k].length - 1].date : null))
+            .filter(Boolean)
+            .sort();
+          state.latestEtfDate = etfDates.length ? etfDates[etfDates.length - 1] : null;
+
+          const idxArr = state.data.INDEX || [];
+          const idxLast = idxArr.length ? idxArr[idxArr.length - 1].date : null;
+          if (state.latestEtfDate && idxLast && idxLast < state.latestEtfDate) {
+            showBanner('warn', `Observation-date lag detected: FTSE ST REIT Index latest print is ${idxLast}, trailing latest SGX ETF close (${state.latestEtfDate}). No values have been forward-filled.`);
+          } else {
+            showBanner('', '');
+          }
+
+          document.getElementById('footer-freshness').textContent =
+            `Latest observation — ETFs: ${state.latestEtfDate || '--'} · FTSE ST REIT: ${idxLast || '--'}`;
+
+          syncControlsAndRender();
+        } catch (err) {
+          console.error('Load error:', err);
+          showBanner('error', 'Unable to load the S-REITs & STI historical dataset right now. Please try refreshing the page after the next scheduled publish.');
+          document.getElementById('kpi-grid').innerHTML =
+            '<div class="loading-box" style="grid-column: 1 / -1;">Dataset temporarily unavailable.</div>';
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
