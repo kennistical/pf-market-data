@@ -14,6 +14,7 @@
       --bg: #0b111e;
       --surface: #131c2e;
       --surface-2: #19243b;
+      --surface-3: #1e2b45;
       --border: #25334d;
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -201,6 +202,14 @@
       border-radius: 6px;
     }
 
+    .btn.col-copy-btn {
+      width: 100%;
+      padding: 6px 8px;
+      font-size: 0.76rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
     .btn.collapse-btn {
       border-color: var(--border);
       color: var(--muted);
@@ -224,7 +233,7 @@
       gap: 8px;
     }
 
-    .fd-controls {
+    .controls-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -237,7 +246,7 @@
       border-radius: 10px;
     }
 
-    .fd-control-group {
+    .control-group {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -245,26 +254,41 @@
     }
 
     .control-label {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.02em;
     }
 
-    .select-ctrl {
+    .control-summary {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .control-summary strong {
+      color: var(--text);
+    }
+
+    .select-ctrl,
+    .date-ctrl {
       appearance: none;
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--pill-border);
       border-radius: 8px;
-      padding: 7px 12px;
+      padding: 6px 11px;
       font-size: 0.82rem;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
     }
 
-    .select-ctrl:focus {
+    .date-ctrl {
+      color-scheme: dark;
+    }
+
+    .select-ctrl:focus,
+    .date-ctrl:focus {
       outline: none;
       border-color: var(--accent);
     }
@@ -341,10 +365,21 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 8px 14px;
       margin-bottom: 14px;
       font-size: 0.82rem;
       color: var(--muted);
+    }
+
+    .meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .meta-item strong {
+      color: var(--text);
+      font-weight: 600;
     }
 
     .status-pill {
@@ -367,10 +402,48 @@
       color: var(--err);
     }
 
+    .mini-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .mini-pill.col {
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--accent);
+    }
+
+    .mini-pill.ok {
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .mini-pill.stale {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .mini-pill.err {
+      background: var(--err-bg);
+      color: var(--err);
+    }
+
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: 10px;
+    }
+
+    .cash-table-wrap {
+      max-height: 540px;
+      overflow: auto;
     }
 
     table {
@@ -390,8 +463,8 @@
       background: var(--surface-2);
       color: var(--muted);
       font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      font-weight: 600;
+      letter-spacing: 0.02em;
     }
 
     th.sortable {
@@ -428,7 +501,7 @@
       color: var(--accent);
     }
 
-    tr:last-child td {
+    tbody tr:last-child td {
       border-bottom: none;
     }
 
@@ -438,8 +511,13 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    .action-cell {
-      text-align: right;
+    .center {
+      text-align: center;
+    }
+
+    .flag-ok {
+      color: var(--ok);
+      font-weight: 600;
     }
 
     .flag-stale {
@@ -450,6 +528,136 @@
     .flag-err {
       color: var(--err);
       font-weight: 600;
+    }
+
+    /* Cash Funds PF.xlsx matrix styling */
+    .cash-matrix-table {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    .cash-matrix-table thead {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+    }
+
+    .cash-matrix-table tfoot {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+    }
+
+    .cash-matrix-table th,
+    .cash-matrix-table td {
+      border-right: 1px solid rgba(37, 51, 77, 0.55);
+      border-bottom: 1px solid rgba(37, 51, 77, 0.7);
+    }
+
+    .cash-matrix-table th:last-child,
+    .cash-matrix-table td:last-child {
+      border-right: none;
+    }
+
+    .cash-matrix-table thead th {
+      background: var(--surface-2);
+    }
+
+    .cash-matrix-table thead tr.nav-banner-row th {
+      padding: 7px 11px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cash-matrix-table thead th.nav-banner-cell {
+      background: var(--surface-3);
+      color: var(--accent);
+      text-align: center;
+    }
+
+    .cash-matrix-table thead th.fund-head {
+      min-width: 162px;
+      vertical-align: top;
+      white-space: normal;
+      padding: 10px 11px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .fund-head-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .fund-head-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--text);
+      text-transform: none;
+      margin-bottom: 4px;
+    }
+
+    .fund-head-isin {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .cash-matrix-table tbody td.date-cell {
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .cash-matrix-table tbody td.month-merged {
+      text-align: center;
+      vertical-align: middle;
+      font-weight: 700;
+      color: var(--text);
+      background: rgba(25, 36, 59, 0.35);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cash-matrix-table tbody tr.month-end td {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cash-matrix-table tbody tr:hover td:not(.month-merged) {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .cash-matrix-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .cash-matrix-table tfoot td {
+      background: var(--surface-2);
+      border-top: 1px solid var(--border);
+      border-bottom: none;
+      padding: 9px 10px;
+    }
+
+    .cash-matrix-table tfoot td.copy-row-label {
+      text-align: right;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .empty-state-cell {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 14px;
+      white-space: normal;
     }
 
     .fallback-box {
@@ -489,6 +697,7 @@
       transform: translateY(8px);
       pointer-events: none;
       transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 20;
     }
 
     .toast.show {
@@ -510,7 +719,7 @@
         <div class="btn-group">
           <button class="btn" id="expand-all-btn" type="button">Expand All</button>
           <button class="btn" id="collapse-all-btn" type="button">Collapse All</button>
-          <button class="btn" id="refresh-btn" type="button">Reload CSVs</button>
+          <button class="btn" id="refresh-btn" type="button">Refresh Data</button>
         </div>
       </div>
     </div>
@@ -519,8 +728,8 @@
     <h1>PF Market Data Daily Copy Console</h1>
     <p class="subtitle">
       Reads the latest snapshots from
-      <a class="table-shortcut" href="#sec-fd">FD Quotes</a>,
       <a class="table-shortcut" href="#sec-forex">Forex &amp; Metals</a>,
+      <a class="table-shortcut" href="#sec-fd">FD Quotes</a>,
       <a class="table-shortcut" href="#sec-cash">Cash Funds</a>, and
       <a class="table-shortcut" href="#sec-prulink">PRULink Funds</a>,
       formatting values so you can sort, inspect, and copy directly into your spreadsheet with blank cells preserved.
@@ -555,12 +764,12 @@
               <thead>
                 <tr>
                   <th>Row</th>
-                  <th>Label</th>
+                  <th>Item</th>
                   <th class="num">Bank Sell</th>
                   <th class="num">Bank Buy</th>
                   <th class="num">Est. Spot</th>
-                  <th>source_ts</th>
-                  <th>captured_at_sgt</th>
+                  <th>Source Time</th>
+                  <th>Captured (SGT)</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -570,12 +779,12 @@
             </table>
           </div>
           <div class="fallback-box" id="fb-forex">
-            <textarea id="ta-forex" readonly aria-label="Forex and metals combined copy text"></textarea>
+            <textarea id="ta-forex" readonly aria-label="Forex and Metals copy text"></textarea>
           </div>
         </div>
       </article>
 
-      <!-- 2. FD Quotes (Latest USD & SGD, 20 columns, strictly 1 latest row per Bank + Ccy, sortable by tenor rate) -->
+      <!-- 2. FD Quotes (Latest USD & SGD, 20 columns, strictly 1 latest row per Bank + Currency, sortable by tenor rate) -->
       <article class="section-card" id="sec-fd">
         <div class="section-head">
           <div>
@@ -605,15 +814,15 @@
         <div class="section-body">
           <div class="section-meta" id="meta-fd"></div>
 
-          <div class="fd-controls">
-            <div class="fd-control-group" role="group" aria-label="FD Currency Filter">
+          <div class="controls-bar">
+            <div class="control-group" role="group" aria-label="FD Currency Filter">
               <span class="control-label">Currency:</span>
               <button class="btn row-btn active-filter" type="button" data-fd-ccy="ALL">All</button>
               <button class="btn row-btn" type="button" data-fd-ccy="USD">USD</button>
               <button class="btn row-btn" type="button" data-fd-ccy="SGD">SGD</button>
             </div>
 
-            <div class="fd-control-group" aria-label="FD Tenor Rate Sorting">
+            <div class="control-group" aria-label="FD Tenor Rate Sorting">
               <label class="control-label" for="fd-sort-tenor">Sort by Tenor:</label>
               <select class="select-ctrl" id="fd-sort-tenor">
                 <option value="">Default (Date ↓, Bank ↑)</option>
@@ -646,16 +855,19 @@
             </table>
           </div>
           <div class="fallback-box" id="fb-fd">
-            <textarea id="ta-fd" readonly aria-label="FD Quotes TSV copy text"></textarea>
+            <textarea id="ta-fd" readonly aria-label="FD Quotes copy text"></textarea>
           </div>
         </div>
       </article>
 
-      <!-- 3. Cash Funds -->
+      <!-- 3. Cash Funds (PF.xlsx matrix format with Start Date filter + Col C-G bulk and per-column copy buttons) -->
       <article class="section-card" id="sec-cash">
         <div class="section-head">
           <div>
             <h2 class="section-title">Cash Funds</h2>
+            <p class="section-sub">
+              Matches the <code>PF.xlsx</code> layout (Columns <code>C–G</code>). Bulk copy exports Columns <code>C–G</code> only so Excel's merged <code>Month</code> column is never overwritten; blank cells stay blank.
+            </p>
             <p class="section-sub">
               <a class="back-to-top" href="#top" aria-label="Back to Top">
                 <span>Back to Top</span>
@@ -667,39 +879,45 @@
             </p>
           </div>
           <div class="btn-group">
-            <button class="btn primary" id="copy-cash-nav" type="button" disabled>Copy nav</button>
+            <button class="btn primary" id="copy-cash-all" type="button" disabled>Copy All Funds (Col C–G)</button>
             <button class="btn" id="toggle-cash-text" type="button" disabled>Show/Hide Text</button>
             <button class="btn collapse-btn" type="button" data-collapse-target="sec-cash" aria-expanded="true">Collapse ▾</button>
           </div>
         </div>
         <div class="section-body">
           <div class="section-meta" id="meta-cash"></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Col</th>
-                  <th>Fund Name</th>
-                  <th>ISIN</th>
-                  <th class="num">nav</th>
-                  <th>nav_date</th>
-                  <th>captured_at_sgt</th>
-                  <th>Status</th>
-                  <th class="action-cell">Copy</th>
-                </tr>
-              </thead>
+
+          <div class="controls-bar">
+            <div class="control-group" aria-label="Cash Funds Start Date Filter">
+              <label class="control-label" for="cash-start-date">Start Date:</label>
+              <input class="date-ctrl" id="cash-start-date" type="date" />
+              <div class="btn-group" id="cash-preset-group" role="group" aria-label="Quick Start Date Presets">
+                <button class="btn row-btn" type="button" data-cash-preset="7">7D</button>
+                <button class="btn row-btn active-filter" type="button" data-cash-preset="14">14D</button>
+                <button class="btn row-btn" type="button" data-cash-preset="mtd">Month Start</button>
+                <button class="btn row-btn" type="button" data-cash-preset="30">30D</button>
+                <button class="btn row-btn" type="button" data-cash-preset="all">All</button>
+              </div>
+            </div>
+            <div class="control-summary" id="cash-range-summary">Loading date range…</div>
+          </div>
+
+          <div class="table-wrap cash-table-wrap">
+            <table class="cash-matrix-table">
+              <thead id="thead-cash"></thead>
               <tbody id="tbody-cash">
-                <tr><td colspan="8">Loading…</td></tr>
+                <tr><td colspan="7">Loading…</td></tr>
               </tbody>
+              <tfoot id="tfoot-cash"></tfoot>
             </table>
           </div>
           <div class="fallback-box" id="fb-cash">
-            <textarea id="ta-cash" readonly aria-label="Cash Funds nav copy text"></textarea>
+            <textarea id="ta-cash" readonly aria-label="Cash Funds NAV copy text (Columns C to G)"></textarea>
           </div>
         </div>
       </article>
 
-      <!-- 4. PRULink Funds -->
+      <!-- 4. PRULink Funds (Streamlined — shared fields displayed once in overview bar) -->
       <article class="section-card" id="sec-prulink">
         <div class="section-head">
           <div>
@@ -715,7 +933,7 @@
             </p>
           </div>
           <div class="btn-group">
-            <button class="btn primary" id="copy-prulink-bid" type="button" disabled>Copy bid_nav</button>
+            <button class="btn primary" id="copy-prulink-bid" type="button" disabled>Copy Bid NAV</button>
             <button class="btn" id="toggle-prulink-text" type="button" disabled>Show/Hide Text</button>
             <button class="btn collapse-btn" type="button" data-collapse-target="sec-prulink" aria-expanded="true">Collapse ▾</button>
           </div>
@@ -724,23 +942,14 @@
           <div class="section-meta" id="meta-prulink"></div>
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Cell</th>
-                  <th>Fund Name</th>
-                  <th class="num">bid_nav</th>
-                  <th>nav_date</th>
-                  <th>captured_at_sgt</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
+              <thead id="thead-prulink"></thead>
               <tbody id="tbody-prulink">
-                <tr><td colspan="6">Loading…</td></tr>
+                <tr><td colspan="3">Loading…</td></tr>
               </tbody>
             </table>
           </div>
           <div class="fallback-box" id="fb-prulink">
-            <textarea id="ta-prulink" readonly aria-label="PRULink bid_nav copy text"></textarea>
+            <textarea id="ta-prulink" readonly aria-label="PRULink Bid NAV copy text"></textarea>
           </div>
         </div>
       </article>
@@ -768,6 +977,10 @@
         "../data/current/Cash_Funds_Historical_NAV.csv",
         "./data/current/Cash_Funds_Historical_NAV.csv",
       ],
+      cashHistory: [
+        "../data/history/Cash_Funds_NAV.csv",
+        "./data/history/Cash_Funds_NAV.csv",
+      ],
     };
 
     const FD_TENORS = ["1D", "1W", "1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M", "9M", "10M", "11M", "1Y"];
@@ -779,6 +992,37 @@
       "Valid Until",
       "Type",
       "Min Deposit",
+    ];
+    const FD_DISPLAY_LABELS = {
+      Ccy: "Currency",
+    };
+
+    const DEFAULT_CASH_FUNDS = [
+      {
+        col: "C",
+        name: "Fullerton SGD Cash Fund A",
+        aliases: ["fullertonsgdcashfunda", "fullertonsgdcashfund"],
+      },
+      {
+        col: "D",
+        name: "Eastspring Cash A Fund",
+        aliases: ["eastspringcashafund", "eastspringcashfund"],
+      },
+      {
+        col: "E",
+        name: "United SGD Money Market A1",
+        aliases: ["unitedsgdmoneymarketa1", "unitedsgdmoneymarket"],
+      },
+      {
+        col: "F",
+        name: "Philip Money Market SGD",
+        aliases: ["philipmoneymarketsgd", "philipmoneymarket", "phillipmoneymarketsgd", "phillipmoneymarket"],
+      },
+      {
+        col: "G",
+        name: "LionGlobal SGD Money Market A",
+        aliases: ["lionglobalsgdmoneymarketa", "lionglobalsgdmoneymarket"],
+      },
     ];
 
     const MONTH_MAP = {
@@ -796,12 +1040,27 @@
       dec: 11, december: 11,
     };
 
+    const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
     const fdState = {
       latestRows: [],
       ccyFilter: "ALL",
-      sortTenor: "",     // "" means default sort (Date desc, Bank asc, Ccy asc)
-      sortDir: "desc",   // "desc" (High -> Low) | "asc" (Low -> High)
+      sortTenor: "",
+      sortDir: "desc",
       sourceUrl: "",
+    };
+
+    const cashState = {
+      metaRows: [],
+      metaError: "",
+      funds: DEFAULT_CASH_FUNDS.map(f => ({ ...f, isin: "", status: "", capturedAt: "" })),
+      historyRows: [],
+      historyError: "",
+      firstDate: "",
+      lastDate: "",
+      startDate: "",
+      activePreset: "14",
+      visibleRows: [],
     };
 
     const clipboardPayload = {
@@ -810,10 +1069,11 @@
       fdVisible: "",
       prulinkBid: "",
       forexCombined: "",
-      cashNav: "",
+      cashAll: "",
+      cashCols: ["", "", "", "", ""],
     };
 
-    function parseCsv(text) {
+    function parseCsvRaw(text) {
       const rows = [];
       let row = [];
       let field = "";
@@ -861,16 +1121,19 @@
       }
 
       const nonEmptyRows = rows.filter(r => r.some(c => String(c).trim() !== ""));
-      if (nonEmptyRows.length < 2) return [];
+      if (nonEmptyRows.length < 2) {
+        return { headers: [], rows: [] };
+      }
 
       const headers = nonEmptyRows[0].map(h => h.replace(/^\uFEFF/, "").trim());
-      return nonEmptyRows.slice(1).map(r => {
+      const objects = nonEmptyRows.slice(1).map(r => {
         const obj = {};
         headers.forEach((h, idx) => {
           obj[h] = (r[idx] ?? "").trim();
         });
         return obj;
       });
+      return { headers, rows: objects };
     }
 
     function escapeHtml(val) {
@@ -881,17 +1144,19 @@
         .replace(/"/g, "&quot;");
     }
 
+    function normalizeKey(str) {
+      return String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
     function parseDateMs(str) {
       const s = String(str || "").trim();
       if (!s) return -Infinity;
 
-      // 1. ISO YYYY-MM-DD or YYYY/MM/DD
       const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
       if (iso) {
         return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
       }
 
-      // 2. DD Mon YYYY or DD-Mon-YYYY or DD-Mon-YY
       const dMonY = s.match(/^(\d{1,2})[\s-]+([A-Za-z]+)[\s-]+(\d{2,4})$/);
       if (dMonY) {
         const monIdx = MONTH_MAP[dMonY[2].toLowerCase()];
@@ -902,16 +1167,63 @@
         }
       }
 
-      // 3. DD/MM/YYYY or DD-MM-YYYY
       const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
       if (dmy) {
         return Date.UTC(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
       }
 
-      // 4. Fallback native parser
       const norm = s.replace(/\bSept\b/i, "Sep");
       const parsed = Date.parse(norm);
       return Number.isNaN(parsed) ? -Infinity : parsed;
+    }
+
+    function parseIsoDateKey(str) {
+      const ms = parseDateMs(str);
+      if (!Number.isFinite(ms) || ms === -Infinity) return "";
+      return new Date(ms).toISOString().slice(0, 10);
+    }
+
+    function addUtcDays(isoDate, deltaDays) {
+      const ms = parseDateMs(isoDate);
+      if (!Number.isFinite(ms) || ms === -Infinity) return "";
+      const d = new Date(ms);
+      d.setUTCDate(d.getUTCDate() + deltaDays);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function getMonthStartIso(isoDate) {
+      const m = String(isoDate || "").match(/^(\d{4})-(\d{2})-\d{2}$/);
+      return m ? `${m[1]}-${m[2]}-01` : isoDate;
+    }
+
+    function formatExcelDate(isoDate) {
+      const m = String(isoDate || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return String(isoDate || "");
+      const mon = SHORT_MONTHS[Number(m[2]) - 1] || m[2];
+      return `${m[3]}-${mon}-${m[1].slice(2)}`;
+    }
+
+    function formatMonthLabel(isoDate, multiYear) {
+      const m = String(isoDate || "").match(/^(\d{4})-(\d{2})-\d{2}$/);
+      if (!m) return "";
+      const mon = SHORT_MONTHS[Number(m[2]) - 1] || m[2];
+      return multiYear ? `${mon} ${m[1].slice(2)}` : mon;
+    }
+
+    function formatNavValue(raw) {
+      const s = String(raw ?? "")
+        .replace(/,/g, "")
+        .replace(/\$/g, "")
+        .replace(/sgd/gi, "")
+        .trim();
+      if (!s || s === "-" || ["na", "n/a", "null", "nan", "none", "."].includes(s.toLowerCase())) {
+        return "";
+      }
+      const n = Number(s);
+      if (!Number.isFinite(n)) return s;
+      const decMatch = s.match(/\.(\d+)/);
+      const decLen = decMatch ? decMatch[1].length : 0;
+      return decLen > 6 ? s : n.toFixed(6);
     }
 
     function parseRateNum(str) {
@@ -970,7 +1282,7 @@
     function compareFdDefault(a, b) {
       const da = parseDateMs(a["Date Quoted"]);
       const db = parseDateMs(b["Date Quoted"]);
-      if (da !== db) return db - da; // latest date first
+      if (da !== db) return db - da;
       const ba = String(a["Bank"] || "").trim().replace(/\s+/g, " ").toLowerCase();
       const bb = String(b["Bank"] || "").trim().replace(/\s+/g, " ").toLowerCase();
       if (ba !== bb) return ba.localeCompare(bb);
@@ -991,7 +1303,6 @@
       copy.sort((a, b) => {
         const ra = parseRateNum(a[tenor]);
         const rb = parseRateNum(b[tenor]);
-        // Blank / unquoted tenors always sink to the bottom
         if (ra === null && rb === null) return compareFdDefault(a, b);
         if (ra === null) return 1;
         if (rb === null) return -1;
@@ -1001,7 +1312,6 @@
       return copy;
     }
 
-    // Strictly 1 latest row per (Bank, Ccy) -> at most 2 rows per bank (1 USD + 1 SGD)
     function extractLatestFdRows(allRows) {
       const latestMap = new Map();
       for (const r of allRows) {
@@ -1021,7 +1331,6 @@
         if (curMs > prev.ms) {
           latestMap.set(key, { ms: curMs, row: r });
         } else if (curMs === prev.ms) {
-          // Same-day tie-breaker: prefer Promo over Board, then more populated tenors
           const curPromo = isPromoType(r);
           const prevPromo = isPromoType(prev.row);
           if (curPromo && !prevPromo) {
@@ -1041,10 +1350,10 @@
     }
 
     function classifyStatus(st) {
-      const s = String(st || "");
-      if (s.startsWith("OK")) return { cls: "", label: s };
-      if (s.startsWith("STALE")) return { cls: "flag-stale", label: s };
-      return { cls: "flag-err", label: s || "UNKNOWN" };
+      const s = String(st || "").trim();
+      if (s.startsWith("OK")) return { cls: "flag-ok", pillCls: "ok", short: "OK", label: s };
+      if (s.startsWith("STALE")) return { cls: "flag-stale", pillCls: "stale", short: "STALE", label: s };
+      return { cls: "flag-err", pillCls: "err", short: s ? "ERR" : "—", label: s || "Unknown" };
     }
 
     function summarizeSection(rows, statusKey = "status", tsKey = "captured_at_sgt") {
@@ -1062,11 +1371,11 @@
         if (r[tsKey]) captures.add(r[tsKey]);
       }
 
-      const capText = captures.size ? `Captured: ${escapeHtml([...captures].join(", "))}` : "Captured: N/A";
+      const capText = captures.size ? escapeHtml([...captures].join(", ")) : "N/A";
       const pillCls = bad > 0 ? "error" : (stale > 0 ? "stale" : "");
       const pillTxt = `${ok}/${rows.length} OK` + (stale ? ` · ${stale} STALE` : "") + (bad ? ` · ${bad} FAILED` : "");
 
-      return `<span class="status-pill ${pillCls}">${escapeHtml(pillTxt)}</span><span>${capText}</span>`;
+      return `<span class="status-pill ${pillCls}">${escapeHtml(pillTxt)}</span><span class="meta-item">Captured (SGT): <strong>${capText}</strong></span>`;
     }
 
     let toastTimer = null;
@@ -1108,7 +1417,7 @@
       if (copied) {
         showToast(`Copied ${label}`);
       } else {
-        showToast("Clipboard blocked—use 'Show/Hide Text' to copy manually");
+        showToast("Clipboard blocked — use 'Show/Hide Text' to copy manually");
       }
     }
 
@@ -1119,7 +1428,8 @@
           const sep = url.includes("?") ? "&" : "?";
           const res = await fetch(`${url}${sep}_=${Date.now()}`, { cache: "no-store" });
           if (res.ok) {
-            return { url, rows: parseCsv(await res.text()) };
+            const parsed = parseCsvRaw(await res.text());
+            return { url, headers: parsed.headers, rows: parsed.rows };
           }
           errors.push(`HTTP ${res.status}`);
         } catch (err) {
@@ -1129,19 +1439,65 @@
       throw new Error(errors.join(" | "));
     }
 
+    /* ---------------- 1. Forex & Metals ---------------- */
+    function renderForex(payload) {
+      const { rows } = payload;
+      const tbody = document.getElementById("tbody-forex");
+      const meta = document.getElementById("meta-forex");
+      const btnCombined = document.getElementById("copy-forex-combined");
+      const btnToggle = document.getElementById("toggle-forex-text");
+      const ta = document.getElementById("ta-forex");
+
+      meta.innerHTML = summarizeSection(rows);
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="flag-err">No Forex &amp; Metals rows found.</td></tr>`;
+        clipboardPayload.forexCombined = "";
+        btnCombined.disabled = true;
+        btnToggle.disabled = true;
+        return;
+      }
+
+      clipboardPayload.forexCombined = rows
+        .map(r => `${r.bank_sell ?? ""}\t${r.bank_buy ?? ""}`)
+        .join("\n");
+      ta.value = clipboardPayload.forexCombined;
+
+      btnCombined.disabled = false;
+      btnToggle.disabled = false;
+
+      tbody.innerHTML = rows.map(r => {
+        const st = classifyStatus(r.status);
+        const estSpot = computeEstSpot(r.bank_sell, r.bank_buy);
+        return `
+          <tr>
+            <td>${escapeHtml(r.row)}</td>
+            <td>${escapeHtml(r.label)}</td>
+            <td class="num">${escapeHtml(r.bank_sell)}</td>
+            <td class="num">${escapeHtml(r.bank_buy)}</td>
+            <td class="num">${escapeHtml(estSpot)}</td>
+            <td>${escapeHtml(r.source_ts)}</td>
+            <td>${escapeHtml(r.captured_at_sgt)}</td>
+            <td class="${st.cls}">${escapeHtml(st.label)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    /* ---------------- 2. FD Quotes ---------------- */
     function renderFdHeader() {
       const thead = document.getElementById("thead-fd");
       const cells = FD_COLUMNS.map(col => {
+        const displayLabel = FD_DISPLAY_LABELS[col] || col;
         const isTenor = FD_TENORS.includes(col);
         const isNum = isTenor || col === "Min Deposit";
         if (!isTenor) {
-          return `<th class="${isNum ? "num" : ""}">${escapeHtml(col)}</th>`;
+          return `<th class="${isNum ? "num" : ""}">${escapeHtml(displayLabel)}</th>`;
         }
         const active = fdState.sortTenor === col;
         const arrow = active ? (fdState.sortDir === "desc" ? "▼" : "▲") : "⇅";
         const cls = `num sortable${active ? " sorted-active" : ""}`;
-        const title = `Click to sort by ${col} interest rate`;
-        return `<th class="${cls}" data-sort-tenor="${escapeHtml(col)}" title="${escapeHtml(title)}">${escapeHtml(col)}<span class="sort-arrow">${arrow}</span></th>`;
+        const title = `Click to sort by ${displayLabel} interest rate`;
+        return `<th class="${cls}" data-sort-tenor="${escapeHtml(col)}" title="${escapeHtml(title)}">${escapeHtml(displayLabel)}<span class="sort-arrow">${arrow}</span></th>`;
       }).join("");
       thead.innerHTML = `<tr>${cells}</tr>`;
 
@@ -1150,11 +1506,11 @@
           const tenor = th.dataset.sortTenor;
           if (fdState.sortTenor !== tenor) {
             fdState.sortTenor = tenor;
-            fdState.sortDir = "desc"; // 1st click: Highest rate first
+            fdState.sortDir = "desc";
           } else if (fdState.sortDir === "desc") {
-            fdState.sortDir = "asc";  // 2nd click: Lowest rate first
+            fdState.sortDir = "asc";
           } else {
-            fdState.sortTenor = "";   // 3rd click: Reset to default
+            fdState.sortTenor = "";
             fdState.sortDir = "desc";
           }
           syncFdSortControls();
@@ -1230,8 +1586,8 @@
 
       meta.innerHTML =
         `<span class="status-pill">${visible.length} shown (${usdSorted.length} USD · ${sgdSorted.length} SGD)</span>` +
-        `<span>Latest quote date: <strong>${escapeHtml(latestDateStr)}</strong></span>` +
-        `<span>· ${escapeHtml(sortLabel)}</span>`;
+        `<span class="meta-item">Latest Quote Date: <strong>${escapeHtml(latestDateStr)}</strong></span>` +
+        `<span class="meta-item">${escapeHtml(sortLabel)}</span>`;
 
       tbody.innerHTML = visible.map(r => {
         const tds = FD_COLUMNS.map(col => {
@@ -1253,22 +1609,395 @@
       renderFdView();
     }
 
+    /* ---------------- 3. Cash Funds (PF.xlsx matrix format) ---------------- */
+    function resolveCashFundsMetadata(metaRows) {
+      return DEFAULT_CASH_FUNDS.map(def => {
+        const match = metaRows.find(r => {
+          const col = String(r.excel_col || "").trim().toUpperCase();
+          if (col && col === def.col) return true;
+          const nm = normalizeKey(r.fund_name);
+          return nm && (nm === normalizeKey(def.name) || def.aliases.includes(nm));
+        });
+        return {
+          col: (match?.excel_col || def.col).trim().toUpperCase(),
+          name: (match?.fund_name || def.name).trim(),
+          aliases: def.aliases,
+          isin: (match?.isin || "").trim(),
+          status: (match?.status || "").trim(),
+          capturedAt: (match?.captured_at_sgt || "").trim(),
+        };
+      });
+    }
+
+    function parseCashHistory(payload, funds) {
+      const { headers, rows } = payload;
+      if (!headers.length || !rows.length) {
+        return [];
+      }
+
+      let dateHeader = headers.find(h =>
+        ["navdate", "date", "observationdate", "tradedate", "valuationdate"].includes(normalizeKey(h))
+      );
+      if (!dateHeader) dateHeader = headers[0];
+
+      const fundHeaders = funds.map(fund => {
+        const normName = normalizeKey(fund.name);
+        let found = headers.find(h => {
+          if (h === dateHeader) return false;
+          const nh = normalizeKey(h);
+          return nh === normName || fund.aliases.includes(nh);
+        });
+        if (!found) {
+          found = headers.find(h => {
+            if (h === dateHeader) return false;
+            const nh = normalizeKey(h);
+            return fund.aliases.some(alias => nh.includes(alias) || alias.includes(nh));
+          });
+        }
+        return found || "";
+      });
+
+      const byDate = new Map();
+      for (const r of rows) {
+        const isoDate = parseIsoDateKey(r[dateHeader]);
+        if (!isoDate) continue;
+        if (byDate.has(isoDate)) continue;
+        const values = fundHeaders.map(hdr => (hdr ? formatNavValue(r[hdr]) : ""));
+        byDate.set(isoDate, { isoDate, values });
+      }
+
+      return Array.from(byDate.values()).sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+    }
+
+    function computePresetStartDate(preset, firstDate, lastDate) {
+      if (!firstDate || !lastDate) return "";
+      let candidate = lastDate;
+      if (preset === "all") candidate = firstDate;
+      else if (preset === "7") candidate = addUtcDays(lastDate, -6);
+      else if (preset === "14") candidate = addUtcDays(lastDate, -13);
+      else if (preset === "30") candidate = addUtcDays(lastDate, -29);
+      else if (preset === "mtd") candidate = getMonthStartIso(lastDate);
+      if (candidate < firstDate) return firstDate;
+      if (candidate > lastDate) return lastDate;
+      return candidate;
+    }
+
+    function syncCashPresetButtons() {
+      document.querySelectorAll("[data-cash-preset]").forEach(btn => {
+        btn.classList.toggle("active-filter", btn.dataset.cashPreset === cashState.activePreset);
+      });
+    }
+
+    function renderCashOverview() {
+      const metaEl = document.getElementById("meta-cash");
+      const parts = [];
+
+      if (cashState.metaRows.length) {
+        parts.push(summarizeSection(cashState.metaRows));
+      } else if (cashState.metaError) {
+        parts.push(`<span class="status-pill stale" title="${escapeHtml(cashState.metaError)}">Fund metadata unavailable</span>`);
+      }
+
+      if (cashState.firstDate && cashState.lastDate) {
+        parts.push(
+          `<span class="meta-item">Available History: <strong>${escapeHtml(formatExcelDate(cashState.firstDate))} – ${escapeHtml(formatExcelDate(cashState.lastDate))}</strong> (${cashState.historyRows.length.toLocaleString()} days)</span>`
+        );
+      }
+
+      parts.push(`<span class="meta-item">NAV Date: <strong>Use last displayed date</strong></span>`);
+      metaEl.innerHTML = parts.join("");
+    }
+
+    function renderCashHeader() {
+      const thead = document.getElementById("thead-cash");
+      const fundHeads = cashState.funds.map(fund => {
+        const hasStatus = Boolean(fund.status);
+        const st = hasStatus ? classifyStatus(fund.status) : null;
+        const statusHtml = st
+          ? `<span class="mini-pill ${st.pillCls}" title="${escapeHtml(st.label)}">${escapeHtml(st.short)}</span>`
+          : "";
+        const isinHtml = fund.isin
+          ? `<div class="fund-head-isin">ISIN: ${escapeHtml(fund.isin)}</div>`
+          : "";
+        return `
+          <th class="fund-head">
+            <div class="fund-head-top">
+              <span class="mini-pill col">Col ${escapeHtml(fund.col)}</span>
+              ${statusHtml}
+            </div>
+            <div class="fund-head-name">${escapeHtml(fund.name)}</div>
+            ${isinHtml}
+          </th>
+        `;
+      }).join("");
+
+      thead.innerHTML = `
+        <tr class="nav-banner-row">
+          <th rowspan="2" class="center" style="vertical-align: middle; min-width: 102px;">Date</th>
+          <th rowspan="2" class="center" style="vertical-align: middle; min-width: 72px;">Month</th>
+          <th colspan="${cashState.funds.length}" class="nav-banner-cell">NAV</th>
+        </tr>
+        <tr>
+          ${fundHeads}
+        </tr>
+      `;
+    }
+
+    function renderCashFooter() {
+      const tfoot = document.getElementById("tfoot-cash");
+      const rows = cashState.visibleRows;
+      const buttonsHtml = cashState.funds.map((fund, idx) => {
+        const hasValues = rows.some(r => r.values[idx] !== "");
+        const disabledAttr = !rows.length || !hasValues ? "disabled" : "";
+        const title = !rows.length
+          ? "No rows displayed"
+          : hasValues
+            ? `Copy ${fund.name} (Col ${fund.col}) NAVs`
+            : `No NAV values for ${fund.name} in this range`;
+        return `
+          <td>
+            <button
+              class="btn col-copy-btn cash-col-copy"
+              type="button"
+              data-cash-col-idx="${idx}"
+              title="${escapeHtml(title)}"
+              ${disabledAttr}
+            >Copy Col ${escapeHtml(fund.col)}</button>
+          </td>
+        `;
+      }).join("");
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="2" class="copy-row-label">Copy Single Column</td>
+          ${buttonsHtml}
+        </tr>
+      `;
+
+      tfoot.querySelectorAll(".cash-col-copy").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.cashColIdx);
+          const fund = cashState.funds[idx];
+          if (!fund) return;
+          const rowCount = cashState.visibleRows.length;
+          copyText(
+            clipboardPayload.cashCols[idx] ?? "",
+            `${rowCount} NAV${rowCount === 1 ? "" : "s"} — ${fund.name} (Col ${fund.col})`
+          );
+        });
+      });
+    }
+
+    function renderCashView() {
+      renderCashOverview();
+      renderCashHeader();
+
+      const tbody = document.getElementById("tbody-cash");
+      const summaryEl = document.getElementById("cash-range-summary");
+      const btnAll = document.getElementById("copy-cash-all");
+      const btnToggle = document.getElementById("toggle-cash-text");
+      const ta = document.getElementById("ta-cash");
+
+      if (cashState.historyError || !cashState.historyRows.length) {
+        cashState.visibleRows = [];
+        clipboardPayload.cashAll = "";
+        clipboardPayload.cashCols = cashState.funds.map(() => "");
+        ta.value = "";
+        btnAll.disabled = true;
+        btnToggle.disabled = true;
+        summaryEl.textContent = "History unavailable";
+        tbody.innerHTML = `<tr><td colspan="7" class="flag-err">${escapeHtml(cashState.historyError || "No historical Cash Funds NAV rows found.")}</td></tr>`;
+        renderCashFooter();
+        return;
+      }
+
+      if (!cashState.startDate) {
+        cashState.visibleRows = [];
+        clipboardPayload.cashAll = "";
+        clipboardPayload.cashCols = cashState.funds.map(() => "");
+        ta.value = "";
+        btnAll.disabled = true;
+        btnToggle.disabled = true;
+        summaryEl.textContent = "Select a Start Date";
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state-cell">Select a Start Date above to display NAV records.</td></tr>`;
+        renderCashFooter();
+        return;
+      }
+
+      const visible = cashState.historyRows.filter(r => r.isoDate >= cashState.startDate);
+      cashState.visibleRows = visible;
+
+      if (!visible.length) {
+        clipboardPayload.cashAll = "";
+        clipboardPayload.cashCols = cashState.funds.map(() => "");
+        ta.value = "";
+        btnAll.disabled = true;
+        btnToggle.disabled = true;
+        summaryEl.textContent = "0 days shown";
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state-cell">No NAV records found on or after <strong>${escapeHtml(formatExcelDate(cashState.startDate))}</strong>. Latest available date is <strong>${escapeHtml(formatExcelDate(cashState.lastDate))}</strong>.</td></tr>`;
+        renderCashFooter();
+        return;
+      }
+
+      const firstShown = visible[0].isoDate;
+      const lastShown = visible[visible.length - 1].isoDate;
+      summaryEl.innerHTML =
+        `Showing <strong>${visible.length.toLocaleString()}</strong> day${visible.length === 1 ? "" : "s"} ` +
+        `(<strong>${escapeHtml(formatExcelDate(firstShown))}</strong> to <strong>${escapeHtml(formatExcelDate(lastShown))}</strong>)`;
+
+      clipboardPayload.cashAll = visible.map(r => r.values.join("\t")).join("\n");
+      clipboardPayload.cashCols = cashState.funds.map((_, idx) =>
+        visible.map(r => r.values[idx]).join("\n")
+      );
+      ta.value = clipboardPayload.cashAll;
+
+      btnAll.disabled = false;
+      btnToggle.disabled = false;
+
+      // Group consecutive rows by Month for rowspan mirroring PF.xlsx
+      const multiYear = new Set(visible.map(r => r.isoDate.slice(0, 4))).size > 1;
+      const groups = [];
+      for (const r of visible) {
+        const label = formatMonthLabel(r.isoDate, multiYear);
+        const prev = groups[groups.length - 1];
+        if (prev && prev.label === label) {
+          prev.rows.push(r);
+        } else {
+          groups.push({ label, rows: [r] });
+        }
+      }
+
+      const trs = [];
+      for (const group of groups) {
+        group.rows.forEach((r, idxInGroup) => {
+          const isMonthEnd = idxInGroup === group.rows.length - 1;
+          const rowCls = isMonthEnd ? ` class="month-end"` : "";
+          const monthCell = idxInGroup === 0
+            ? `<td class="month-merged" rowspan="${group.rows.length}">${escapeHtml(group.label)}</td>`
+            : "";
+          const valueCells = r.values
+            .map(val => `<td class="num">${escapeHtml(val)}</td>`)
+            .join("");
+          trs.push(
+            `<tr${rowCls}><td class="date-cell" title="${escapeHtml(r.isoDate)}">${escapeHtml(formatExcelDate(r.isoDate))}</td>${monthCell}${valueCells}</tr>`
+          );
+        });
+      }
+
+      tbody.innerHTML = trs.join("");
+      renderCashFooter();
+    }
+
+    function applyCashData(metaRes, histRes) {
+      if (metaRes.status === "fulfilled") {
+        cashState.metaRows = metaRes.value.rows;
+        cashState.metaError = "";
+        cashState.funds = resolveCashFundsMetadata(cashState.metaRows);
+      } else {
+        cashState.metaRows = [];
+        cashState.metaError = String(metaRes.reason?.message || metaRes.reason);
+        cashState.funds = resolveCashFundsMetadata([]);
+      }
+
+      if (histRes.status === "fulfilled") {
+        cashState.historyRows = parseCashHistory(histRes.value, cashState.funds);
+        cashState.historyError = "";
+        if (cashState.historyRows.length) {
+          cashState.firstDate = cashState.historyRows[0].isoDate;
+          cashState.lastDate = cashState.historyRows[cashState.historyRows.length - 1].isoDate;
+
+          const input = document.getElementById("cash-start-date");
+          input.min = cashState.firstDate;
+          input.max = cashState.lastDate;
+
+          // Preserve user's selected Start Date on refresh when still valid
+          if (!cashState.startDate || cashState.startDate < cashState.firstDate || cashState.startDate > cashState.lastDate) {
+            cashState.activePreset = "14";
+            cashState.startDate = computePresetStartDate("14", cashState.firstDate, cashState.lastDate);
+          } else if (cashState.activePreset) {
+            cashState.startDate = computePresetStartDate(cashState.activePreset, cashState.firstDate, cashState.lastDate);
+          }
+          input.value = cashState.startDate;
+        } else {
+          cashState.firstDate = "";
+          cashState.lastDate = "";
+          cashState.startDate = "";
+        }
+      } else {
+        cashState.historyRows = [];
+        cashState.historyError = String(histRes.reason?.message || histRes.reason);
+        cashState.firstDate = "";
+        cashState.lastDate = "";
+      }
+
+      syncCashPresetButtons();
+      renderCashView();
+    }
+
+    /* ---------------- 4. PRULink Funds (Streamlined) ---------------- */
     function renderPrulink(payload) {
       const { rows } = payload;
+      const thead = document.getElementById("thead-prulink");
       const tbody = document.getElementById("tbody-prulink");
       const meta = document.getElementById("meta-prulink");
       const btnCopy = document.getElementById("copy-prulink-bid");
       const btnToggle = document.getElementById("toggle-prulink-text");
       const ta = document.getElementById("ta-prulink");
 
-      meta.innerHTML = summarizeSection(rows);
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="flag-err">No PRULink rows found.</td></tr>`;
+        meta.innerHTML = `<span class="status-pill error">No rows</span>`;
+        thead.innerHTML = `<tr><th>Cell</th><th>Fund Name</th><th class="num">Bid NAV</th></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" class="flag-err">No PRULink rows found.</td></tr>`;
         clipboardPayload.prulinkBid = "";
         btnCopy.disabled = true;
         btnToggle.disabled = true;
         return;
       }
+
+      const uniqueDates = [...new Set(rows.map(r => r.nav_date).filter(Boolean))];
+      const uniqueCaps = [...new Set(rows.map(r => r.captured_at_sgt).filter(Boolean))];
+      const uniqueStatuses = [...new Set(rows.map(r => r.status).filter(Boolean))];
+
+      // Show repetitive columns only if values actually differ across rows or any row is non-OK
+      const showDateCol = uniqueDates.length > 1 || (uniqueDates.length === 1 && rows.some(r => !r.nav_date));
+      const showCapCol = uniqueCaps.length > 1 || (uniqueCaps.length === 1 && rows.some(r => !r.captured_at_sgt));
+      const showStatusCol = uniqueStatuses.length > 1 || rows.some(r => !String(r.status || "").startsWith("OK"));
+
+      const metaParts = [];
+      let ok = 0, stale = 0, bad = 0;
+      for (const r of rows) {
+        const st = String(r.status || "");
+        if (st.startsWith("OK")) ok++;
+        else if (st.startsWith("STALE")) stale++;
+        else bad++;
+      }
+      const pillCls = bad > 0 ? "error" : (stale > 0 ? "stale" : "");
+      const pillTxt = `${ok}/${rows.length} OK` + (stale ? ` · ${stale} STALE` : "") + (bad ? ` · ${bad} FAILED` : "");
+      metaParts.push(`<span class="status-pill ${pillCls}">${escapeHtml(pillTxt)}</span>`);
+
+      if (!showDateCol && uniqueDates.length === 1) {
+        metaParts.push(`<span class="meta-item">NAV Date: <strong>${escapeHtml(uniqueDates[0])}</strong></span>`);
+      } else if (showDateCol) {
+        metaParts.push(`<span class="meta-item">NAV Date: <strong>Varies (see table)</strong></span>`);
+      }
+
+      if (!showCapCol && uniqueCaps.length === 1) {
+        metaParts.push(`<span class="meta-item">Captured (SGT): <strong>${escapeHtml(uniqueCaps[0])}</strong></span>`);
+      } else if (showCapCol) {
+        metaParts.push(`<span class="meta-item">Captured (SGT): <strong>Varies (see table)</strong></span>`);
+      }
+
+      meta.innerHTML = metaParts.join("");
+
+      const headCols = [
+        `<th>Cell</th>`,
+        `<th>Fund Name</th>`,
+        `<th class="num">Bid NAV</th>`,
+      ];
+      if (showDateCol) headCols.push(`<th>NAV Date</th>`);
+      if (showCapCol) headCols.push(`<th>Captured (SGT)</th>`);
+      if (showStatusCol) headCols.push(`<th>Status</th>`);
+      thead.innerHTML = `<tr>${headCols.join("")}</tr>`;
 
       clipboardPayload.prulinkBid = rows.map(r => r.bid_nav ?? "").join("\n");
       ta.value = clipboardPayload.prulinkBid;
@@ -1277,113 +2006,16 @@
 
       tbody.innerHTML = rows.map(r => {
         const st = classifyStatus(r.status);
-        return `
-          <tr>
-            <td>${escapeHtml(r.cell)}</td>
-            <td>${escapeHtml(r.fund_name)}</td>
-            <td class="num">${escapeHtml(r.bid_nav)}</td>
-            <td>${escapeHtml(r.nav_date)}</td>
-            <td>${escapeHtml(r.captured_at_sgt)}</td>
-            <td class="${st.cls}">${escapeHtml(st.label)}</td>
-          </tr>
-        `;
+        const cells = [
+          `<td>${escapeHtml(r.cell)}</td>`,
+          `<td>${escapeHtml(r.fund_name)}</td>`,
+          `<td class="num">${escapeHtml(r.bid_nav)}</td>`,
+        ];
+        if (showDateCol) cells.push(`<td>${escapeHtml(r.nav_date)}</td>`);
+        if (showCapCol) cells.push(`<td>${escapeHtml(r.captured_at_sgt)}</td>`);
+        if (showStatusCol) cells.push(`<td class="${st.cls}">${escapeHtml(st.label)}</td>`);
+        return `<tr>${cells.join("")}</tr>`;
       }).join("");
-    }
-
-    function renderForex(payload) {
-      const { rows } = payload;
-      const tbody = document.getElementById("tbody-forex");
-      const meta = document.getElementById("meta-forex");
-      const btnCombined = document.getElementById("copy-forex-combined");
-      const btnToggle = document.getElementById("toggle-forex-text");
-      const ta = document.getElementById("ta-forex");
-
-      meta.innerHTML = summarizeSection(rows);
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="flag-err">No Forex rows found.</td></tr>`;
-        clipboardPayload.forexCombined = "";
-        btnCombined.disabled = true;
-        btnToggle.disabled = true;
-        return;
-      }
-
-      clipboardPayload.forexCombined = rows
-        .map(r => `${r.bank_sell ?? ""}\t${r.bank_buy ?? ""}`)
-        .join("\n");
-      ta.value = clipboardPayload.forexCombined;
-
-      btnCombined.disabled = false;
-      btnToggle.disabled = false;
-
-      tbody.innerHTML = rows.map(r => {
-        const st = classifyStatus(r.status);
-        const estSpot = computeEstSpot(r.bank_sell, r.bank_buy);
-        return `
-          <tr>
-            <td>${escapeHtml(r.row)}</td>
-            <td>${escapeHtml(r.label)}</td>
-            <td class="num">${escapeHtml(r.bank_sell)}</td>
-            <td class="num">${escapeHtml(r.bank_buy)}</td>
-            <td class="num">${escapeHtml(estSpot)}</td>
-            <td>${escapeHtml(r.source_ts)}</td>
-            <td>${escapeHtml(r.captured_at_sgt)}</td>
-            <td class="${st.cls}">${escapeHtml(st.label)}</td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function renderCash(payload) {
-      const { rows } = payload;
-      const tbody = document.getElementById("tbody-cash");
-      const meta = document.getElementById("meta-cash");
-      const btnCopy = document.getElementById("copy-cash-nav");
-      const btnToggle = document.getElementById("toggle-cash-text");
-      const ta = document.getElementById("ta-cash");
-
-      meta.innerHTML = summarizeSection(rows);
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="flag-err">No Cash Funds rows found.</td></tr>`;
-        clipboardPayload.cashNav = "";
-        btnCopy.disabled = true;
-        btnToggle.disabled = true;
-        return;
-      }
-
-      clipboardPayload.cashNav = rows.map(r => r.nav ?? "").join("\n");
-      ta.value = clipboardPayload.cashNav;
-      btnCopy.disabled = false;
-      btnToggle.disabled = false;
-
-      tbody.innerHTML = rows.map((r, idx) => {
-        const st = classifyStatus(r.status);
-        const navVal = r.nav ?? "";
-        const disabledAttr = navVal === "" ? "disabled" : "";
-        return `
-          <tr>
-            <td>${escapeHtml(r.excel_col)}</td>
-            <td>${escapeHtml(r.fund_name)}</td>
-            <td>${escapeHtml(r.isin)}</td>
-            <td class="num">${escapeHtml(navVal)}</td>
-            <td>${escapeHtml(r.nav_date)}</td>
-            <td>${escapeHtml(r.captured_at_sgt)}</td>
-            <td class="${st.cls}">${escapeHtml(st.label)}</td>
-            <td class="action-cell">
-              <button class="btn row-btn cash-row-copy" type="button" data-cash-idx="${idx}" ${disabledAttr}>Copy</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
-
-      tbody.querySelectorAll(".cash-row-copy").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const i = Number(btn.dataset.cashIdx);
-          const item = rows[i];
-          if (!item) return;
-          const label = `${item.fund_name || item.excel_col || "Cash Fund"} nav`;
-          copyText(item.nav ?? "", label);
-        });
-      });
     }
 
     function setSectionCollapsed(sectionId, collapsed) {
@@ -1401,30 +2033,13 @@
       const loadedLabel = document.getElementById("page-loaded-at");
       loadedLabel.textContent = "Refreshing data…";
 
-      const [fdRes, pruRes, fxRes, cashRes] = await Promise.allSettled([
-        fetchCsvFromCandidates(CANDIDATE_PATHS.fd),
-        fetchCsvFromCandidates(CANDIDATE_PATHS.prulink),
+      const [fxRes, fdRes, cashMetaRes, cashHistRes, pruRes] = await Promise.allSettled([
         fetchCsvFromCandidates(CANDIDATE_PATHS.forex),
+        fetchCsvFromCandidates(CANDIDATE_PATHS.fd),
         fetchCsvFromCandidates(CANDIDATE_PATHS.cash),
+        fetchCsvFromCandidates(CANDIDATE_PATHS.cashHistory),
+        fetchCsvFromCandidates(CANDIDATE_PATHS.prulink),
       ]);
-
-      if (fdRes.status === "fulfilled") {
-        renderFdPayload(fdRes.value);
-      } else {
-        document.getElementById("meta-fd").innerHTML =
-          `<span class="status-pill error">Fetch Error</span><span>${escapeHtml(fdRes.reason?.message || fdRes.reason)}</span>`;
-        document.getElementById("tbody-fd").innerHTML =
-          `<tr><td colspan="20" class="flag-err">${escapeHtml(fdRes.reason?.message || fdRes.reason)}</td></tr>`;
-      }
-
-      if (pruRes.status === "fulfilled") {
-        renderPrulink(pruRes.value);
-      } else {
-        document.getElementById("meta-prulink").innerHTML =
-          `<span class="status-pill error">Fetch Error</span><span>${escapeHtml(pruRes.reason?.message || pruRes.reason)}</span>`;
-        document.getElementById("tbody-prulink").innerHTML =
-          `<tr><td colspan="6" class="flag-err">${escapeHtml(pruRes.reason?.message || pruRes.reason)}</td></tr>`;
-      }
 
       if (fxRes.status === "fulfilled") {
         renderForex(fxRes.value);
@@ -1435,13 +2050,26 @@
           `<tr><td colspan="8" class="flag-err">${escapeHtml(fxRes.reason?.message || fxRes.reason)}</td></tr>`;
       }
 
-      if (cashRes.status === "fulfilled") {
-        renderCash(cashRes.value);
+      if (fdRes.status === "fulfilled") {
+        renderFdPayload(fdRes.value);
       } else {
-        document.getElementById("meta-cash").innerHTML =
-          `<span class="status-pill error">Fetch Error</span><span>${escapeHtml(cashRes.reason?.message || cashRes.reason)}</span>`;
-        document.getElementById("tbody-cash").innerHTML =
-          `<tr><td colspan="8" class="flag-err">${escapeHtml(cashRes.reason?.message || cashRes.reason)}</td></tr>`;
+        document.getElementById("meta-fd").innerHTML =
+          `<span class="status-pill error">Fetch Error</span><span>${escapeHtml(fdRes.reason?.message || fdRes.reason)}</span>`;
+        document.getElementById("tbody-fd").innerHTML =
+          `<tr><td colspan="20" class="flag-err">${escapeHtml(fdRes.reason?.message || fdRes.reason)}</td></tr>`;
+      }
+
+      applyCashData(cashMetaRes, cashHistRes);
+
+      if (pruRes.status === "fulfilled") {
+        renderPrulink(pruRes.value);
+      } else {
+        document.getElementById("meta-prulink").innerHTML =
+          `<span class="status-pill error">Fetch Error</span><span>${escapeHtml(pruRes.reason?.message || pruRes.reason)}</span>`;
+        document.getElementById("thead-prulink").innerHTML =
+          `<tr><th>Cell</th><th>Fund Name</th><th class="num">Bid NAV</th></tr>`;
+        document.getElementById("tbody-prulink").innerHTML =
+          `<tr><td colspan="3" class="flag-err">${escapeHtml(pruRes.reason?.message || pruRes.reason)}</td></tr>`;
       }
 
       loadedLabel.textContent = `Checked: ${new Date().toLocaleString()}`;
@@ -1486,7 +2114,7 @@
       });
     });
 
-    // FD tenor sort dropdown, direction toggle, and reset listeners
+    // FD tenor sort controls
     document.getElementById("fd-sort-tenor").addEventListener("change", e => {
       fdState.sortTenor = e.target.value;
       if (fdState.sortTenor) {
@@ -1510,8 +2138,35 @@
       renderFdView();
     });
 
+    // Cash Funds Start Date & preset controls
+    document.getElementById("cash-start-date").addEventListener("change", e => {
+      cashState.startDate = e.target.value;
+      cashState.activePreset = "";
+      syncCashPresetButtons();
+      renderCashView();
+    });
+
+    document.querySelectorAll("[data-cash-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!cashState.firstDate || !cashState.lastDate) return;
+        const preset = btn.dataset.cashPreset;
+        cashState.activePreset = preset;
+        cashState.startDate = computePresetStartDate(preset, cashState.firstDate, cashState.lastDate);
+        document.getElementById("cash-start-date").value = cashState.startDate;
+        syncCashPresetButtons();
+        renderCashView();
+      });
+    });
+
     // Toolbar & copy listeners
     document.getElementById("refresh-btn").addEventListener("click", loadAll);
+
+    document.getElementById("copy-forex-combined").addEventListener("click", () =>
+      copyText(clipboardPayload.forexCombined, "Forex & Metals (Bank Sell & Bank Buy)")
+    );
+    document.getElementById("toggle-forex-text").addEventListener("click", () =>
+      document.getElementById("fb-forex").classList.toggle("open")
+    );
 
     document.getElementById("copy-fd-usd").addEventListener("click", () =>
       copyText(clipboardPayload.fdUsd, "FD Quotes (USD)")
@@ -1526,27 +2181,26 @@
       document.getElementById("fb-fd").classList.toggle("open")
     );
 
-    document.getElementById("copy-prulink-bid").addEventListener("click", () =>
-      copyText(clipboardPayload.prulinkBid, "PRULink bid_nav")
-    );
-    document.getElementById("copy-forex-combined").addEventListener("click", () =>
-      copyText(clipboardPayload.forexCombined, "Forex & Metals (Bank Sell & Bank Buy)")
-    );
-    document.getElementById("copy-cash-nav").addEventListener("click", () =>
-      copyText(clipboardPayload.cashNav, "Cash Funds nav")
-    );
-
-    document.getElementById("toggle-prulink-text").addEventListener("click", () =>
-      document.getElementById("fb-prulink").classList.toggle("open")
-    );
-    document.getElementById("toggle-forex-text").addEventListener("click", () =>
-      document.getElementById("fb-forex").classList.toggle("open")
-    );
+    document.getElementById("copy-cash-all").addEventListener("click", () => {
+      const rowCount = cashState.visibleRows.length;
+      copyText(
+        clipboardPayload.cashAll,
+        `${rowCount} row${rowCount === 1 ? "" : "s"} × ${cashState.funds.length} funds (Col C–G)`
+      );
+    });
     document.getElementById("toggle-cash-text").addEventListener("click", () =>
       document.getElementById("fb-cash").classList.toggle("open")
     );
 
+    document.getElementById("copy-prulink-bid").addEventListener("click", () =>
+      copyText(clipboardPayload.prulinkBid, "PRULink Bid NAV")
+    );
+    document.getElementById("toggle-prulink-text").addEventListener("click", () =>
+      document.getElementById("fb-prulink").classList.toggle("open")
+    );
+
     renderFdHeader();
+    renderCashHeader();
     loadAll();
   </script>
 </body>
