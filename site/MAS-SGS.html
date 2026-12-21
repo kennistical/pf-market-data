@@ -891,7 +891,7 @@
             <h3 class="chart-title">Curve Slopes (bps)</h3>
             <div class="chart-note">Zero line marks flat/inverted regime</div>
           </div>
-          <div class="chart-note" style="margin-bottom:8px;">As-of latest prior auction yield per leg (10Y–2Y, 10Y–6M T-Bill, and 5Y–2Y); hover for exact auction dates</div>
+          <div class="chart-note" style="margin-bottom:8px;">Stepped as-of latest prior auction yield per leg (proportional calendar scale); hover for leg dates &amp; gap</div>
           <div class="chart-wrap med"><canvas id="slopeChart"></canvas></div>
         </div>
       </div>
@@ -1433,6 +1433,10 @@
       function isoToDays(iso) {
         const p = iso.split("-").map(Number);
         return Math.floor(Date.UTC(p[0], p[1] - 1, p[2]) / 86400000);
+      }
+
+      function daysToIso(days) {
+        return new Date(Math.round(days) * 86400000).toISOString().slice(0, 10);
       }
 
       function shiftIso(iso, { months = 0, years = 0 } = {}) {
@@ -2323,6 +2327,51 @@
         });
       }
 
+      function buildDateTicks(minDay, maxDay) {
+        const span = maxDay - minDay;
+        if (!Number.isFinite(span) || span <= 0) return [];
+        const startDt = new Date(Math.ceil(minDay) * 86400000);
+        const endDt = new Date(Math.floor(maxDay) * 86400000);
+        const ticks = [];
+
+        if (span >= 1400) {
+          const stepYr = span >= 10000 ? 5 : span >= 5500 ? 3 : span >= 2900 ? 2 : 1;
+          const firstYr = Math.ceil(startDt.getUTCFullYear() / stepYr) * stepYr;
+          for (let y = firstYr; y <= endDt.getUTCFullYear(); y += stepYr) {
+            const d = Math.floor(Date.UTC(y, 0, 1) / 86400000);
+            if (d >= minDay && d <= maxDay) ticks.push({ value: d });
+          }
+          if (ticks.length < 2) {
+            return [{ value: Math.ceil(minDay) }, { value: Math.floor(maxDay) }];
+          }
+          return ticks;
+        }
+
+        if (span >= 150) {
+          const stepMo = span >= 500 ? 3 : span >= 260 ? 2 : 1;
+          let y = startDt.getUTCFullYear();
+          let m = startDt.getUTCMonth();
+          if (startDt.getUTCDate() > 1) { m += 1; if (m > 11) { m = 0; y += 1; } }
+          while (true) {
+            const d = Math.floor(Date.UTC(y, m, 1) / 86400000);
+            if (d > maxDay) break;
+            if (d >= minDay) ticks.push({ value: d });
+            m += stepMo;
+            while (m > 11) { m -= 12; y += 1; }
+          }
+          if (ticks.length < 2) {
+            return [{ value: Math.ceil(minDay) }, { value: Math.floor(maxDay) }];
+          }
+          return ticks;
+        }
+
+        const stepDays = span <= 45 ? 7 : 14;
+        for (let d = Math.ceil(minDay); d <= maxDay; d += stepDays) {
+          ticks.push({ value: d });
+        }
+        return ticks;
+      }
+
       function renderCurveCharts() {
         const tv = getThemeVars();
         if (!DATA.yields.length) return;
@@ -2372,50 +2421,106 @@
           },
         });
 
-        // Slope history (as-of latest prior auction yield per leg aligned to filtered yield dates)
+        // Slope history: proportional UTC day scale + exact step transitions (no downsampling loss)
         const fRows = filterByRange(DATA.yields, STATE.range);
-        const sub = downsampleIndices(fRows.length, 420).map((i) => fRows[i]);
-        const slopeSeries = (aKey, bKey, aLabel, bLabel) => {
-          const data = [];
-          const meta = [];
-          for (const r of sub) {
-            const a = getAsOfRecord(DATA.yields, r.date, aKey);
-            const b = getAsOfRecord(DATA.yields, r.date, bKey);
-            if (a && b) {
-              data.push((a.val - b.val) * 100);
-              meta.push({ aLabel, bLabel, aVal: a.val, aDate: a.date, bVal: b.val, bDate: b.date });
-            } else {
-              data.push(null);
-              meta.push(null);
-            }
-          }
-          return { data, meta };
-        };
+        if (!fRows.length) return;
 
-        const s102 = slopeSeries("SGS_10Y", "SGS_2Y", "10Y", "2Y");
-        const s106 = slopeSeries("SGS_10Y", "TBILL_6M", "10Y", "6M");
-        const s52 = slopeSeries("SGS_5Y", "SGS_2Y", "5Y", "2Y");
-        const slopeMeta = [s102.meta, s106.meta, s52.meta];
+        const slopeRows = fRows.filter((r, i) =>
+          i === 0 ||
+          i === fRows.length - 1 ||
+          Number.isFinite(r.TBILL_6M) ||
+          Number.isFinite(r.SGS_2Y) ||
+          Number.isFinite(r.SGS_5Y) ||
+          Number.isFinite(r.SGS_10Y)
+        );
+
+        const xMin = isoToDays(fRows[0].date);
+        const xMax = Math.max(isoToDays(fRows[fRows.length - 1].date), xMin + 1);
+        const spanDays = xMax - xMin;
+
+        const buildSlopeSeries = (aKey, bKey, aLabel, bLabel) => slopeRows.map((r) => {
+          const x = isoToDays(r.date);
+          const recA = getAsOfRecord(DATA.yields, r.date, aKey);
+          const recB = getAsOfRecord(DATA.yields, r.date, bKey);
+          if (!recA || !recB) return { x, y: null, date: r.date };
+          return {
+            x,
+            y: (recA.val - recB.val) * 100,
+            date: r.date,
+            aLabel,
+            bLabel,
+            aVal: recA.val,
+            aDate: recA.date,
+            bVal: recB.val,
+            bDate: recB.date,
+            legGapDays: Math.abs(isoToDays(recA.date) - isoToDays(recB.date)),
+          };
+        });
+
+        const slopePlugins = basePlugins({ zeroLine: true });
+        slopePlugins.tooltip = {
+          ...slopePlugins.tooltip,
+          callbacks: {
+            title: (items) => {
+              const raw = items?.[0]?.raw;
+              return raw?.date ? `As of ${raw.date}` : "";
+            },
+            label: (item) => {
+              const raw = item.raw;
+              if (!raw || !Number.isFinite(raw.y)) return `${item.dataset.label}: --`;
+              const gapTxt = raw.legGapDays === 0 ? "same day" : `gap ${raw.legGapDays}d`;
+              return `${item.dataset.label}: ${fmtBps(raw.y, true)} (${raw.aLabel} ${raw.aVal.toFixed(2)}% @ ${raw.aDate} vs ${raw.bLabel} ${raw.bVal.toFixed(2)}% @ ${raw.bDate} · ${gapTxt})`;
+            },
+          },
+        };
 
         mountChart("slopeChart", {
           type: "line",
           data: {
-            labels: sub.map((r) => r.date),
             datasets: [
-              { label: "10Y − 2Y", data: s102.data, borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2.1, pointRadius: 0, pointHoverRadius: 4, spanGaps: true, tension: 0.12 },
-              { label: "10Y − 6M T-Bill", data: s106.data, borderColor: "#ef4444", backgroundColor: "#ef4444", borderWidth: 1.9, pointRadius: 0, pointHoverRadius: 4, spanGaps: true, tension: 0.12 },
-              { label: "5Y − 2Y", data: s52.data, borderColor: "#34d399", backgroundColor: "#34d399", borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 4, spanGaps: true, tension: 0.12 },
+              { label: "10Y − 2Y", data: buildSlopeSeries("SGS_10Y", "SGS_2Y", "10Y", "2Y"), borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2.1, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 8, stepped: "after", spanGaps: false, tension: 0 },
+              { label: "10Y − 6M T-Bill", data: buildSlopeSeries("SGS_10Y", "TBILL_6M", "10Y", "6M"), borderColor: "#ef4444", backgroundColor: "#ef4444", borderWidth: 1.9, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 8, stepped: "after", spanGaps: false, tension: 0 },
+              { label: "5Y − 2Y", data: buildSlopeSeries("SGS_5Y", "SGS_2Y", "5Y", "2Y"), borderColor: "#34d399", backgroundColor: "#34d399", borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 8, stepped: "after", spanGaps: false, tension: 0 },
             ],
           },
           options: {
             responsive: true, maintainAspectRatio: false,
-            interaction: { mode: "index", intersect: false },
-            plugins: basePlugins({ zeroLine: true }, (v, item) => {
-              const m = slopeMeta[item.datasetIndex]?.[item.dataIndex];
-              if (!m) return fmtBps(v, true);
-              return `${fmtBps(v, true)} (${m.aLabel} ${m.aVal.toFixed(2)}% @ ${m.aDate} vs ${m.bLabel} ${m.bVal.toFixed(2)}% @ ${m.bDate})`;
-            }),
-            scales: baseScales("Spread (bps)", "bps"),
+            interaction: { mode: "index", axis: "x", intersect: false },
+            plugins: slopePlugins,
+            scales: {
+              x: {
+                type: "linear",
+                min: xMin,
+                max: xMax,
+                afterBuildTicks: (axis) => { axis.ticks = buildDateTicks(axis.min, axis.max); },
+                ticks: {
+                  color: tv.muted,
+                  autoSkip: false,
+                  maxRotation: 0,
+                  callback: (v) => {
+                    const iso = daysToIso(v);
+                    if (spanDays >= 1400) return iso.slice(0, 4);
+                    if (spanDays >= 150) return iso.slice(0, 7);
+                    return iso.slice(5);
+                  },
+                },
+                grid: { color: tv.grid },
+              },
+              y: {
+                type: "linear",
+                grace: "2%",
+                title: { display: true, text: "Spread (bps)", color: tv.muted, font: { weight: "600", size: 11 } },
+                ticks: {
+                  color: tv.muted,
+                  maxTicksLimit: 8,
+                  callback: (v) => {
+                    const n = Math.round(Number(v));
+                    return n > 0 ? `+${n}` : `${n === 0 ? 0 : n}`;
+                  },
+                },
+                grid: { color: tv.grid },
+              },
+            },
           },
           plugins: [zeroLinePlugin],
         });
