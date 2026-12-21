@@ -891,7 +891,7 @@
             <h3 class="chart-title">Curve Slopes (bps)</h3>
             <div class="chart-note">Zero line marks flat/inverted regime</div>
           </div>
-          <div class="chart-note" style="margin-bottom:8px;">10Y–2Y, 10Y–6M T-Bill, and 5Y–2Y spreads across selected timeframe</div>
+          <div class="chart-note" style="margin-bottom:8px;">As-of latest prior auction yield per leg (10Y–2Y, 10Y–6M T-Bill, and 5Y–2Y); hover for exact auction dates</div>
           <div class="chart-wrap med"><canvas id="slopeChart"></canvas></div>
         </div>
       </div>
@@ -1576,13 +1576,18 @@
           else hi = mid - 1;
         }
         if (ans === -1) return null;
-        const item = sortedArr[ans];
-        if (maxGapDays < 30000 && isoToDays(targetDate) - isoToDays(item.date) > maxGapDays) return null;
-        const v = item[key];
-        return Number.isFinite(v) ? v : null;
+        const targetDays = maxGapDays < 30000 ? isoToDays(targetDate) : 0;
+        for (let i = ans; i >= 0; i--) {
+          const item = sortedArr[i];
+          if (maxGapDays < 30000 && targetDays - isoToDays(item.date) > maxGapDays) return null;
+          const v = item[key];
+          if (Number.isFinite(v)) return v;
+        }
+        return null;
       }
 
       function getAsOfRecord(sortedArr, targetDate, key = null) {
+        if (!sortedArr || !sortedArr.length) return null;
         let lo = 0, hi = sortedArr.length - 1, ans = -1;
         while (lo <= hi) {
           const mid = (lo + hi) >> 1;
@@ -2351,7 +2356,7 @@
           const uLast = DATA.ust[DATA.ust.length - 1];
           datasets.push({
             label: `Latest UST (${uLast.date})`,
-            data: tenors.map((t) => t.ust ? getAsOf(DATA.ust, uLast.date, t.ust) : null),
+            data: tenors.map((t) => t.ust ? getAsOf(DATA.ust, uLast.date, t.ust, 15) : null),
             borderColor: "#f43f5e", backgroundColor: "#f43f5e", borderWidth: 2, borderDash: [7, 4], pointRadius: 3, spanGaps: true, tension: 0.2,
           });
         }
@@ -2367,29 +2372,49 @@
           },
         });
 
-        // Slope history (as-of values aligned to filtered yield dates)
+        // Slope history (as-of latest prior auction yield per leg aligned to filtered yield dates)
         const fRows = filterByRange(DATA.yields, STATE.range);
         const sub = downsampleIndices(fRows.length, 420).map((i) => fRows[i]);
-        const slope = (aKey, bKey) => sub.map((r) => {
-          const a = getAsOf(DATA.yields, r.date, aKey);
-          const b = getAsOf(DATA.yields, r.date, bKey);
-          return Number.isFinite(a) && Number.isFinite(b) ? (a - b) * 100 : null;
-        });
+        const slopeSeries = (aKey, bKey, aLabel, bLabel) => {
+          const data = [];
+          const meta = [];
+          for (const r of sub) {
+            const a = getAsOfRecord(DATA.yields, r.date, aKey);
+            const b = getAsOfRecord(DATA.yields, r.date, bKey);
+            if (a && b) {
+              data.push((a.val - b.val) * 100);
+              meta.push({ aLabel, bLabel, aVal: a.val, aDate: a.date, bVal: b.val, bDate: b.date });
+            } else {
+              data.push(null);
+              meta.push(null);
+            }
+          }
+          return { data, meta };
+        };
+
+        const s102 = slopeSeries("SGS_10Y", "SGS_2Y", "10Y", "2Y");
+        const s106 = slopeSeries("SGS_10Y", "TBILL_6M", "10Y", "6M");
+        const s52 = slopeSeries("SGS_5Y", "SGS_2Y", "5Y", "2Y");
+        const slopeMeta = [s102.meta, s106.meta, s52.meta];
 
         mountChart("slopeChart", {
           type: "line",
           data: {
             labels: sub.map((r) => r.date),
             datasets: [
-              { label: "10Y − 2Y", data: slope("SGS_10Y", "SGS_2Y"), borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2.1, pointRadius: 0, spanGaps: true, tension: 0.12 },
-              { label: "10Y − 6M T-Bill", data: slope("SGS_10Y", "TBILL_6M"), borderColor: "#ef4444", backgroundColor: "#ef4444", borderWidth: 1.9, pointRadius: 0, spanGaps: true, tension: 0.12 },
-              { label: "5Y − 2Y", data: slope("SGS_5Y", "SGS_2Y"), borderColor: "#34d399", backgroundColor: "#34d399", borderWidth: 1.6, pointRadius: 0, spanGaps: true, tension: 0.12 },
+              { label: "10Y − 2Y", data: s102.data, borderColor: "#38bdf8", backgroundColor: "#38bdf8", borderWidth: 2.1, pointRadius: 0, pointHoverRadius: 4, spanGaps: true, tension: 0.12 },
+              { label: "10Y − 6M T-Bill", data: s106.data, borderColor: "#ef4444", backgroundColor: "#ef4444", borderWidth: 1.9, pointRadius: 0, pointHoverRadius: 4, spanGaps: true, tension: 0.12 },
+              { label: "5Y − 2Y", data: s52.data, borderColor: "#34d399", backgroundColor: "#34d399", borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 4, spanGaps: true, tension: 0.12 },
             ],
           },
           options: {
             responsive: true, maintainAspectRatio: false,
             interaction: { mode: "index", intersect: false },
-            plugins: basePlugins({ zeroLine: true }, (v) => fmtBps(v, true)),
+            plugins: basePlugins({ zeroLine: true }, (v, item) => {
+              const m = slopeMeta[item.datasetIndex]?.[item.dataIndex];
+              if (!m) return fmtBps(v, true);
+              return `${fmtBps(v, true)} (${m.aLabel} ${m.aVal.toFixed(2)}% @ ${m.aDate} vs ${m.bLabel} ${m.bVal.toFixed(2)}% @ ${m.bDate})`;
+            }),
             scales: baseScales("Spread (bps)", "bps"),
           },
           plugins: [zeroLinePlugin],
