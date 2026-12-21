@@ -230,7 +230,9 @@
   <script>
     const WM_KEY = "pf_wm_unlocked_v1";
     const THEME_KEY = "pf_theme_v1";
-    const SECRET_CODE = "PF-OPEN-2026"; // Replace before production use
+    const WM_SALT = "pf-wm-2026:";
+    // Replace with the lowercase SHA-256 hex digest of (WM_SALT + your secret code)
+    const WM_HASH_HEX = "<YOUR_SHA256_HEX_OF_SALT_PLUS_CODE>";
     const FALLBACK_YEAR = 2026;
     const FALLBACK_DATE = "2026-12-21";
 
@@ -281,31 +283,27 @@
       renderWatermark();
     }
 
-    function promptWatermarkUnlock() {
-      const currentlyUnlocked = localStorage.getItem(WM_KEY) === "1";
-      if (currentlyUnlocked) {
-        const relock = confirm("Watermark is currently unlocked. Re-enable watermark?");
-        if (relock) {
-          localStorage.removeItem(WM_KEY);
-          renderWatermark();
-        }
-        return;
+    async function sha256Hex(text) {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error("Web Crypto unavailable");
       }
-      const input = prompt("Enter unlock code:");
-      if (input === null) return;
-      if (window.pfUnlockWatermark(input.trim())) {
-        alert("Watermark unlocked for this browser.");
-      } else {
-        alert("Invalid code.");
-      }
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
     }
 
-    // Secret-code unlock / lock hooks for index.html
-    window.pfUnlockWatermark = function (code) {
-      if (code === SECRET_CODE) {
-        localStorage.setItem(WM_KEY, "1");
-        renderWatermark();
-        return true;
+    // Async SHA-256 unlock / lock hooks for index.html
+    window.pfUnlockWatermark = async function (code) {
+      if (typeof code !== "string" || !code.length) return false;
+      if (!/^[0-9a-f]{64}$/i.test(WM_HASH_HEX)) return false;
+      try {
+        const digest = await sha256Hex(WM_SALT + code);
+        if (digest === WM_HASH_HEX.toLowerCase()) {
+          localStorage.setItem(WM_KEY, "1");
+          renderWatermark();
+          return true;
+        }
+      } catch (_) {
+        return false;
       }
       return false;
     };
@@ -314,6 +312,25 @@
       localStorage.removeItem(WM_KEY);
       renderWatermark();
     };
+
+    async function promptWatermarkUnlock() {
+      const currentlyUnlocked = localStorage.getItem(WM_KEY) === "1";
+      if (currentlyUnlocked) {
+        const relock = confirm("Watermark is currently unlocked. Re-enable watermark?");
+        if (relock) {
+          window.pfLockWatermark();
+        }
+        return;
+      }
+      const input = prompt("Enter unlock code:");
+      if (input === null) return;
+      const ok = await window.pfUnlockWatermark(input.trim());
+      if (ok) {
+        alert("Watermark unlocked for this browser.");
+      } else {
+        alert("Invalid code.");
+      }
+    }
 
     // Subtle 5-click trigger on the footer dot (intended for index.html)
     let gateClicks = 0;
