@@ -1,28 +1,82 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark-emerald">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Daily Update — PF Market Data</title>
-  <link
-    rel="icon"
-    type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b111e'/%3E%3Crect x='6' y='6' width='52' height='52' rx='11' fill='none' stroke='%2325334d' stroke-width='2.5'/%3E%3Ctext x='32' y='44' text-anchor='middle' fill='%2334d399' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-size='36' font-weight='700'%3E%24%3C/text%3E%3C/svg%3E"
-  />
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
+  <script>
+    const THEME_KEY = "pf_theme_v1";
+
+    function readSavedTheme() {
+      try {
+        return localStorage.getItem(THEME_KEY) === "spring" ? "spring" : "dark-emerald";
+      } catch (_) {
+        return "dark-emerald";
+      }
+    }
+
+    function updateSeasonalFavicon() {
+      const favicon = document.getElementById("favicon");
+      if (!favicon) return;
+
+      const isSpringTheme = document.documentElement.getAttribute("data-theme") === "spring";
+      const prefix = isSpringTheme ? "./pix/icon-pastel-" : "./pix/icon-";
+
+      const month = new Date().getMonth(); // 0 = Jan, 11 = Dec
+      let quarterIcon = "base.jpeg";
+      if (month >= 0 && month <= 2) quarterIcon = "spring.jpeg";
+      else if (month >= 3 && month <= 5) quarterIcon = "summer.jpeg";
+      else if (month >= 6 && month <= 8) quarterIcon = "autumn.jpeg";
+      else if (month >= 9 && month <= 11) quarterIcon = "winter.jpeg";
+
+      const nextHref = `${prefix}${quarterIcon}`;
+      if (favicon.getAttribute("href") !== nextHref) {
+        favicon.setAttribute("href", nextHref);
+      }
+    }
+
+    document.documentElement.setAttribute("data-theme", readSavedTheme());
+    updateSeasonalFavicon();
+
+    const themeFaviconObserver = new MutationObserver(mutations => {
+      for (const m of mutations) {
+        if (m.attributeName === "data-theme") {
+          updateSeasonalFavicon();
+          break;
+        }
+      }
+    });
+    themeFaviconObserver.observe(document.documentElement, { attributes: true });
+    window.addEventListener("DOMContentLoaded", updateSeasonalFavicon);
+  </script>
   <style>
     :root {
+      /* Theme 1: Dark Emerald (Default) */
+      --color-scheme: dark;
       --bg: #0b111e;
       --surface: #131c2e;
       --surface-2: #19243b;
       --surface-3: #1e2b45;
       --border: #25334d;
+      --row-border: rgba(37, 51, 77, 0.7);
+      --cell-border: rgba(37, 51, 77, 0.55);
+      --controls-bg: rgba(25, 36, 59, 0.55);
+      --month-merged-bg: rgba(25, 36, 59, 0.35);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
+      --accent-text: #38bdf8;
+      --accent-btn: #38bdf8;
+      --accent-btn-hover: #0ea5e9;
+      --accent-ink: #06101d;
+      --accent-hover-text: #ffffff;
+      --accent-soft-hover: rgba(56, 189, 248, 0.18);
       --pill-bg: rgba(56, 189, 248, 0.12);
+      --pill-hover-bg: rgba(56, 189, 248, 0.22);
       --pill-border: rgba(56, 189, 248, 0.3);
       --code-bg: rgba(148, 163, 184, 0.14);
+      --code-text: #e2e8f0;
       --ok: #34d399;
       --ok-bg: rgba(52, 211, 153, 0.14);
       --warn: #fbbf24;
@@ -30,6 +84,57 @@
       --err: #f87171;
       --err-bg: rgba(248, 113, 113, 0.14);
       --sort-col-bg: rgba(56, 189, 248, 0.08);
+      --sort-col-text: #e0f2fe;
+      --sort-head-hover: rgba(56, 189, 248, 0.14);
+      --sort-head-active: rgba(56, 189, 248, 0.16);
+      --row-selected-bg: rgba(56, 189, 248, 0.11);
+      --row-hover-bg: rgba(56, 189, 248, 0.05);
+      --row-selected-hover-bg: rgba(56, 189, 248, 0.16);
+      --blank-cell-bg: rgba(251, 191, 36, 0.06);
+      --toast-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Theme 2: Spring Pastel */
+    html[data-theme="spring"] {
+      --color-scheme: light;
+      --bg: #f4f9f6;
+      --surface: #ffffff;
+      --surface-2: #eaf4ef;
+      --surface-3: #dcece4;
+      --border: #cfe3d8;
+      --row-border: rgba(169, 199, 184, 0.72);
+      --cell-border: rgba(169, 199, 184, 0.52);
+      --controls-bg: rgba(234, 244, 239, 0.85);
+      --month-merged-bg: rgba(220, 236, 228, 0.55);
+      --text: #1f332d;
+      --muted: #4f6860;
+      --accent: #4ea89d;
+      --accent-text: #1d6b62;
+      --accent-btn: #2d7d73;
+      --accent-btn-hover: #23655d;
+      --accent-ink: #ffffff;
+      --accent-hover-text: #144943;
+      --accent-soft-hover: rgba(78, 168, 157, 0.2);
+      --pill-bg: rgba(126, 196, 176, 0.22);
+      --pill-hover-bg: rgba(78, 168, 157, 0.3);
+      --pill-border: rgba(78, 168, 157, 0.45);
+      --code-bg: rgba(91, 115, 107, 0.14);
+      --code-text: #1f332d;
+      --ok: #1d7a59;
+      --ok-bg: rgba(46, 158, 119, 0.15);
+      --warn: #945f00;
+      --warn-bg: rgba(217, 145, 24, 0.16);
+      --err: #b53650;
+      --err-bg: rgba(217, 114, 134, 0.17);
+      --sort-col-bg: rgba(78, 168, 157, 0.12);
+      --sort-col-text: #154038;
+      --sort-head-hover: rgba(78, 168, 157, 0.18);
+      --sort-head-active: rgba(78, 168, 157, 0.22);
+      --row-selected-bg: rgba(78, 168, 157, 0.14);
+      --row-hover-bg: rgba(78, 168, 157, 0.08);
+      --row-selected-hover-bg: rgba(78, 168, 157, 0.2);
+      --blank-cell-bg: rgba(217, 145, 24, 0.11);
+      --toast-shadow: 0 10px 25px rgba(31, 51, 45, 0.18);
     }
 
     * {
@@ -47,6 +152,7 @@
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .container {
@@ -84,15 +190,16 @@
       height: 40px;
       border-radius: 10px;
       text-decoration: none;
-      color: #ffffff;
+      color: var(--text);
       background: var(--surface);
       border: 1px solid var(--border);
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
     .home-link:hover {
       background: var(--surface-2);
       border-color: var(--accent);
+      color: var(--accent-text);
     }
 
     .badge {
@@ -103,7 +210,7 @@
       font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--accent);
+      color: var(--accent-text);
       background: var(--pill-bg);
       border: 1px solid var(--pill-border);
       margin-bottom: 14px;
@@ -130,7 +237,7 @@
       border-radius: 6px;
       font-size: 0.88em;
       font-weight: 600;
-      color: var(--accent);
+      color: var(--accent-text);
       background: var(--pill-bg);
       border: 1px solid var(--pill-border);
       text-decoration: none;
@@ -138,9 +245,9 @@
     }
 
     .table-shortcut:hover {
-      background: rgba(56, 189, 248, 0.22);
+      background: var(--pill-hover-bg);
       border-color: var(--accent);
-      color: #ffffff;
+      color: var(--accent-hover-text);
     }
 
     code {
@@ -149,7 +256,7 @@
       padding: 2px 6px;
       border-radius: 6px;
       background: var(--code-bg);
-      color: #e2e8f0;
+      color: var(--code-text);
     }
 
     .toolbar-meta {
@@ -171,7 +278,7 @@
     }
 
     .btn:hover:not(:disabled) {
-      background: rgba(56, 189, 248, 0.18);
+      background: var(--accent-soft-hover);
       border-color: var(--accent);
     }
 
@@ -179,21 +286,32 @@
       transform: translateY(1px);
     }
 
-    .btn.primary {
-      background: var(--accent);
+    .btn.theme-toggle {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .btn.theme-toggle:hover:not(:disabled) {
+      background: var(--surface-2);
       border-color: var(--accent);
-      color: #06101d;
+      color: var(--accent-text);
+    }
+
+    .btn.primary {
+      background: var(--accent-btn);
+      border-color: var(--accent-btn);
+      color: var(--accent-ink);
     }
 
     .btn.primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
+      background: var(--accent-btn-hover);
+      border-color: var(--accent-btn-hover);
     }
 
     .btn.active-filter {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #06101d;
+      background: var(--accent-btn);
+      border-color: var(--accent-btn);
+      color: var(--accent-ink);
     }
 
     .btn.row-btn {
@@ -241,7 +359,7 @@
       gap: 12px;
       margin-bottom: 12px;
       padding: 10px 12px;
-      background: rgba(25, 36, 59, 0.55);
+      background: var(--controls-bg);
       border: 1px solid var(--border);
       border-radius: 10px;
     }
@@ -284,7 +402,7 @@
     }
 
     .date-ctrl {
-      color-scheme: dark;
+      color-scheme: var(--color-scheme);
     }
 
     .select-ctrl:focus,
@@ -349,7 +467,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      color: var(--accent);
+      color: var(--accent-text);
       text-decoration: none;
       font-size: 0.82rem;
       font-weight: 600;
@@ -357,7 +475,7 @@
     }
 
     .back-to-top:hover {
-      color: #ffffff;
+      color: var(--text);
       text-decoration: underline;
     }
 
@@ -417,7 +535,7 @@
     .mini-pill.col {
       background: var(--pill-bg);
       border: 1px solid var(--pill-border);
-      color: var(--accent);
+      color: var(--accent-text);
     }
 
     .mini-pill.ok {
@@ -455,7 +573,7 @@
     th, td {
       padding: 8px 11px;
       text-align: left;
-      border-bottom: 1px solid rgba(37, 51, 77, 0.7);
+      border-bottom: 1px solid var(--row-border);
       white-space: nowrap;
     }
 
@@ -475,17 +593,17 @@
 
     th.sortable:hover {
       color: var(--text);
-      background: rgba(56, 189, 248, 0.14);
+      background: var(--sort-head-hover);
     }
 
     th.sorted-active {
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent-text);
+      background: var(--sort-head-active);
     }
 
     td.sorted-col {
       background: var(--sort-col-bg);
-      color: #e0f2fe;
+      color: var(--sort-col-text);
       font-weight: 600;
     }
 
@@ -498,7 +616,7 @@
 
     th.sorted-active .sort-arrow {
       opacity: 1;
-      color: var(--accent);
+      color: var(--accent-text);
     }
 
     tbody tr:last-child td {
@@ -550,8 +668,8 @@
 
     .cash-matrix-table th,
     .cash-matrix-table td {
-      border-right: 1px solid rgba(37, 51, 77, 0.55);
-      border-bottom: 1px solid rgba(37, 51, 77, 0.7);
+      border-right: 1px solid var(--cell-border);
+      border-bottom: 1px solid var(--row-border);
     }
 
     .cash-matrix-table th:last-child,
@@ -580,7 +698,7 @@
 
     .cash-matrix-table thead th.nav-banner-cell {
       background: var(--surface-3);
-      color: var(--accent);
+      color: var(--accent-text);
       text-align: center;
     }
 
@@ -627,7 +745,7 @@
     .row-select-cb {
       width: 15px;
       height: 15px;
-      accent-color: var(--accent);
+      accent-color: var(--accent-btn);
       cursor: pointer;
       vertical-align: middle;
     }
@@ -673,7 +791,7 @@
       vertical-align: middle;
       font-weight: 700;
       color: var(--text);
-      background: rgba(25, 36, 59, 0.35);
+      background: var(--month-merged-bg);
       border-bottom: 1px solid var(--border);
     }
 
@@ -682,19 +800,19 @@
     }
 
     .cash-matrix-table tbody tr.row-selected td {
-      background: rgba(56, 189, 248, 0.11);
+      background: var(--row-selected-bg);
     }
 
     .cash-matrix-table tbody tr:hover td:not(.month-merged) {
-      background: rgba(56, 189, 248, 0.05);
+      background: var(--row-hover-bg);
     }
 
     .cash-matrix-table tbody tr.row-selected:hover td {
-      background: rgba(56, 189, 248, 0.16);
+      background: var(--row-selected-hover-bg);
     }
 
     .cash-matrix-table tbody td.blank-cell {
-      background: rgba(251, 191, 36, 0.06);
+      background: var(--blank-cell-bg);
     }
 
     .cash-matrix-table tbody tr:last-child td {
@@ -769,7 +887,7 @@
       color: var(--text);
       font-size: 0.86rem;
       font-weight: 600;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      box-shadow: var(--toast-shadow);
       opacity: 0;
       transform: translateY(8px);
       pointer-events: none;
@@ -780,6 +898,19 @@
     .toast.show {
       opacity: 1;
       transform: translateY(0);
+    }
+
+    .page-footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
   </style>
 </head>
@@ -794,6 +925,7 @@
       <div class="topbar-right">
         <span class="toolbar-meta" id="page-loaded-at">Loading latest data…</span>
         <div class="btn-group">
+          <button class="btn theme-toggle" id="themeToggle" type="button" aria-label="Toggle color theme" aria-pressed="false">Theme: Dark Emerald</button>
           <button class="btn" id="expand-all-btn" type="button">Expand All</button>
           <button class="btn" id="collapse-all-btn" type="button">Collapse All</button>
           <button class="btn" id="refresh-btn" type="button">Refresh Data</button>
@@ -939,13 +1071,13 @@
         </div>
       </article>
 
-      <!-- 3. Cash Funds (PF.xlsx matrix format with Start Date filter + Col C-G bulk and per-column copy buttons) -->
+      <!-- 3. Cash Funds (Workbook matrix format with Start Date filter + Col C-G bulk and per-column copy buttons) -->
       <article class="section-card" id="sec-cash">
         <div class="section-head">
           <div>
             <h2 class="section-title">Cash Funds</h2>
             <p class="section-sub">
-              Matches the <code>PF.xlsx</code> layout (Columns <code>C–G</code>). Bulk copy exports Columns <code>C–G</code> only so Excel's merged <code>Month</code> column is never overwritten; blank cells stay blank.
+              Matches your workbook layout (Columns <code>C–G</code>). Bulk copy exports Columns <code>C–G</code> only so Excel's merged <code>Month</code> column is never overwritten; blank cells stay blank.
             </p>
             <p class="section-sub">
               <a class="back-to-top" href="#top" aria-label="Back to Top">
@@ -1161,11 +1293,56 @@
         </div>
       </article>
     </section>
+
+    <footer class="page-footer">
+      <span>PF Market Data Daily Copy Console</span>
+      <span>Date Rendered: <span id="date-rendered">2026-12-21</span></span>
+    </footer>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
+    function applyTheme(theme, persist = true) {
+      const next = theme === "spring" ? "spring" : "dark-emerald";
+      document.documentElement.setAttribute("data-theme", next);
+      if (persist) {
+        try {
+          localStorage.setItem(THEME_KEY, next);
+        } catch (_) {
+          // Ignore storage errors in restricted contexts
+        }
+      }
+      const toggleBtn = document.getElementById("themeToggle");
+      if (toggleBtn) {
+        toggleBtn.textContent = next === "spring" ? "Theme: Spring Pastel" : "Theme: Dark Emerald";
+        toggleBtn.setAttribute("aria-pressed", String(next === "spring"));
+      }
+      updateSeasonalFavicon();
+    }
+
+    function updateDateRendered() {
+      const el = document.getElementById("date-rendered");
+      if (!el) return;
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      el.textContent = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      applyTheme(cur === "spring" ? "dark-emerald" : "spring", true);
+    });
+
+    window.addEventListener("storage", e => {
+      if (e.key === THEME_KEY) {
+        applyTheme(e.newValue === "spring" ? "spring" : "dark-emerald", false);
+      }
+    });
+
+    applyTheme(readSavedTheme(), false);
+    updateDateRendered();
+
     const CANDIDATE_PATHS = {
       fd: [
         "../data/history/FD_Quotes.csv",
@@ -1991,7 +2168,7 @@
       renderFdView();
     }
 
-    /* ---------------- 3. Cash Funds (PF.xlsx matrix format) ---------------- */
+    /* ---------------- 3. Cash Funds (workbook matrix format) ---------------- */
     function resolveCashFundsMetadata(metaRows) {
       return DEFAULT_CASH_FUNDS.map(def => {
         const match = metaRows.find(r => {
@@ -2236,7 +2413,7 @@
       btnAll.disabled = false;
       btnToggle.disabled = false;
 
-      // Group consecutive rows by Month for rowspan mirroring PF.xlsx
+      // Group consecutive rows by Month for rowspan mirroring workbook layout
       const multiYear = new Set(visible.map(r => r.isoDate.slice(0, 4))).size > 1;
       const groups = [];
       for (const r of visible) {
