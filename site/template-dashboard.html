@@ -231,8 +231,8 @@
     const WM_KEY = "pf_wm_unlocked_v1";
     const THEME_KEY = "pf_theme_v1";
     const WM_SALT = "pf-wm-2026:";
-    // Replace with the lowercase SHA-256 hex digest of (WM_SALT + your secret code)
-    const WM_HASH_HEX = "<YOUR_SHA256_HEX_OF_SALT_PLUS_CODE>";
+    // SHA-256 hex digest of (WM_SALT + "1234567") — verify with CLI/DevTools before deploy
+    const WM_HASH_HEX = "e8d955e6be5854ef9b974e6ae271c5f93e7a4803c2a190a401809e5407978f3c";
     const FALLBACK_YEAR = 2026;
     const FALLBACK_DATE = "2026-12-21";
 
