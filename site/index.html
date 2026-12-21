@@ -4,9 +4,52 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Personal Finance Dashboards</title>
-  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
+  <script>
+    (function () {
+      const THEME_KEY = "pf_theme_v1";
+
+      function resolveQuarterSuffix() {
+        const month = new Date().getMonth(); // 0 = Jan .. 11 = Dec
+        if (month <= 2) return "spring.jpeg";
+        if (month <= 5) return "summer.jpeg";
+        if (month <= 8) return "autumn.jpeg";
+        return "winter.jpeg";
+      }
+
+      function syncFavicon() {
+        const link = document.getElementById("favicon");
+        if (!link) return;
+        const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
+        const prefix = isSpring ? "./pix/icon-pastel-" : "./pix/icon-";
+        link.href = `${prefix}${resolveQuarterSuffix()}`;
+      }
+
+      let savedTheme = "dark-emerald";
+      try {
+        const stored = localStorage.getItem(THEME_KEY);
+        if (stored === "spring" || stored === "dark-emerald") {
+          savedTheme = stored;
+        }
+      } catch (_) {
+        savedTheme = "dark-emerald";
+      }
+
+      document.documentElement.setAttribute("data-theme", savedTheme);
+      syncFavicon();
+
+      window.addEventListener("DOMContentLoaded", syncFavicon);
+      new MutationObserver((mutations) => {
+        if (mutations.some((m) => m.attributeName === "data-theme")) {
+          syncFavicon();
+        }
+      }).observe(document.documentElement, { attributes: true });
+    })();
+  </script>
   <style>
-    :root {
+    :root,
+    html[data-theme="dark-emerald"] {
+      color-scheme: dark;
       --bg: #0b111e;
       --surface: #131c2e;
       --surface-2: #19243b;
@@ -14,10 +57,39 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --accent-text: #38bdf8;
       --pill-bg: rgba(56, 189, 248, 0.12);
       --pill-border: rgba(56, 189, 248, 0.3);
       --code-bg: rgba(148, 163, 184, 0.14);
+      --code-text: #e2e8f0;
       --ok: #34d399;
+      --ok-text: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.14);
+      --return-hover-bg: rgba(56, 189, 248, 0.08);
+      --card-shadow: none;
+      --card-shadow-hover: none;
+    }
+
+    html[data-theme="spring"] {
+      color-scheme: light;
+      --bg: #f4f9f6;
+      --surface: #ffffff;
+      --surface-2: #eaf4ef;
+      --border: #cbe0d6;
+      --text: #1f332d;
+      --muted: #527066;
+      --accent: #4ea89d;
+      --accent-text: #246f66;
+      --pill-bg: rgba(78, 168, 157, 0.14);
+      --pill-border: rgba(78, 168, 157, 0.4);
+      --code-bg: rgba(31, 51, 45, 0.08);
+      --code-text: #1f332d;
+      --ok: #2e9e77;
+      --ok-text: #1e7255;
+      --ok-bg: rgba(46, 158, 119, 0.14);
+      --return-hover-bg: rgba(78, 168, 157, 0.14);
+      --card-shadow: 0 2px 8px rgba(31, 51, 45, 0.05);
+      --card-shadow-hover: 0 6px 16px rgba(31, 51, 45, 0.1);
     }
 
     html {
@@ -43,6 +115,15 @@
       margin: 0 auto;
     }
 
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
     .badge {
       display: inline-block;
       padding: 6px 14px;
@@ -51,10 +132,44 @@
       font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--accent);
+      color: var(--accent-text);
       background: var(--pill-bg);
       border: 1px solid var(--pill-border);
-      margin-bottom: 16px;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .theme-toggle:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .theme-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent) 50%, var(--ok) 50%);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
     }
 
     h1 {
@@ -78,7 +193,7 @@
       padding: 2px 7px;
       border-radius: 6px;
       background: var(--code-bg);
-      color: #e2e8f0;
+      color: var(--code-text);
     }
 
     .section-nav {
@@ -91,6 +206,7 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
+      box-shadow: var(--card-shadow);
     }
 
     .section-nav-label {
@@ -118,7 +234,7 @@
 
     .jump-link:hover {
       border-color: var(--accent);
-      color: var(--accent);
+      color: var(--accent-text);
       background: var(--pill-bg);
     }
 
@@ -156,8 +272,8 @@
     }
 
     .return-top-link:hover {
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.08);
+      color: var(--accent-text);
+      background: var(--return-hover-bg);
     }
 
     .return-top-link svg {
@@ -193,7 +309,8 @@
       padding: 20px;
       text-decoration: none;
       color: var(--text);
-      transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
       min-width: 0;
     }
 
@@ -201,6 +318,7 @@
       transform: translateY(-2px);
       border-color: var(--accent);
       background: var(--surface-2);
+      box-shadow: var(--card-shadow-hover);
     }
 
     .dash-status {
@@ -210,8 +328,8 @@
       font-weight: 600;
       padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(52, 211, 153, 0.14);
-      color: var(--ok);
+      background: var(--ok-bg);
+      color: var(--ok-text);
       margin-bottom: 10px;
     }
 
@@ -231,7 +349,20 @@
     .dash-link {
       font-size: 0.85rem;
       font-weight: 600;
-      color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .site-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-top: 34px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
     }
 
     @media (max-width: 600px) {
@@ -247,7 +378,14 @@
 </head>
 <body>
   <main class="container" id="top">
-    <div class="badge">Automated Market Monitor</div>
+    <div class="top-row">
+      <div class="badge">Automated Market Monitor</div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Spring Pastel theme" aria-pressed="false">
+        <span class="theme-swatch" aria-hidden="true"></span>
+        <span id="themeToggleLabel">Theme: Dark Emerald</span>
+      </button>
+    </div>
+
     <h1>Personal Finance Dashboards</h1>
     <p class="subtitle">
       Interactive views backed by scheduled GitHub Actions workflows and historical series in
@@ -269,12 +407,12 @@
     <section class="section-block" id="sec-1" aria-label="Section #1 - SG/US Govt. Securities">
       <div class="section-header">
         <h2 class="section-heading">Section #1 - SG/US Govt. Securities</h2>
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+        <a class="return-top-link" href="#top" aria-label="Back to top of page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 6v8a5 5 0 0 0 10 0V5" />
             <path d="M13 9l4-4 4 4" />
           </svg>
-          Return to Top
+          Back to Top
         </a>
       </div>
       <div class="dash-grid">
@@ -305,12 +443,12 @@
     <section class="section-block" id="sec-2" aria-label="Section #2 - SG/US Interest Rates">
       <div class="section-header">
         <h2 class="section-heading">Section #2 - SG/US Interest Rates</h2>
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+        <a class="return-top-link" href="#top" aria-label="Back to top of page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 6v8a5 5 0 0 0 10 0V5" />
             <path d="M13 9l4-4 4 4" />
           </svg>
-          Return to Top
+          Back to Top
         </a>
       </div>
       <div class="dash-grid">
@@ -341,12 +479,12 @@
     <section class="section-block" id="sec-3" aria-label="Section #3 - Commodities">
       <div class="section-header">
         <h2 class="section-heading">Section #3 - Commodities</h2>
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+        <a class="return-top-link" href="#top" aria-label="Back to top of page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 6v8a5 5 0 0 0 10 0V5" />
             <path d="M13 9l4-4 4 4" />
           </svg>
-          Return to Top
+          Back to Top
         </a>
       </div>
       <div class="dash-grid">
@@ -377,12 +515,12 @@
     <section class="section-block" id="sec-4" aria-label="Section #4 - CPI (SG / US)">
       <div class="section-header">
         <h2 class="section-heading">Section #4 - CPI (SG / US)</h2>
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+        <a class="return-top-link" href="#top" aria-label="Back to top of page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 6v8a5 5 0 0 0 10 0V5" />
             <path d="M13 9l4-4 4 4" />
           </svg>
-          Return to Top
+          Back to Top
         </a>
       </div>
       <div class="dash-grid">
@@ -413,12 +551,12 @@
     <section class="section-block" id="sec-5" aria-label="Section #5 - FOREX (USDSGD / SGD/MYR)">
       <div class="section-header">
         <h2 class="section-heading">Section #5 - FOREX (USDSGD / SGD/MYR)</h2>
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+        <a class="return-top-link" href="#top" aria-label="Back to top of page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 6v8a5 5 0 0 0 10 0V5" />
             <path d="M13 9l4-4 4 4" />
           </svg>
-          Return to Top
+          Back to Top
         </a>
       </div>
       <div class="dash-grid dash-grid-2col">
@@ -460,12 +598,12 @@
     <section class="section-block" id="sec-6" aria-label="Section #6 - SGD Cash Management / SGD &amp; USD FD Quotes / SGD Money Market Funds">
       <div class="section-header">
         <h2 class="section-heading">Section #6 - SGD Cash Management / SGD &amp; USD FD Quotes / SGD Money Market Funds</h2>
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+        <a class="return-top-link" href="#top" aria-label="Back to top of page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 6v8a5 5 0 0 0 10 0V5" />
             <path d="M13 9l4-4 4 4" />
           </svg>
-          Return to Top
+          Back to Top
         </a>
       </div>
       <div class="dash-grid">
@@ -496,12 +634,12 @@
     <section class="section-block" id="sec-7" aria-label="Section #7 - Equities, Income &amp; Digital Assets">
       <div class="section-header">
         <h2 class="section-heading">Section #7 - Equities, Income &amp; Digital Assets</h2>
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+        <a class="return-top-link" href="#top" aria-label="Back to top of page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 6v8a5 5 0 0 0 10 0V5" />
             <path d="M13 9l4-4 4 4" />
           </svg>
-          Return to Top
+          Back to Top
         </a>
       </div>
       <div class="dash-grid dash-grid-2col">
@@ -554,12 +692,12 @@
     <section class="section-block" id="sec-8" aria-label="Section #8 - Cross-Asset &amp; Macro Allocation Models">
       <div class="section-header">
         <h2 class="section-heading">Section #8 - Cross-Asset &amp; Macro Allocation Models</h2>
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+        <a class="return-top-link" href="#top" aria-label="Back to top of page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 6v8a5 5 0 0 0 10 0V5" />
             <path d="M13 9l4-4 4 4" />
           </svg>
-          Return to Top
+          Back to Top
         </a>
       </div>
       <div class="dash-grid dash-grid-2col">
@@ -597,6 +735,82 @@
         </a>
       </div>
     </section>
+
+    <footer class="site-footer">
+      <span>Personal Finance Dashboards</span>
+      <span id="dateRendered">Date Rendered: &mdash;</span>
+    </footer>
   </main>
+
+  <script>
+    (function () {
+      const THEME_KEY = "pf_theme_v1";
+      const toggleBtn = document.getElementById("themeToggle");
+      const toggleLabel = document.getElementById("themeToggleLabel");
+      const dateRenderedEl = document.getElementById("dateRendered");
+
+      function getCurrentTheme() {
+        return document.documentElement.getAttribute("data-theme") === "spring"
+          ? "spring"
+          : "dark-emerald";
+      }
+
+      function syncThemeButton() {
+        if (!toggleBtn || !toggleLabel) return;
+        const isSpring = getCurrentTheme() === "spring";
+        toggleLabel.textContent = isSpring ? "Theme: Spring Pastel" : "Theme: Dark Emerald";
+        toggleBtn.setAttribute("aria-pressed", String(isSpring));
+        toggleBtn.setAttribute(
+          "aria-label",
+          isSpring ? "Switch to Dark Emerald theme" : "Switch to Spring Pastel theme"
+        );
+        toggleBtn.setAttribute(
+          "title",
+          isSpring ? "Switch to Dark Emerald" : "Switch to Spring Pastel"
+        );
+      }
+
+      function applyTheme(theme) {
+        const normalized = theme === "spring" ? "spring" : "dark-emerald";
+        document.documentElement.setAttribute("data-theme", normalized);
+        try {
+          localStorage.setItem(THEME_KEY, normalized);
+        } catch (_) {
+          // Ignore storage quota / privacy-mode errors
+        }
+        syncThemeButton();
+      }
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", () => {
+          const next = getCurrentTheme() === "spring" ? "dark-emerald" : "spring";
+          applyTheme(next);
+        });
+      }
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === THEME_KEY) {
+          const incoming = e.newValue === "spring" ? "spring" : "dark-emerald";
+          document.documentElement.setAttribute("data-theme", incoming);
+          syncThemeButton();
+        }
+      });
+
+      if (dateRenderedEl) {
+        const rendered = new Date().toLocaleString("en-SG", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+          timeZoneName: "short",
+        });
+        dateRenderedEl.textContent = `Date Rendered: ${rendered}`;
+      }
+
+      syncThemeButton();
+    })();
+  </script>
 </body>
 </html>
