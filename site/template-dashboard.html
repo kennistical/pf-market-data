@@ -21,7 +21,6 @@
       --flat: #94a3b8;
       --pill-bg: rgba(56, 189, 248, 0.12);
       --pill-border: rgba(56, 189, 248, 0.32);
-      --wm-color: rgba(148, 163, 184, 0.055);
       --grid-color: rgba(148, 163, 184, 0.14);
 
       /* Standardized Type Scale */
@@ -33,7 +32,7 @@
       --radius: 14px;
     }
 
-    /* Theme 2: Spring Pastel (Wired for Set 2) */
+    /* Theme 2: Spring Pastel */
     html[data-theme="spring"] {
       --bg: #f4f9f6;
       --surface: #ffffff;
@@ -48,7 +47,6 @@
       --flat: #6b827a;
       --pill-bg: rgba(126, 196, 176, 0.22);
       --pill-border: rgba(78, 168, 157, 0.4);
-      --wm-color: rgba(91, 115, 107, 0.06);
       --grid-color: rgba(91, 115, 107, 0.16);
     }
 
@@ -61,23 +59,10 @@
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
-      position: relative;
       overflow-x: hidden;
     }
 
-    /* Faint Screenshot-Deterrent Watermark Layer */
-    .watermark-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 999;
-      opacity: 1;
-      transition: opacity 0.2s ease;
-      background-repeat: repeat;
-    }
-    body.wm-off .watermark-layer { opacity: 0; }
-
-    .container { max-width: 1180px; margin: 0 auto; position: relative; z-index: 1; }
+    .container { max-width: 1180px; margin: 0 auto; }
 
     .top-bar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -148,20 +133,9 @@
       font-size: var(--fs-meta);
       color: var(--muted);
     }
-    .footer-right { display: inline-flex; align-items: center; gap: 8px; }
-    .wm-gate {
-      display: inline-block;
-      cursor: pointer;
-      opacity: 0.35;
-      user-select: none;
-      padding: 0 4px;
-    }
-    .wm-gate:hover { opacity: 0.8; color: var(--accent); }
   </style>
 </head>
 <body id="top">
-  <div class="watermark-layer" id="watermarkLayer" aria-hidden="true"></div>
-
   <div class="container">
     <div class="top-bar">
       <div class="title-group">
@@ -219,21 +193,13 @@
     </section>
 
     <footer>
-      <span>pf-market-data · Subject-level reporting only · <span id="wmStatusLabel">Watermark: Active</span></span>
-      <span class="footer-right">
-        <span id="dateRendered">Date Rendered: 2026-12-21</span>
-        <span class="wm-gate" id="wmGate" title="" aria-hidden="true">·</span>
-      </span>
+      <span>pf-market-data · Subject-level reporting only</span>
+      <span id="dateRendered">Date Rendered: 2026-12-21</span>
     </footer>
   </div>
 
   <script>
-    const WM_KEY = "pf_wm_unlocked_v1";
     const THEME_KEY = "pf_theme_v1";
-    const WM_SALT = "pf-wm-2026:";
-    // SHA-256 hex digest of (WM_SALT + "1234567") — verify with CLI/DevTools before deploy
-    const WM_HASH_HEX = "e8d955e6be5854ef9b974e6ae271c5f93e7a4803c2a190a401809e5407978f3c";
-    const FALLBACK_YEAR = 2026;
     const FALLBACK_DATE = "2026-12-21";
 
     function formatRenderedDate() {
@@ -247,119 +213,20 @@
       return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
     }
 
-    function renderFooterMeta() {
-      const unlocked = localStorage.getItem(WM_KEY) === "1";
-      const dateEl = document.getElementById("dateRendered");
-      const statusEl = document.getElementById("wmStatusLabel");
-      if (dateEl) dateEl.textContent = `Date Rendered: ${formatRenderedDate()}`;
-      if (statusEl) statusEl.textContent = unlocked ? "Watermark: Unlocked" : "Watermark: Active";
-    }
-
-    function renderWatermark() {
-      const layer = document.getElementById("watermarkLayer");
-      const unlocked = localStorage.getItem(WM_KEY) === "1";
-      document.body.classList.toggle("wm-off", unlocked);
-      renderFooterMeta();
-      if (unlocked) {
-        layer.style.backgroundImage = "none";
-        return;
-      }
-
-      const color = getComputedStyle(document.documentElement).getPropertyValue("--wm-color").trim();
-      const year = new Date().getFullYear() || FALLBACK_YEAR;
-      const label = `Kennistical ${year}`;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200">
-        <text x="24" y="112" transform="rotate(-24 160 100)" fill="${color}"
-          font-family="sans-serif" font-size="16" font-weight="600" letter-spacing="0.04em">${label}</text>
-      </svg>`;
-      layer.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-    }
-
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
       localStorage.setItem(THEME_KEY, theme);
       document.getElementById("themeToggle").textContent =
         theme === "spring" ? "Theme: Spring Pastel" : "Theme: Dark Emerald";
-      renderWatermark();
     }
-
-    async function sha256Hex(text) {
-      if (!window.crypto || !window.crypto.subtle) {
-        throw new Error("Web Crypto unavailable");
-      }
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-      return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    // Async SHA-256 unlock / lock hooks for index.html
-    window.pfUnlockWatermark = async function (code) {
-      if (typeof code !== "string" || !code.length) return false;
-      if (!/^[0-9a-f]{64}$/i.test(WM_HASH_HEX)) return false;
-      try {
-        const digest = await sha256Hex(WM_SALT + code);
-        if (digest === WM_HASH_HEX.toLowerCase()) {
-          localStorage.setItem(WM_KEY, "1");
-          renderWatermark();
-          return true;
-        }
-      } catch (_) {
-        return false;
-      }
-      return false;
-    };
-
-    window.pfLockWatermark = function () {
-      localStorage.removeItem(WM_KEY);
-      renderWatermark();
-    };
-
-    async function promptWatermarkUnlock() {
-      const currentlyUnlocked = localStorage.getItem(WM_KEY) === "1";
-      if (currentlyUnlocked) {
-        const relock = confirm("Watermark is currently unlocked. Re-enable watermark?");
-        if (relock) {
-          window.pfLockWatermark();
-        }
-        return;
-      }
-      const input = prompt("Enter unlock code:");
-      if (input === null) return;
-      const ok = await window.pfUnlockWatermark(input.trim());
-      if (ok) {
-        alert("Watermark unlocked for this browser.");
-      } else {
-        alert("Invalid code.");
-      }
-    }
-
-    // Subtle 5-click trigger on the footer dot (intended for index.html)
-    let gateClicks = 0;
-    let gateTimer = null;
-    const wmGate = document.getElementById("wmGate");
-    if (wmGate) {
-      wmGate.addEventListener("click", () => {
-        gateClicks += 1;
-        clearTimeout(gateTimer);
-        gateTimer = setTimeout(() => { gateClicks = 0; }, 1800);
-        if (gateClicks >= 5) {
-          gateClicks = 0;
-          promptWatermarkUnlock();
-        }
-      });
-    }
-
-    // Keyboard shortcut: Alt+Shift+W
-    document.addEventListener("keydown", (event) => {
-      if (event.altKey && event.shiftKey && event.key.toLowerCase() === "w") {
-        event.preventDefault();
-        promptWatermarkUnlock();
-      }
-    });
 
     document.getElementById("themeToggle").addEventListener("click", () => {
       const cur = document.documentElement.getAttribute("data-theme");
       applyTheme(cur === "spring" ? "dark-emerald" : "spring");
     });
+
+    const dateEl = document.getElementById("dateRendered");
+    if (dateEl) dateEl.textContent = `Date Rendered: ${formatRenderedDate()}`;
 
     applyTheme(localStorage.getItem(THEME_KEY) || "dark-emerald");
   </script>
