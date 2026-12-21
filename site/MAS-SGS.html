@@ -1,27 +1,126 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark-emerald">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MAS SGS &amp; T-Bill Yields</title>
-  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
+  <script>
+    (function () {
+      const THEME_KEY = "pf_theme_v1";
+
+      function resolveQuarterSuffix() {
+        const month = new Date().getMonth(); // 0 = Jan .. 11 = Dec
+        if (month <= 2) return "spring.jpeg";
+        if (month <= 5) return "summer.jpeg";
+        if (month <= 8) return "autumn.jpeg";
+        return "winter.jpeg";
+      }
+
+      function syncFavicon() {
+        const link = document.getElementById("favicon");
+        if (!link) return;
+        const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
+        const prefix = isSpring ? "./pix/icon-pastel-" : "./pix/icon-";
+        link.href = `${prefix}${resolveQuarterSuffix()}`;
+      }
+
+      let savedTheme = "dark-emerald";
+      try {
+        savedTheme = localStorage.getItem(THEME_KEY) || "dark-emerald";
+      } catch (_) {
+        savedTheme = "dark-emerald";
+      }
+      if (savedTheme !== "spring" && savedTheme !== "dark-emerald") {
+        savedTheme = "dark-emerald";
+      }
+
+      document.documentElement.setAttribute("data-theme", savedTheme);
+      syncFavicon();
+
+      window.addEventListener("DOMContentLoaded", syncFavicon);
+      new MutationObserver((mutations) => {
+        if (mutations.some((m) => m.attributeName === "data-theme")) {
+          syncFavicon();
+        }
+      }).observe(document.documentElement, { attributes: true });
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root {
+    :root,
+    html[data-theme="dark-emerald"] {
       --bg: #0b111e;
       --surface: #131c2e;
       --surface-2: #19243b;
       --border: #25334d;
+      --border-hover: #3b527a;
       --text: #f8fafc;
+      --text-soft: #cbd5e1;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --accent-2: #34d399;
+      --accent-ink: #06101d;
       --pos: #34d399;
+      --pos-bg: rgba(52, 211, 153, 0.14);
       --neg: #fb7185;
+      --neg-bg: rgba(251, 113, 133, 0.14);
       --flat: #94a3b8;
+      --flat-bg: rgba(148, 163, 184, 0.12);
+      --anchor-border: rgba(239, 68, 68, 0.55);
+      --err-bg: rgba(251, 113, 133, 0.14);
+      --err-border: rgba(251, 113, 133, 0.35);
+      --err-text: #fecdd3;
+      --grid-line: rgba(148, 163, 184, 0.1);
+      --legend-text: #e2e8f0;
+      --tooltip-bg: rgba(11, 17, 30, 0.94);
+      --tooltip-border: #25334d;
+      --tooltip-text: #f8fafc;
+      --swatch-s1-6m: #f43f5e;
+      --swatch-s2: #22c55e;
+      --swatch-s1-1y: #a855f7;
+      --shadow: none;
+    }
+
+    html[data-theme="spring"] {
+      --bg: #f4f9f6;
+      --surface: #ffffff;
+      --surface-2: #eaf4ef;
+      --border: #cfe2d9;
+      --border-hover: #89b9ab;
+      --text: #1f332d;
+      --text-soft: #2f4d43;
+      --muted: #527065;
+      --accent: #4ea89d;
+      --accent-2: #2e9e77;
+      --accent-ink: #08201b;
+      --pos: #1f7f5c;
+      --pos-bg: rgba(46, 158, 119, 0.14);
+      --neg: #c43b57;
+      --neg-bg: rgba(214, 71, 100, 0.12);
+      --flat: #527065;
+      --flat-bg: rgba(82, 112, 101, 0.11);
+      --anchor-border: rgba(209, 67, 67, 0.55);
+      --err-bg: rgba(214, 71, 100, 0.1);
+      --err-border: rgba(196, 59, 87, 0.35);
+      --err-text: #8c233a;
+      --grid-line: rgba(31, 51, 45, 0.1);
+      --legend-text: #1f332d;
+      --tooltip-bg: rgba(255, 255, 255, 0.97);
+      --tooltip-border: #cfe2d9;
+      --tooltip-text: #1f332d;
+      --swatch-s1-6m: #e11d48;
+      --swatch-s2: #15803d;
+      --swatch-s1-1y: #7e22ce;
+      --shadow: 0 2px 10px rgba(31, 51, 45, 0.05);
     }
 
     * {
       box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
     }
 
     body {
@@ -31,6 +130,7 @@
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.18s ease, color 0.18s ease;
     }
 
     .container {
@@ -44,7 +144,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 12px;
     }
 
     .title-group {
@@ -64,6 +164,7 @@
       border: 1px solid var(--border);
       color: var(--text);
       text-decoration: none;
+      box-shadow: var(--shadow);
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
       flex-shrink: 0;
     }
@@ -71,7 +172,7 @@
     .home-link:hover {
       background: var(--surface-2);
       border-color: var(--accent);
-      color: var(--accent);
+      color: var(--accent-2);
     }
 
     .home-link svg {
@@ -87,19 +188,131 @@
       letter-spacing: -0.02em;
     }
 
+    .top-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .theme-toggle:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+    }
+
+    .theme-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
     .meta-info {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: var(--muted);
       text-align: right;
     }
 
+    .page-intro {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 18px;
+      padding: 12px 15px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .intro-text {
+      font-size: 0.86rem;
+      color: var(--text-soft);
+      line-height: 1.45;
+    }
+
+    .jump-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .jump-link {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      text-decoration: none;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .jump-link:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 22px 0 10px;
+      scroll-margin-top: 16px;
+    }
+
     .section-label {
-      margin: 20px 0 10px;
+      margin: 0;
       font-size: 0.82rem;
       font-weight: 700;
       letter-spacing: 0.05em;
       text-transform: uppercase;
       color: var(--muted);
+    }
+
+    .back-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.14s ease;
+    }
+
+    .back-top:hover {
+      color: var(--accent-2);
+    }
+
+    .back-top svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
     }
 
     .cards-grid {
@@ -114,10 +327,12 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
+      box-shadow: var(--shadow);
+      transition: background-color 0.18s ease, border-color 0.18s ease;
     }
 
     .stat-card.anchor-card {
-      border-color: rgba(239, 68, 68, 0.55);
+      border-color: var(--anchor-border);
     }
 
     .stat-label {
@@ -145,18 +360,18 @@
       font-weight: 600;
       padding: 2px 7px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.12);
+      background: var(--flat-bg);
       color: var(--flat);
       white-space: nowrap;
     }
 
     .stat-delta.pos {
-      background: rgba(52, 211, 153, 0.14);
+      background: var(--pos-bg);
       color: var(--pos);
     }
 
     .stat-delta.neg {
-      background: rgba(251, 113, 133, 0.14);
+      background: var(--neg-bg);
       color: var(--neg);
     }
 
@@ -173,7 +388,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin: 16px 0;
+      margin: 18px 0 16px;
     }
 
     .btn-group {
@@ -191,18 +406,19 @@
       font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
+      box-shadow: var(--shadow);
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
 
     .ctrl-btn:hover {
       background: var(--surface-2);
-      border-color: #3b527a;
+      border-color: var(--border-hover);
     }
 
     .ctrl-btn.active {
       background: var(--accent);
       border-color: var(--accent);
-      color: #06101d;
+      color: var(--accent-ink);
     }
 
     .charts-stack {
@@ -216,6 +432,9 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 18px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 16px;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
     }
 
     .chart-panel.hidden {
@@ -228,7 +447,7 @@
       align-items: baseline;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 6px;
     }
 
     .chart-title {
@@ -242,13 +461,19 @@
       color: var(--muted);
     }
 
+    .chart-subbar {
+      display: flex;
+      justify-content: flex-start;
+      margin-bottom: 10px;
+    }
+
     .floor-legend {
       display: flex;
       flex-wrap: wrap;
       gap: 14px;
       margin-bottom: 10px;
       font-size: 0.78rem;
-      color: #cbd5e1;
+      color: var(--text-soft);
     }
 
     .floor-item {
@@ -261,6 +486,7 @@
       width: 18px;
       height: 0;
       border-top-width: 2.5px;
+      border-top-style: dashed;
       display: inline-block;
     }
 
@@ -275,16 +501,32 @@
       margin-bottom: 16px;
       padding: 12px 16px;
       border-radius: 10px;
-      background: rgba(251, 113, 133, 0.14);
-      border: 1px solid rgba(251, 113, 133, 0.35);
-      color: #fecdd3;
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
       font-size: 0.88rem;
       word-break: break-word;
     }
 
-    @media (max-width: 600px) {
+    .page-footer {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
       .chart-wrap {
         height: 320px;
+      }
+      .top-right {
+        justify-content: flex-start;
       }
       .meta-info {
         text-align: left;
@@ -293,7 +535,7 @@
   </style>
 </head>
 <body>
-  <main class="container">
+  <main class="container" id="top">
     <div class="top-bar">
       <div class="title-group">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
@@ -303,12 +545,39 @@
         </a>
         <h1>MAS SGS &amp; T-Bill Yields</h1>
       </div>
-      <div class="meta-info" id="metaInfo">Rendered: -- | Loading SGS auction history...</div>
+      <div class="top-right">
+        <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" title="Toggle dashboard color theme">
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span id="themeToggleLabel">Spring Pastel</span>
+        </button>
+        <div class="meta-info" id="metaInfo">Rendered: -- | Loading SGS auction history...</div>
+      </div>
     </div>
 
-    <div class="error-banner" id="errorBanner"></div>
+    <nav class="page-intro" aria-label="Section navigation">
+      <div class="intro-text">
+        Historical cut-off yields for 6M &amp; 1Y Singapore T-Bills (with CPF-OA breakeven floors) and 2Y–30Y SGS (MD) benchmark auctions.
+      </div>
+      <div class="jump-links">
+        <a class="jump-link" href="#sec-tbills">T-Bill Cards</a>
+        <a class="jump-link" href="#sec-sgs">SGS Cards</a>
+        <a class="jump-link" href="#panel-tbill">T-Bill Chart</a>
+        <a class="jump-link" href="#panel-sgs">SGS Chart</a>
+      </div>
+    </nav>
 
-    <div class="section-label">Latest T-Bill Cut-Off Yields</div>
+    <div class="error-banner" id="errorBanner" role="alert"></div>
+
+    <div class="section-head" id="sec-tbills">
+      <h2 class="section-label">Latest T-Bill Cut-Off Yields</h2>
+      <a class="back-top" href="#top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 10v5a4.5 4.5 0 0 0 9 0V4" />
+          <path d="M12 8l4-4 4 4" />
+        </svg>
+        Back to Top
+      </a>
+    </div>
     <section class="cards-grid" aria-label="Latest T-Bill Cut-Off Yields">
       <div class="stat-card">
         <div class="stat-label">6M T-Bill (TBILL_6M)</div>
@@ -329,7 +598,16 @@
       </div>
     </section>
 
-    <div class="section-label">Latest SGS (MD) Cut-Off Yields by Tenor</div>
+    <div class="section-head" id="sec-sgs">
+      <h2 class="section-label">Latest SGS (MD) Cut-Off Yields by Tenor</h2>
+      <a class="back-top" href="#top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 10v5a4.5 4.5 0 0 0 9 0V4" />
+          <path d="M12 8l4-4 4 4" />
+        </svg>
+        Back to Top
+      </a>
+    </div>
     <section class="cards-grid" aria-label="Latest SGS Tenor Yields">
       <div class="stat-card">
         <div class="stat-label">SGS 2Y</div>
@@ -397,22 +675,22 @@
 
     <div class="controls-row">
       <div class="btn-group" role="group" aria-label="Timeframe selector">
-        <button class="ctrl-btn" data-range="1M">1M</button>
-        <button class="ctrl-btn" data-range="3M">3M</button>
-        <button class="ctrl-btn" data-range="6M">6M</button>
-        <button class="ctrl-btn" data-range="1Y">1Y</button>
-        <button class="ctrl-btn" data-range="2Y">2Y</button>
-        <button class="ctrl-btn" data-range="5Y">5Y</button>
-        <button class="ctrl-btn" data-range="10Y">10Y</button>
-        <button class="ctrl-btn" data-range="15Y">15Y</button>
-        <button class="ctrl-btn" data-range="20Y">20Y</button>
-        <button class="ctrl-btn active" data-range="All">All</button>
+        <button type="button" class="ctrl-btn" data-range="1M">1M</button>
+        <button type="button" class="ctrl-btn" data-range="3M">3M</button>
+        <button type="button" class="ctrl-btn" data-range="6M">6M</button>
+        <button type="button" class="ctrl-btn" data-range="1Y">1Y</button>
+        <button type="button" class="ctrl-btn" data-range="2Y">2Y</button>
+        <button type="button" class="ctrl-btn" data-range="5Y">5Y</button>
+        <button type="button" class="ctrl-btn" data-range="10Y">10Y</button>
+        <button type="button" class="ctrl-btn" data-range="15Y">15Y</button>
+        <button type="button" class="ctrl-btn" data-range="20Y">20Y</button>
+        <button type="button" class="ctrl-btn active" data-range="All">All</button>
       </div>
 
       <div class="btn-group" role="group" aria-label="Chart view toggle">
-        <button class="ctrl-btn active" data-view="both">Both Charts</button>
-        <button class="ctrl-btn" data-view="tbill">T-Bill Chart</button>
-        <button class="ctrl-btn" data-view="sgs">SGS (MD) Chart</button>
+        <button type="button" class="ctrl-btn active" data-view="both">Both Charts</button>
+        <button type="button" class="ctrl-btn" data-view="tbill">T-Bill Chart</button>
+        <button type="button" class="ctrl-btn" data-view="sgs">SGS (MD) Chart</button>
       </div>
     </div>
 
@@ -420,19 +698,28 @@
       <section class="chart-panel" id="panel-tbill">
         <div class="chart-header">
           <h2 class="chart-title">1. 6M &amp; 1Y T-Bill Cut-Off Yield vs CPF-OA Breakeven Floors</h2>
-          <div class="chart-note">6M in Red · 1Y in Light Blue · Horizontal breakeven floors shown</div>
+          <div class="chart-note">6M in Red · 1Y in Blue · Horizontal breakeven floors shown</div>
+        </div>
+        <div class="chart-subbar">
+          <a class="back-top" href="#top">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 10v5a4.5 4.5 0 0 0 9 0V4" />
+              <path d="M12 8l4-4 4 4" />
+            </svg>
+            Back to Top
+          </a>
         </div>
         <div class="floor-legend" aria-label="CPF-OA Breakeven Floor Reference">
           <span class="floor-item">
-            <span class="floor-swatch" style="border-top-style: dashed; border-top-color: #f43f5e;"></span>
+            <span class="floor-swatch" style="border-top-color: var(--swatch-s1-6m);"></span>
             6M · S1 Floor — Fresh CPF-OA (7M lost): 2.9247%
           </span>
           <span class="floor-item">
-            <span class="floor-swatch" style="border-top-style: dashed; border-top-color: #22c55e;"></span>
+            <span class="floor-swatch" style="border-top-color: var(--swatch-s2);"></span>
             S2 Floor — Rollover (6M &amp; 1Y): 2.5069%
           </span>
           <span class="floor-item">
-            <span class="floor-swatch" style="border-top-style: dashed; border-top-color: #a855f7;"></span>
+            <span class="floor-swatch" style="border-top-color: var(--swatch-s1-1y);"></span>
             1Y · S1 Floor — Fresh CPF-OA (13M lost): 2.7158%
           </span>
         </div>
@@ -446,51 +733,41 @@
           <h2 class="chart-title">2. SGS (MD) Cut-Off Yield by Tenor</h2>
           <div class="chart-note">Cascading tenor colors across 2Y–30Y · 10Y highlighted in Red</div>
         </div>
+        <div class="chart-subbar">
+          <a class="back-top" href="#top">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 10v5a4.5 4.5 0 0 0 9 0V4" />
+              <path d="M12 8l4-4 4 4" />
+            </svg>
+            Back to Top
+          </a>
+        </div>
         <div class="chart-wrap">
           <canvas id="sgsChart"></canvas>
         </div>
       </section>
     </div>
+
+    <footer class="page-footer">
+      <div>Source: MAS SGS &amp; T-Bill Auction History · Read-only dashboard</div>
+      <div id="footerRendered">Date Rendered: --</div>
+    </footer>
   </main>
 
   <script>
+    const THEME_KEY = "pf_theme_v1";
     const CSV_URL = "../data/history/sg_auction_yields.csv";
-
-    const CPF_FLOORS = [
-      {
-        label: "6M · S1 Fresh CPF-OA (2.92%)",
-        value: 2.924679487,
-        color: "#f43f5e",
-        dash: [8, 5],
-      },
-      {
-        label: "1Y · S1 Fresh CPF-OA (2.72%)",
-        value: 2.71577381,
-        color: "#a855f7",
-        dash: [10, 4, 2, 4],
-      },
-      {
-        label: "S2 Rollover 6M & 1Y (2.51%)",
-        value: 2.506868132,
-        color: "#22c55e",
-        dash: [6, 4],
-      },
-    ];
-
-    const SGS_TENOR_CONFIG = [
-      { key: "SGS_2Y",  label: "2Y",  color: "#38bdf8", width: 1.8 },
-      { key: "SGS_5Y",  label: "5Y",  color: "#60a5fa", width: 1.8 },
-      { key: "SGS_7Y",  label: "7Y",  color: "#818cf8", width: 2.0 },
-      { key: "SGS_10Y", label: "10Y", color: "#ef4444", width: 3.0 },
-      { key: "SGS_15Y", label: "15Y", color: "#f59e0b", width: 2.0 },
-      { key: "SGS_20Y", label: "20Y", color: "#fb7185", width: 2.1 },
-      { key: "SGS_30Y", label: "30Y", color: "#be123c", width: 2.3 },
-    ];
 
     const ALL_KEYS = [
       "TBILL_6M",
       "TBILL_1Y",
-      ...SGS_TENOR_CONFIG.map((t) => t.key),
+      "SGS_2Y",
+      "SGS_5Y",
+      "SGS_7Y",
+      "SGS_10Y",
+      "SGS_15Y",
+      "SGS_20Y",
+      "SGS_30Y",
     ];
 
     let allRows = [];
@@ -498,6 +775,77 @@
     let activeView = "both";
     let tbillChart = null;
     let sgsChart = null;
+
+    function isSpringTheme() {
+      return document.documentElement.getAttribute("data-theme") === "spring";
+    }
+
+    function getThemePalette() {
+      const spring = isSpringTheme();
+      const styles = getComputedStyle(document.documentElement);
+      const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+
+      return {
+        muted: read("--muted", spring ? "#527065" : "#94a3b8"),
+        grid: read("--grid-line", spring ? "rgba(31, 51, 45, 0.1)" : "rgba(148, 163, 184, 0.1)"),
+        legend: read("--legend-text", spring ? "#1f332d" : "#e2e8f0"),
+        tooltipBg: read("--tooltip-bg", spring ? "rgba(255, 255, 255, 0.97)" : "rgba(11, 17, 30, 0.94)"),
+        tooltipBorder: read("--tooltip-border", spring ? "#cfe2d9" : "#25334d"),
+        tooltipText: read("--tooltip-text", spring ? "#1f332d" : "#f8fafc"),
+        tbill6m: spring ? "#e11d48" : "#f87171",
+        tbill1y: spring ? "#0284c7" : "#38bdf8",
+        floors: [
+          {
+            label: "6M · S1 Fresh CPF-OA (2.92%)",
+            value: 2.924679487,
+            color: spring ? "#e11d48" : "#f43f5e",
+            dash: [8, 5],
+          },
+          {
+            label: "1Y · S1 Fresh CPF-OA (2.72%)",
+            value: 2.71577381,
+            color: spring ? "#7e22ce" : "#a855f7",
+            dash: [10, 4, 2, 4],
+          },
+          {
+            label: "S2 Rollover 6M & 1Y (2.51%)",
+            value: 2.506868132,
+            color: spring ? "#15803d" : "#22c55e",
+            dash: [6, 4],
+          },
+        ],
+        sgsTenors: [
+          { key: "SGS_2Y",  label: "2Y",  color: spring ? "#0284c7" : "#38bdf8", width: 1.8 },
+          { key: "SGS_5Y",  label: "5Y",  color: spring ? "#2563eb" : "#60a5fa", width: 1.8 },
+          { key: "SGS_7Y",  label: "7Y",  color: spring ? "#4f46e5" : "#818cf8", width: 2.0 },
+          { key: "SGS_10Y", label: "10Y", color: spring ? "#dc2626" : "#ef4444", width: 3.0 },
+          { key: "SGS_15Y", label: "15Y", color: spring ? "#d97706" : "#f59e0b", width: 2.0 },
+          { key: "SGS_20Y", label: "20Y", color: spring ? "#e11d48" : "#fb7185", width: 2.1 },
+          { key: "SGS_30Y", label: "30Y", color: spring ? "#881337" : "#be123c", width: 2.3 },
+        ],
+      };
+    }
+
+    function syncThemeButton() {
+      const btn = document.getElementById("themeToggle");
+      const label = document.getElementById("themeToggleLabel");
+      if (!btn || !label) return;
+      const spring = isSpringTheme();
+      btn.setAttribute("aria-pressed", String(spring));
+      label.textContent = spring ? "Dark Emerald" : "Spring Pastel";
+      btn.title = spring ? "Switch to Dark Emerald theme" : "Switch to Spring Pastel theme";
+    }
+
+    function setTheme(nextTheme) {
+      document.documentElement.setAttribute("data-theme", nextTheme);
+      try {
+        localStorage.setItem(THEME_KEY, nextTheme);
+      } catch (_) {
+        // Ignore storage errors in restricted browsing contexts
+      }
+      syncThemeButton();
+      refreshChartTheme();
+    }
 
     const horizontalFloorsPlugin = {
       id: "horizontalFloorsPlugin",
@@ -584,7 +932,7 @@
       return Number.isFinite(n) ? n : null;
     }
 
-    function parseCSV(text) {
+    function parseAuctionHistory(text) {
       const lines = text
         .split(/\r?\n/)
         .map((line) => line.trim())
@@ -699,6 +1047,7 @@
     }
 
     function buildBaseOptions(yTitle, extraPlugins = {}) {
+      const palette = getThemePalette();
       return {
         responsive: true,
         maintainAspectRatio: false,
@@ -710,12 +1059,17 @@
           ...extraPlugins,
           legend: {
             labels: {
-              color: "#e2e8f0",
+              color: palette.legend,
               usePointStyle: true,
               boxWidth: 10,
             },
           },
           tooltip: {
+            backgroundColor: palette.tooltipBg,
+            borderColor: palette.tooltipBorder,
+            borderWidth: 1,
+            titleColor: palette.tooltipText,
+            bodyColor: palette.tooltipText,
             callbacks: {
               label: (item) => {
                 const v = item.parsed.y;
@@ -729,11 +1083,11 @@
         scales: {
           x: {
             ticks: {
-              color: "#94a3b8",
+              color: palette.muted,
               maxTicksLimit: 12,
             },
             grid: {
-              color: "rgba(148, 163, 184, 0.1)",
+              color: palette.grid,
             },
           },
           y: {
@@ -742,29 +1096,44 @@
             title: {
               display: true,
               text: yTitle,
-              color: "#94a3b8",
+              color: palette.muted,
               font: { weight: "600" },
             },
             ticks: {
-              color: "#94a3b8",
+              color: palette.muted,
               callback: (value) => `${Number(value).toFixed(2)}%`,
             },
             grid: {
-              color: "rgba(148, 163, 184, 0.1)",
+              color: palette.grid,
             },
           },
         },
       };
     }
 
+    function applyThemeToChartOptions(chart) {
+      const palette = getThemePalette();
+      chart.options.plugins.legend.labels.color = palette.legend;
+      chart.options.plugins.tooltip.backgroundColor = palette.tooltipBg;
+      chart.options.plugins.tooltip.borderColor = palette.tooltipBorder;
+      chart.options.plugins.tooltip.titleColor = palette.tooltipText;
+      chart.options.plugins.tooltip.bodyColor = palette.tooltipText;
+      chart.options.scales.x.ticks.color = palette.muted;
+      chart.options.scales.x.grid.color = palette.grid;
+      chart.options.scales.y.title.color = palette.muted;
+      chart.options.scales.y.ticks.color = palette.muted;
+      chart.options.scales.y.grid.color = palette.grid;
+    }
+
     function renderTbillChart(rows) {
+      const palette = getThemePalette();
       const labels = rows.map((r) => r.date);
       const datasets = [
         {
           label: "6M T-Bill",
           data: rows.map((r) => r.TBILL_6M),
-          borderColor: "#f87171",
-          backgroundColor: "#f87171",
+          borderColor: palette.tbill6m,
+          backgroundColor: palette.tbill6m,
           borderWidth: 2.2,
           pointRadius: rows.length <= 25 ? 3 : 0,
           pointHoverRadius: 5,
@@ -774,8 +1143,8 @@
         {
           label: "1Y T-Bill",
           data: rows.map((r) => r.TBILL_1Y),
-          borderColor: "#38bdf8",
-          backgroundColor: "#38bdf8",
+          borderColor: palette.tbill1y,
+          backgroundColor: palette.tbill1y,
           borderWidth: 2.2,
           pointRadius: rows.length <= 25 ? 3 : 0,
           pointHoverRadius: 5,
@@ -787,6 +1156,8 @@
       if (tbillChart) {
         tbillChart.data.labels = labels;
         tbillChart.data.datasets = datasets;
+        tbillChart.options.plugins.horizontalFloors = { lines: palette.floors };
+        applyThemeToChartOptions(tbillChart);
         tbillChart.update();
         return;
       }
@@ -796,15 +1167,16 @@
         type: "line",
         data: { labels, datasets },
         options: buildBaseOptions("Cut-off Yield (%)", {
-          horizontalFloors: { lines: CPF_FLOORS },
+          horizontalFloors: { lines: palette.floors },
         }),
         plugins: [horizontalFloorsPlugin],
       });
     }
 
     function renderSgsChart(rows) {
+      const palette = getThemePalette();
       const labels = rows.map((r) => r.date);
-      const datasets = SGS_TENOR_CONFIG.map((t) => ({
+      const datasets = palette.sgsTenors.map((t) => ({
         label: t.key === "SGS_10Y" ? `${t.label} (Anchor)` : t.label,
         data: rows.map((r) => r[t.key]),
         borderColor: t.color,
@@ -819,6 +1191,7 @@
       if (sgsChart) {
         sgsChart.data.labels = labels;
         sgsChart.data.datasets = datasets;
+        applyThemeToChartOptions(sgsChart);
         sgsChart.update();
         return;
       }
@@ -829,6 +1202,29 @@
         data: { labels, datasets },
         options: buildBaseOptions("Cut-off Yield (%)"),
       });
+    }
+
+    function refreshChartTheme() {
+      const palette = getThemePalette();
+      if (tbillChart) {
+        tbillChart.data.datasets[0].borderColor = palette.tbill6m;
+        tbillChart.data.datasets[0].backgroundColor = palette.tbill6m;
+        tbillChart.data.datasets[1].borderColor = palette.tbill1y;
+        tbillChart.data.datasets[1].backgroundColor = palette.tbill1y;
+        tbillChart.options.plugins.horizontalFloors = { lines: palette.floors };
+        applyThemeToChartOptions(tbillChart);
+        tbillChart.update("none");
+      }
+      if (sgsChart) {
+        palette.sgsTenors.forEach((t, idx) => {
+          if (sgsChart.data.datasets[idx]) {
+            sgsChart.data.datasets[idx].borderColor = t.color;
+            sgsChart.data.datasets[idx].backgroundColor = t.color;
+          }
+        });
+        applyThemeToChartOptions(sgsChart);
+        sgsChart.update("none");
+      }
     }
 
     function applyViewToggle() {
@@ -849,6 +1245,10 @@
       applyViewToggle();
     }
 
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      setTheme(isSpringTheme() ? "dark-emerald" : "spring");
+    });
+
     document.querySelectorAll("[data-range]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
@@ -868,18 +1268,21 @@
     });
 
     async function init() {
+      syncThemeButton();
       const metaEl = document.getElementById("metaInfo");
+      const footerEl = document.getElementById("footerRendered");
       const stamp = formatRenderedStamp();
       metaEl.textContent = `Rendered: ${stamp} | Loading SGS auction history...`;
+      footerEl.textContent = `Date Rendered: ${stamp}`;
 
       try {
         const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${CSV_URL}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} while loading SGS auction history.`);
         const text = await res.text();
-        allRows = parseCSV(text);
+        allRows = parseAuctionHistory(text);
 
         if (!allRows.length) {
-          throw new Error("No valid rows found in SGS auction CSV.");
+          throw new Error("No valid records found in SGS auction history.");
         }
 
         const firstDate = allRows[0].date;
