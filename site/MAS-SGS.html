@@ -83,6 +83,27 @@ var ExtendedCss=function(){"use strict";function e(e,t,r){return t in e?Object.d
       --table-hover: rgba(56, 189, 248, 0.06);
       --row-highlight: rgba(52, 211, 153, 0.08);
       --shadow: 0 8px 24px rgba(2, 6, 23, 0.28);
+      --status-open-fg: #34d399;
+      --status-open-bg: rgba(52, 211, 153, 0.16);
+      --status-open-bd: rgba(52, 211, 153, 0.42);
+      --status-upcoming-fg: #38bdf8;
+      --status-upcoming-bg: rgba(56, 189, 248, 0.16);
+      --status-upcoming-bd: rgba(56, 189, 248, 0.42);
+      --status-pending-fg: #fbbf24;
+      --status-pending-bg: rgba(251, 191, 36, 0.16);
+      --status-pending-bd: rgba(251, 191, 36, 0.42);
+      --status-tba-fg: #c084fc;
+      --status-tba-bg: rgba(192, 132, 252, 0.16);
+      --status-tba-bd: rgba(192, 132, 252, 0.42);
+      --status-priced-fg: #cbd5e1;
+      --status-priced-bg: rgba(148, 163, 184, 0.12);
+      --status-priced-bd: rgba(148, 163, 184, 0.30);
+      --status-cancelled-fg: #fb7185;
+      --status-cancelled-bg: rgba(251, 113, 133, 0.16);
+      --status-cancelled-bd: rgba(251, 113, 133, 0.42);
+      --divider-gold: #c9973e;
+      --divider-gold-hi: #e0b35c;
+      --divider-gold-lo: #8f6823;
     }
 
     html[data-theme="spring"] {
@@ -117,6 +138,27 @@ var ExtendedCss=function(){"use strict";function e(e,t,r){return t in e?Object.d
       --table-hover: rgba(46, 158, 119, 0.06);
       --row-highlight: rgba(21, 128, 61, 0.08);
       --shadow: 0 6px 18px rgba(31, 51, 45, 0.07);
+      --status-open-fg: #166534;
+      --status-open-bg: rgba(21, 128, 61, 0.14);
+      --status-open-bd: rgba(21, 128, 61, 0.42);
+      --status-upcoming-fg: #1d4ed8;
+      --status-upcoming-bg: rgba(37, 99, 235, 0.11);
+      --status-upcoming-bd: rgba(37, 99, 235, 0.36);
+      --status-pending-fg: #92400e;
+      --status-pending-bg: rgba(180, 83, 9, 0.13);
+      --status-pending-bd: rgba(180, 83, 9, 0.38);
+      --status-tba-fg: #6d28d9;
+      --status-tba-bg: rgba(124, 58, 237, 0.11);
+      --status-tba-bd: rgba(124, 58, 237, 0.34);
+      --status-priced-fg: #475569;
+      --status-priced-bg: rgba(71, 85, 105, 0.10);
+      --status-priced-bd: rgba(71, 85, 105, 0.28);
+      --status-cancelled-fg: #9f1239;
+      --status-cancelled-bg: rgba(190, 18, 60, 0.11);
+      --status-cancelled-bd: rgba(190, 18, 60, 0.35);
+      --divider-gold: #9e7428;
+      --divider-gold-hi: #b58833;
+      --divider-gold-lo: #78561a;
     }
 
     * { box-sizing: border-box; }
@@ -705,19 +747,96 @@ var ExtendedCss=function(){"use strict";function e(e,t,r){return t in e?Object.d
       color: var(--muted);
     }
 
-    .cal-date-input {
+    .cal-date-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
       background: var(--surface);
-      color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 4px 7px;
+      overflow: hidden;
+      transition: border-color 0.14s ease;
+    }
+
+    .cal-date-wrap:focus-within {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .cal-date-wrap.is-invalid {
+      border-color: var(--neg);
+    }
+
+    .cal-date-wrap.is-invalid:focus-within {
+      outline-color: var(--neg);
+    }
+
+    .cal-date-input {
+      width: 108px;
+      background: transparent;
+      color: var(--text);
+      border: 0;
+      padding: 4px 4px 4px 7px;
       font-size: 0.78rem;
       font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
+
+    .cal-date-input::placeholder {
+      color: var(--muted);
+      opacity: 0.78;
     }
 
     .cal-date-input:focus {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
+      outline: none;
+    }
+
+    .cal-picker-trigger {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      flex: 0 0 26px;
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .cal-picker-trigger:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .cal-picker-trigger:focus-within {
+      background: var(--pill-bg);
+      color: var(--accent);
+    }
+
+    .cal-date-native {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .cal-date-native::-webkit-calendar-picker-indicator {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      opacity: 0;
+      cursor: pointer;
     }
 
     .cal-status-bar {
@@ -754,22 +873,47 @@ var ExtendedCss=function(){"use strict";function e(e,t,r){return t in e?Object.d
     .status-badge {
       display: inline-flex;
       align-items: center;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
+      border: 1px solid var(--status-priced-bd);
       font-size: 0.69rem;
       font-weight: 700;
       letter-spacing: 0.01em;
       white-space: nowrap;
-      background: var(--flat-bg);
-      color: var(--flat);
+      background: var(--status-priced-bg);
+      color: var(--status-priced-fg);
     }
 
-    .status-badge.open { background: var(--pos-bg); color: var(--pos); }
-    .status-badge.upcoming { background: var(--pill-bg); color: var(--accent); }
-    .status-badge.pending { background: var(--warn-bg); color: var(--warn); }
-    .status-badge.tba { background: var(--warn-bg); color: var(--warn); }
-    .status-badge.priced { background: var(--flat-bg); color: var(--flat); }
-    .status-badge.cancelled { background: var(--neg-bg); color: var(--neg); }
+    .status-badge.open {
+      background: var(--status-open-bg);
+      color: var(--status-open-fg);
+      border-color: var(--status-open-bd);
+    }
+    .status-badge.upcoming {
+      background: var(--status-upcoming-bg);
+      color: var(--status-upcoming-fg);
+      border-color: var(--status-upcoming-bd);
+    }
+    .status-badge.pending {
+      background: var(--status-pending-bg);
+      color: var(--status-pending-fg);
+      border-color: var(--status-pending-bd);
+    }
+    .status-badge.tba {
+      background: var(--status-tba-bg);
+      color: var(--status-tba-fg);
+      border-color: var(--status-tba-bd);
+    }
+    .status-badge.priced {
+      background: var(--status-priced-bg);
+      color: var(--status-priced-fg);
+      border-color: var(--status-priced-bd);
+    }
+    .status-badge.cancelled {
+      background: var(--status-cancelled-bg);
+      color: var(--status-cancelled-fg);
+      border-color: var(--status-cancelled-bd);
+    }
 
     .cal-chip {
       display: inline-block;
@@ -792,9 +936,89 @@ var ExtendedCss=function(){"use strict";function e(e,t,r){return t in e?Object.d
 
     .cal-issue-link:hover { text-decoration: underline; }
 
-    tbody tr.cal-row-open td:first-child { box-shadow: inset 3px 0 0 var(--pos); }
-    tbody tr.cal-row-upcoming td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-    tbody tr.cal-row-pending td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+    tbody tr.cal-row-open td:first-child { box-shadow: inset 4px 0 0 var(--status-open-fg); }
+    tbody tr.cal-row-upcoming td:first-child { box-shadow: inset 4px 0 0 var(--status-upcoming-fg); }
+    tbody tr.cal-row-pending td:first-child { box-shadow: inset 4px 0 0 var(--status-pending-fg); }
+    tbody tr.cal-row-tba td:first-child { box-shadow: inset 4px 0 0 var(--status-tba-fg); }
+    tbody tr.cal-row-cancelled td:first-child { box-shadow: inset 4px 0 0 var(--status-cancelled-fg); }
+
+    /* Anchored Timeframe Bar under Section 2 */
+    .core-controls-row {
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .controls-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .controls-scope-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      white-space: nowrap;
+      margin-right: 2px;
+    }
+
+    /* Reusable Pure-Code Botanical Segment Divider (zero image assets) */
+    .seg-divider {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      max-width: 960px;
+      margin: 30px auto 6px;
+      padding: 0 6px;
+      color: var(--divider-gold);
+      user-select: none;
+    }
+
+    .seg-divider-sprig {
+      width: 58px;
+      height: 18px;
+      flex: 0 0 58px;
+      display: block;
+      overflow: visible;
+    }
+
+    .seg-divider-sprig.is-right {
+      transform: scaleX(-1);
+    }
+
+    .seg-divider-gem {
+      width: 24px;
+      height: 18px;
+      flex: 0 0 24px;
+      display: block;
+      margin: 0 -2px;
+    }
+
+    .seg-divider-line {
+      flex: 1 1 auto;
+      height: 2px;
+      margin: 0 -2px;
+      background: linear-gradient(
+        90deg,
+        var(--divider-gold-lo) 0%,
+        var(--divider-gold) 22%,
+        var(--divider-gold-hi) 50%,
+        var(--divider-gold) 78%,
+        var(--divider-gold-lo) 100%
+      );
+      border-radius: 999px;
+      opacity: 0.92;
+    }
+
+    .section-block.after-divider {
+      margin-top: 14px;
+    }
 
     .ctrl-btn:disabled {
       opacity: 0.5;
@@ -819,7 +1043,13 @@ var ExtendedCss=function(){"use strict";function e(e,t,r){return t in e?Object.d
       .top-right { justify-content: flex-start; }
       .cal-panel { padding: 13px 12px; }
       .cal-date-group { width: 100%; justify-content: space-between; }
-      .cal-date-input { flex: 1 1 120px; min-width: 0; }
+      .cal-date-wrap { flex: 1 1 128px; min-width: 0; }
+      .cal-date-input { width: 100%; min-width: 0; }
+      .core-controls-row { padding: 9px 10px; }
+      .controls-scope-label { width: 100%; margin-right: 0; }
+      .seg-divider { margin: 24px auto 4px; padding: 0 2px; }
+      .seg-divider-sprig { width: 46px; height: 15px; flex-basis: 46px; }
+      .seg-divider-gem { width: 20px; height: 15px; flex-basis: 20px; }
     }
   </style>
 <style>
@@ -2393,11 +2623,33 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
         </div>
 
         <div class="cal-toolbar" style="margin-bottom:8px;">
-          <div class="cal-date-group" role="group" aria-label="Filter auctions by date range">
+          <div class="cal-date-group" role="group" aria-label="Filter auctions by date range (ISO YYYY-MM-DD)">
             <label class="cal-date-label" for="calFromDate">From</label>
-            <input type="date" class="cal-date-input" id="calFromDate" aria-label="From auction date" />
+            <span class="cal-date-wrap">
+              <input type="text" class="cal-date-input" id="calFromDate" inputmode="numeric" maxlength="10" placeholder="YYYY-MM-DD" autocomplete="off" spellcheck="false" aria-label="From auction date (YYYY-MM-DD)" />
+              <span class="cal-picker-trigger" title="Pick From date">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <input type="date" class="cal-date-native" id="calFromDatePicker" aria-label="Choose From date from calendar" />
+              </span>
+            </span>
             <label class="cal-date-label" for="calToDate">To</label>
-            <input type="date" class="cal-date-input" id="calToDate" aria-label="To auction date" />
+            <span class="cal-date-wrap">
+              <input type="text" class="cal-date-input" id="calToDate" inputmode="numeric" maxlength="10" placeholder="YYYY-MM-DD" autocomplete="off" spellcheck="false" aria-label="To auction date (YYYY-MM-DD)" />
+              <span class="cal-picker-trigger" title="Pick To date">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <input type="date" class="cal-date-native" id="calToDatePicker" aria-label="Choose To date from calendar" />
+              </span>
+            </span>
             <button type="button" class="ctrl-btn sm" id="calClearDates">Clear Dates</button>
           </div>
           <span class="chart-note" id="calCheckedNote">Schedule status: loading…</span>
@@ -2433,36 +2685,48 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
       </div>
     </section>
 
-    <!-- Global Timeframe & Core View Controls -->
-    <div class="controls-row">
-      <div class="btn-group" role="group" aria-label="Timeframe selector">
-        <button type="button" class="ctrl-btn" data-range="1M">1M</button>
-        <button type="button" class="ctrl-btn" data-range="3M">3M</button>
-        <button type="button" class="ctrl-btn" data-range="6M">6M</button>
-        <button type="button" class="ctrl-btn" data-range="1Y">1Y</button>
-        <button type="button" class="ctrl-btn" data-range="2Y">2Y</button>
-        <button type="button" class="ctrl-btn" data-range="5Y">5Y</button>
-        <button type="button" class="ctrl-btn" data-range="10Y">10Y</button>
-        <button type="button" class="ctrl-btn" data-range="15Y">15Y</button>
-        <button type="button" class="ctrl-btn" data-range="20Y">20Y</button>
-        <button type="button" class="ctrl-btn active" data-range="All">All</button>
-      </div>
-
-      <div class="btn-group" role="group" aria-label="Core chart view toggle">
-        <button type="button" class="ctrl-btn active" data-view="both">Both Charts</button>
-        <button type="button" class="ctrl-btn" data-view="tbill">T-Bill Chart</button>
-        <button type="button" class="ctrl-btn" data-view="sgs">SGS (MD) Chart</button>
-      </div>
+    <!-- Segment Divider: Auction Calendar to Historical Yields -->
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <svg class="seg-divider-sprig" viewBox="0 0 60 20" preserveAspectRatio="xMidYMid meet"><path d="M1.2 9.4 C5.0 7.0, 10.6 7.5, 16.0 10.6 C10.8 11.4, 5.2 11.5, 1.2 9.4 Z" fill="currentColor" opacity="0.96"/><path d="M13.5 1.8 C17.8 3.2, 22.8 6.4, 25.0 10.3 C20.4 9.5, 15.6 6.8, 13.5 1.8 Z" fill="currentColor" opacity="0.90"/><path d="M14.2 17.8 C17.2 14.0, 22.0 11.0, 28.4 10.0 C23.6 13.7, 19.0 16.4, 14.2 17.8 Z" fill="currentColor" opacity="0.95"/><path d="M24.2 9.9 C29.5 6.8, 35.8 5.0, 42.6 4.8 C37.2 8.2, 32.0 10.2, 24.2 9.9 Z" fill="currentColor" opacity="0.88"/><path d="M28.2 10.0 C35.5 9.6, 42.4 12.2, 48.2 15.4 C41.6 15.6, 34.4 14.0, 28.2 10.0 Z" fill="currentColor" opacity="0.92"/><path d="M35.0 9.6 C41.8 7.8, 49.0 8.5, 60.0 9.0 L60.0 11.0 C49.0 11.5, 41.8 12.2, 35.0 10.4 Z" fill="currentColor"/><path d="M16.0 10.6 C26.0 10.2, 36.0 9.8, 60.0 9.6 L60.0 10.4 C36.0 10.6, 26.0 11.0, 16.0 10.6 Z" fill="var(--divider-gold-hi)" opacity="0.45"/></svg>
+      <span class="seg-divider-line"></span>
+      <svg class="seg-divider-gem" viewBox="0 0 24 20" preserveAspectRatio="xMidYMid meet"><path d="M0 9.0 L7.8 8.3 L12.0 1.8 L16.2 8.3 L24 9.0 L24 11.0 L16.2 11.7 L12.0 18.2 L7.8 11.7 L0 11.0 Z" fill="currentColor"/><path d="M12.0 3.8 L14.8 10.0 L12.0 16.2 L9.2 10.0 Z" fill="var(--divider-gold-hi)" opacity="0.5"/></svg>
+      <span class="seg-divider-line"></span>
+      <svg class="seg-divider-sprig is-right" viewBox="0 0 60 20" preserveAspectRatio="xMidYMid meet"><path d="M1.2 9.4 C5.0 7.0, 10.6 7.5, 16.0 10.6 C10.8 11.4, 5.2 11.5, 1.2 9.4 Z" fill="currentColor" opacity="0.96"/><path d="M13.5 1.8 C17.8 3.2, 22.8 6.4, 25.0 10.3 C20.4 9.5, 15.6 6.8, 13.5 1.8 Z" fill="currentColor" opacity="0.90"/><path d="M14.2 17.8 C17.2 14.0, 22.0 11.0, 28.4 10.0 C23.6 13.7, 19.0 16.4, 14.2 17.8 Z" fill="currentColor" opacity="0.95"/><path d="M24.2 9.9 C29.5 6.8, 35.8 5.0, 42.6 4.8 C37.2 8.2, 32.0 10.2, 24.2 9.9 Z" fill="currentColor" opacity="0.88"/><path d="M28.2 10.0 C35.5 9.6, 42.4 12.2, 48.2 15.4 C41.6 15.6, 34.4 14.0, 28.2 10.0 Z" fill="currentColor" opacity="0.92"/><path d="M35.0 9.6 C41.8 7.8, 49.0 8.5, 60.0 9.0 L60.0 11.0 C49.0 11.5, 41.8 12.2, 35.0 10.4 Z" fill="currentColor"/><path d="M16.0 10.6 C26.0 10.2, 36.0 9.8, 60.0 9.6 L60.0 10.4 C36.0 10.6, 26.0 11.0, 16.0 10.6 Z" fill="var(--divider-gold-hi)" opacity="0.45"/></svg>
     </div>
 
     <!-- Section 2: Core Charts -->
-    <section class="section-block" id="sec-core">
+    <section class="section-block after-divider" id="sec-core">
       <div class="section-head">
         <h2>2. Historical T-Bill &amp; SGS Cut-Off Yields <span class="tier-badge">Core</span></h2>
         <a class="return-top-link" href="#top" aria-label="Back to Top">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v8a5 5 0 0 0 10 0V5"/><path d="M13 9l4-4 4 4"/></svg>
           Back to Top
         </a>
+      </div>
+
+      <!-- Global Timeframe & Core View Controls -->
+      <div class="controls-row core-controls-row">
+        <div class="controls-cluster">
+          <span class="controls-scope-label" title="Applies to Historical Yields, Curve, Auctions, Macro, Cash, Cross-Market, Income &amp; Archive (Sections 2–9)">Timeframe (Sections 2–9)</span>
+          <div class="btn-group" role="group" aria-label="Timeframe selector for Sections 2 to 9">
+            <button type="button" class="ctrl-btn" data-range="1M">1M</button>
+            <button type="button" class="ctrl-btn" data-range="3M">3M</button>
+            <button type="button" class="ctrl-btn" data-range="6M">6M</button>
+            <button type="button" class="ctrl-btn" data-range="1Y">1Y</button>
+            <button type="button" class="ctrl-btn" data-range="2Y">2Y</button>
+            <button type="button" class="ctrl-btn" data-range="5Y">5Y</button>
+            <button type="button" class="ctrl-btn" data-range="10Y">10Y</button>
+            <button type="button" class="ctrl-btn" data-range="15Y">15Y</button>
+            <button type="button" class="ctrl-btn" data-range="20Y">20Y</button>
+            <button type="button" class="ctrl-btn active" data-range="All">All</button>
+          </div>
+        </div>
+
+        <div class="btn-group" role="group" aria-label="Core chart view toggle">
+          <button type="button" class="ctrl-btn active" data-view="both">Both Charts</button>
+          <button type="button" class="ctrl-btn" data-view="tbill">T-Bill Chart</button>
+          <button type="button" class="ctrl-btn" data-view="sgs">SGS (MD) Chart</button>
+        </div>
       </div>
 
       <div class="charts-stack">
@@ -2953,6 +3217,8 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
         calProduct: "ALL",
         calFromDate: "",
         calToDate: "",
+        calFromInvalid: "",
+        calToInvalid: "",
         calSort: { col: null, dir: "asc" },
       };
 
@@ -4963,28 +5229,64 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
         });
       }
 
+      function isValidIsoDate(s) {
+        const m = String(s || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return false;
+        const y = Number(m[1]);
+        const mo = Number(m[2]);
+        const d = Number(m[3]);
+        if (y < 1900 || y > 2200 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+        const dt = new Date(Date.UTC(y, mo - 1, d));
+        return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+      }
+
+      function setDateInputInvalid(textEl, isInvalid) {
+        if (!textEl) return;
+        const wrap = textEl.closest(".cal-date-wrap");
+        if (wrap) wrap.classList.toggle("is-invalid", isInvalid);
+        textEl.classList.toggle("is-invalid", isInvalid);
+        if (isInvalid) textEl.setAttribute("aria-invalid", "true");
+        else textEl.removeAttribute("aria-invalid");
+      }
+
       function clearCalendarDateInputs() {
         STATE.calFromDate = "";
         STATE.calToDate = "";
-        const fEl = document.getElementById("calFromDate");
-        const tEl = document.getElementById("calToDate");
-        if (fEl) fEl.value = "";
-        if (tEl) tEl.value = "";
+        STATE.calFromInvalid = "";
+        STATE.calToInvalid = "";
+        for (const id of ["calFromDate", "calToDate"]) {
+          const el = document.getElementById(id);
+          if (el) {
+            el.value = "";
+            setDateInputInvalid(el, false);
+          }
+        }
+        for (const id of ["calFromDatePicker", "calToDatePicker"]) {
+          const pk = document.getElementById(id);
+          if (pk) pk.value = "";
+        }
       }
 
       function getCalendarDisplayState() {
         const { todaySgt, upcomingRows, pastRows } = buildCalendarUniverses();
         const from = STATE.calFromDate;
         const to = STATE.calToDate;
-        const rangeActive = Boolean(from || to);
-        const invalidRange = Boolean(from && to && from > to);
+        const invalidInputMsg = [];
+        if (STATE.calFromInvalid) invalidInputMsg.push(`"From" (${escHtml(STATE.calFromInvalid)})`);
+        if (STATE.calToInvalid) invalidInputMsg.push(`"To" (${escHtml(STATE.calToInvalid)})`);
+        const hasInvalidFormat = invalidInputMsg.length > 0;
+        const rangeActive = Boolean(from || to || hasInvalidFormat);
+        const invalidRange = Boolean(!hasInvalidFormat && from && to && from > to);
 
         let visibleRows = [];
         let summaryHtml = "";
         const upcomingCountTotal = upcomingRows.length;
         const pastCountTotal = pastRows.length;
 
-        if (invalidRange) {
+        if (hasInvalidFormat) {
+          visibleRows = [];
+          summaryHtml = `<span class="cal-status-warn">Invalid date ${invalidInputMsg.join(" and ")}. Use ISO YYYY-MM-DD (e.g. 2027-01-01) or click the calendar icon.</span>`;
+        } else if (invalidRange) {
           visibleRows = [];
           summaryHtml = `<span class="cal-status-warn">"From" date (${escHtml(from)}) is after "To" date (${escHtml(to)}). Adjust or clear the range.</span>`;
         } else if (rangeActive) {
@@ -5018,7 +5320,13 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
             parts.push("upcoming hidden");
           }
           if (STATE.calShowPast) {
-            parts.push(`${shownPast.length.toLocaleString("en-SG")} past priced auctions (newest first)`);
+            if (pastRows.length > 0) {
+              const newestPast = pastRows[0].date;
+              const oldestPast = pastRows[pastRows.length - 1].date;
+              parts.push(`${shownPast.length.toLocaleString("en-SG")} past priced auctions (${escHtml(newestPast)} to ${escHtml(oldestPast)}, newest first)`);
+            } else {
+              parts.push("0 past priced auctions");
+            }
           }
           summaryHtml = `Showing ${parts.join(" · ")} · As of ${escHtml(todaySgt)} SGT`;
         }
@@ -5027,7 +5335,7 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
           visibleRows,
           summaryHtml,
           rangeActive,
-          invalidRange,
+          invalidRange: invalidRange || hasInvalidFormat,
           upcomingCountTotal,
           pastCountTotal,
         };
@@ -5115,7 +5423,11 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
               ? "cal-row-upcoming"
               : r.statusCls === "pending"
                 ? "cal-row-pending"
-                : "";
+                : r.statusCls === "tba"
+                  ? "cal-row-tba"
+                  : r.statusCls === "cancelled"
+                    ? "cal-row-cancelled"
+                    : "";
           const codeHtml = r.sourceUrl
             ? `<a class="cal-issue-link" href="${escHtml(r.sourceUrl)}" target="_blank" rel="noopener noreferrer"${r.isin ? ` title="ISIN: ${escHtml(r.isin)}"` : ""}>${escHtml(r.code)}</a>`
             : `<strong${r.isin ? ` title="ISIN: ${escHtml(r.isin)}"` : ""}>${escHtml(r.code)}</strong>`;
@@ -5139,7 +5451,7 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
 
       // === Event Bindings ===
       document.getElementById("calBtnAllFuture").addEventListener("click", () => {
-        if (STATE.calFromDate || STATE.calToDate) {
+        if (STATE.calFromDate || STATE.calToDate || STATE.calFromInvalid || STATE.calToInvalid) {
           clearCalendarDateInputs();
           STATE.calHideUpcoming = false;
           STATE.calShowAllFuture = true;
@@ -5153,7 +5465,7 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
       });
 
       document.getElementById("calBtnPast").addEventListener("click", () => {
-        if (STATE.calFromDate || STATE.calToDate) {
+        if (STATE.calFromDate || STATE.calToDate || STATE.calFromInvalid || STATE.calToInvalid) {
           clearCalendarDateInputs();
           STATE.calShowPast = true;
         } else {
@@ -5163,7 +5475,7 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
       });
 
       document.getElementById("calBtnHideUpcoming").addEventListener("click", () => {
-        if (STATE.calFromDate || STATE.calToDate) {
+        if (STATE.calFromDate || STATE.calToDate || STATE.calFromInvalid || STATE.calToInvalid) {
           clearCalendarDateInputs();
           STATE.calHideUpcoming = true;
         } else {
@@ -5181,17 +5493,62 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
         });
       });
 
-      document.getElementById("calFromDate").addEventListener("change", (e) => {
-        STATE.calFromDate = e.target.value || "";
-        STATE.calSort = { col: null, dir: "asc" };
-        renderAuctionCalendar();
-      });
+      function bindIsoDatePair(textId, pickerId, stateKey, invalidKey) {
+        const textEl = document.getElementById(textId);
+        const pickerEl = document.getElementById(pickerId);
+        if (!textEl || !pickerEl) return;
 
-      document.getElementById("calToDate").addEventListener("change", (e) => {
-        STATE.calToDate = e.target.value || "";
-        STATE.calSort = { col: null, dir: "asc" };
-        renderAuctionCalendar();
-      });
+        function applyValue(raw, isCommit) {
+          const val = String(raw || "").trim();
+          if (!val) {
+            STATE[stateKey] = "";
+            STATE[invalidKey] = "";
+            pickerEl.value = "";
+            setDateInputInvalid(textEl, false);
+            STATE.calSort = { col: null, dir: "asc" };
+            renderAuctionCalendar();
+            return;
+          }
+          if (isValidIsoDate(val)) {
+            STATE[stateKey] = val;
+            STATE[invalidKey] = "";
+            pickerEl.value = val;
+            textEl.value = val;
+            setDateInputInvalid(textEl, false);
+            STATE.calSort = { col: null, dir: "asc" };
+            renderAuctionCalendar();
+            return;
+          }
+          if (isCommit || val.length >= 10) {
+            STATE[stateKey] = "";
+            STATE[invalidKey] = val;
+            pickerEl.value = "";
+            setDateInputInvalid(textEl, true);
+            renderAuctionCalendar();
+          }
+        }
+
+        textEl.addEventListener("input", () => applyValue(textEl.value, false));
+        textEl.addEventListener("change", () => applyValue(textEl.value, true));
+        textEl.addEventListener("blur", () => {
+          const v = textEl.value.trim();
+          if (v && !isValidIsoDate(v)) applyValue(v, true);
+        });
+        textEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            applyValue(textEl.value, true);
+          }
+        });
+        pickerEl.addEventListener("change", () => {
+          const val = pickerEl.value || "";
+          textEl.value = val;
+          applyValue(val, true);
+        });
+      }
+
+      bindIsoDatePair("calFromDate", "calFromDatePicker", "calFromDate", "calFromInvalid");
+      bindIsoDatePair("calToDate", "calToDatePicker", "calToDate", "calToInvalid");
 
       document.getElementById("calClearDates").addEventListener("click", () => {
         clearCalendarDateInputs();
