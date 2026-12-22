@@ -41,10 +41,25 @@ jobs:
           SCHEDULED: ${{ github.event_name == 'schedule' }}
         run: python scripts/fetch_mas_auctions.py
 
+      - name: Fetch MAS upcoming issuance calendar
+        id: fetch_calendar
+        continue-on-error: true
+        env:
+          WRITE: ${{ github.event_name == 'schedule' || inputs.write }}
+        run: python scripts/fetch_mas_calendar.py
+
+      - name: Warn if calendar refresh failed
+        if: ${{ steps.fetch_calendar.outcome == 'failure' }}
+        run: |
+          echo "::warning::MAS upcoming calendar refresh failed; priced auction updates proceeded unaffected."
+          echo "### MAS Upcoming Calendar Warning" >> "${GITHUB_STEP_SUMMARY}"
+          echo "fetch_mas_calendar.py failed on this run; existing data/current/mas_upcoming_auctions.csv was kept unchanged." >> "${GITHUB_STEP_SUMMARY}"
+
       - name: Commit updated CSVs and trigger Deploy Pages
         if: ${{ success() && (github.event_name == 'schedule' || inputs.write) }}
         env:
           GH_TOKEN: ${{ github.token }}
+          CALENDAR_OUTCOME: ${{ steps.fetch_calendar.outcome }}
         run: |
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME:-main}"
@@ -60,6 +75,10 @@ jobs:
               git add -- "$f"
             fi
           done
+
+          if [ "${CALENDAR_OUTCOME}" = "success" ] && [ -f "data/current/mas_upcoming_auctions.csv" ]; then
+            git add -- "data/current/mas_upcoming_auctions.csv"
+          fi
 
           if git diff --staged --quiet; then
             echo "No changes to commit."
