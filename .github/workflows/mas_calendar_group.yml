@@ -1,0 +1,85 @@
+name: Fetch MAS issuance calendar
+
+on:
+  schedule:
+    # Mon 01:27 UTC = Mon 09:27 SGT (UTC+8); low-frequency refresh for the mostly static issuance calendar
+    - cron: "27 1 * * 1"
+  workflow_dispatch:           # manual run; default is a DRY RUN (report only)
+    inputs:
+      write:
+        description: "Tick to WRITE. Leave unticked for a DRY RUN (checks and report, nothing written)."
+        type: boolean
+        default: false
+
+permissions:
+  contents: write              # needed to commit the calendar CSV back to the repo
+  actions: write               # needed to dispatch deploy-pages.yml (Option A)
+
+concurrency:
+  group: mas-calendar-group
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Fetch MAS upcoming issuance calendar
+        env:
+          WRITE: ${{ github.event_name == 'schedule' || inputs.write }}
+          CALENDAR_CSV: data/current/mas_upcoming_auctions.csv
+          HISTORY_CSV: data/history/sg_auctions.csv
+        run: python scripts/fetch_mas_calendar.py
+
+      - name: Commit updated calendar CSV and trigger Deploy Pages
+        if: ${{ success() && (github.event_name == 'schedule' || inputs.write) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BRANCH="${GITHUB_REF_NAME:-main}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -f "data/current/mas_upcoming_auctions.csv" ]; then
+            git add -- "data/current/mas_upcoming_auctions.csv"
+          fi
+
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          git commit -m "Update MAS upcoming issuance calendar"
+
+          PUSHED=0
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "${BRANCH}" && git push origin "HEAD:${BRANCH}"; then
+              PUSHED=1
+              break
+            fi
+            echo "Push attempt ${attempt} failed; retrying..."
+            git rebase --abort 2>/dev/null || true
+            if [ "${attempt}" -lt 3 ]; then
+              sleep 3
+            fi
+          done
+
+          if [ "${PUSHED}" -ne 1 ]; then
+            echo "::error::Failed to push commit after 3 attempts."
+            exit 1
+          fi
+
+          echo "Triggering deploy-pages.yml for updated MAS issuance calendar..."
+          gh workflow run deploy-pages.yml --ref "${BRANCH}"
