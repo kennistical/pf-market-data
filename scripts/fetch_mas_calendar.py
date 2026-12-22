@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Fetch upcoming Singapore T-bill (3M/6M/1Y) and SGS (MD) bond auctions from MAS.
+"""Fetch upcoming Singapore T-bill (3M/6M/1Y) and SGS (MD) bond auctions from MAS API.
 
+Source:   MAS statistics issuance calendar API (public JSON, no key)
+          https://eservices.mas.gov.sg/statistics/api/v1/bondsandbills/m/issuancecalendar
 Outputs:  data/current/mas_upcoming_auctions.csv (isolated from historical sg_auctions.csv)
 Prunes:   Strictly read-only check against data/history/sg_auctions.csv + 14-day buffer
 Env vars:
-  WRITE         "true" to write CSV, anything else for DRY RUN (default: false)
-  CALENDAR_CSV  target CSV path (default: data/current/mas_upcoming_auctions.csv)
-  HISTORY_CSV   read-only priced history path (default: data/history/sg_auctions.csv)
+  WRITE                 "true" to write CSV, anything else for DRY RUN (default: false)
+  CALENDAR_CSV          target CSV path (default: data/current/mas_upcoming_auctions.csv)
+  HISTORY_CSV           read-only priced history path (default: data/history/sg_auctions.csv)
+  MAS_CALENDAR_API_URL  optional endpoint override
+  CALENDAR_YEARS        optional comma-separated year override (e.g. "2026,2027")
 """
 
 from __future__ import annotations
@@ -20,9 +24,8 @@ import sys
 import time
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
-from html.parser import HTMLParser
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
-from urllib.parse import parse_qs, urljoin, urlparse
+from decimal import Decimal, InvalidOperation
+from typing import Any, Dict, List, Optional, Set, Tuple
 from zoneinfo import ZoneInfo
 
 import requests
@@ -30,39 +33,39 @@ import requests
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
+API_URL = os.environ.get(
+    "MAS_CALENDAR_API_URL",
+    "https://eservices.mas.gov.sg/statistics/api/v1/bondsandbills/m/issuancecalendar",
+).strip()
 CALENDAR_CSV = os.environ.get("CALENDAR_CSV", "data/current/mas_upcoming_auctions.csv")
 HISTORY_CSV = os.environ.get("HISTORY_CSV", "data/history/sg_auctions.csv")
 WRITE = os.environ.get("WRITE", "false").strip().lower() == "true"
 
 TIMEOUT_SECONDS = 45
-MAX_ATTEMPTS = 2
+MAX_ATTEMPTS = 3
+PAGE_SIZE = 200
+MAX_PAGES = 20
 PRUNE_BUFFER_DAYS = 14
-MAX_JS_BUNDLES = 8
-MAX_JS_BYTES = 4 * 1024 * 1024
-MAX_ENDPOINT_PROBES = 12
-MAX_JSON_OBJECTS_PER_PAGE = 40
 
-USER_AGENT = (
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 pf-market-data"
+REQUEST_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (pf-market-data)",
+    "Accept": "application/json",
+    "Accept-Language": "en-SG,en;q=0.9",
+}
+
+ALLOWED_RECORD_URL_PREFIXES = (
+    "https://www.mas.gov.sg/",
+    "https://mas.gov.sg/",
+    "https://eservices.mas.gov.sg/",
 )
-HTML_HEADERS = {
-    "User-Agent": USER_AGENT,
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "en-SG,en;q=0.9",
-}
-JS_HEADERS = {
-    "User-Agent": USER_AGENT,
-    "Accept": "application/javascript,text/javascript,*/*;q=0.8",
-    "Accept-Language": "en-SG,en;q=0.9",
-}
-PROBE_HEADERS = {
-    "User-Agent": USER_AGENT,
-    "Accept": "application/json,text/csv,text/plain,*/*;q=0.8",
-    "Accept-Language": "en-SG,en;q=0.9",
-}
 
-ALLOWED_HOSTS = {"www.mas.gov.sg", "mas.gov.sg", "eservices.mas.gov.sg"}
+# Exact 4 query groups captured from MAS Auctions & Issuance Calendar
+ENDPOINT_GROUPS = (
+    "tbill_1y",
+    "tbill_6m",
+    "tbill_3m",
+    "sgs_bonds",
+)
 
 # Matches the live 16-column schema in data/current/mas_upcoming_auctions.csv
 HEADER = [
@@ -120,100 +123,14 @@ EXISTING_ALIASES: Dict[str, Tuple[str, ...]] = {
     "Last_Checked_UTC": ("Last_Checked_UTC", "last_checked_utc", "Last_Checked_SGT", "last_updated"),
 }
 
-EXCLUDED_PRODUCT_TERMS = (
-    "infra",
-    "infrastructure",
-    "green sgs",
-    "green ",
+EXCLUDED_TBILL_CATEGORIES = (
     "mas bill",
-    "mas frn",
-    "floating rate",
     "cmtb",
     "cash management",
+    "frn",
+    "floating rate",
     "savings bond",
     "ssb",
-    "syndicat",
-    "auction-mas-bill",
-    "auction-cmtb",
-    "auction-frn",
-    "auction-sgs-infrastructure-bonds",
-    "auction-green-sgs-infrastructure-bonds",
-    "issuance-singapore-savings-bond",
-)
-
-SKIP_PROBE_SUBSTRINGS = (
-    "averagedailyturnover",
-    "outstandingsgs",
-    "yieldcurve",
-    "searchfromcomponent",
-    "listauctionbondsandbills",
-    "mas-bill",
-    "cmtb",
-    "frn",
-    "savings-bond",
-    "infrastructure",
-    "ssb",
-    ".pdf",
-    ".ics",
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".svg",
-    ".css",
-    ".js",
-    ".woff",
-    ".ico",
-)
-
-PROBE_INCLUDE_SUBSTRINGS = (
-    "bondsandbills",
-    "calendar",
-    "issuance",
-    "upcoming",
-    "auction",
-    "download",
-    "export",
-    "tbill",
-    "t-bill",
-    "sgs",
-)
-
-SKIP_JS_SUBSTRINGS = (
-    "googletagmanager",
-    "google-analytics",
-    "gtag",
-    "onetrust",
-    "otsdk",
-    "adobe",
-    "adobedtm",
-    "facebook",
-    "doubleclick",
-    "hotjar",
-    "jquery",
-    "bootstrap",
-    "polyfill",
-    "modernizr",
-    "slick",
-    "swiper",
-    "recaptcha",
-    "clarity.ms",
-    "newrelic",
-    "wogaa",
-)
-
-PRIORITY_JS_SUBSTRINGS = (
-    "calendar",
-    "auction",
-    "bond",
-    "bill",
-    "sgs",
-    "mas",
-    "main",
-    "app",
-    "bundle",
-    "component",
-    "widget",
-    "chunk",
 )
 
 STATUS_RANK = {
@@ -225,55 +142,15 @@ STATUS_RANK = {
     "Cancelled": 5,
 }
 
-DOM_SNIPPET_HEADINGS = (
-    "T-bills Auction Data Table",
-    "T-bills Auction Calendar",
-    "Auctions and Issuance Calendar",
-    "SGS Bonds - Syndications",
-    "SGS Bonds - Mini-auctions",
-)
-
-JS_KEYWORDS_RE = re.compile(
-    r"(?:bondsandbills|listauction|issuance[\s_-]?calendar|auction[\s_-]?calendar|upcoming[\s_-]?auction|t-?bill[\s_-]?auction|api/v\d+|download|export)",
-    re.IGNORECASE,
-)
-
-API_PATH_RE = re.compile(
-    r"""(?:https?:)?//(?:www\.|eservices\.)?mas\.gov\.sg/(?:api|statistics/api)[^\s"'<>\\),;]+|/(?:api|statistics/api)/[A-Za-z0-9_./?&=%{}:$-]+|\bapi/v\d+/[A-Za-z0-9_./?&=%{}:$-]+""",
-    re.IGNORECASE,
-)
-
-SCRIPT_SRC_RE = re.compile(
-    r"""<script[^>]+src\s*=\s*["']([^"']+)["']""",
-    re.IGNORECASE,
-)
-
-CUSTOM_TAG_RE = re.compile(r"<(mas-[a-z0-9-]+|app-[a-z0-9-]+|c-[a-z0-9-]+)\b", re.IGNORECASE)
-
-DATA_ATTR_RE = re.compile(
-    r"""\b(data-[a-z0-9_-]+)\s*=\s*["']([^"']{1,400})["']""",
-    re.IGNORECASE,
-)
-
-DOWNLOAD_HREF_RE = re.compile(
-    r"""href\s*=\s*["']([^"']*(?:\.(?:csv|xlsx|xls|json|pdf)|download|export)[^"']*)["']""",
-    re.IGNORECASE,
-)
-
-TBILL_CODE_RE = re.compile(r"\b(B[SQWY]\d{5}[A-Z])\b", re.IGNORECASE)
-SGS_CODE_RE = re.compile(r"\b(N[A-Z0-9]\d{5}[A-Z])\b", re.IGNORECASE)
-ISIN_RE = re.compile(r"\b(SG[A-Z0-9]{10})\b", re.IGNORECASE)
-TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
-YEAR_HEADER_RE = re.compile(r"Issuance\s+Calendar\s+(20\d{2})", re.IGNORECASE)
-URL_YEAR_RE = re.compile(r"auction-and-issuance-calendar-(20\d{2})", re.IGNORECASE)
+EMPTY_MARKERS = {"", "-", "—", "–", "nil", "n/a", "na", "null", "none", "tba", "tbc"}
 
 MONTHS_ALT = (
     "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
     "Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?"
 )
+ISO_RE = re.compile(r"\b(20\d{2})-(\d{2})-(\d{2})\b")
 DMY_RE = re.compile(rf"\b(\d{{1,2}})\s+({MONTHS_ALT})\.?\s+(20\d{{2}})\b", re.IGNORECASE)
 MDY_RE = re.compile(rf"\b({MONTHS_ALT})\.?\s+(\d{{1,2}}),?\s+(20\d{{2}})\b", re.IGNORECASE)
-ISO_RE = re.compile(r"\b(20\d{2})-(\d{2})-(\d{2})\b")
 SLASH_DMY_RE = re.compile(r"\b(\d{1,2})/(\d{1,2})/(20\d{2})\b")
 
 MONTH_MAP = {
@@ -321,31 +198,32 @@ def truncate(text: str, limit: int = 180) -> str:
     return s[: limit - 3] + "..."
 
 
-def is_excluded_text(text: str) -> bool:
-    low = clean_text(text).lower()
-    if not low:
-        return False
-    return any(term in low for term in EXCLUDED_PRODUCT_TERMS)
+def parse_decimal(raw: Any) -> Optional[Decimal]:
+    s = clean_text(raw)
+    if not s:
+        return None
+    try:
+        d = Decimal(s)
+    except InvalidOperation:
+        return None
+    return d if d.is_finite() else None
 
 
-def parse_date_iso(raw: Any, allow_range_end: bool = False) -> str:
+def parse_decimal_int(raw: Any) -> Optional[int]:
+    d = parse_decimal(raw)
+    if d is None:
+        return None
+    if d == d.to_integral_value():
+        return int(d)
+    return None
+
+
+def parse_date_iso(raw: Any) -> str:
     s = clean_text(raw)
     if not s:
         return ""
-    low = s.lower()
-    if low in {"-", "—", "–", "n/a", "na", "nil", "tba", "tbc"}:
+    if s.lower() in EMPTY_MARKERS:
         return ""
-
-    s = re.sub(r"\([^)]*\)", " ", s)
-    s = re.sub(r"[*†‡#]+", " ", s)
-    s = clean_text(s)
-
-    if re.search(r"\d\s*[-–—]\s*\d", s) and not ISO_RE.search(s):
-        if not allow_range_end:
-            return ""
-        parts = re.split(r"\s*[-–—]\s*|\s+to\s+", s, flags=re.IGNORECASE)
-        if parts:
-            return parse_date_iso(parts[-1], allow_range_end=False)
 
     m = ISO_RE.search(s)
     if m:
@@ -384,7 +262,7 @@ def parse_date_iso(raw: Any, allow_range_end: bool = False) -> str:
 
 def normalize_status(raw: Any) -> str:
     low = clean_text(raw).lower()
-    if not low or low in {"-", "—", "–", "nil", "n/a", "na"}:
+    if not low or low in {"-", "—", "–", "nil", "n/a", "na", "null", "none"}:
         return ""
     if "cancel" in low:
         return "Cancelled"
@@ -399,19 +277,54 @@ def normalize_status(raw: Any) -> str:
     return ""
 
 
+def derive_status(
+    ann_date: str,
+    auction_date: str,
+    issue_code: str,
+    today_iso: str,
+    raw_status: Any = "",
+) -> str:
+    explicit = normalize_status(raw_status)
+    if explicit:
+        return explicit
+    if issue_code == "TBA":
+        return "Closed" if auction_date < today_iso else "TBA"
+    if auction_date < today_iso:
+        return "Closed"
+    if ann_date and ann_date <= today_iso <= auction_date:
+        return "Open"
+    return "Upcoming"
+
+
+def normalize_new_reopen(raw: Any, is_mini: bool = False) -> str:
+    s = clean_text(raw)
+    low = s.lower()
+    base = ""
+    if s and low not in EMPTY_MARKERS:
+        if "mini" in low and "auction" in low:
+            return s
+        if low == "r" or "re-open" in low or "reopen" in low:
+            base = "Reopen"
+        elif low == "n" or low == "new" or "new issue" in low:
+            base = "New"
+        else:
+            base = s
+    if is_mini:
+        return f"Mini-auction ({base})" if base else "Mini-auction"
+    return base
+
+
 def normalize_tenor_pair(
     raw_tenor: Any,
     raw_term: Any,
     product_type: str,
-    context: str = "",
     issue_date: str = "",
     maturity_date: str = "",
 ) -> Tuple[str, str]:
-    """Return (Tenor_Label, Term_At_Auction)."""
+    """Normalize existing CSV tenor/term values into (Tenor_Label, Term_At_Auction)."""
     s = clean_text(raw_tenor)
     t_raw = clean_text(raw_term)
     low = s.lower()
-    ctx_low = f"{low} {clean_text(context).lower()}"
     term_digits = t_raw if re.fullmatch(r"\d{1,3}", t_raw) else ""
 
     if product_type == "T-bills":
@@ -423,7 +336,7 @@ def normalize_tenor_pair(
             label = "6M"
         elif re.search(r"\b(?:1\s*-?\s*(?:year|yr|y)|12\s*-?\s*(?:month|mo|m)|52\s*-?\s*week)\b", low):
             label = "1Y"
-        elif re.fullmatch(r"(\d{1,3})", low):
+        elif re.fullmatch(r"\d{1,3}", low):
             n = int(low)
             if 80 <= n <= 105:
                 label, term_digits = "3M", term_digits or str(n)
@@ -431,39 +344,29 @@ def normalize_tenor_pair(
                 label, term_digits = "6M", term_digits or str(n)
             elif 350 <= n <= 380:
                 label, term_digits = "1Y", term_digits or str(n)
-            elif "month" in ctx_low and n in {3, 6, 12}:
-                label = {3: "3M", 6: "6M", 12: "1Y"}[n]
             else:
                 return "", ""
-        elif not low or low in {"-", "t-bill", "t-bills", "tbill"}:
-            if term_digits:
-                n = int(term_digits)
-                if 80 <= n <= 105:
-                    label = "3M"
-                elif 165 <= n <= 200:
-                    label = "6M"
-                elif 350 <= n <= 380:
-                    label = "1Y"
-                else:
-                    label = ""
+        elif not low or low == "-":
+            n = int(term_digits) if term_digits else 0
+            if 80 <= n <= 105:
+                label = "3M"
+            elif 165 <= n <= 200:
+                label = "6M"
+            elif 350 <= n <= 380:
+                label = "1Y"
             else:
-                label = ""
-            if not label:
-                if re.search(r"\b(?:3\s*-?\s*(?:month|mo)|3m)\b", ctx_low):
-                    label = "3M"
-                elif re.search(r"\b(?:6\s*-?\s*(?:month|mo)|6m)\b", ctx_low):
-                    label = "6M"
-                elif re.search(r"\b(?:1\s*-?\s*(?:year|yr)|12\s*-?\s*(?:month|mo)|1y)\b", ctx_low):
-                    label = "1Y"
+                return "", ""
         else:
             return "", ""
 
-        if not label:
-            return "", ""
         if not term_digits and issue_date and maturity_date:
             try:
                 days = (date.fromisoformat(maturity_date) - date.fromisoformat(issue_date)).days
-                if (label == "3M" and 80 <= days <= 105) or (label == "6M" and 165 <= days <= 200) or (label == "1Y" and 350 <= days <= 380):
+                if (
+                    (label == "3M" and 80 <= days <= 105)
+                    or (label == "6M" and 165 <= days <= 200)
+                    or (label == "1Y" and 350 <= days <= 380)
+                ):
                     term_digits = str(days)
             except ValueError:
                 pass
@@ -476,298 +379,91 @@ def normalize_tenor_pair(
         if m_y:
             n = int(m_y.group(1))
             return f"{n}Y", term_digits or str(n)
-        if re.fullmatch(r"(\d{1,2})", low):
+        if re.fullmatch(r"\d{1,2}", low):
             n = int(low)
             return f"{n}Y", term_digits or str(n)
-        if term_digits and int(term_digits) <= 50:
+        if term_digits and 1 <= int(term_digits) <= 50:
             n = int(term_digits)
             return f"{n}Y", str(n)
-        m_ctx = re.search(r"\b(\d{1,2})\s*-?\s*(?:year|yr)\b", ctx_low)
-        if m_ctx:
-            n = int(m_ctx.group(1))
-            return f"{n}Y", term_digits or str(n)
         return ("TBA", "") if (not low or low == "-") else ("", "")
 
     return "", ""
 
 
-def normalize_new_reopen(raw: Any, is_mini: bool = False) -> str:
-    s = clean_text(raw)
-    low = s.lower()
-    base = ""
-    if s and low not in {"-", "—", "–", "nil", "n/a", "na", "tba", "tbc"}:
-        if "mini" in low and "auction" in low:
-            return s
-        if "re-open" in low or "reopen" in low:
-            base = "Reopen"
-        elif low == "new" or "new issue" in low:
-            base = "New"
-        else:
-            base = s
-    if is_mini:
-        return f"Mini-auction ({base})" if base else "Mini-auction"
-    return base
+def parse_tbill_tenor_from_api(
+    rec: Dict[str, Any],
+    group: str,
+    issue_date: str,
+    maturity_date: str,
+) -> Tuple[str, str]:
+    """Map MAS API T-bill fields (auction_tenor in years, raw_tenor in days)."""
+    label = ""
+    auc_t = parse_decimal(rec.get("auction_tenor"))
+    if auc_t is not None:
+        if auc_t == Decimal("0.25"):
+            label = "3M"
+        elif auc_t == Decimal("0.5"):
+            label = "6M"
+        elif auc_t == Decimal("1"):
+            label = "1Y"
 
+    if not label:
+        fmt = clean_text(rec.get("auction_tenor_formatted")).lower()
+        if re.search(r"\b(?:3\s*-?\s*month|13\s*-?\s*week|3m)\b", fmt):
+            label = "3M"
+        elif re.search(r"\b(?:6\s*-?\s*month|26\s*-?\s*week|6m)\b", fmt):
+            label = "6M"
+        elif re.search(r"\b(?:1\s*-?\s*year|12\s*-?\s*month|52\s*-?\s*week|1y)\b", fmt):
+            label = "1Y"
 
-def build_sources(cur_year: int) -> List[Dict[str, Any]]:
-    return [
-        {
-            "name": "calendar_default",
-            "url": "https://www.mas.gov.sg/bonds-and-bills/auctions-and-issuance-calendar",
-            "optional": False,
-        },
-        {
-            "name": "auction_tbill",
-            "url": "https://www.mas.gov.sg/bonds-and-bills/auctions-and-issuance-calendar/auction-t-bill",
-            "optional": True,
-        },
-        {
-            "name": "auction_sgs_md",
-            "url": "https://www.mas.gov.sg/bonds-and-bills/auctions-and-issuance-calendar/auction-sgs-market-development-bonds",
-            "optional": True,
-        },
-        {
-            "name": f"calendar_{cur_year}",
-            "url": f"https://www.mas.gov.sg/bonds-and-bills/auctions-and-issuance-calendar/auction-and-issuance-calendar-{cur_year}",
-            "optional": True,
-        },
-        {
-            "name": "tbills_individuals",
-            "url": "https://www.mas.gov.sg/bonds-and-bills/singapore-government-t-bills-information-for-individuals",
-            "optional": True,
-        },
-        {
-            "name": "bonds_and_bills",
-            "url": "https://www.mas.gov.sg/bonds-and-bills",
-            "optional": True,
-        },
-    ]
+    raw_days = parse_decimal_int(rec.get("raw_tenor"))
+    term_days = ""
+    if raw_days is not None and 70 <= raw_days <= 400:
+        term_days = str(raw_days)
+        if not label:
+            if 80 <= raw_days <= 105:
+                label = "3M"
+            elif 165 <= raw_days <= 200:
+                label = "6M"
+            elif 350 <= raw_days <= 380:
+                label = "1Y"
 
+    if not label:
+        label = {"tbill_3m": "3M", "tbill_6m": "6M", "tbill_1y": "1Y"}.get(group, "")
 
-def fetch_url(session: requests.Session, url: str, headers: Dict[str, str]) -> Optional[requests.Response]:
-    for attempt in range(1, MAX_ATTEMPTS + 1):
+    if label and not term_days and issue_date and maturity_date:
         try:
-            return session.get(url, headers=headers, timeout=TIMEOUT_SECONDS, allow_redirects=True)
-        except requests.RequestException as exc:
-            if attempt == MAX_ATTEMPTS:
-                print(f"    fetch error ({attempt}/{MAX_ATTEMPTS}) for {url}: {exc}")
-                return None
-            time.sleep(1.5)
-    return None
+            days = (date.fromisoformat(maturity_date) - date.fromisoformat(issue_date)).days
+            if (
+                (label == "3M" and 80 <= days <= 105)
+                or (label == "6M" and 165 <= days <= 200)
+                or (label == "1Y" and 350 <= days <= 380)
+            ):
+                term_days = str(days)
+        except ValueError:
+            pass
+
+    return label, term_days
 
 
-def detect_year_from_html(raw_html: str, url: str) -> str:
-    m = YEAR_HEADER_RE.search(raw_html)
-    if m:
-        return m.group(1)
-    m_t = TITLE_RE.search(raw_html)
-    if m_t:
-        m_y = re.search(r"\b(20\d{2})\b", clean_text(m_t.group(1)))
-        if m_y:
-            return m_y.group(1)
-    m_u = URL_YEAR_RE.search(url)
-    if m_u:
-        return m_u.group(1)
-    return "unknown"
+def parse_sgs_tenor_from_api(rec: Dict[str, Any], issue_code: str) -> Tuple[str, str]:
+    """Map MAS API SGS (MD) tenor fields into (e.g. '10Y', '10')."""
+    yrs = parse_decimal_int(rec.get("auction_tenor"))
+    if yrs is not None and 1 <= yrs <= 50:
+        return f"{yrs}Y", str(yrs)
 
+    fmt = clean_text(rec.get("auction_tenor_formatted")).lower()
+    m_y = re.search(r"\b(\d{1,2})\s*-?\s*(?:year|yr|y)\b", fmt)
+    if m_y:
+        n = int(m_y.group(1))
+        if 1 <= n <= 50:
+            return f"{n}Y", str(n)
 
-# ---------------------------------------------------------------------------
-# Strategy A: Nested-safe HTML Table Parser (with preceding heading capture)
-# ---------------------------------------------------------------------------
-class MasTableParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.tables: List[Dict[str, Any]] = []
-        self._stack: List[Dict[str, Any]] = []
-        self._recent_heading_parts: List[str] = []
-        self._in_heading = False
-        self._last_headings: List[str] = []
+    raw_yrs = parse_decimal_int(rec.get("raw_tenor"))
+    if raw_yrs is not None and 1 <= raw_yrs <= 50:
+        return f"{raw_yrs}Y", str(raw_yrs)
 
-    def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
-        t = tag.lower()
-        attr_dict = {k.lower(): (v or "") for k, v in attrs}
-
-        if t in {"h1", "h2", "h3", "h4", "h5", "caption"}:
-            self._in_heading = True
-            self._recent_heading_parts = []
-
-        if t == "table":
-            ctx = " | ".join(self._last_headings[-3:])
-            self._stack.append({
-                "attrs": attr_dict,
-                "context": ctx,
-                "rows": [],
-                "section": "",
-                "current_row": None,
-                "in_cell": False,
-                "cell_is_th": False,
-                "cell_parts": [],
-                "cell_links": [],
-            })
-            return
-
-        if not self._stack:
-            return
-
-        top = self._stack[-1]
-        if t in {"thead", "tbody", "tfoot"}:
-            top["section"] = t
-        elif t == "tr":
-            if top["current_row"] is not None:
-                self._flush_row(top)
-            top["current_row"] = []
-        elif t in {"th", "td"}:
-            if top["current_row"] is None:
-                top["current_row"] = []
-            if top["in_cell"]:
-                self._flush_cell(top)
-            top["in_cell"] = True
-            top["cell_is_th"] = (t == "th") or (top["section"] == "thead")
-            top["cell_parts"] = []
-            top["cell_links"] = []
-        elif t == "a" and top["in_cell"]:
-            href = attr_dict.get("href", "").strip()
-            if href:
-                top["cell_links"].append(href)
-        elif t == "br" and top["in_cell"]:
-            top["cell_parts"].append(" ")
-
-    def handle_endtag(self, tag: str) -> None:
-        t = tag.lower()
-
-        if t in {"h1", "h2", "h3", "h4", "h5", "caption"} and self._in_heading:
-            self._in_heading = False
-            heading = clean_text(" ".join(self._recent_heading_parts))
-            if heading:
-                self._last_headings.append(heading)
-                if len(self._last_headings) > 6:
-                    self._last_headings = self._last_headings[-6:]
-            self._recent_heading_parts = []
-
-        if not self._stack:
-            return
-
-        top = self._stack[-1]
-        if t in {"th", "td"} and top["in_cell"]:
-            self._flush_cell(top)
-        elif t == "tr":
-            if top["in_cell"]:
-                self._flush_cell(top)
-            self._flush_row(top)
-        elif t in {"thead", "tbody", "tfoot"}:
-            top["section"] = ""
-        elif t == "table":
-            if top["in_cell"]:
-                self._flush_cell(top)
-            self._flush_row(top)
-            finished = self._stack.pop()
-            self.tables.append({
-                "attrs": finished["attrs"],
-                "context": finished["context"],
-                "rows": finished["rows"],
-            })
-
-    def handle_data(self, data: str) -> None:
-        if self._in_heading:
-            self._recent_heading_parts.append(data)
-        if self._stack and self._stack[-1]["in_cell"]:
-            self._stack[-1]["cell_parts"].append(data)
-
-    def _flush_cell(self, top: Dict[str, Any]) -> None:
-        text = clean_text("".join(top["cell_parts"]))
-        if top["current_row"] is not None:
-            top["current_row"].append({
-                "text": text,
-                "is_header": top["cell_is_th"],
-                "links": list(top["cell_links"]),
-            })
-        top["in_cell"] = False
-        top["cell_is_th"] = False
-        top["cell_parts"] = []
-        top["cell_links"] = []
-
-    def _flush_row(self, top: Dict[str, Any]) -> None:
-        row = top["current_row"]
-        if row and any(c["text"] or c["links"] for c in row):
-            top["rows"].append(row)
-        top["current_row"] = None
-
-    def finalize(self) -> None:
-        while self._stack:
-            top = self._stack[-1]
-            if top["in_cell"]:
-                self._flush_cell(top)
-            self._flush_row(top)
-            finished = self._stack.pop()
-            self.tables.append({
-                "attrs": finished["attrs"],
-                "context": finished["context"],
-                "rows": finished["rows"],
-            })
-
-
-def find_header_row(rows: List[List[Dict[str, Any]]]) -> Tuple[int, List[str]]:
-    header_keywords = (
-        "announcement", "auction", "issue date", "maturity", "tenor",
-        "term", "issue code", "isin", "sgs type", "status", "reopen", "bond announcement",
-    )
-    for idx in range(min(3, len(rows))):
-        texts = [c["text"].lower() for c in rows[idx]]
-        th_count = sum(1 for c in rows[idx] if c["is_header"])
-        kw_hits = sum(1 for t in texts if any(kw in t for kw in header_keywords))
-        if kw_hits >= 2 or (th_count >= 3 and kw_hits >= 1):
-            return idx, texts
-    return -1, []
-
-
-def map_columns(headers: List[str]) -> Dict[str, int]:
-    cols: Dict[str, int] = {}
-    for i, h in enumerate(headers):
-        hl = clean_text(h).lower()
-        if not hl:
-            continue
-        if "size announcement" in hl and "size_announcement" not in cols:
-            cols["size_announcement"] = i
-        elif "bond announcement" in hl and "announcement" not in cols:
-            cols["announcement"] = i
-        elif "announcement" in hl and "announcement" not in cols:
-            cols["announcement"] = i
-        elif "auction date" in hl and "auction" not in cols:
-            cols["auction"] = i
-        elif hl == "auction" and "auction" not in cols:
-            cols["auction"] = i
-        elif "issue date" in hl and "issue" not in cols:
-            cols["issue"] = i
-        elif "maturity" in hl and "maturity" not in cols:
-            cols["maturity"] = i
-        elif ("tenor" in hl or "term" in hl) and "tenor" not in cols:
-            cols["tenor"] = i
-        elif "sgs type" in hl or "security type" in hl or "bond type" in hl:
-            cols["sgs_type"] = i
-        elif ("new" in hl and "reopen" in hl) or hl in {"reopen", "new/reopen", "issue type"}:
-            cols["reopen"] = i
-        elif "issue code" in hl or hl == "code":
-            cols["issue_code"] = i
-        elif "isin" in hl and "isin" not in cols:
-            cols["isin"] = i
-        elif "status" in hl and "status" not in cols:
-            cols["status"] = i
-        elif "closing date" in hl:
-            cols["closing"] = i
-        elif "allotment" in hl:
-            cols["allotment"] = i
-    return cols
-
-
-def extract_issue_code_from_links(links: Iterable[str]) -> str:
-    for href in links:
-        qs = parse_qs(urlparse(href).query)
-        vals = qs.get("issue_code") or qs.get("issueCode") or []
-        for v in vals:
-            code = clean_text(v).upper()
-            if TBILL_CODE_RE.fullmatch(code) or SGS_CODE_RE.fullmatch(code):
-                return code
-    return ""
+    return ("TBA", "") if issue_code == "TBA" else ("", "")
 
 
 def make_record(
@@ -790,7 +486,7 @@ def make_record(
     checked_utc: str,
 ) -> Dict[str, str]:
     code = (issue_code or "TBA").strip().upper()
-    if code in {"", "-", "—", "–", "TBC", "NIL", "N/A", "NA"}:
+    if code.lower() in EMPTY_MARKERS:
         code = "TBA"
     yr = source_year if re.fullmatch(r"20\d{2}", str(source_year)) else auction_date[:4]
     return {
@@ -813,520 +509,243 @@ def make_record(
     }
 
 
-def parse_tables(
-    tables: List[Dict[str, Any]],
-    source_name: str,
-    source_url: str,
-    checked_utc: str,
-) -> Tuple[List[Dict[str, str]], List[str]]:
-    records: List[Dict[str, str]] = []
-    summaries: List[str] = []
-
-    for idx, tbl in enumerate(tables):
-        rows = tbl["rows"]
-        ctx = tbl.get("context", "")
-        hdr_idx, headers = find_header_row(rows)
-        sample_idx = (hdr_idx + 1) if (hdr_idx >= 0 and hdr_idx + 1 < len(rows)) else (0 if rows else -1)
-        sample_txt = " | ".join(c["text"] for c in rows[sample_idx]) if sample_idx >= 0 else ""
-        summaries.append(
-            f"table[{idx}]: rows={len(rows)}, ctx={truncate(ctx, 70)!r}, "
-            f"headers={headers[:10]}, sample={truncate(sample_txt, 130)!r}"
-        )
-
-        if hdr_idx < 0 or len(rows) <= hdr_idx + 1:
-            continue
-
-        header_joined = " ".join(headers)
-        cols = map_columns(headers)
-
-        # Skip Savings Bonds, historical results, MAS Bills, FRN, CMTB, Syndications
-        if "closing" in cols and "allotment" in cols:
-            continue
-        if "cut-off yield" in header_joined or "amount applied" in header_joined:
-            continue
-        if "auction" not in cols:
-            continue
-        if any(x in header_joined for x in ("mas bill", "frn", "cmtb", "savings bond", "public offer period")):
-            continue
-
-        is_mini_table = (
-            ("size_announcement" in cols)
-            or ("mini-auction" in ctx.lower())
-            or ("mini auction" in ctx.lower())
-        )
-        is_tbill_table_hint = (
-            ("t-bill" in ctx.lower())
-            or ("tbill" in ctx.lower())
-            or ("t-bills" in ctx.lower())
-            or (source_name == "auction_tbill")
-        )
-        is_sgs_md_page = (source_name == "auction_sgs_md")
-
-        for data_row in rows[hdr_idx + 1:]:
-            if len(data_row) < 3:
-                continue
-
-            def cell_text(key: str) -> str:
-                ci = cols.get(key)
-                if ci is None or ci >= len(data_row):
-                    return ""
-                return data_row[ci]["text"]
-
-            row_texts = " ".join(c["text"] for c in data_row)
-            row_links = [lk for c in data_row for lk in c["links"]]
-            links_joined = " ".join(row_links)
-
-            if is_excluded_text(row_texts) or is_excluded_text(links_joined):
-                continue
-            if "no auctions" in row_texts.lower() or "no mini-auction" in row_texts.lower():
-                continue
-
-            auction_date = parse_date_iso(cell_text("auction"), allow_range_end=True)
-            if not auction_date:
-                continue
-
-            ann_date = parse_date_iso(cell_text("announcement"), allow_range_end=True)
-            size_ann_date = parse_date_iso(cell_text("size_announcement"), allow_range_end=True)
-            issue_date = parse_date_iso(cell_text("issue"), allow_range_end=True)
-            maturity_date = parse_date_iso(cell_text("maturity"), allow_range_end=True)
-            raw_status = normalize_status(cell_text("status"))
-            if not raw_status:
-                for tok in ("Open", "Upcoming", "Closed", "Cancelled", "TBA"):
-                    if re.search(rf"\b{tok}\b", row_texts, re.IGNORECASE):
-                        raw_status = tok
-                        break
-
-            code_cell = cell_text("issue_code")
-            link_code = extract_issue_code_from_links(row_links)
-            isin_cell = cell_text("isin")
-            m_isin = ISIN_RE.search(isin_cell) or ISIN_RE.search(row_texts)
-            isin_code = m_isin.group(1).upper() if m_isin else ""
-
-            m_tbill = TBILL_CODE_RE.search(code_cell) or TBILL_CODE_RE.search(link_code) or TBILL_CODE_RE.search(row_texts)
-            m_sgs = SGS_CODE_RE.search(code_cell) or SGS_CODE_RE.search(link_code) or SGS_CODE_RE.search(row_texts)
-            sgs_type_cell = cell_text("sgs_type")
-            src_yr = auction_date[:4]
-
-            # Mini-auction SGS (MD) row: preserve real fields when announced/closed
-            is_mini_row = is_mini_table or ("mini-auction" in row_texts.lower()) or ("mini auction" in row_texts.lower())
-            if is_mini_row:
-                tenor_lbl, term_num = normalize_tenor_pair(
-                    cell_text("tenor"), "", "SGS (MD)", context=f"{ctx} {row_texts}",
-                    issue_date=issue_date, maturity_date=maturity_date,
-                )
-                issue_code = m_sgs.group(1).upper() if m_sgs else (clean_text(code_cell).upper() or "TBA")
-                new_reopen = normalize_new_reopen(cell_text("reopen"), is_mini=True)
-                records.append(make_record(
-                    auction_date=auction_date,
-                    issue_code=issue_code,
-                    product_type="SGS (MD)",
-                    sgs_type="SGS (MD)",
-                    tenor_label=tenor_lbl or "TBA",
-                    term_at_auction=term_num,
-                    new_reopen=new_reopen,
-                    announcement_date=ann_date,
-                    size_announcement_date=size_ann_date,
-                    issue_date=issue_date,
-                    maturity_date=maturity_date,
-                    isin_code=isin_code,
-                    status=raw_status or ("TBA" if issue_code == "TBA" else "Upcoming"),
-                    source_year=src_yr,
-                    source_url=source_url,
-                    checked_utc=checked_utc,
-                ))
-                continue
-
-            # Strict SGS (MD) branch
-            if (
-                "sgs_type" in cols
-                or is_sgs_md_page
-                or (m_sgs and not m_tbill)
-                or "auction-sgs-market-development-bonds" in links_joined.lower()
-            ):
-                type_check = f"{sgs_type_cell} {row_texts} {links_joined} {source_url}".lower()
-                is_md = (
-                    "sgs (md)" in type_check
-                    or "market development" in type_check
-                    or "auction-sgs-market-development-bonds" in type_check
-                )
-                if not is_md:
-                    continue
-                tenor_lbl, term_num = normalize_tenor_pair(
-                    cell_text("tenor"), "", "SGS (MD)", context=f"{ctx} {row_texts}",
-                    issue_date=issue_date, maturity_date=maturity_date,
-                )
-                if not tenor_lbl:
-                    continue
-                issue_code = m_sgs.group(1).upper() if m_sgs else (clean_text(code_cell).upper() or "TBA")
-                records.append(make_record(
-                    auction_date=auction_date,
-                    issue_code=issue_code,
-                    product_type="SGS (MD)",
-                    sgs_type="SGS (MD)",
-                    tenor_label=tenor_lbl,
-                    term_at_auction=term_num,
-                    new_reopen=normalize_new_reopen(cell_text("reopen"), is_mini=False),
-                    announcement_date=ann_date,
-                    size_announcement_date=size_ann_date,
-                    issue_date=issue_date,
-                    maturity_date=maturity_date,
-                    isin_code=isin_code,
-                    status=raw_status or "Upcoming",
-                    source_year=src_yr,
-                    source_url=source_url,
-                    checked_utc=checked_utc,
-                ))
-                continue
-
-            # Strict T-bill branch (3M / 6M / 1Y)
-            if m_tbill or is_tbill_table_hint or "auction-t-bill" in links_joined.lower() or "t-bill" in row_texts.lower():
-                tenor_lbl, term_num = normalize_tenor_pair(
-                    cell_text("tenor"), "", "T-bills", context=f"{ctx} {row_texts}",
-                    issue_date=issue_date, maturity_date=maturity_date,
-                )
-                if tenor_lbl not in {"3M", "6M", "1Y"}:
-                    continue
-                issue_code = m_tbill.group(1).upper() if m_tbill else (clean_text(code_cell).upper() or "TBA")
-                records.append(make_record(
-                    auction_date=auction_date,
-                    issue_code=issue_code,
-                    product_type="T-bills",
-                    sgs_type="",
-                    tenor_label=tenor_lbl,
-                    term_at_auction=term_num,
-                    new_reopen="",
-                    announcement_date=ann_date,
-                    size_announcement_date="",
-                    issue_date=issue_date,
-                    maturity_date=maturity_date,
-                    isin_code=isin_code,
-                    status=raw_status or "Upcoming",
-                    source_year=src_yr,
-                    source_url=source_url,
-                    checked_utc=checked_utc,
-                ))
-
-    return records, summaries
-
-
 # ---------------------------------------------------------------------------
-# Strategy A2: Auction Updates list parser
+# MAS Issuance Calendar API Client
 # ---------------------------------------------------------------------------
-def html_to_lines(raw_html: str) -> List[str]:
-    stripped = re.sub(r"<(script|style)[^>]*>.*?</\1>", "\n", raw_html, flags=re.IGNORECASE | re.DOTALL)
-    stripped = re.sub(r"<(?:br\s*/?|/li|/p|/div|/tr|/h[1-6]|/dd|/dt)>", "\n", stripped, flags=re.IGNORECASE)
-    stripped = re.sub(r"<[^>]+>", " ", stripped)
-    lines = [clean_text(ln) for ln in stripped.splitlines()]
-    return [ln for ln in lines if ln]
+def resolve_years_to_query(today_sgt: date) -> List[int]:
+    override = os.environ.get("CALENDAR_YEARS", "").strip()
+    if override:
+        years: List[int] = []
+        for token in override.split(","):
+            t = token.strip()
+            if re.fullmatch(r"20\d{2}", t):
+                years.append(int(t))
+        if years:
+            return sorted(set(years))
+
+    cur_year = today_sgt.year
+    # Include previous year in January to catch late-December announcements from a cold start.
+    years = [cur_year, cur_year + 1]
+    if today_sgt.month == 1:
+        years.insert(0, cur_year - 1)
+    return years
 
 
-def parse_update_lines(raw_html: str, source_url: str, checked_utc: str) -> List[Dict[str, str]]:
-    lines = html_to_lines(raw_html)
-    records: List[Dict[str, str]] = []
-    seen_local: Set[Tuple[str, str, str]] = set()
+def build_endpoint_url(group: str, year: int, page_size: int = PAGE_SIZE, extra_param: str = "") -> str:
+    date_filter = f"ann_date:[{year}-01-01%20TO%20{year}-12-31]"
+    if group == "tbill_1y":
+        flt = f"issue_type:%22T%22%20AND%20auction_tenor:%221%22%20AND%20{date_filter}"
+    elif group == "tbill_6m":
+        flt = f"issue_type:%22T%22%20AND%20auction_tenor:%220.5%22%20AND%20{date_filter}"
+    elif group == "tbill_3m":
+        flt = f"issue_type:%22T%22%20AND%20auction_tenor:%220.25%22%20AND%20{date_filter}"
+    elif group == "sgs_bonds":
+        flt = f"issue_type:(%22B%22%20OR%20%22I%22%20OR%20%22G%22)%20AND%20{date_filter}"
+    else:
+        raise ValueError(f"Unknown endpoint group: {group}")
 
-    for i, ln in enumerate(lines):
-        if not (DMY_RE.search(ln) or ISO_RE.search(ln)):
-            continue
-        auc_date = parse_date_iso(ln)
-        if not auc_date:
-            continue
-        window = " | ".join(lines[i : min(i + 4, len(lines))])
-        if is_excluded_text(window):
-            continue
-        m_code = TBILL_CODE_RE.search(window)
-        if not m_code or ("t-bill" not in window.lower() and "tbill" not in window.lower()):
-            continue
-        m_st = re.search(r"\b(Open|Upcoming|Closed|Cancelled)\b", window, re.IGNORECASE)
-        if not m_st:
-            continue
-        status = normalize_status(m_st.group(1))
-        tenor_lbl, term_num = normalize_tenor_pair("", "", "T-bills", context=window)
-        if tenor_lbl not in {"3M", "6M", "1Y"}:
-            continue
-        code = m_code.group(1).upper()
-        key = (auc_date, code, status)
-        if key in seen_local:
-            continue
-        seen_local.add(key)
-        records.append(make_record(
-            auction_date=auc_date,
-            issue_code=code,
-            product_type="T-bills",
-            tenor_label=tenor_lbl,
-            term_at_auction=term_num,
-            status=status,
-            source_year=auc_date[:4],
-            source_url=source_url,
-            checked_utc=checked_utc,
-        ))
-    return records
+    url = f"{API_URL}?rows={page_size}&filters={flt}&sort=ann_date%20asc"
+    if extra_param:
+        url = f"{url}&{extra_param}"
+    return url
 
 
-# ---------------------------------------------------------------------------
-# Strategy B: Embedded JSON & API/CSV Payload Parser
-# ---------------------------------------------------------------------------
-def first_key(obj: Dict[str, Any], candidates: Tuple[str, ...]) -> Any:
-    lower_map = {k.lower(): v for k, v in obj.items()}
-    for c in candidates:
-        if c.lower() in lower_map:
-            return lower_map[c.lower()]
-    return None
+def fetch_api_page(session: requests.Session, url: str) -> Tuple[Optional[List[Dict[str, Any]]], Optional[int], str]:
+    last_err = ""
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            r = session.get(url, headers=REQUEST_HEADERS, timeout=TIMEOUT_SECONDS)
+            if r.status_code in (401, 403):
+                return None, None, f"HTTP {r.status_code} (request refused by MAS API)"
+            if r.status_code != 200:
+                last_err = f"HTTP {r.status_code}"
+                if 400 <= r.status_code < 500 and r.status_code != 429:
+                    return None, None, last_err
+                raise RuntimeError(last_err)
+
+            payload = json.loads(r.text, parse_float=str)
+            result = payload.get("result") if isinstance(payload, dict) else None
+            if not isinstance(payload, dict) or payload.get("success") is not True or not isinstance(result, dict):
+                return None, None, f"unexpected JSON shape: {truncate(r.text, 180)}"
+
+            records = [x for x in (result.get("records") or []) if isinstance(x, dict)]
+            raw_total = result.get("total")
+            total = parse_decimal_int(raw_total)
+            return records, total, ""
+        except (requests.RequestException, ValueError, RuntimeError) as exc:
+            last_err = f"{type(exc).__name__}: {exc}"
+            if attempt < MAX_ATTEMPTS:
+                time.sleep(5 * attempt)
+    return None, None, last_err
 
 
-def walk_json_for_records(
-    obj: Any,
-    source_url: str,
-    checked_utc: str,
-    out: List[Dict[str, str]],
-    depth: int = 0,
-) -> None:
-    if depth > 12:
-        return
-    if isinstance(obj, list):
-        for item in obj:
-            walk_json_for_records(item, source_url, checked_utc, out, depth + 1)
-        return
-    if not isinstance(obj, dict):
-        return
-
-    raw_auc = first_key(obj, ("auction_date", "auctionDate", "date_of_auction", "auction_dt"))
-    if raw_auc is not None:
-        auc_date = parse_date_iso(raw_auc, allow_range_end=True)
-        if auc_date:
-            issue_code_raw = clean_text(first_key(obj, ("issue_code", "issueCode", "code")) or "")
-            isin_raw = clean_text(first_key(obj, ("isin_code", "isinCode", "isin")) or "")
-            bill_bond_ind = clean_text(first_key(obj, ("bill_bond_ind", "billBondInd")) or "").lower()
-            product_type_raw = clean_text(first_key(obj, ("product_type", "productType")) or "")
-            sgs_type_raw = clean_text(first_key(obj, ("sgs_type", "sgsType", "security_type", "securityType")) or "")
-            title_raw = clean_text(first_key(obj, ("title", "name", "description", "issue_type", "issueType")) or "")
-            tenor_raw = first_key(obj, ("tenor_label", "tenor", "raw_tenor", "auction_tenor", "maturity_tenor"))
-            term_raw = first_key(obj, ("term_at_auction", "term", "raw_tenor", "auction_tenor"))
-            ann_date = parse_date_iso(first_key(obj, ("ann_date", "announcement_date", "announcementDate")) or "")
-            size_ann_date = parse_date_iso(first_key(obj, ("size_ann_date", "size_announcement_date", "sizeAnnouncementDate")) or "")
-            issue_date = parse_date_iso(first_key(obj, ("issue_date", "issueDate")) or "")
-            maturity_date = parse_date_iso(first_key(obj, ("maturity_date", "maturityDate")) or "")
-            status = normalize_status(first_key(obj, ("status", "auction_status", "auctionStatus")) or "")
-            note_raw = first_key(obj, ("reopen_ind", "new_reopen", "newOrReopen", "note", "remarks")) or ""
-
-            combined = f"{product_type_raw} {sgs_type_raw} {title_raw} {note_raw}"
-            if not is_excluded_text(combined):
-                is_mini = "mini" in combined.lower() and "auction" in combined.lower()
-                if bill_bond_ind == "bill" and product_type_raw.upper() == "B":
-                    tl, tn = normalize_tenor_pair(tenor_raw, term_raw, "T-bills", combined, issue_date, maturity_date)
-                    if tl in {"3M", "6M", "1Y"} and issue_code_raw:
-                        out.append(make_record(
-                            auction_date=auc_date, issue_code=issue_code_raw, product_type="T-bills",
-                            tenor_label=tl, term_at_auction=tn, announcement_date=ann_date,
-                            issue_date=issue_date, maturity_date=maturity_date, isin_code=isin_raw,
-                            status=status or "Upcoming", source_year=auc_date[:4],
-                            source_url=source_url, checked_utc=checked_utc,
-                        ))
-                elif bill_bond_ind == "bond" and product_type_raw.upper() == "N" and "md" in sgs_type_raw.lower():
-                    tl, tn = normalize_tenor_pair(tenor_raw, term_raw, "SGS (MD)", combined, issue_date, maturity_date)
-                    out.append(make_record(
-                        auction_date=auc_date, issue_code=issue_code_raw or "TBA", product_type="SGS (MD)",
-                        sgs_type="SGS (MD)", tenor_label=tl or "TBA", term_at_auction=tn,
-                        new_reopen=normalize_new_reopen(note_raw, is_mini), announcement_date=ann_date,
-                        size_announcement_date=size_ann_date, issue_date=issue_date,
-                        maturity_date=maturity_date, isin_code=isin_raw,
-                        status=status or "Upcoming", source_year=auc_date[:4],
-                        source_url=source_url, checked_utc=checked_utc,
-                    ))
-                elif not bill_bond_ind and TBILL_CODE_RE.fullmatch(issue_code_raw.upper()):
-                    tl, tn = normalize_tenor_pair(tenor_raw, term_raw, "T-bills", combined, issue_date, maturity_date)
-                    if tl in {"3M", "6M", "1Y"}:
-                        out.append(make_record(
-                            auction_date=auc_date, issue_code=issue_code_raw, product_type="T-bills",
-                            tenor_label=tl, term_at_auction=tn, announcement_date=ann_date,
-                            issue_date=issue_date, maturity_date=maturity_date, isin_code=isin_raw,
-                            status=status or "Upcoming", source_year=auc_date[:4],
-                            source_url=source_url, checked_utc=checked_utc,
-                        ))
-                elif not bill_bond_ind and ("sgs (md)" in combined.lower() or "market development" in combined.lower() or is_mini):
-                    tl, tn = normalize_tenor_pair(tenor_raw, term_raw, "SGS (MD)", combined, issue_date, maturity_date)
-                    out.append(make_record(
-                        auction_date=auc_date, issue_code=issue_code_raw or "TBA", product_type="SGS (MD)",
-                        sgs_type="SGS (MD)", tenor_label=tl or "TBA", term_at_auction=tn,
-                        new_reopen=normalize_new_reopen(note_raw, is_mini), announcement_date=ann_date,
-                        size_announcement_date=size_ann_date, issue_date=issue_date,
-                        maturity_date=maturity_date, isin_code=isin_raw,
-                        status=status or ("TBA" if not issue_code_raw else "Upcoming"),
-                        source_year=auc_date[:4], source_url=source_url, checked_utc=checked_utc,
-                    ))
-
-    for v in obj.values():
-        if isinstance(v, (dict, list)):
-            walk_json_for_records(v, source_url, checked_utc, out, depth + 1)
+def record_sig(rec: Dict[str, Any]) -> Tuple[str, str, str, str]:
+    return (
+        clean_text(rec.get("ann_date")),
+        clean_text(rec.get("auction_date")),
+        clean_text(rec.get("issue_code")).upper(),
+        clean_text(rec.get("issue_type")).upper(),
+    )
 
 
-def extract_embedded_json(raw_html: str) -> List[Any]:
-    objs: List[Any] = []
-    decoder = json.JSONDecoder()
-    for m in re.finditer(r"<script([^>]*)>(.*?)</script>", raw_html, re.IGNORECASE | re.DOTALL):
-        attrs, body = m.group(1), m.group(2).strip()
-        if not body:
-            continue
-        low_body = body.lower()
-        if "application/json" in attrs.lower() or "__next_data__" in attrs.lower():
-            try:
-                objs.append(json.loads(body))
-            except json.JSONDecodeError:
-                pass
-        elif any(k in low_body for k in ("auction_date", "auctiondate", "issue_code", "issuecode")):
-            for am in re.finditer(r"=\s*([\[{])", body):
-                if len(objs) >= MAX_JSON_OBJECTS_PER_PAGE:
-                    break
-                try:
-                    parsed, _ = decoder.raw_decode(body[am.start(1):])
-                    if isinstance(parsed, (dict, list)):
-                        objs.append(parsed)
-                except (json.JSONDecodeError, ValueError):
-                    continue
-        if len(objs) >= MAX_JSON_OBJECTS_PER_PAGE:
+def fetch_endpoint_all(
+    session: requests.Session,
+    group: str,
+    year: int,
+) -> Tuple[List[Dict[str, Any]], int, bool, str, str]:
+    first_url = build_endpoint_url(group, year, page_size=PAGE_SIZE)
+    first_recs, total, err = fetch_api_page(session, first_url)
+    if first_recs is None:
+        return [], 0, False, first_url, err
+
+    expected = total if total is not None else len(first_recs)
+    if len(first_recs) >= expected:
+        return first_recs, expected, True, first_url, ""
+
+    # Pagination fallback if a future year ever exceeds PAGE_SIZE
+    first_sigs = {record_sig(x) for x in first_recs}
+    working_param = ""
+    second_recs: List[Dict[str, Any]] = []
+    for name in ("start", "offset", "page"):
+        extra = f"{name}=2" if name == "page" else f"{name}={len(first_recs)}"
+        recs2, _, err2 = fetch_api_page(session, build_endpoint_url(group, year, page_size=PAGE_SIZE, extra_param=extra))
+        if recs2 and {record_sig(x) for x in recs2} != first_sigs:
+            working_param = name
+            second_recs = recs2
             break
-    return objs
+
+    if not working_param:
+        return (
+            first_recs,
+            expected,
+            False,
+            first_url,
+            f"received {len(first_recs)} of {expected} records and paging param (start/offset/page) did not advance",
+        )
+
+    collected = list(first_recs) + list(second_recs)
+    seen_sigs = first_sigs | {record_sig(x) for x in second_recs}
+    page_idx = 2
+    while len(collected) < expected and page_idx < MAX_PAGES:
+        extra = f"{working_param}={page_idx + 1}" if working_param == "page" else f"{working_param}={len(collected)}"
+        recs_n, _, err_n = fetch_api_page(session, build_endpoint_url(group, year, page_size=PAGE_SIZE, extra_param=extra))
+        if recs_n is None:
+            return collected, expected, False, first_url, err_n
+        if not recs_n:
+            break
+        new_recs = [x for x in recs_n if record_sig(x) not in seen_sigs]
+        if not new_recs:
+            break
+        collected.extend(new_recs)
+        seen_sigs.update(record_sig(x) for x in new_recs)
+        page_idx += 1
+
+    if len(collected) < expected:
+        return collected, expected, False, first_url, f"incomplete pagination: got {len(collected)} of {expected}"
+    return collected, expected, True, first_url, ""
 
 
-def parse_csv_payload(csv_text: str, source_url: str, checked_utc: str) -> List[Dict[str, str]]:
-    out: List[Dict[str, str]] = []
-    lines = csv_text.splitlines()
-    if len(lines) < 2:
-        return out
-    try:
-        reader = csv.DictReader(lines)
-        if not reader.fieldnames:
-            return out
-        for row in reader:
-            walk_json_for_records(row, source_url, checked_utc, out)
-    except Exception:
-        return out
-    return out
-
-
-# ---------------------------------------------------------------------------
-# Strategy C: Unfiltered X-Ray Diagnostics (DOM + Scripts + API/JS Bundle Scan)
-# ---------------------------------------------------------------------------
-def normalize_same_host_url(raw_url: str, base_url: str) -> str:
-    cand = html.unescape(raw_url).replace(r"\/", "/").strip().rstrip(".,;\"')")
-    if not cand:
-        return ""
-    if cand.lower().startswith("api/"):
-        cand = "/" + cand
-    if cand.startswith("//"):
-        cand = "https:" + cand
-    elif cand.startswith("/"):
-        cand = urljoin(base_url, cand)
-    cand = cand.split("#", 1)[0]
-    parsed = urlparse(cand)
-    if parsed.scheme not in {"http", "https"} or parsed.netloc.lower() not in ALLOWED_HOSTS:
-        return ""
-    if len(cand) > 300:
-        return ""
-    return cand
-
-
-def collect_page_xray(raw_html: str, base_url: str) -> Dict[str, Any]:
-    norm = html.unescape(raw_html).replace(r"\/", "/")
-
-    api_paths: Set[str] = set()
-    for m in API_PATH_RE.finditer(norm):
-        u = normalize_same_host_url(m.group(0), base_url)
-        if u:
-            api_paths.add(u)
-
-    dl_links: Set[str] = set()
-    for m in DOWNLOAD_HREF_RE.finditer(norm):
-        u = normalize_same_host_url(m.group(1), base_url)
-        if u:
-            dl_links.add(u)
-
-    js_urls: Set[str] = set()
-    ext_js_urls: Set[str] = set()
-    for m in SCRIPT_SRC_RE.finditer(norm):
-        raw_src = html.unescape(m.group(1)).replace(r"\/", "/").strip()
-        if any(sk in raw_src.lower() for sk in SKIP_JS_SUBSTRINGS):
-            continue
-        u = normalize_same_host_url(raw_src, base_url)
-        if u:
-            js_urls.add(u)
-        elif raw_src.startswith(("http://", "https://", "//")):
-            ext_js_urls.add(raw_src if not raw_src.startswith("//") else "https:" + raw_src)
-
-    custom_tags = sorted(set(t.lower() for t in CUSTOM_TAG_RE.findall(raw_html)))
-
-    data_hits: List[str] = []
-    seen_da: Set[str] = set()
-    for m in DATA_ATTR_RE.finditer(raw_html):
-        aname, aval = m.group(1).lower(), clean_text(m.group(2))
-        if aname in {"data-gtm-id", "data-track", "data-ga", "data-toggle", "data-target", "data-bs-toggle"}:
-            continue
-        if any(k in f"{aname} {aval}".lower() for k in ("api", "endpoint", "url", "json", "calendar", "auction", "tbill", "sgs", "download", "export", "year", "filter", "module", "widget", "vue", "react", "component")):
-            entry = f"{aname}={truncate(aval, 90)!r}"
-            if entry not in seen_da:
-                seen_da.add(entry)
-                data_hits.append(entry)
-
-    dom_snippets: List[str] = []
-    for htxt in DOM_SNIPPET_HEADINGS:
-        pos = norm.lower().find(htxt.lower())
-        if pos >= 0:
-            raw_slice = norm[pos : min(len(norm), pos + 450)]
-            compact = re.sub(r"\s+", " ", raw_slice).strip()
-            dom_snippets.append(f"{htxt!r} => {truncate(compact, 240)!r}")
-
-    return {
-        "api_paths": sorted(api_paths),
-        "dl_links": sorted(dl_links),
-        "js_urls": sorted(js_urls),
-        "ext_js_urls": sorted(ext_js_urls),
-        "custom_tags": custom_tags[:12],
-        "data_hits": data_hits[:12],
-        "dom_snippets": dom_snippets[:4],
+def parse_api_records(
+    records: List[Dict[str, Any]],
+    group: str,
+    query_year: int,
+    source_url: str,
+    checked_utc: str,
+    today_iso: str,
+) -> Tuple[List[Dict[str, str]], Dict[str, Any]]:
+    rows: List[Dict[str, str]] = []
+    stats: Dict[str, Any] = {
+        "parsed": 0,
+        "excluded_non_md": 0,
+        "excluded_other": 0,
+        "skipped_no_auction_date": 0,
+        "excluded_codes": [],
+        "keys_seen": set(),
     }
 
+    for rec in records:
+        stats["keys_seen"].update(rec.keys())
+        issue_type = clean_text(rec.get("issue_type")).upper()
+        sgs_type = clean_text(rec.get("sgs_type"))
+        curr = clean_text(rec.get("curr")).upper()
+        cats = clean_text(rec.get("agency_custom_categories")).lower()
 
-def scan_js_text(js_text: str, js_url: str) -> Tuple[List[str], List[str]]:
-    norm = js_text.replace(r"\/", "/")
-    apis: Set[str] = set()
-    for m in API_PATH_RE.finditer(norm):
-        u = normalize_same_host_url(m.group(0), js_url)
-        if u:
-            apis.add(u)
+        raw_code = clean_text(rec.get("issue_code")).upper()
+        issue_code = raw_code if raw_code and raw_code.lower() not in EMPTY_MARKERS else "TBA"
 
-    snippets: List[str] = []
-    seen_snip: Set[str] = set()
-    for m in JS_KEYWORDS_RE.finditer(norm):
-        if len(snippets) >= 8:
-            break
-        lo = max(0, m.start() - 55)
-        hi = min(len(norm), m.end() + 115)
-        snip = truncate(norm[lo:hi], 170)
-        if snip not in seen_snip:
-            seen_snip.add(snip)
-            snippets.append(snip)
-    return sorted(apis), snippets
+        if curr and curr != "SGD":
+            stats["excluded_other"] += 1
+            continue
 
+        auction_date = parse_date_iso(rec.get("auction_date"))
+        if not auction_date:
+            stats["skipped_no_auction_date"] += 1
+            continue
 
-def prioritize_js_urls(urls: Iterable[str]) -> List[str]:
-    unique = sorted(set(urls))
-    def score(u: str) -> Tuple[int, str]:
-        ul = u.lower()
-        hits = sum(1 for p in PRIORITY_JS_SUBSTRINGS if p in ul)
-        return (-hits, u)
-    return sorted(unique, key=score)
+        ann_date = parse_date_iso(rec.get("ann_date"))
+        size_ann_date = parse_date_iso(rec.get("size_ann_date") or rec.get("size_announcement_date"))
+        issue_date = parse_date_iso(rec.get("issue_date"))
+        maturity_date = parse_date_iso(rec.get("maturity_date"))
+        isin_code = clean_text(rec.get("isin_code")).upper()
 
+        if group.startswith("tbill_"):
+            if issue_type != "T" or any(term in cats for term in EXCLUDED_TBILL_CATEGORIES):
+                stats["excluded_other"] += 1
+                continue
+            product_type = "T-bills"
+            out_sgs_type = ""
+            tenor_label, term_at_auction = parse_tbill_tenor_from_api(rec, group, issue_date, maturity_date)
+            if not tenor_label:
+                stats["excluded_other"] += 1
+                continue
+        else:
+            # Filter strictly on issue_type == "B" and sgs_type == "SGS (MD)" (never url,
+            # because SGS (Infra) and Green SGS (Infra) records share the MD URL path).
+            if issue_type != "B" or sgs_type != "SGS (MD)":
+                stats["excluded_non_md"] += 1
+                label_info = f"{issue_code}:{sgs_type or issue_type}"
+                stats["excluded_codes"].append(label_info)
+                continue
+            product_type = "SGS (MD)"
+            out_sgs_type = "SGS (MD)"
+            tenor_label, term_at_auction = parse_sgs_tenor_from_api(rec, issue_code)
+            if not tenor_label:
+                stats["excluded_other"] += 1
+                continue
 
-def is_probeable_endpoint(url: str) -> bool:
-    ul = url.lower()
-    if any(sk in ul for sk in SKIP_PROBE_SUBSTRINGS):
-        return False
-    is_data = ("/api/" in ul) or ("download" in ul) or ("export" in ul) or ul.endswith((".json", ".csv"))
-    return is_data and any(inc in ul for inc in PROBE_INCLUDE_SUBSTRINGS)
+        new_reopen_fmt = clean_text(rec.get("new_reopen_formatted"))
+        is_mini = ("mini" in new_reopen_fmt.lower()) or ("mini" in cats)
+        new_reopen = normalize_new_reopen(new_reopen_fmt or rec.get("new_reopen"), is_mini=is_mini)
+        status = derive_status(ann_date, auction_date, issue_code, today_iso, rec.get("status"))
+
+        rec_url = clean_text(rec.get("url"))
+        final_url = rec_url if rec_url.startswith(ALLOWED_RECORD_URL_PREFIXES) else source_url
+
+        rows.append(make_record(
+            auction_date=auction_date,
+            issue_code=issue_code,
+            product_type=product_type,
+            sgs_type=out_sgs_type,
+            tenor_label=tenor_label,
+            term_at_auction=term_at_auction,
+            new_reopen=new_reopen,
+            announcement_date=ann_date,
+            size_announcement_date=size_ann_date,
+            issue_date=issue_date,
+            maturity_date=maturity_date,
+            isin_code=isin_code,
+            status=status,
+            source_year=str(query_year),
+            source_url=final_url,
+            checked_utc=checked_utc,
+        ))
+        stats["parsed"] += 1
+
+    return rows, stats
 
 
 # ---------------------------------------------------------------------------
-# Existing CSV & Read-Only Historical Pricing Loaders
+# CSV Read / Write & Merge
 # ---------------------------------------------------------------------------
 def read_priced_keys(history_path: str) -> Set[Tuple[str, str]]:
     keys: Set[Tuple[str, str]] = set()
@@ -1376,9 +795,10 @@ def read_existing_calendar(path: str) -> Tuple[List[Dict[str, str]], bool]:
                     ptype = "SGS (MD)"
                 else:
                     continue
+            issue_d = parse_date_iso(mapped["Issue_Date"])
+            mat_d = parse_date_iso(mapped["Maturity_Date"])
             tl, tn = normalize_tenor_pair(
-                mapped["Tenor_Label"], mapped["Term_At_Auction"], ptype, "",
-                parse_date_iso(mapped["Issue_Date"]), parse_date_iso(mapped["Maturity_Date"]),
+                mapped["Tenor_Label"], mapped["Term_At_Auction"], ptype, issue_d, mat_d
             )
             rows.append(make_record(
                 auction_date=auc_date,
@@ -1390,8 +810,8 @@ def read_existing_calendar(path: str) -> Tuple[List[Dict[str, str]], bool]:
                 new_reopen=mapped["New_Reopen"],
                 announcement_date=parse_date_iso(mapped["Announcement_Date"]),
                 size_announcement_date=parse_date_iso(mapped["Size_Announcement_Date"]),
-                issue_date=parse_date_iso(mapped["Issue_Date"]),
-                maturity_date=parse_date_iso(mapped["Maturity_Date"]),
+                issue_date=issue_d,
+                maturity_date=mat_d,
                 isin_code=mapped["ISIN_Code"],
                 status=normalize_status(mapped["Status"]) or "TBA",
                 source_year=mapped["Source_Year"] if re.fullmatch(r"20\d{2}", mapped["Source_Year"]) else auc_date[:4],
@@ -1401,9 +821,6 @@ def read_existing_calendar(path: str) -> Tuple[List[Dict[str, str]], bool]:
     return rows, header_matched
 
 
-# ---------------------------------------------------------------------------
-# Upsert-Merge, TBA Replacement, and Pruning
-# ---------------------------------------------------------------------------
 def record_key(row: Dict[str, str]) -> Tuple[str, ...]:
     if row["Issue_Code"] == "TBA":
         return (row["Product_Type"], "TBA", row["Auction_Date"], row["New_Reopen"])
@@ -1416,7 +833,15 @@ def semantic_tuple(row: Dict[str, str]) -> Tuple[str, ...]:
 
 def merge_field_pair(base: Dict[str, str], incoming: Dict[str, str], prefer_incoming_status: bool) -> Dict[str, str]:
     merged = dict(base)
-    for col in ("Announcement_Date", "Size_Announcement_Date", "Issue_Date", "Maturity_Date", "ISIN_Code", "Term_At_Auction", "SGS_Type"):
+    for col in (
+        "Announcement_Date",
+        "Size_Announcement_Date",
+        "Issue_Date",
+        "Maturity_Date",
+        "ISIN_Code",
+        "Term_At_Auction",
+        "SGS_Type",
+    ):
         if incoming.get(col) and (not merged.get(col) or prefer_incoming_status):
             merged[col] = incoming[col]
 
@@ -1510,7 +935,11 @@ def merge_calendar(
     new_sem = sorted(semantic_tuple(r) for r in final_rows)
     semantic_changed = (old_sem != new_sem)
 
-    return final_rows, {"added": added, "updated": updated, "replaced_tba": replaced_tba, "pruned": pruned}, semantic_changed
+    return (
+        final_rows,
+        {"added": added, "updated": updated, "replaced_tba": replaced_tba, "pruned": pruned},
+        semantic_changed,
+    )
 
 
 def write_calendar_atomic(path: str, rows: List[Dict[str, str]]) -> None:
@@ -1532,172 +961,57 @@ def write_calendar_atomic(path: str, rows: List[Dict[str, str]]) -> None:
 def main() -> int:
     sgt_dt = now_sgt()
     today_sgt = sgt_dt.date()
+    today_iso = today_sgt.isoformat()
     checked_utc = now_utc_str()
+    years = resolve_years_to_query(today_sgt)
     mode = "WRITE" if WRITE else "DRY RUN (nothing written)"
 
-    print(f"fetch_mas_calendar.py mode: {mode}; today_sgt={today_sgt.isoformat()}; checked_utc={checked_utc}")
+    print(f"fetch_mas_calendar.py mode: {mode}")
+    print(f"today_sgt={today_iso}, checked_utc={checked_utc}, years={years}")
+    print(f"calendar_csv={CALENDAR_CSV}, history_csv={HISTORY_CSV}")
 
-    priced_keys = read_priced_keys(HISTORY_CSV)
     existing_rows, header_matched = read_existing_calendar(CALENDAR_CSV)
-    print(
-        f"inputs: sg_auctions.csv priced_keys={len(priced_keys)}, "
-        f"existing={len(existing_rows)} rows ({CALENDAR_CSV}, header_matched={header_matched})"
-    )
+    priced_keys = read_priced_keys(HISTORY_CSV)
+    print(f"existing rows={len(existing_rows)} (header_matched={header_matched}); priced_keys={len(priced_keys):,}")
 
-    session = requests.Session()
-    sources = build_sources(today_sgt.year)
     live_rows: List[Dict[str, str]] = []
-    all_api_paths: Set[str] = set()
-    all_dl_links: Set[str] = set()
-    all_js_urls: Set[str] = set()
-    all_ext_js_urls: Set[str] = set()
-    fetch_ok_primary = False
-    default_det_year = "unknown"
+    tbill_keys_seen: Set[str] = set()
+    sgs_keys_seen: Set[str] = set()
+    failed_endpoints: List[str] = []
 
-    for src in sources:
-        name = src["name"]
-        url = src["url"]
-        resp = fetch_url(session, url, HTML_HEADERS)
-        if resp is None:
-            print(f"[{name}] FETCH FAILED: {url}")
-            continue
-
-        ctype = resp.headers.get("Content-Type", "unknown")
-        title_m = TITLE_RE.search(resp.text)
-        title = clean_text(title_m.group(1)) if title_m else ""
-        print(f"[{name}] HTTP {resp.status_code}, type={ctype}, bytes={len(resp.content):,}, title={title!r}")
-
-        if resp.status_code != 200:
-            if not src["optional"]:
-                print(f"[{name}] ERROR: non-200 on required source {url}")
-            continue
-
-        raw_html = resp.text
-        det_year = detect_year_from_html(raw_html, resp.url)
-        if name == "calendar_default":
-            fetch_ok_primary = True
-            default_det_year = det_year
-
-        tp = MasTableParser()
-        tp.feed(raw_html)
-        tp.finalize()
-        tbl_rows, tbl_summaries = parse_tables(tp.tables, name, resp.url, checked_utc)
-        upd_rows = parse_update_lines(raw_html, resp.url, checked_utc)
-
-        json_objs = extract_embedded_json(raw_html)
-        json_rows: List[Dict[str, str]] = []
-        for jo in json_objs:
-            walk_json_for_records(jo, resp.url, checked_utc, json_rows)
-
-        xray = collect_page_xray(raw_html, resp.url)
-        all_api_paths.update(xray["api_paths"])
-        all_dl_links.update(xray["dl_links"])
-        all_js_urls.update(xray["js_urls"])
-        all_ext_js_urls.update(xray["ext_js_urls"])
-
-        print(
-            f"[{name}] tables={len(tp.tables)}, detected_year={det_year}, "
-            f"json_blobs={len(json_objs)}, table_rows={len(tbl_rows)}, "
-            f"update_rows={len(upd_rows)}, json_rows={len(json_rows)}"
-        )
-        for s in tbl_summaries[:10]:
-            print(f"[{name}]   {s}")
-        if name in {"calendar_default", "auction_tbill", "auction_sgs_md", "tbills_individuals"}:
-            if xray["custom_tags"]:
-                print(f"[{name}]   custom_tags={xray['custom_tags']}")
-            if xray["data_hits"]:
-                print(f"[{name}]   data_attrs={xray['data_hits'][:8]}")
-            for ds in xray["dom_snippets"]:
-                print(f"[{name}]   dom {ds}")
-            if xray["dl_links"]:
-                print(f"[{name}]   dl_links={xray['dl_links'][:8]}")
-
-        live_rows.extend(tbl_rows)
-        live_rows.extend(upd_rows)
-        live_rows.extend(json_rows)
-
-    # Conditional next-year check only in Q4 if default page hasn't rolled over yet
-    if today_sgt.month >= 10 and default_det_year == str(today_sgt.year):
-        ny = today_sgt.year + 1
-        ny_url = f"https://www.mas.gov.sg/bonds-and-bills/auctions-and-issuance-calendar/auction-and-issuance-calendar-{ny}"
-        resp = fetch_url(session, ny_url, HTML_HEADERS)
-        if resp is not None and resp.status_code == 200:
-            print(f"[calendar_{ny}] HTTP 200, bytes={len(resp.content):,}")
-            tp = MasTableParser()
-            tp.feed(resp.text)
-            tp.finalize()
-            tbl_rows, _ = parse_tables(tp.tables, f"calendar_{ny}", resp.url, checked_utc)
-            live_rows.extend(tbl_rows)
-
-    def count_regular(rows_list: List[Dict[str, str]]) -> Tuple[int, int, int]:
-        dedup = {record_key(r): r for r in rows_list}
-        tb = sum(1 for r in dedup.values() if r["Product_Type"] == "T-bills" and r["Issue_Code"] != "TBA")
-        sg = sum(1 for r in dedup.values() if r["Product_Type"] == "SGS (MD)" and r["Issue_Code"] != "TBA")
-        tba = sum(1 for r in dedup.values() if r["Product_Type"] == "SGS (MD)" and r["Issue_Code"] == "TBA")
-        return tb, sg, tba
-
-    live_tbills_reg, live_sgs_reg, live_sgs_tba = count_regular(live_rows)
-
-    # Run JS bundle X-ray only if HTML parsing did not yet yield both regular T-bills and SGS (MD)
-    if live_tbills_reg == 0 or live_sgs_reg == 0:
-        print(
-            f"xray_summary: html_api_paths={len(all_api_paths)}, html_dl_links={len(all_dl_links)}, "
-            f"same_host_js={len(all_js_urls)}, external_js={len(all_ext_js_urls)}"
-        )
-        if all_api_paths:
-            print(f"html_api_paths={sorted(all_api_paths)[:25]}")
-        if all_dl_links:
-            print(f"html_dl_links={sorted(all_dl_links)[:15]}")
-        if all_ext_js_urls:
-            print(f"external_js_urls={sorted(all_ext_js_urls)[:10]}")
-
-        prio_js = prioritize_js_urls(all_js_urls)
-        if prio_js:
-            print(f"js_bundle_list={prio_js[:15]}")
-            for js_u in prio_js[:MAX_JS_BUNDLES]:
-                jr = fetch_url(session, js_u, JS_HEADERS)
-                if jr is None or jr.status_code != 200:
+    with requests.Session() as session:
+        for year in years:
+            for group in ENDPOINT_GROUPS:
+                recs, expected, ok, req_url, err = fetch_endpoint_all(session, group, year)
+                if not ok:
+                    print(f"[{year} {group}] ERROR: {err} | url={req_url}")
+                    failed_endpoints.append(f"{year}:{group} ({err})")
                     continue
-                if len(jr.content) > MAX_JS_BYTES:
-                    print(f"[js] skipped oversized ({len(jr.content):,} bytes): {js_u}")
-                    continue
-                js_apis, js_snips = scan_js_text(jr.text, js_u)
-                if js_apis or js_snips:
-                    print(f"[js] {js_u} ({len(jr.content):,} bytes): apis={len(js_apis)}, hits={len(js_snips)}")
-                    if js_apis:
-                        print(f"[js]   apis={js_apis[:20]}")
-                    for sn in js_snips[:6]:
-                        print(f"[js]   hit {sn!r}")
-                    all_api_paths.update(js_apis)
-
-        probe_cands = [u for u in sorted(all_api_paths | all_dl_links) if is_probeable_endpoint(u)]
-        if probe_cands:
-            print(f"probing up to {MAX_ENDPOINT_PROBES} candidate endpoint(s) (of {len(probe_cands)}):")
-            for ep in probe_cands[:MAX_ENDPOINT_PROBES]:
-                pr = fetch_url(session, ep, PROBE_HEADERS)
-                if pr is None:
-                    continue
-                pctype = pr.headers.get("Content-Type", "unknown")
-                print(f"[probe] HTTP {pr.status_code}, type={pctype}, bytes={len(pr.content):,}, url={ep}")
-                if pr.status_code != 200:
-                    continue
-                ep_rows: List[Dict[str, str]] = []
-                if "json" in pctype.lower() or pr.text.lstrip().startswith(("{", "[")):
-                    try:
-                        walk_json_for_records(pr.json(), ep, checked_utc, ep_rows)
-                    except ValueError:
-                        pass
-                    print(f"[probe]   json parsed_rows={len(ep_rows)}, sample={truncate(pr.text, 240)!r}")
-                elif "csv" in pctype.lower() or (pr.text.splitlines() and "," in pr.text.splitlines()[0]):
-                    ep_rows = parse_csv_payload(pr.text, ep, checked_utc)
-                    print(f"[probe]   csv parsed_rows={len(ep_rows)}, sample={truncate(pr.text, 240)!r}")
+                parsed, st = parse_api_records(recs, group, year, req_url, checked_utc, today_iso)
+                live_rows.extend(parsed)
+                if group.startswith("tbill_"):
+                    tbill_keys_seen.update(st["keys_seen"])
                 else:
-                    print(f"[probe]   sample={truncate(pr.text, 200)!r}")
-                live_rows.extend(ep_rows)
+                    sgs_keys_seen.update(st["keys_seen"])
+                excl_note = f", excluded_non_md={st['excluded_non_md']}" if st["excluded_non_md"] else ""
+                if st["excluded_codes"]:
+                    excl_note += f" {st['excluded_codes']}"
+                other_note = f", excluded_other={st['excluded_other']}" if st["excluded_other"] else ""
+                nodate_note = f", skipped_no_date={st['skipped_no_auction_date']}" if st["skipped_no_auction_date"] else ""
+                print(
+                    f"[{year} {group}] ok total={expected} fetched={len(recs)} parsed={st['parsed']}"
+                    f"{excl_note}{other_note}{nodate_note}"
+                )
 
-        live_tbills_reg, live_sgs_reg, live_sgs_tba = count_regular(live_rows)
+    if tbill_keys_seen:
+        print(f"schema_keys_tbills={sorted(tbill_keys_seen)}")
+    if sgs_keys_seen:
+        print(f"schema_keys_sgs={sorted(sgs_keys_seen)}")
 
     dedup_live = {record_key(r): r for r in live_rows}
+    live_tbills_reg = sum(1 for r in dedup_live.values() if r["Product_Type"] == "T-bills" and r["Issue_Code"] != "TBA")
+    live_sgs_reg = sum(1 for r in dedup_live.values() if r["Product_Type"] == "SGS (MD)" and r["Issue_Code"] != "TBA")
+    live_sgs_tba = sum(1 for r in dedup_live.values() if r["Product_Type"] == "SGS (MD)" and r["Issue_Code"] == "TBA")
     print(
         f"live parsed unique: total={len(dedup_live)} "
         f"(T-bills regular={live_tbills_reg}, SGS (MD) regular={live_sgs_reg}, SGS (MD) TBA/mini={live_sgs_tba})"
@@ -1717,15 +1031,15 @@ def main() -> int:
     print(f"statuses: {dict(status_counts)}; years_covered: {years_covered}")
     print(f"semantic change detected: {semantic_changed}")
 
-    print(f"preview next {min(15, len(merged_rows))} upcoming rows:")
-    for r in merged_rows[:15]:
+    print(f"preview next {min(20, len(merged_rows))} upcoming rows:")
+    for r in merged_rows[:20]:
         print(
             f"  {r['Auction_Date']}  {r['Product_Type']:<8}  {r['Tenor_Label']:<4}  "
             f"{r['Issue_Code']:<10}  {r['New_Reopen'] or '-':<12}  {r['Status']}"
         )
 
-    if not fetch_ok_primary:
-        print("FAIL-CLOSED: primary MAS calendar page did not return HTTP 200. Nothing written.")
+    if failed_endpoints:
+        print(f"FAIL-CLOSED: {len(failed_endpoints)} endpoint(s) failed: {failed_endpoints}. Nothing written.")
         return 1
     if live_tbills_reg == 0 or live_sgs_reg == 0:
         print(
