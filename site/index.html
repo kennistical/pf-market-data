@@ -261,9 +261,9 @@ var ExtendedCss=function(){"use strict";function e(e,t,r){return t in e?Object.d
     }
 
     .section-divider {
-      width: min(100%, 760px);
-      height: clamp(32px, 5vw, 56px);
-      margin: 30px auto;
+      width: min(100%, clamp(200px, 33.333%, 400px));
+      aspect-ratio: 4 / 1;
+      margin: 26px auto;
       background-image: var(--divider-img);
       background-repeat: no-repeat;
       background-position: center;
@@ -364,8 +364,7 @@ var ExtendedCss=function(){"use strict";function e(e,t,r){return t in e?Object.d
       }
 
       .section-divider {
-        height: 34px;
-        margin: 22px auto;
+        margin: 20px auto;
       }
     }
   </style>
@@ -1874,33 +1873,6 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
           </a>
         </div>
       </div>
-
-      <div class="subgroup">
-        <p class="subgroup-label">Cash Management &amp; Deposit Rates</p>
-        <div class="dash-grid dash-grid-2col">
-          <a class="dash-card" href="./Cash-Funds.html">
-            <div>
-              <span class="dash-status">Live</span>
-              <h3 class="dash-title">SGD Cash &amp; Money Market Funds</h3>
-              <p class="dash-desc">
-                Daily NAV and indexed performance (Start = 100) across five SGD cash and money market funds with previous-distinct-NAV comparisons, dual chart modes, and 1M&ndash;All range filters.
-              </p>
-            </div>
-            <div class="dash-link">Open Cash Funds Dashboard &rarr;</div>
-          </a>
-
-          <a class="dash-card" href="./FD_Quotes.html">
-            <div>
-              <span class="dash-status">Live</span>
-              <h3 class="dash-title">USD &amp; SGD Fixed Deposit Historical Quotes</h3>
-              <p class="dash-desc">
-                Multi-bank Singapore USD and SGD fixed deposit board and promotional rates across 1D&ndash;1Y tenors with key-tenor top-rate dashboard cards, currency/bank filters, and sortable historical quote tables.
-              </p>
-            </div>
-            <div class="dash-link">Open FD Quotes Dashboard &rarr;</div>
-          </a>
-        </div>
-      </div>
     </section>
 
     <div class="section-divider" role="separator" aria-hidden="true"></div>
@@ -2039,6 +2011,33 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
               </p>
             </div>
             <div class="dash-link">Open Crude Oil Dashboard &rarr;</div>
+          </a>
+        </div>
+      </div>
+
+      <div class="subgroup">
+        <p class="subgroup-label">Cash Management &amp; Deposit Rates</p>
+        <div class="dash-grid dash-grid-2col">
+          <a class="dash-card" href="./Cash-Funds.html">
+            <div>
+              <span class="dash-status">Live</span>
+              <h3 class="dash-title">SGD Cash &amp; Money Market Funds</h3>
+              <p class="dash-desc">
+                Daily NAV and indexed performance (Start = 100) across five SGD cash and money market funds with previous-distinct-NAV comparisons, dual chart modes, and 1M&ndash;All range filters.
+              </p>
+            </div>
+            <div class="dash-link">Open Cash Funds Dashboard &rarr;</div>
+          </a>
+
+          <a class="dash-card" href="./FD_Quotes.html">
+            <div>
+              <span class="dash-status">Live</span>
+              <h3 class="dash-title">USD &amp; SGD Fixed Deposit Historical Quotes</h3>
+              <p class="dash-desc">
+                Multi-bank Singapore USD and SGD fixed deposit board and promotional rates across 1D&ndash;1Y tenors with key-tenor top-rate dashboard cards, currency/bank filters, and sortable historical quote tables.
+              </p>
+            </div>
+            <div class="dash-link">Open FD Quotes Dashboard &rarr;</div>
           </a>
         </div>
       </div>
