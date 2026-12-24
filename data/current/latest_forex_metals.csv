@@ -1,18 +1,18 @@
 row,label,bank_sell,bank_buy,source_ts,captured_at_sgt,status
-9,Kitco USD / Gold - Kilo,117285.92,117221.62,,2026-12-24 13:27:36 SGT,OK (via gold=JSON:gold silver=JSON:silver)
-10,Kitco USD / Silver - Kilo,1367.89,1359.85,,2026-12-24 13:27:36 SGT,OK (via gold=JSON:gold silver=JSON:silver)
-11,Kitco USD / Gold - Oz,3648.0,3646.0,,2026-12-24 13:27:36 SGT,OK (via gold=JSON:gold silver=JSON:silver)
-12,Kitco USD / Silver - Oz,42.546,42.296,,2026-12-24 13:27:36 SGT,OK (via gold=JSON:gold silver=JSON:silver)
-13,UOB SG / Gold - Kilobar,153790.0,150833.0,24 December 2026 131525,2026-12-24 13:27:36 SGT,OK
-14,UOB SG / Gold - Oz,4934.0,4689.0,24 December 2026 131525,2026-12-24 13:27:36 SGT,OK
-15,UOB SG / Silver - Oz,56.99,52.98,24 December 2026 131525,2026-12-24 13:27:36 SGT,OK
-16,BullionStar / Gold - 100g Bar,15727.68,,2026-12-24 13:27 SGT,2026-12-24 13:27:36 SGT,OK (API SGD tier 10+)
-17,BullionStar / Silver - Kilobar,1930.52,,2026-12-24 13:27 SGT,2026-12-24 13:27:36 SGT,OK (API SGD tier 100+)
-18,CIMB SG / MYR,3.1883,,"24 Dec 2026, 01:27pm",2026-12-24 13:27:36 SGT,OK
-19,UOB SG / USD,1.3113,1.2873,,2026-12-24 13:27:36 SGT,OK
-20,Maybank SG / USD,1.315,1.285,24 December 2026,2026-12-24 13:27:36 SGT,OK
+9,Kitco USD / Gold - Kilo,117166.97,117102.66,,2026-12-24 18:34:36 SGT,OK (via gold=JSON:gold silver=JSON:silver)
+10,Kitco USD / Silver - Kilo,1369.81,1361.78,,2026-12-24 18:34:36 SGT,OK (via gold=JSON:gold silver=JSON:silver)
+11,Kitco USD / Gold - Oz,3644.3,3642.3,,2026-12-24 18:34:36 SGT,OK (via gold=JSON:gold silver=JSON:silver)
+12,Kitco USD / Silver - Oz,42.606,42.356,,2026-12-24 18:34:36 SGT,OK (via gold=JSON:gold silver=JSON:silver)
+13,UOB SG / Gold - Kilobar,154231.0,151271.0,24 December 2026 164526,2026-12-24 18:34:36 SGT,OK
+14,UOB SG / Gold - Oz,4948.0,4703.0,24 December 2026 164526,2026-12-24 18:34:36 SGT,OK
+15,UOB SG / Silver - Oz,57.42,53.41,24 December 2026 164526,2026-12-24 18:34:36 SGT,OK
+16,BullionStar / Gold - 100g Bar,15711.14,,2026-12-24 18:34 SGT,2026-12-24 18:34:36 SGT,OK (API SGD tier 10+)
+17,BullionStar / Silver - Kilobar,1934.95,,2026-12-24 18:34 SGT,2026-12-24 18:34:36 SGT,OK (API SGD tier 100+)
+18,CIMB SG / MYR,3.1765,,"24 Dec 2026, 06:34pm",2026-12-24 18:34:36 SGT,OK
+19,UOB SG / USD,1.3115,1.2875,,2026-12-24 18:34:36 SGT,OK
+20,Maybank SG / USD,1.3285,1.2855,24 December 2026,2026-12-24 18:34:36 SGT,OK
 21,CIMB SG / USD,1.321,1.2808,,2026-12-23 09:44:53 SGT,STALE (kept prior) | FAILED: HTTPError: 403 Client Error: Forbidden for url: https://www.cimb.com.sg/en/personal/help-support/rates-charges/rates/foreign-exchange-rates.html
-22,Maybank MY / USD,4.223,4.077,"Dec 24, 2026 12:24 PM",2026-12-24 13:27:36 SGT,OK (curl_cffi/chrome)
+22,Maybank MY / USD,4.228,4.082,"Dec 24, 2026 05:15 PM",2026-12-24 18:34:36 SGT,OK (curl_cffi/chrome)
 23,CIMB MY / USD,4.2679,4.0701,"5:08 pm, 22 Dec 2026",2026-12-22 22:27:52 SGT,STALE (kept prior) | FAILED: HTTPError: 403 Client Error: Forbidden for url: https://www.cimb.com.my/en/personal/help-support/rates-charges/forex-rates.html
-24,Maybank MY / SGD,3.246,3.144,"Dec 24, 2026 12:24 PM",2026-12-24 13:27:36 SGT,OK (curl_cffi/chrome)
+24,Maybank MY / SGD,3.247,3.146,"Dec 24, 2026 05:15 PM",2026-12-24 18:34:36 SGT,OK (curl_cffi/chrome)
 25,CIMB MY / SGD,3.2818,3.1287,"5:08 pm, 22 Dec 2026",2026-12-22 22:27:52 SGT,STALE (kept prior) | FAILED: HTTPError: 403 Client Error: Forbidden for url: https://www.cimb.com.my/en/personal/help-support/rates-charges/forex-rates.html
