@@ -963,28 +963,29 @@
     /* Reusable Pure-Code Botanical Segment Divider (zero image assets) */
     .seg-divider {
       display: flex;
+      justify-content: center;
       align-items: center;
-      gap: 12px;
       width: 100%;
-      margin: 28px 0 8px;
+      margin: 28px auto 8px;
       user-select: none;
+      overflow: hidden;
     }
 
-    .seg-divider-line {
-      flex: 1 1 auto;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
-      opacity: 0.85;
+    .seg-divider img {
+      display: block;
+      width: 100%;
+      max-width: 960px;
+      height: auto;
+      object-fit: contain;
     }
 
-    .seg-divider-node {
-      width: 7px;
-      height: 7px;
-      border-radius: 2px;
-      background: var(--accent);
-      transform: rotate(45deg);
-      opacity: 0.78;
-      flex: 0 0 7px;
+    html[data-theme="dark-emerald"] .seg-divider-spring,
+    :root:not([data-theme="spring"]) .seg-divider-spring {
+      display: none;
+    }
+
+    html[data-theme="spring"] .seg-divider-night {
+      display: none;
     }
 
     .section-block.after-divider {
@@ -2704,9 +2705,8 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
 
     <!-- Auction Calendar (Upcoming & Past) -->
         <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line"></span>
-      <span class="seg-divider-node"></span>
-      <span class="seg-divider-line"></span>
+      <img class="seg-divider-night" src="./pix/Divider_Night.png" alt="" loading="lazy" />
+      <img class="seg-divider-spring" src="./pix/Divider_Spring.png" alt="" loading="lazy" />
     </div>
 
     <section class="section-block" id="sec-calendar">
@@ -2801,9 +2801,8 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
 
     <!-- Section 2: Core Charts -->
         <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line"></span>
-      <span class="seg-divider-node"></span>
-      <span class="seg-divider-line"></span>
+      <img class="seg-divider-night" src="./pix/Divider_Night.png" alt="" loading="lazy" />
+      <img class="seg-divider-spring" src="./pix/Divider_Spring.png" alt="" loading="lazy" />
     </div>
 
     <section class="section-block after-divider" id="sec-core">
@@ -2871,9 +2870,8 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
 
     <!-- Section 3: Yield Curve Evolution Over Time (Tier 1) -->
         <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line"></span>
-      <span class="seg-divider-node"></span>
-      <span class="seg-divider-line"></span>
+      <img class="seg-divider-night" src="./pix/Divider_Night.png" alt="" loading="lazy" />
+      <img class="seg-divider-spring" src="./pix/Divider_Spring.png" alt="" loading="lazy" />
     </div>
 
     <section class="section-block" id="sec-curve">
@@ -2940,9 +2938,8 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
 
     <!-- Section 4: CPF-OA Breakeven & Auctions (Tier 1) -->
         <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line"></span>
-      <span class="seg-divider-node"></span>
-      <span class="seg-divider-line"></span>
+      <img class="seg-divider-night" src="./pix/Divider_Night.png" alt="" loading="lazy" />
+      <img class="seg-divider-spring" src="./pix/Divider_Spring.png" alt="" loading="lazy" />
     </div>
 
     <section class="section-block" id="sec-auctions">
@@ -3049,9 +3046,8 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
 
     <!-- Section 5: Real Yields, Inflation & S$NEER (Tier 2) -->
         <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line"></span>
-      <span class="seg-divider-node"></span>
-      <span class="seg-divider-line"></span>
+      <img class="seg-divider-night" src="./pix/Divider_Night.png" alt="" loading="lazy" />
+      <img class="seg-divider-spring" src="./pix/Divider_Spring.png" alt="" loading="lazy" />
     </div>
 
     <section class="section-block" id="sec-macro">
@@ -3096,9 +3092,8 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
 
     <!-- Section 6: SGD Cash Alternatives (Tier 2) -->
         <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line"></span>
-      <span class="seg-divider-node"></span>
-      <span class="seg-divider-line"></span>
+      <img class="seg-divider-night" src="./pix/Divider_Night.png" alt="" loading="lazy" />
+      <img class="seg-divider-spring" src="./pix/Divider_Spring.png" alt="" loading="lazy" />
     </div>
 
     <section class="section-block" id="sec-cash">
@@ -3191,9 +3186,8 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
 
     <!-- Section 7: SG vs US Rates, Policy & FX Carry (Tier 2) -->
         <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line"></span>
-      <span class="seg-divider-node"></span>
-      <span class="seg-divider-line"></span>
+      <img class="seg-divider-night" src="./pix/Divider_Night.png" alt="" loading="lazy" />
+      <img class="seg-divider-spring" src="./pix/Divider_Spring.png" alt="" loading="lazy" />
     </div>
 
     <section class="section-block" id="sec-cross">
@@ -3258,9 +3252,8 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
 
     <!-- Section 8: Optional Income Spread Comparators (Tier 3) -->
         <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line"></span>
-      <span class="seg-divider-node"></span>
-      <span class="seg-divider-line"></span>
+      <img class="seg-divider-night" src="./pix/Divider_Night.png" alt="" loading="lazy" />
+      <img class="seg-divider-spring" src="./pix/Divider_Spring.png" alt="" loading="lazy" />
     </div>
 
     <section class="section-block" id="sec-income">
@@ -3291,9 +3284,8 @@ var v0=Object.defineProperty;var k0=(l,h,b)=>h in l?v0(l,h,{enumerable:!0,config
 
     <!-- Section 9: Historical Yield Table (Tier 3) -->
         <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line"></span>
-      <span class="seg-divider-node"></span>
-      <span class="seg-divider-line"></span>
+      <img class="seg-divider-night" src="./pix/Divider_Night.png" alt="" loading="lazy" />
+      <img class="seg-divider-spring" src="./pix/Divider_Spring.png" alt="" loading="lazy" />
     </div>
 
     <section class="section-block" id="sec-table">
