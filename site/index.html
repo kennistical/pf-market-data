@@ -43,6 +43,7 @@
       --surface: #131c2e;
       --surface-2: #19243b;
       --border: #25334d;
+      --divider-line: #2b4a6f;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
@@ -64,6 +65,7 @@
       --surface: #ffffff;
       --surface-2: #eaf4ef;
       --border: #cbe0d6;
+      --divider-line: var(--border);
       --text: #1f332d;
       --muted: #527066;
       --accent: #4ea89d;
@@ -263,6 +265,48 @@
       pointer-events: none;
     }
 
+    .seg-divider {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      margin: 28px 0 24px;
+      user-select: none;
+    }
+
+    .seg-divider-line {
+      flex: 1 1 auto;
+      height: 1px;
+      opacity: 0.9;
+    }
+
+    .seg-divider-line.left {
+      background: linear-gradient(90deg, transparent 0%, var(--divider-line, #2b4a6f) 100%);
+    }
+
+    .seg-divider-line.right {
+      background: linear-gradient(90deg, var(--divider-line, #2b4a6f) 0%, transparent 100%);
+    }
+
+    .seg-divider-diamond {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
+      margin: 0 2px;
+      border: 1px solid var(--divider-line, #2b4a6f);
+      background: var(--bg, #0b111e);
+      transform: rotate(45deg);
+      flex: 0 0 12px;
+    }
+
+    .seg-divider-core {
+      width: 6px;
+      height: 6px;
+      background: var(--accent, #38bdf8);
+    }
+
     .dash-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
@@ -358,6 +402,10 @@
       .section-divider {
         margin: 20px auto;
       }
+
+      .seg-divider {
+        margin: 22px 0 18px;
+      }
     }
   </style>
 </head>
@@ -419,6 +467,14 @@
         </div>
       </div>
 
+      <div class="seg-divider" role="separator" aria-hidden="true">
+        <span class="seg-divider-line left"></span>
+        <span class="seg-divider-diamond">
+          <span class="seg-divider-core"></span>
+        </span>
+        <span class="seg-divider-line right"></span>
+      </div>
+
       <div class="subgroup">
         <p class="subgroup-label">Interest Rates</p>
         <div class="dash-grid dash-grid-2col">
@@ -444,6 +500,14 @@
             <div class="dash-link">Open FOMC &amp; FedWatch Dashboard &rarr;</div>
           </a>
         </div>
+      </div>
+
+      <div class="seg-divider" role="separator" aria-hidden="true">
+        <span class="seg-divider-line left"></span>
+        <span class="seg-divider-diamond">
+          <span class="seg-divider-core"></span>
+        </span>
+        <span class="seg-divider-line right"></span>
       </div>
 
       <div class="subgroup">
@@ -587,6 +651,14 @@
         </div>
       </div>
 
+      <div class="seg-divider" role="separator" aria-hidden="true">
+        <span class="seg-divider-line left"></span>
+        <span class="seg-divider-diamond">
+          <span class="seg-divider-core"></span>
+        </span>
+        <span class="seg-divider-line right"></span>
+      </div>
+
       <div class="subgroup">
         <p class="subgroup-label">Commodities</p>
         <div class="dash-grid dash-grid-2col">
@@ -612,6 +684,14 @@
             <div class="dash-link">Open Crude Oil Dashboard &rarr;</div>
           </a>
         </div>
+      </div>
+
+      <div class="seg-divider" role="separator" aria-hidden="true">
+        <span class="seg-divider-line left"></span>
+        <span class="seg-divider-diamond">
+          <span class="seg-divider-core"></span>
+        </span>
+        <span class="seg-divider-line right"></span>
       </div>
 
       <div class="subgroup">
