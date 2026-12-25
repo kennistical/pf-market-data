@@ -7,7 +7,6 @@ import re
 import io
 import sys
 import json
-import time
 import asyncio
 import subprocess
 from pathlib import Path
@@ -38,6 +37,8 @@ UA = {"User-Agent": UA_STR, **XHDR}
 OZ_PER_KG = 32.1507466
 
 ROWS, LOG, DIAG, ERR, DEBUG = [], [], [], {}, []
+BLOCK_MARKERS = ("just a moment", "attention required", "sorry, you have been blocked",
+                 "performing security verification")
 
 def now_sgt():
     return datetime.now(SGT)
@@ -79,9 +80,13 @@ def guard(name):
 def clean(s):
     return re.sub(r"\s+", " ", s or "").strip()
 
-def curl_get_text(url, note, accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                  referer=None, timeout=TIMEOUT):
-    """Fetch via curl_cffi Chrome/Safari TLS fingerprints."""
+def is_waf_block(text):
+    low = (text or "").lower()
+    return any(m in low for m in BLOCK_MARKERS)
+
+def curl_get_once(url, note, accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                  referer=None, timeout=TIMEOUT, impersonate="chrome"):
+    """Single curl_cffi fetch to avoid burning retries on hard WAF blocks."""
     try:
         from curl_cffi import requests as creq
     except ImportError:
@@ -89,36 +94,27 @@ def curl_get_text(url, note, accept="text/html,application/xhtml+xml,application
     headers = {"Accept-Language": "en-SG,en;q=0.9", "Accept": accept}
     if referer:
         headers["Referer"] = referer
-    for imp in ("chrome", "chrome124", "safari17_0"):
-        try:
-            r = creq.get(url, impersonate=imp, timeout=timeout, headers=headers)
-            DIAG.append(dict(src=note, how=f"curl_cffi/{imp}", code=r.status_code,
-                             bytes=len(r.text), tr=r.text.lower().count("<tr"),
-                             sample=clean(r.text)[:90]))
-            if r.status_code == 200 and r.text.strip():
-                return r.text, f"curl_cffi/{imp}"
-        except Exception as e:
-            DIAG.append(dict(src=note, how=f"curl_cffi/{imp}", code="EXC",
-                             bytes=0, tr=0, sample=type(e).__name__))
+    try:
+        r = creq.get(url, impersonate=impersonate, timeout=timeout, headers=headers)
+        DIAG.append(dict(src=note, how=f"curl_cffi/{impersonate}", code=r.status_code,
+                         bytes=len(r.text), tr=r.text.lower().count("<tr"),
+                         sample=clean(r.text)[:90]))
+        if r.status_code == 200 and r.text.strip() and not is_waf_block(r.text):
+            return r.text, f"curl_cffi/{impersonate}"
+    except Exception as e:
+        DIAG.append(dict(src=note, how=f"curl_cffi/{impersonate}", code="EXC",
+                         bytes=0, tr=0, sample=type(e).__name__))
     return None, ""
 
-def fetch(url, note, tries=(TIMEOUT,)):
-    """requests.get with retries; logs http/bytes/tr-count to DIAG."""
-    last = None
-    for i, tmo in enumerate(tries, 1):
-        try:
-            r = requests.get(url, headers=UA, timeout=tmo)
-            sp = BeautifulSoup(r.text, "lxml")
-            DIAG.append(dict(src=note, how=f"http try{i}", code=r.status_code,
-                             bytes=len(r.text), tr=len(sp.find_all("tr")),
-                             sample=clean(sp.get_text(" "))[:90]))
-            r.raise_for_status()
-            return r, sp, clean(sp.get_text(" ", strip=True))
-        except Exception as e:
-            last = e
-            DIAG.append(dict(src=note, how=f"http try{i}", code="EXC",
-                             bytes=0, tr=0, sample=f"{type(e).__name__}"[:90]))
-    raise last
+def fetch(url, note, timeout=TIMEOUT):
+    """Single requests.get; logs http/bytes/tr-count to DIAG."""
+    r = requests.get(url, headers=UA, timeout=timeout)
+    sp = BeautifulSoup(r.text, "lxml")
+    DIAG.append(dict(src=note, how="http", code=r.status_code,
+                     bytes=len(r.text), tr=len(sp.find_all("tr")),
+                     sample=clean(sp.get_text(" "))[:90]))
+    r.raise_for_status()
+    return r, sp, clean(sp.get_text(" ", strip=True))
 
 def table_rows(sp):
     out = []
@@ -158,8 +154,8 @@ def pair_after(txt, label, lo, hi, span=200, ncols=2, max_spread=None):
                      f"(text length {len(txt)})")
 
 # ------------------------------------------------- shared headless browser ---
-def render(url, wait_for=None, note="", settle_ms=4000, wait_js=None,
-           after=None, http2=True, goto_ms=90_000, sniff=None, sniff_bodies=None):
+def render(url, wait_for=None, note="", settle_ms=3500, wait_js=None,
+           after=None, http2=True, goto_ms=60_000, sniff=None):
     """Open url in headless Chromium (pre-installed by GitHub Actions) and return visible text."""
     if not USE_BROWSER:
         raise RuntimeError("needs browser but USE_BROWSER=False")
@@ -177,24 +173,16 @@ def render(url, wait_for=None, note="", settle_ms=4000, wait_js=None,
                                        extra_http_headers=XHDR,
                                        viewport={"width": 1366, "height": 900})
             page = await ctx.new_page()
-            if sniff is not None or sniff_bodies is not None:
-                async def _on_resp(r):
-                    if r.request.resource_type in ("xhr", "fetch"):
-                        if sniff is not None:
-                            sniff.append(r.url)
-                        if sniff_bodies is not None and r.status == 200:
-                            try:
-                                sniff_bodies.append((r.url, await r.text()))
-                            except Exception:
-                                pass
-                page.on("response", _on_resp)
+            if sniff is not None:
+                page.on("response", lambda r: sniff.append(r.url)
+                        if r.request.resource_type in ("xhr", "fetch") else None)
             await page.goto(url, wait_until="domcontentloaded", timeout=goto_ms)
             if wait_for:
                 try:
                     await page.wait_for_function(
                         "t => document.body && document.body.innerText"
                         ".toLowerCase().includes(t.toLowerCase())",
-                        arg=wait_for, timeout=30_000)
+                        arg=wait_for, timeout=20_000)
                 except Exception:
                     pass
             if after:
@@ -202,12 +190,12 @@ def render(url, wait_for=None, note="", settle_ms=4000, wait_js=None,
                     await after(page)
                 except Exception as e:
                     DEBUG.append(f"{note}: after-step failed - {type(e).__name__}")
-            for _ in range(4):
+            for _ in range(3):
                 await page.mouse.wheel(0, 1200)
-                await page.wait_for_timeout(400)
+                await page.wait_for_timeout(300)
             if wait_js:
                 try:
-                    await page.wait_for_function(wait_js, timeout=30_000)
+                    await page.wait_for_function(wait_js, timeout=20_000)
                 except Exception:
                     DEBUG.append(f"{note}: wait_js never turned true")
             await page.wait_for_timeout(settle_ms)
@@ -226,10 +214,9 @@ def around(txt, pat, n=220):
     return clean(txt[max(0, m.start() - 20): m.start() + n]) if m else "(no match)"
 
 def _parse_uob_metals_payload(raw_text, source_tag):
-    """Parse UOB gold-silver JSON payload and emit rows 13-15."""
     txt = (raw_text or "").strip()
-    if not txt or not txt.lstrip().startswith("{"):
-        raise ValueError(f"{source_tag} returned non-JSON ({len(txt)} bytes): {clean(txt)[:80]}")
+    if not txt.lstrip().startswith("{"):
+        raise ValueError(f"{source_tag} non-JSON ({len(txt)}B)")
     j = json.loads(txt)
     ts = f"{j.get('currentDate','')} {j.get('time','')}".strip()
     idx = {}
@@ -251,38 +238,20 @@ def _parse_uob_metals_payload(raw_text, source_tag):
 @guard("UOB SG metals")
 def uob_metals():
     url = "https://www.uobgroup.com/wsm/gold-silver"
-    last_err = None
-    for attempt in (1, 2):
-        try:
-            r = requests.get(url, headers={**UA, "Accept": "application/json,text/plain,*/*"},
-                             timeout=TIMEOUT)
-            DIAG.append(dict(src="UOB SG metals", how=f"http try{attempt}", code=r.status_code,
-                             bytes=len(r.text), tr=0, sample=clean(r.text)[:90]))
-            r.raise_for_status()
-            _parse_uob_metals_payload(r.text, "http")
-            return
-        except Exception as e:
-            last_err = e
-            time.sleep(1.5 * attempt)
-
-    raw_c, how_c = curl_get_text(url, "UOB SG metals", accept="application/json,text/plain,*/*",
-                                 referer="https://www.uobgroup.com/")
-    if raw_c:
-        try:
+    try:
+        r = requests.get(url, headers={**UA, "Accept": "application/json,*/*"}, timeout=TIMEOUT)
+        DIAG.append(dict(src="UOB SG metals", how="http", code=r.status_code,
+                         bytes=len(r.text), tr=0, sample=clean(r.text)[:90]))
+        r.raise_for_status()
+        _parse_uob_metals_payload(r.text, "http")
+        return
+    except Exception as e_http:
+        raw_c, how_c = curl_get_once(url, "UOB SG metals", accept="application/json,*/*",
+                                     referer="https://www.uobgroup.com/")
+        if raw_c:
             _parse_uob_metals_payload(raw_c, how_c)
             return
-        except Exception as e:
-            last_err = e
-
-    bodies = []
-    render("https://www.uobgroup.com/online-rates/gold-and-silver-prices.page",
-           wait_for="CTB", note="UOB SG metals", sniff_bodies=bodies)
-    for _, body in bodies:
-        if '"types"' in body and '"bankSell"' in body:
-            _parse_uob_metals_payload(body, "browser-xhr")
-            return
-
-    raise RuntimeError(f"UOB SG metals feed failed ({type(last_err).__name__}: {last_err})")
+        raise RuntimeError(f"blocked/non-JSON ({type(e_http).__name__})") from e_http
 
 @guard("Kitco")
 def kitco():
@@ -296,7 +265,7 @@ def kitco():
                and abs(a - b) / max(a, b) <= 0.03
 
     try:
-        r, sp, _ = fetch(url, "Kitco")
+        r, _, _ = fetch(url, "Kitco")
         src = r.text.replace('\\"', '"')
         for metal, keys in (("gold", ("gold", "AU")), ("silver", ("silver", "AG"))):
             for key in keys:
@@ -310,15 +279,12 @@ def kitco():
                         res[metal] = (num(a.group(1)), num(b.group(1)))
                         how += f"{metal}=JSON:{key} "
                         break
-        if len(res) < 2:
-            DEBUG.append("Kitco static: " + around(src, r'"bid"\s*:', 200))
     except Exception as e:
         LOG.append(f"  NOTE    Kitco static fetch: {type(e).__name__}")
 
     if len(res) < 2:
         txt = render(url, wait_for="Silver", note="Kitco", settle_ms=3000,
                      wait_js=r"() => /\d,\d{3}\.\d{1,2}/.test(document.body.innerText)")
-        DEBUG.append("Kitco rendered: " + around(txt, r"\d,\d{3}\.\d", 260))
         for metal in ("gold", "silver"):
             if metal not in res:
                 lo, hi = BANDS[metal]
@@ -337,63 +303,14 @@ def kitco():
 async def bs_pick_sgd(page):
     if re.search(r"Help\s+SGD", await page.inner_text("body")):
         return
-    steps = []
     await page.context.add_cookies([dict(name="currency", value="SGD",
                                          domain=".bullionstar.com", path="/")])
     await page.reload(wait_until="domcontentloaded")
-    await page.wait_for_timeout(5000)
-    if re.search(r"Help\s+SGD", await page.inner_text("body")):
-        DEBUG.append("BullionStar switch: SGD via cookie")
-        return
-    for sel in await page.query_selector_all("select"):
-        opts = await sel.eval_on_selector_all(
-            "option", "os => os.map(o => o.value + '|' + o.textContent.trim())")
-        hit = [o.split("|")[0] for o in opts if "SGD" in o.upper()]
-        if hit:
-            await sel.select_option(hit[0])
-            steps.append(f"select -> {hit[0]}")
-            break
-    if not steps:
-        for loc in (page.get_by_text("USD", exact=True),
-                    page.locator("text=/^\\s*USD\\s*$/")):
-            try:
-                await loc.first.click(timeout=4000)
-                steps.append("clicked USD")
-                break
-            except Exception:
-                pass
-        await page.wait_for_timeout(1500)
-        seen = await page.evaluate(
-            "() => [...document.querySelectorAll('a,button,li,span,div,label')]"
-            ".filter(e => e.offsetParent && /\\bSGD\\b/.test(e.innerText || '')"
-            " && (e.innerText || '').trim().length < 40)"
-            ".map(e => e.tagName + ':' + e.innerText.trim().replace(/\\s+/g, ' '))")
-        steps.append("SGD options seen: " + ("; ".join(seen[:8]) or "none"))
-        for loc in (page.get_by_text("SGD", exact=True),
-                    page.get_by_text(re.compile(r"^\s*SGD\b")),
-                    page.get_by_text(re.compile(r"Singapore Dollar", re.I))):
-            try:
-                await loc.first.click(timeout=4000)
-                steps.append("clicked SGD")
-                break
-            except Exception:
-                pass
-    try:
-        await page.wait_for_load_state("domcontentloaded", timeout=15000)
-    except Exception:
-        pass
     await page.wait_for_timeout(4000)
-    if not re.search(r"Help\s+SGD", await page.inner_text("body")):
-        await page.reload(wait_until="domcontentloaded")
-        await page.wait_for_timeout(4000)
-    ck = [c["name"] + "=" + str(c["value"])[:20] for c in await page.context.cookies()
-          if re.search(r"curr|ccy|locale", c["name"], re.I)]
-    steps.append("currency cookies: " + (", ".join(ck) or "none"))
-    DEBUG.append("BullionStar switch: " + " | ".join(steps))
 
 def bs_api_tiers(pid):
     url = (f"https://services.bullionstar.com/product/v2/prices?currency=SGD"
-           f"&locationId=1&productIds={pid}&_={int(time.time() * 1000)}")
+           f"&locationId=1&productIds={pid}")
     r = requests.get(url, headers={**UA, "Accept": "application/json",
                                    "Referer": "https://www.bullionstar.com/",
                                    "Origin": "https://www.bullionstar.com"},
@@ -401,7 +318,6 @@ def bs_api_tiers(pid):
     DIAG.append(dict(src=f"BS API {pid}", how="json", code=r.status_code,
                      bytes=len(r.text), tr="-", sample=clean(r.text)[:90]))
     r.raise_for_status()
-    DEBUG.append(f"BullionStar API {pid}: " + clean(r.text)[:600])
     if re.search(r'"(?:currency|currencyCode|ccy)"\s*:\s*"(?!SGD)[A-Z]{3}"', r.text):
         raise ValueError("API answered in a non-SGD currency")
     tiers = []
@@ -430,7 +346,6 @@ def bullionstar():
     targets = [(16, "gold-bullionstar-100g",  1106, 10,  5e3, 50e3),
                (17, "silver-bullionstar-1kg", 1568, 100, 500, 10e3)]
     for row, slug, pid, qty, lo, hi in targets:
-        errs = []
         try:
             tiers = bs_api_tiers(pid)
             hit = [p for q, p in tiers if q == qty and p is not None]
@@ -438,32 +353,9 @@ def bullionstar():
                 raise ValueError(f"no {qty}+ tier in API tiers {tiers[:8]}")
             add(row, hit[0], None, now_sgt().strftime("%Y-%m-%d %H:%M SGT"),
                 lo, hi, why=f"API SGD tier {qty}+")
-            continue
         except Exception as e:
-            errs.append(f"API: {type(e).__name__}: {str(e)[:120]}")
-        url = f"https://www.bullionstar.com/buy/product/{slug}?currency=SGD"
-        try:
-            calls = []
-            txt = render(url, wait_for="or more", note=f"BullionStar {qty}",
-                         after=bs_pick_sgd, sniff=calls)
-            api = [u for u in dict.fromkeys(calls) if "prices" in u]
-            DEBUG.append(f"BullionStar {qty} price calls: " + (" , ".join(api[:2]) or "none"))
-            DEBUG.append(f"BullionStar {qty}: " + around(txt, r"or\s*more", 200))
-            pat = (rf"(?<!\d){qty}\s*(?:or\s*more|\+|-\s*\d+|and\s*above)"
-                   r".{0,120}?(S\$|SGD|US\$|USD|\$)\s*([\d,]+\.\d{2})")
-            m = re.search(pat, txt, re.I)
-            if not m:
-                raise ValueError(f"'{qty} or more' tier price not on page")
-            cur, price = m.group(1).upper(), num(m.group(2))
-            shown = (re.search(r"Help\s+(SGD|USD)", txt) or [None, "?"])[1]
-            if cur in ("US$", "USD") or (cur == "$" and shown != "SGD"):
-                raise ValueError(f"page still in {shown} - value NOT written")
-            add(row, price, None, now_sgt().strftime("%Y-%m-%d %H:%M SGT"),
-                lo, hi, why=f"page {shown} {cur} tier {qty}+")
-        except Exception as e:
-            errs.append(f"page: {type(e).__name__}: {e}")
             ROWS.append(dict(row=row, bank_sell=None, bank_buy=None, source_ts="",
-                             status=clean("FAILED: " + " || ".join(errs))))
+                             status=clean(f"FAILED: API: {type(e).__name__}: {str(e)[:120]}")))
 
 @guard("UOB SG forex")
 def uob_fx():
@@ -471,10 +363,7 @@ def uob_fx():
            "foreign-exchange-rates-against-singapore-dollar.page")
     txt = render(url, wait_for="US DOLLAR", note="UOB SG forex",
                  wait_js=r"() => /US\s+DOLLAR[\s\S]{0,120}\d\.\d{3,4}/i.test(document.body.innerText)",
-                 settle_ms=6000)
-    if "US DOLLAR" not in txt.upper():
-        txt = render(url, wait_for="US DOLLAR", note="UOB SG forex retry",
-                     http2=False, settle_ms=7000)
+                 settle_ms=4000)
     ts  = (re.search(r"Rates as at ([^A-Z]{0,40}[AP]M)", txt) or [None, ""])[1]
     s, b = pair_after(txt, "US DOLLAR", 0.5, 3, span=120)
     add(19, s, b, ts.strip(), 0.5, 3)
@@ -491,7 +380,7 @@ def maybank_sg():
 def maybank_my():
     url = ("https://www.maybank2u.com.my/maybank2u/malaysia/en/"
            "personal/rates/forex_rates.page")
-    html, how = curl_get_text(url, "Maybank MY", accept="text/html,*/*", timeout=45)
+    html, how = curl_get_once(url, "Maybank MY", accept="text/html,*/*", timeout=45)
     if html and "<table" in html.lower():
         page_txt = clean(BeautifulSoup(html, "lxml").get_text(" "))
         m = re.search(r"(?:as at|as of|effective(?: date)?|last updated?(?: on)?)\s*:?\s*"
@@ -522,66 +411,44 @@ def maybank_my():
             add(22, *got["USD"], ts, 2, 8, why=how)
             add(24, *got["SGD"], ts, 2, 6, why=how)
             return
-        LOG.append(f"  NOTE    Maybank MY: page via {how} but table not parsed - fallback")
 
-    try:
-        _, _, txt = fetch(url, "Maybank MY", tries=(25,))
-        if not re.search(r"US Dollar.{0,80}\d\.\d", txt, re.I):
-            raise ValueError("rates not in static HTML")
-        how = "http"
-    except Exception:
-        try:
-            txt = render(url, wait_for="Singapore Dollar", note="Maybank MY",
-                         http2=False, goto_ms=45_000)
-        except Exception as e:
-            raise RuntimeError("Maybank MY refused every route (curl_cffi, http, browser)") from e
-        how = "browser"
+    txt = render(url, wait_for="Singapore Dollar", note="Maybank MY", http2=False, goto_ms=45_000)
     s, b = pair_after(txt, "US Dollar", 2, 8, span=120)
-    add(22, s, b, "", 2, 8, why=how)
+    add(22, s, b, "", 2, 8, why="browser")
     s, b = pair_after(txt, "Singapore Dollar", 2, 6, span=120)
-    add(24, s, b, "", 2, 6, why=how)
+    add(24, s, b, "", 2, 6, why="browser")
 
 @guard("CIMB MY forex")
 def cimb_my():
     url = ("https://www.cimb.com.my/en/personal/help-support/"
            "rates-charges/forex-rates.html")
-    html, how = curl_get_text(url, "CIMB MY")
-    if html and "<table" in html.lower() and "just a moment" not in html.lower():
-        sp = BeautifulSoup(html, "lxml")
-        txt = clean(sp.get_text(" "))
-        ts = (re.search(r"Last Updated:\s*([^,]+, \d+ \w+ \d{4})", txt) or [None, ""])[1]
-        rows = table_rows(sp)
-        n = find_row(rows, "US Dollar", 2);        add(23, n[0], n[1], ts, 2, 8, why=how)
-        n = find_row(rows, "Singapore Dollar", 2); add(25, n[0], n[1], ts, 2, 6, why=how)
-        return
-    txt = render(url, wait_for="US Dollar", note="CIMB MY browser", settle_ms=6000)
+    html, how = curl_get_once(url, "CIMB MY")
+    if not html or "<table" not in html.lower():
+        raise RuntimeError("WAF/403 challenge (retries skipped)")
+    sp = BeautifulSoup(html, "lxml")
+    txt = clean(sp.get_text(" "))
     ts = (re.search(r"Last Updated:\s*([^,]+, \d+ \w+ \d{4})", txt) or [None, ""])[1]
-    s, b = pair_after(txt, "US Dollar", 2, 8, span=140)
-    add(23, s, b, ts, 2, 8, why="browser")
-    s, b = pair_after(txt, "Singapore Dollar", 2, 6, span=140)
-    add(25, s, b, ts, 2, 6, why="browser")
+    rows = table_rows(sp)
+    n = find_row(rows, "US Dollar", 2);        add(23, n[0], n[1], ts, 2, 8, why=how)
+    n = find_row(rows, "Singapore Dollar", 2); add(25, n[0], n[1], ts, 2, 6, why=how)
 
 @guard("CIMB SG forex")
 def cimb_sg_fx():
     url = ("https://www.cimb.com.sg/en/personal/help-support/"
            "rates-charges/rates/foreign-exchange-rates.html")
-    html, how = curl_get_text(url, "CIMB SG")
-    if html and "<table" in html.lower() and "attention required" not in html.lower():
-        sp = BeautifulSoup(html, "lxml")
-        txt = clean(sp.get_text(" "))
-        ts = (re.search(r"as at\s*([^|]{0,40}\d{4})", txt) or [None, ""])[1].strip()
-        n = find_row(table_rows(sp), "US Dollar", 2)
-        add(21, n[0], n[1], ts, 0.5, 3, why=how)
-        return
-    txt = render(url, wait_for="US Dollar", note="CIMB SG browser", settle_ms=6000)
+    html, how = curl_get_once(url, "CIMB SG")
+    if not html or "<table" not in html.lower():
+        raise RuntimeError("WAF/403 challenge (retries skipped)")
+    sp = BeautifulSoup(html, "lxml")
+    txt = clean(sp.get_text(" "))
     ts = (re.search(r"as at\s*([^|]{0,40}\d{4})", txt) or [None, ""])[1].strip()
-    s, b = pair_after(txt, "US Dollar", 0.5, 3, span=140)
-    add(21, s, b, ts, 0.5, 3, why="browser")
+    n = find_row(table_rows(sp), "US Dollar", 2)
+    add(21, n[0], n[1], ts, 0.5, 3, why=how)
 
 @guard("CIMB SG MYR")
 def cimb_sg_myr():
     txt = render("https://www.cimbclicks.com.sg/sgd-to-myr", wait_for="MYR",
-                 note="CIMB SG MYR", settle_ms=6000)
+                 note="CIMB SG MYR", settle_ms=4000)
     m = (re.search(r"SGD\s*1(?:\.00)?\s*=\s*MYR\s*([\d.,]+)", txt) or
          re.search(r"MYR\s*([\d.,]+)\s*(?:per|/)\s*SGD", txt) or
          re.search(r"1\s*SGD\s*=\s*([\d.,]+)\s*MYR", txt))
@@ -596,7 +463,6 @@ ADAPTERS = [uob_metals, maybank_sg, cimb_my, cimb_sg_fx,
 for fn in ADAPTERS:
     fn()
 
-# Exact row sequence matching Excel rows 9 to 25 (D9:E25)
 LABELS = [
     (9,  "Kitco USD / Gold - Kilo"),
     (10, "Kitco USD / Silver - Kilo"),
@@ -645,8 +511,8 @@ full["captured_at_sgt"] = run_ts_full
 assert len(full) == 17, f"expected 17 rows, built {len(full)}"
 
 print("\n".join(LOG))
-ok = full.status.str.startswith("OK").sum()
-print(f"\nScript v9.1 (GitHub Actions) - {ok} of 17 rows OK at {run_ts_full}")
+fresh_ok = int(full.status.str.startswith("OK").sum())
+print(f"\nScript v9.1 (GitHub Actions) - {fresh_ok}/17 rows FRESH OK at {run_ts_full}")
 pd.set_option("display.max_colwidth", 90)
 print(full[["row", "label", "bank_sell", "bank_buy", "status"]].to_string(index=False))
 
@@ -654,19 +520,20 @@ if DEBUG:
     print("\n===== PAGE SNIPPETS =====")
     print("\n".join(DEBUG))
 if DIAG:
+    diag_df = pd.DataFrame(DIAG)
     print("\n===== DIAGNOSTICS =====")
-    print(pd.DataFrame(DIAG).to_string(index=False, max_colwidth=90))
+    print(diag_df.to_string(index=False, max_colwidth=90))
+    print("DIAG code counts:", diag_df["code"].astype(str).value_counts().to_dict())
 
 # ============================================================== SAVE CSV ===
 data_dir = Path("data") / "current"
 data_dir.mkdir(parents=True, exist_ok=True)
 latest_path = data_dir / "latest_forex_metals.csv"
 
-# Column order places bank_sell & bank_buy side-by-side (Cols C & D -> Excel D9:E25)
 cols_out = ["row", "label", "bank_sell", "bank_buy", "source_ts", "captured_at_sgt", "status"]
 latest_df = full[cols_out].copy()
 
-# If a source failed today, preserve its prior valid values & timestamp so nothing is wiped
+stale_kept = 0
 if latest_path.exists():
     prev_df = pd.read_csv(latest_path).set_index("row")
     for idx, r_data in latest_df.iterrows():
@@ -679,6 +546,8 @@ if latest_path.exists():
                 latest_df.at[idx, "source_ts"]       = prev_row["source_ts"]
                 latest_df.at[idx, "captured_at_sgt"] = prev_row["captured_at_sgt"]
                 latest_df.at[idx, "status"]          = f"STALE (kept prior) | {r_data['status']}"
+                stale_kept += 1
 
 latest_df.to_csv(latest_path, index=False)
-print(f"\nOverwrote {latest_path} ({ok}/17 rows fresh)")
+unrecovered = 17 - fresh_ok - stale_kept
+print(f"\nSUMMARY: fresh_ok={fresh_ok}/17, stale_kept={stale_kept}/17, unrecovered={unrecovered}/17 -> {latest_path}")
