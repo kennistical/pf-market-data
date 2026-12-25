@@ -1,24 +1,112 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="night-emerald">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>US Treasury Securities Yields</title>
-  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
+  <script>
+    (function () {
+      const THEME_KEY = "pf_theme_v1";
+      const quarter = () => {
+        const m = new Date().getMonth();
+        return m <= 2 ? "spring.jpeg" : m <= 5 ? "summer.jpeg" : m <= 8 ? "autumn.jpeg" : "winter.jpeg";
+      };
+      const normalize = (v) => (v === "spring" ? "spring" : "night-emerald");
+      const sync = () => {
+        const link = document.getElementById("favicon");
+        if (!link) return;
+        const spring = document.documentElement.getAttribute("data-theme") === "spring";
+        link.href = `${spring ? "./pix/icon-pastel-" : "./pix/icon-"}${quarter()}`;
+      };
+      let theme = "night-emerald";
+      try { theme = normalize(localStorage.getItem(THEME_KEY)); } catch (_) {}
+      document.documentElement.setAttribute("data-theme", theme);
+      sync();
+      window.addEventListener("DOMContentLoaded", sync);
+      new MutationObserver((ms) => {
+        if (ms.some((m) => m.attributeName === "data-theme")) sync();
+      }).observe(document.documentElement, { attributes: true });
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
+      /* Canonical Night Emerald Theme */
       --bg: #0b111e;
       --surface: #131c2e;
       --surface-2: #19243b;
       --border: #25334d;
+      --border-strong: #354a6e;
+      --divider-line: #2b4a6f;
       --text: #f8fafc;
       --muted: #94a3b8;
+      --subtle: #64748b;
       --accent: #38bdf8;
+      --accent-2: #34d399;
+      --accent-ink: #06101d;
+      --ok: #34d399;
       --pos: #34d399;
       --neg: #fb7185;
       --warn: #f59e0b;
       --flat: #94a3b8;
+      --pill-bg: rgba(56, 189, 248, 0.12);
+      --pill-border: rgba(56, 189, 248, 0.32);
+      --chip-bg: rgba(11, 17, 30, 0.72);
+      --subcard-bg: rgba(11, 17, 30, 0.58);
+      --table-hover: rgba(56, 189, 248, 0.06);
+      --pos-bg: rgba(52, 211, 153, 0.14);
+      --pos-border: rgba(52, 211, 153, 0.35);
+      --neg-bg: rgba(251, 113, 133, 0.15);
+      --neg-border: rgba(251, 113, 133, 0.35);
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --warn-border: rgba(245, 158, 11, 0.35);
+      --flat-bg: rgba(148, 163, 184, 0.12);
+      --err-text: #fecdd3;
+      --date-scheme: dark;
+
+      /* Standardized Typography & Spacing */
+      --fs-h1: clamp(1.48rem, 2.6vw, 2.05rem);
+      --fs-h2: 1.12rem;
+      --fs-kpi: 1.44rem;
+      --fs-body: 0.89rem;
+      --fs-meta: 0.78rem;
+      --radius: 14px;
+    }
+
+    html[data-theme="spring"] {
+      /* Canonical Spring Pastel Theme */
+      --bg: #f4f9f6;
+      --surface: #ffffff;
+      --surface-2: #eaf4ef;
+      --border: #cbe0d6;
+      --border-strong: #a8cab9;
+      --divider-line: var(--border);
+      --text: #1f332d;
+      --muted: #527066;
+      --subtle: #69867c;
+      --accent: #4ea89d;
+      --accent-2: #2e9e77;
+      --accent-ink: #ffffff;
+      --ok: #2e9e77;
+      --pos: #2e9e77;
+      --neg: #d6536d;
+      --warn: #c47a12;
+      --flat: #647c74;
+      --pill-bg: rgba(78, 168, 157, 0.14);
+      --pill-border: rgba(78, 168, 157, 0.38);
+      --chip-bg: rgba(255, 255, 255, 0.85);
+      --subcard-bg: rgba(255, 255, 255, 0.82);
+      --table-hover: rgba(78, 168, 157, 0.08);
+      --pos-bg: rgba(46, 158, 119, 0.13);
+      --pos-border: rgba(46, 158, 119, 0.34);
+      --neg-bg: rgba(214, 83, 109, 0.13);
+      --neg-border: rgba(214, 83, 109, 0.34);
+      --warn-bg: rgba(196, 122, 18, 0.13);
+      --warn-border: rgba(196, 122, 18, 0.34);
+      --flat-bg: rgba(100, 124, 116, 0.12);
+      --err-text: #9f1239;
+      --date-scheme: light;
     }
 
     html {
@@ -31,12 +119,14 @@
 
     body {
       margin: 0;
-      padding: 24px 20px 44px;
+      padding: 24px 20px 48px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: var(--fs-body);
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
+      transition: background-color 0.18s ease, color 0.18s ease;
     }
 
     .container {
@@ -44,13 +134,14 @@
       margin: 0 auto;
     }
 
+    /* Top Chrome */
     .top-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     .title-group {
@@ -89,23 +180,64 @@
 
     h1 {
       margin: 0;
-      font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+      font-size: var(--fs-h1);
       font-weight: 700;
       letter-spacing: -0.02em;
     }
 
-    .meta-info {
-      font-size: 0.85rem;
-      color: var(--muted);
-      text-align: right;
+    .top-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
     }
 
+    .meta-info {
+      font-size: var(--fs-meta);
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: var(--fs-meta);
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .theme-toggle:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .page-subtitle {
+      margin: 0 0 14px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 920px;
+    }
+
+    /* Jump Navigation */
     .section-nav {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      margin: 0 0 18px;
+      margin: 0 0 22px;
       padding: 10px 14px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -138,47 +270,109 @@
     .jump-link:hover {
       border-color: var(--accent);
       color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
+      background: var(--pill-bg);
     }
 
+    /* Canonical Pure CSS Hairline + Framed Diamond Section Divider */
+    .seg-divider {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      margin: 28px 0 24px;
+      user-select: none;
+    }
+
+    .seg-divider-line {
+      flex: 1 1 auto;
+      height: 1px;
+      opacity: 0.9;
+    }
+
+    .seg-divider-line.left {
+      background: linear-gradient(90deg, transparent 0%, var(--divider-line, #2b4a6f) 100%);
+    }
+
+    .seg-divider-line.right {
+      background: linear-gradient(90deg, var(--divider-line, #2b4a6f) 0%, transparent 100%);
+    }
+
+    .seg-divider-diamond {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
+      margin: 0 2px;
+      border: 1px solid var(--divider-line, #2b4a6f);
+      background: var(--bg, #0b111e);
+      transform: rotate(45deg);
+      flex: 0 0 12px;
+    }
+
+    .seg-divider-core {
+      width: 6px;
+      height: 6px;
+      background: var(--accent, #38bdf8);
+    }
+
+    /* Section Header & Standardized Back-to-Top Directly Under Heading */
     .page-subsection {
-      margin-bottom: 18px;
       scroll-margin-top: 18px;
     }
 
-    .return-top-wrap {
+    .section-head {
       display: flex;
-      justify-content: flex-end;
-      margin-top: 10px;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
     }
 
-    .return-top-link {
+    .section-title {
+      margin: 0;
+      font-size: var(--fs-h2);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .section-tag {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .back-to-top {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-size: 0.77rem;
+      font-size: 0.76rem;
       font-weight: 600;
       color: var(--muted);
       text-decoration: none;
-      padding: 4px 8px;
+      padding: 3px 8px 3px 4px;
       border-radius: 6px;
+      margin-bottom: 12px;
       transition: color 0.14s ease, background-color 0.14s ease;
     }
 
-    .return-top-link:hover {
+    .back-to-top:hover {
       color: var(--accent);
-      background: rgba(56, 189, 248, 0.08);
+      background: var(--pill-bg);
     }
 
-    .return-top-link svg {
+    .back-to-top svg {
       width: 14px;
       height: 14px;
       flex-shrink: 0;
     }
 
+    /* Signals & KPI Cards */
     .signals-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
       gap: 14px;
     }
 
@@ -190,8 +384,8 @@
     }
 
     .signal-title {
-      font-size: 0.8rem;
-      font-weight: 600;
+      font-size: 0.76rem;
+      font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -199,70 +393,107 @@
     }
 
     .signal-headline {
-      font-size: 1.25rem;
+      font-size: 1.18rem;
       font-weight: 700;
       margin-bottom: 8px;
+      line-height: 1.3;
     }
 
     .badge {
       display: inline-block;
       padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 700;
       margin-left: 6px;
       vertical-align: middle;
+      letter-spacing: 0.02em;
     }
 
     .badge.inverted {
-      background: rgba(251, 113, 133, 0.16);
+      background: var(--neg-bg);
       color: var(--neg);
-      border: 1px solid rgba(251, 113, 133, 0.35);
+      border: 1px solid var(--neg-border);
     }
 
     .badge.normal {
-      background: rgba(52, 211, 153, 0.15);
+      background: var(--pos-bg);
       color: var(--pos);
-      border: 1px solid rgba(52, 211, 153, 0.35);
+      border: 1px solid var(--pos-border);
     }
 
     .badge.flat {
-      background: rgba(245, 158, 11, 0.15);
+      background: var(--warn-bg);
       color: var(--warn);
-      border: 1px solid rgba(245, 158, 11, 0.35);
+      border: 1px solid var(--warn-border);
     }
 
     .badge.steep {
-      background: rgba(56, 189, 248, 0.16);
+      background: var(--pill-bg);
       color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      border: 1px solid var(--pill-border);
+    }
+
+    .badge.neutral {
+      background: var(--flat-bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
     }
 
     .signal-detail {
       font-size: 0.82rem;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.52;
+      font-variant-numeric: tabular-nums;
     }
 
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
       gap: 12px;
     }
 
     .stat-card {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-top: 3px solid var(--border);
       border-radius: 12px;
-      padding: 14px 16px;
+      padding: 14px 15px;
       min-width: 0;
+    }
+
+    .stat-card.anchor-10y {
+      border-top-color: #ef4444;
+    }
+
+    .stat-card.bucket-short {
+      border-top-color: #22c55e;
+    }
+
+    .stat-card.bucket-long {
+      border-top-color: #3b82f6;
+    }
+
+    .stat-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
     }
 
     .stat-label {
       font-size: 0.78rem;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--muted);
-      margin-bottom: 8px;
+    }
+
+    .stat-role {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
 
     .stat-main {
@@ -274,83 +505,104 @@
     }
 
     .stat-value {
-      font-size: 1.4rem;
+      font-size: var(--fs-kpi);
       font-weight: 700;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
     }
 
     .stat-delta {
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 600;
       padding: 2px 7px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.12);
+      background: var(--flat-bg);
       color: var(--flat);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
 
     .stat-delta.pos {
-      background: rgba(52, 211, 153, 0.14);
+      background: var(--pos-bg);
       color: var(--pos);
     }
 
     .stat-delta.neg {
-      background: rgba(251, 113, 133, 0.14);
+      background: var(--neg-bg);
       color: var(--neg);
     }
 
     .stat-sub {
       margin-top: 6px;
       font-size: 0.73rem;
-      color: #64748b;
+      color: var(--subtle);
       font-variant-numeric: tabular-nums;
+      line-height: 1.4;
     }
 
+    /* Controls & Panels */
     .controls-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 10px;
+      margin-bottom: 12px;
     }
 
-    .range-group {
+    .range-group,
+    .preset-group {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
+      align-items: center;
+      gap: 6px;
     }
 
-    .range-btn {
+    .controls-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .range-btn,
+    .preset-btn {
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 0.82rem;
+      padding: 6px 11px;
+      font-size: 0.8rem;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
 
-    .range-btn:hover {
+    .range-btn:hover,
+    .preset-btn:hover {
       background: var(--surface-2);
-      border-color: #3b527a;
+      border-color: var(--border-strong);
     }
 
-    .range-btn.active {
+    .range-btn.active,
+    .preset-btn.active {
       background: var(--accent);
       border-color: var(--accent);
-      color: #06101d;
+      color: var(--accent-ink);
     }
 
     .chart-panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: var(--radius);
       padding: 18px;
+    }
+
+    .chart-panel + .chart-panel {
+      margin-top: 16px;
     }
 
     .chart-header {
@@ -364,12 +616,13 @@
 
     .chart-title {
       margin: 0;
-      font-size: 1.02rem;
+      font-size: 1rem;
       font-weight: 700;
+      color: var(--text);
     }
 
     .chart-note {
-      font-size: 0.79rem;
+      font-size: 0.78rem;
       color: var(--muted);
     }
 
@@ -379,12 +632,150 @@
       width: 100%;
     }
 
-    .curve-chart-wrap {
+    .slope-chart-wrap {
       position: relative;
-      height: 360px;
+      height: 310px;
       width: 100%;
     }
 
+    .curve-chart-wrap {
+      position: relative;
+      height: 355px;
+      width: 100%;
+    }
+
+    /* Derived Pattern Strip, Matrix Table & Emerging Cards */
+    .regime-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .regime-pill-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .regime-pill-label {
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .regime-pill-value {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .regime-pill-sub {
+      margin-top: 2px;
+      font-size: 0.73rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    table.pattern-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    table.pattern-table th,
+    table.pattern-table td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    table.pattern-table thead th {
+      background: var(--surface-2);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    table.pattern-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.pattern-table tbody tr:hover {
+      background: var(--table-hover);
+    }
+
+    table.pattern-table th.num,
+    table.pattern-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .num-pos { color: var(--pos); font-weight: 600; }
+    .num-neg { color: var(--neg); font-weight: 600; }
+    .num-flat { color: var(--muted); }
+
+    .emerging-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+      gap: 12px;
+    }
+
+    .emerging-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 14px;
+    }
+
+    .emerging-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .emerging-kicker {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .emerging-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+
+    .emerging-body {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Curve Snapshot Toolbar & Slider */
     .curve-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -395,7 +786,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px 14px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .curve-date-status {
@@ -407,7 +798,7 @@
     }
 
     .curve-selected-date {
-      font-size: 1.05rem;
+      font-size: 1.03rem;
       font-weight: 700;
       color: var(--text);
       font-variant-numeric: tabular-nums;
@@ -432,13 +823,13 @@
     }
 
     .curve-label {
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       font-weight: 600;
       color: var(--muted);
     }
 
     input[type="date"].curve-date-input {
-      background: var(--bg);
+      background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -446,7 +837,7 @@
       font-size: 0.82rem;
       font-family: inherit;
       font-variant-numeric: tabular-nums;
-      color-scheme: dark;
+      color-scheme: var(--date-scheme);
       outline: none;
     }
 
@@ -455,20 +846,21 @@
     }
 
     .tool-btn {
-      background: var(--bg);
+      background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 6px 10px;
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
       white-space: nowrap;
     }
 
     .tool-btn:hover:not(:disabled) {
-      background: var(--surface);
+      background: var(--surface-2);
       border-color: var(--accent);
       color: var(--accent);
     }
@@ -479,9 +871,17 @@
     }
 
     .tool-btn.active {
-      background: rgba(56, 189, 248, 0.16);
+      background: var(--pill-bg);
       border-color: var(--accent);
       color: var(--accent);
+    }
+
+    .landmark-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
     }
 
     .slider-box {
@@ -513,9 +913,9 @@
       height: 18px;
       border-radius: 50%;
       background: var(--accent);
-      border: 2px solid #06101d;
+      border: 2px solid var(--bg);
       cursor: pointer;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+      box-shadow: 0 0 0 3px var(--pill-bg);
       transition: transform 0.12s ease;
     }
 
@@ -528,9 +928,9 @@
       height: 18px;
       border-radius: 50%;
       background: var(--accent);
-      border: 2px solid #06101d;
+      border: 2px solid var(--bg);
       cursor: pointer;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+      box-shadow: 0 0 0 3px var(--pill-bg);
     }
 
     .slider-ticks {
@@ -543,6 +943,7 @@
       font-variant-numeric: tabular-nums;
     }
 
+    /* Curve Textbook Diagnosis Box */
     .interp-box {
       margin-top: 16px;
       background: var(--surface-2);
@@ -590,8 +991,8 @@
     .metric-chip {
       font-size: 0.74rem;
       font-weight: 600;
-      color: #cbd5e1;
-      background: rgba(11, 17, 30, 0.75);
+      color: var(--text);
+      background: var(--chip-bg);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 3px 9px;
@@ -613,8 +1014,8 @@
     }
 
     .textbook-card {
-      background: rgba(11, 17, 30, 0.65);
-      border: 1px solid rgba(37, 51, 77, 0.95);
+      background: var(--subcard-bg);
+      border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px 14px;
     }
@@ -624,7 +1025,7 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #e2e8f0;
+      color: var(--text);
       margin-bottom: 6px;
       display: flex;
       align-items: center;
@@ -638,45 +1039,138 @@
       text-transform: none;
       letter-spacing: 0;
       color: var(--muted);
-      background: rgba(148, 163, 184, 0.12);
+      background: var(--flat-bg);
       padding: 2px 7px;
       border-radius: 999px;
     }
 
     .textbook-card-body {
       font-size: 0.81rem;
-      color: #cbd5e1;
+      color: var(--muted);
       line-height: 1.55;
     }
 
+    /* Standardized Auto-Updated Sub-Section Insight & Call-to-Action Callout (MAS-SGS Parity) */
+    .auto-insight {
+      margin-top: 14px;
+      padding: 13px 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      font-size: 0.82rem;
+      line-height: 1.54;
+      color: var(--text);
+    }
+
+    .auto-insight-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+
+    .auto-insight-meta {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .auto-insight-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: 10px 14px;
+    }
+
+    .auto-insight-item strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 2px;
+      font-size: 0.81rem;
+    }
+
+    .auto-insight-item p {
+      margin: 0;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .auto-insight-cta {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 0.81rem;
+      color: var(--text);
+      line-height: 1.52;
+    }
+
+    .auto-insight-cta strong {
+      color: var(--ok);
+    }
+
+    /* Error & Footer */
     .error-banner {
       display: none;
       margin-bottom: 16px;
       padding: 12px 16px;
       border-radius: 10px;
-      background: rgba(251, 113, 133, 0.14);
-      border: 1px solid rgba(251, 113, 133, 0.35);
-      color: #fecdd3;
+      background: var(--neg-bg);
+      border: 1px solid var(--neg-border);
+      color: var(--err-text);
       font-size: 0.88rem;
       word-break: break-word;
     }
 
-    .footer-note {
-      margin-top: 8px;
-      font-size: 0.78rem;
+    .page-footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px 20px;
+      font-size: 0.77rem;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
-    @media (max-width: 600px) {
+    .footer-note {
+      flex: 1 1 560px;
+    }
+
+    .footer-rendered {
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 640px) {
       body {
         padding: 16px 12px 36px;
       }
       .chart-wrap {
-        height: 320px;
+        height: 315px;
+      }
+      .slope-chart-wrap {
+        height: 260px;
       }
       .curve-chart-wrap {
-        height: 290px;
+        height: 285px;
+      }
+      .top-right {
+        justify-content: flex-start;
       }
       .meta-info {
         text-align: left;
@@ -688,6 +1182,9 @@
       .jump-link {
         font-size: 0.74rem;
         padding: 4px 9px;
+      }
+      .footer-rendered {
+        white-space: normal;
       }
     }
   </style>
@@ -703,20 +1200,41 @@
         </a>
         <h1>US Treasury Securities Yields</h1>
       </div>
-      <div class="meta-info" id="metaInfo">Rendered: -- | Loading US Treasury yields...</div>
+      <div class="top-right">
+        <div class="meta-info" id="metaInfo">Loading US Treasury yields...</div>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch color theme">☀️ Spring Pastel</button>
+      </div>
     </div>
+
+    <p class="page-subtitle">
+      Daily US Treasury constant-maturity par yields across short bills, intermediate notes, and long bonds—paired with automated curve slope regimes, recent historical shifts, emerging momentum detectors, and interactive timeline playback.
+    </p>
 
     <nav class="section-nav" aria-label="Page sub-sections">
       <span class="section-nav-label">Jump to:</span>
-      <a class="jump-link" href="#sec-signals">Trend &amp; Inversion Signals</a>
-      <a class="jump-link" href="#sec-tenors">Latest Yields by Tenor</a>
-      <a class="jump-link" href="#sec-history">Par Yield Curve History</a>
-      <a class="jump-link" href="#sec-snapshot">Curve Snapshot &amp; Interpretation</a>
+      <a class="jump-link" href="#sec-signals">1. Trend &amp; Inversion Signals</a>
+      <a class="jump-link" href="#sec-tenors">2. Latest Yields by Tenor</a>
+      <a class="jump-link" href="#sec-history">3. Par Yield Curve History</a>
+      <a class="jump-link" href="#sec-patterns">4. Recent &amp; Emerging Curve Patterns</a>
+      <a class="jump-link" href="#sec-snapshot">5. Curve Snapshot &amp; Diagnosis</a>
     </nav>
 
     <div class="error-banner" id="errorBanner"></div>
 
+    <!-- SECTION 1: SIGNALS -->
     <section class="page-subsection" id="sec-signals" aria-label="Yield Trend and Curve Inversion Indicators">
+      <div class="section-head">
+        <h2 class="section-title">1. Trend, Curve Inversion &amp; Regime Signals</h2>
+        <span class="section-tag">Anchor Tenors: 3M · 2Y · 10Y · 30Y</span>
+      </div>
+      <a class="back-to-top" href="#top" aria-label="Back to top of page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+          <path d="M13 9l4-4 4 4" />
+        </svg>
+        Back to Top
+      </a>
+
       <div class="signals-grid">
         <div class="signal-card">
           <div class="signal-title">Yield Trend Pattern (2Y &amp; 10Y Anchors)</div>
@@ -727,73 +1245,275 @@
         <div class="signal-card">
           <div class="signal-title">Inverted Yield Curve Indicator (10Y−2Y &amp; 10Y−3M)</div>
           <div class="signal-headline" id="inversionHeadline">--</div>
-          <div class="signal-detail" id="inversionDetail">Calculating yield curve spreads...</div>
+          <div class="signal-detail" id="inversionDetail">Calculating yield curve spreads and regime streaks...</div>
+        </div>
+
+        <div class="signal-card">
+          <div class="signal-title">Active Curve Shape &amp; Emerging Shift</div>
+          <div class="signal-headline" id="regimeHeadline">--</div>
+          <div class="signal-detail" id="regimeDetail">Evaluating 21-day momentum vs. 3-month curve trajectory...</div>
         </div>
       </div>
-      <div class="return-top-wrap">
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
-            <path d="M13 9l4-4 4 4" />
-          </svg>
-          Return to Top
-        </a>
+
+      <div class="auto-insight" id="insight-signals" aria-live="polite">
+        <div class="auto-insight-head">
+          <span>Auto-Updated Key Takeaway · Core Signals</span>
+          <span class="auto-insight-meta">Calculating...</span>
+        </div>
+        <div class="auto-insight-grid">
+          <div class="auto-insight-item"><strong>Loading signal analysis...</strong><p>Waiting for US Treasury yields dataset.</p></div>
+        </div>
       </div>
     </section>
 
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- SECTION 2: LATEST YIELDS BY TENOR -->
     <section class="page-subsection" id="sec-tenors" aria-label="Latest vs Previous Day Yield by Tenor">
+      <div class="section-head">
+        <h2 class="section-title">2. Latest US Treasury Par Yields by Tenor</h2>
+        <span class="section-tag">Color Key: &lt;10Y Green · 10Y Anchor Red · &gt;10Y Blue</span>
+      </div>
+      <a class="back-to-top" href="#top" aria-label="Back to top of page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+          <path d="M13 9l4-4 4 4" />
+        </svg>
+        Back to Top
+      </a>
+
       <div class="cards-grid" id="tenorCards"></div>
-      <div class="return-top-wrap">
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
-            <path d="M13 9l4-4 4 4" />
-          </svg>
-          Return to Top
-        </a>
+
+      <div class="auto-insight" id="insight-tenors" aria-live="polite">
+        <div class="auto-insight-head">
+          <span>Auto-Updated Key Takeaway · Term Structure Carry</span>
+          <span class="auto-insight-meta">Calculating...</span>
+        </div>
+        <div class="auto-insight-grid">
+          <div class="auto-insight-item"><strong>Loading tenor comparison...</strong><p>Waiting for US Treasury yields dataset.</p></div>
+        </div>
       </div>
     </section>
 
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- SECTION 3: PAR YIELD CURVE HISTORY -->
     <section class="page-subsection" id="sec-history" aria-label="US Treasury Par Yield Curve History">
+      <div class="section-head">
+        <h2 class="section-title">3. US Treasury Par Yield Curve History (%)</h2>
+        <span class="section-tag">10Y Anchor in Bold Red · &lt;10Y Green Shades · 30Y Blue</span>
+      </div>
+      <a class="back-to-top" href="#top" aria-label="Back to top of page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+          <path d="M13 9l4-4 4 4" />
+        </svg>
+        Back to Top
+      </a>
+
       <div class="controls-row">
-        <div class="range-group" role="group" aria-label="Timeframe selector">
-          <button class="range-btn" data-range="1W">1W</button>
-          <button class="range-btn" data-range="1M">1M</button>
-          <button class="range-btn" data-range="3M">3M</button>
-          <button class="range-btn" data-range="6M">6M</button>
-          <button class="range-btn active" data-range="1Y">1Y</button>
-          <button class="range-btn" data-range="2Y">2Y</button>
-          <button class="range-btn" data-range="5Y">5Y</button>
-          <button class="range-btn" data-range="10Y">10Y</button>
-          <button class="range-btn" data-range="ALL">All</button>
+        <div class="range-group" role="group" aria-label="History timeframe selector">
+          <span class="controls-label">Window:</span>
+          <button type="button" class="range-btn" data-range="1W">1W</button>
+          <button type="button" class="range-btn" data-range="1M">1M</button>
+          <button type="button" class="range-btn" data-range="3M">3M</button>
+          <button type="button" class="range-btn" data-range="6M">6M</button>
+          <button type="button" class="range-btn active" data-range="1Y">1Y</button>
+          <button type="button" class="range-btn" data-range="2Y">2Y</button>
+          <button type="button" class="range-btn" data-range="5Y">5Y</button>
+          <button type="button" class="range-btn" data-range="10Y">10Y</button>
+          <button type="button" class="range-btn" data-range="15Y">15Y</button>
+          <button type="button" class="range-btn" data-range="20Y">20Y</button>
+          <button type="button" class="range-btn" data-range="ALL">All</button>
+        </div>
+
+        <div class="preset-group" role="group" aria-label="Tenor view preset">
+          <span class="controls-label">Tenors:</span>
+          <button type="button" class="preset-btn active" data-preset="all">All (8)</button>
+          <button type="button" class="preset-btn" data-preset="anchors">Anchors (3M·2Y·10Y·30Y)</button>
+          <button type="button" class="preset-btn" data-preset="short">Front End (1M–2Y)</button>
+          <button type="button" class="preset-btn" data-preset="long">Belly &amp; Long (2Y–30Y)</button>
         </div>
       </div>
 
       <div class="chart-panel">
         <div class="chart-header">
-          <h2 class="chart-title">US Treasury Par Yield Curve History (%)</h2>
-          <div class="chart-note">Click legend items to toggle tenors · True missing values remain gaps</div>
+          <h3 class="chart-title">Par Yield Trajectory Across Maturities</h3>
+          <div class="chart-note">Click legend items or preset pills to isolate tenors · True missing values remain gaps</div>
         </div>
         <div class="chart-wrap">
           <canvas id="ustChart"></canvas>
         </div>
       </div>
-      <div class="return-top-wrap">
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
-            <path d="M13 9l4-4 4 4" />
-          </svg>
-          Return to Top
-        </a>
+
+      <div class="auto-insight" id="insight-history" aria-live="polite">
+        <div class="auto-insight-head">
+          <span>Auto-Updated Key Takeaway · Historical Trend</span>
+          <span class="auto-insight-meta">Calculating...</span>
+        </div>
+        <div class="auto-insight-grid">
+          <div class="auto-insight-item"><strong>Loading historical takeaway...</strong><p>Waiting for US Treasury yields dataset.</p></div>
+        </div>
       </div>
     </section>
 
-    <section class="page-subsection" id="sec-snapshot" aria-label="US Treasury Yield Curve Across Time">
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- SECTION 4: DERIVED RECENT HISTORICAL & EMERGING PATTERNS -->
+    <section class="page-subsection" id="sec-patterns" aria-label="Derived Yield Curve Patterns: Recent Historical and Emerging Signals">
+      <div class="section-head">
+        <h2 class="section-title">4. Derived Yield Curve Patterns: Recent Historical &amp; Emerging Signals</h2>
+        <span class="section-tag">Slope Regimes · Multi-Horizon Shift Matrix · Early Inflection Detectors</span>
+      </div>
+      <a class="back-to-top" href="#top" aria-label="Back to top of page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+          <path d="M13 9l4-4 4 4" />
+        </svg>
+        Back to Top
+      </a>
+
+      <!-- Panel 4A: Historical Curve Slopes -->
       <div class="chart-panel">
         <div class="chart-header">
-          <h2 class="chart-title">US Treasury Yield Curve Snapshot &amp; Evolution (%)</h2>
-          <div class="chart-note">Drag the timeline slider or pick a calendar date to inspect the yield curve across maturities</div>
+          <h3 class="chart-title">Historical Curve Slopes &amp; Inversion Regimes (10Y−2Y &amp; 10Y−3M, bps)</h3>
+          <div class="chart-note">Zero line marks inversion boundary · Shaded zones highlight negative 10Y−2Y spreads</div>
+        </div>
+
+        <div class="controls-row">
+          <div class="range-group" role="group" aria-label="Slope chart timeframe selector">
+            <span class="controls-label">Slope Window:</span>
+            <button type="button" class="range-btn slope-range-btn" data-slope-range="3M">3M</button>
+            <button type="button" class="range-btn slope-range-btn" data-slope-range="6M">6M</button>
+            <button type="button" class="range-btn slope-range-btn" data-slope-range="1Y">1Y</button>
+            <button type="button" class="range-btn slope-range-btn" data-slope-range="2Y">2Y</button>
+            <button type="button" class="range-btn slope-range-btn active" data-slope-range="5Y">5Y</button>
+            <button type="button" class="range-btn slope-range-btn" data-slope-range="10Y">10Y</button>
+            <button type="button" class="range-btn slope-range-btn" data-slope-range="20Y">20Y</button>
+            <button type="button" class="range-btn slope-range-btn" data-slope-range="ALL">All</button>
+          </div>
+        </div>
+
+        <div class="regime-strip" id="slopeRegimeStrip"></div>
+
+        <div class="slope-chart-wrap">
+          <canvas id="slopeChart"></canvas>
+        </div>
+
+        <div class="auto-insight" id="insight-slopes" aria-live="polite">
+          <div class="auto-insight-head">
+            <span>Auto-Updated Key Takeaway · Curve Slope &amp; Inversion Cycle</span>
+            <span class="auto-insight-meta">Calculating...</span>
+          </div>
+          <div class="auto-insight-grid">
+            <div class="auto-insight-item"><strong>Loading slope analysis...</strong><p>Waiting for US Treasury yields dataset.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 4B: Recent Historical Pattern Matrix -->
+      <div class="chart-panel">
+        <div class="chart-header">
+          <h3 class="chart-title">Recent Historical Curve Pattern Matrix (1W to 1Y Trajectory)</h3>
+          <div class="chart-note">Classifies bull/bear steepening, flattening, and twist dynamics across lookback windows</div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="pattern-table" aria-label="Recent historical yield curve shift matrix">
+            <thead>
+              <tr>
+                <th>Horizon</th>
+                <th>Comparison Date</th>
+                <th class="num">3M Δ</th>
+                <th class="num">2Y Δ</th>
+                <th class="num">10Y Δ</th>
+                <th class="num">30Y Δ</th>
+                <th class="num">10Y−2Y Δ</th>
+                <th class="num">10Y−3M Δ</th>
+                <th>Classified Pattern</th>
+                <th>Primary Driver</th>
+              </tr>
+            </thead>
+            <tbody id="recentPatternBody">
+              <tr><td colspan="10">Calculating recent historical curve shifts...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="auto-insight" id="insight-recent" aria-live="polite">
+          <div class="auto-insight-head">
+            <span>Auto-Updated Key Takeaway · Recent Historical Trajectory</span>
+            <span class="auto-insight-meta">Calculating...</span>
+          </div>
+          <div class="auto-insight-grid">
+            <div class="auto-insight-item"><strong>Loading recent pattern summary...</strong><p>Waiting for US Treasury yields dataset.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 4C: Emerging Pattern & Early Inflection Monitor -->
+      <div class="chart-panel">
+        <div class="chart-header">
+          <h3 class="chart-title">Emerging Pattern &amp; Early Inflection Monitor (5D &amp; 21D Momentum)</h3>
+          <div class="chart-note">Tracks short-horizon leadership shifts before they appear in longer-term averages</div>
+        </div>
+
+        <div class="emerging-grid" id="emergingPatternsGrid">
+          <div class="emerging-card">
+            <div class="emerging-kicker">Loading...</div>
+            <div class="emerging-title">Analyzing emerging signals</div>
+            <div class="emerging-body">Waiting for US Treasury yields dataset.</div>
+          </div>
+        </div>
+
+        <div class="auto-insight" id="insight-emerging" aria-live="polite">
+          <div class="auto-insight-head">
+            <span>Auto-Updated Key Takeaway · Emerging Pattern Signals</span>
+            <span class="auto-insight-meta">Calculating...</span>
+          </div>
+          <div class="auto-insight-grid">
+            <div class="auto-insight-item"><strong>Loading emerging signal synthesis...</strong><p>Waiting for US Treasury yields dataset.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- SECTION 5: INTERACTIVE YIELD CURVE SNAPSHOT & DIAGNOSIS -->
+    <section class="page-subsection" id="sec-snapshot" aria-label="US Treasury Yield Curve Across Time">
+      <div class="section-head">
+        <h2 class="section-title">5. US Treasury Yield Curve Snapshot, Evolution &amp; Diagnosis (%)</h2>
+        <span class="section-tag">Full-History Playback · Automated Textbook Classification</span>
+      </div>
+      <a class="back-to-top" href="#top" aria-label="Back to top of page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+          <path d="M13 9l4-4 4 4" />
+        </svg>
+        Back to Top
+      </a>
+
+      <div class="chart-panel">
+        <div class="chart-header">
+          <h3 class="chart-title">Cross-Sectional Yield Curve Evolution</h3>
+          <div class="chart-note">Drag the timeline slider, pick any calendar date, or jump to a landmark date to compare against the latest curve</div>
         </div>
 
         <div class="curve-toolbar">
@@ -813,6 +1533,8 @@
             <button type="button" class="tool-btn" id="lockYAxisBtn" title="Lock vertical scale to compare absolute rate levels across decades">Lock Y-Axis: Off</button>
           </div>
         </div>
+
+        <div class="landmark-bar" id="curveLandmarkBar" aria-label="Quick date landmarks"></div>
 
         <div class="slider-box">
           <div class="slider-row">
@@ -863,36 +1585,50 @@
             </div>
           </div>
         </div>
-      </div>
-      <div class="return-top-wrap">
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
-            <path d="M13 9l4-4 4 4" />
-          </svg>
-          Return to Top
-        </a>
+
+        <div class="auto-insight" id="insight-snapshot" aria-live="polite">
+          <div class="auto-insight-head">
+            <span>Auto-Updated Key Takeaway · Selected Snapshot Comparison</span>
+            <span class="auto-insight-meta">Calculating...</span>
+          </div>
+          <div class="auto-insight-grid">
+            <div class="auto-insight-item"><strong>Loading snapshot commentary...</strong><p>Waiting for US Treasury yields dataset.</p></div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <div class="footer-note">
-      Source: US Treasury Securities Yields (read-only). Latest vs. prior observation compares the latest non-null value against the immediately preceding non-null observation per tenor. Curve spreads are computed in basis points (1% = 100 bp) without interpolation or forward-filling.
-    </div>
+    <footer class="page-footer">
+      <div class="footer-note">
+        Source: US Treasury Securities Yields (read-only public constant-maturity series). Latest vs. prior observation compares the latest non-null value against the immediately preceding non-null observation per tenor. Curve spreads and pattern deltas are computed in basis points (1% = 100 bp) strictly from observed dates without interpolation or forward-filling. Analytical takeaways and calls-to-action are deterministic market-structure commentary for personal decision support, not financial advice.
+      </div>
+      <div class="footer-rendered" id="dateRendered">Date Rendered: --</div>
+    </footer>
   </main>
 
   <script>
     const CSV_URL = "../data/history/ust_yields.csv";
+    const THEME_KEY = "pf_theme_v1";
 
+    // Government Securities Color Standard (MAS-SGS Parity):
+    // 10Y Anchor = Bold Red | <10Y = Shades of Green | >10Y = Blue
     const TENORS = [
-      { key: "m1", label: "1M", color: "#38bdf8" },
-      { key: "m3", label: "3M", color: "#22d3ee" },
-      { key: "m6", label: "6M", color: "#10b981" },
-      { key: "y1", label: "1Y", color: "#84cc16" },
-      { key: "y2", label: "2Y", color: "#f59e0b" },
-      { key: "y5", label: "5Y", color: "#a78bfa" },
-      { key: "y10", label: "10Y", color: "#fb7185" },
-      { key: "y30", label: "30Y", color: "#f472b6" },
+      { key: "m1",  label: "1M",  role: "T-Bill",      bucket: "short", darkColor: "#bef264", lightColor: "#84cc16", width: 1.55 },
+      { key: "m3",  label: "3M",  role: "Bill Anchor", bucket: "short", darkColor: "#86efac", lightColor: "#4ade80", width: 1.85 },
+      { key: "m6",  label: "6M",  role: "T-Bill",      bucket: "short", darkColor: "#4ade80", lightColor: "#22c55e", width: 1.65 },
+      { key: "y1",  label: "1Y",  role: "T-Bill",      bucket: "short", darkColor: "#22c55e", lightColor: "#16a34a", width: 1.75 },
+      { key: "y2",  label: "2Y",  role: "Policy Note", bucket: "short", darkColor: "#10b981", lightColor: "#0f766e", width: 2.35 },
+      { key: "y5",  label: "5Y",  role: "Belly Note",  bucket: "short", darkColor: "#059669", lightColor: "#15803d", width: 1.90 },
+      { key: "y10", label: "10Y", role: "Anchor",      bucket: "anchor",darkColor: "#ef4444", lightColor: "#dc2626", width: 3.10 },
+      { key: "y30", label: "30Y", role: "Long Bond",   bucket: "long",  darkColor: "#3b82f6", lightColor: "#2563eb", width: 2.25 },
     ];
+
+    const TENOR_PRESETS = {
+      all: ["m1", "m3", "m6", "y1", "y2", "y5", "y10", "y30"],
+      anchors: ["m3", "y2", "y10", "y30"],
+      short: ["m1", "m3", "m6", "y1", "y2"],
+      long: ["y2", "y5", "y10", "y30"],
+    };
 
     const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -978,15 +1714,82 @@
 
     let allRows = [];
     let activeRange = "1Y";
+    let activePreset = "all";
+    let activeSlopeRange = "5Y";
     let ustChart = null;
+    let slopeChart = null;
     let curveSnapshotChart = null;
     let selectedCurveIdx = 0;
     let lockYAxis = false;
     let globalMaxYield = 10;
     let playTimer = null;
 
-    function formatStamp() {
+    /* -------------------- Theme Management -------------------- */
+    function normalizeTheme(v) {
+      return v === "spring" ? "spring" : "night-emerald";
+    }
+
+    function isSpringTheme() {
+      return document.documentElement.getAttribute("data-theme") === "spring";
+    }
+
+    function getThemeColors() {
+      const spring = isSpringTheme();
+      return {
+        legend: spring ? "#1f332d" : "#e2e8f0",
+        tick: spring ? "#527066" : "#94a3b8",
+        tickStrong: spring ? "#1f332d" : "#e2e8f0",
+        grid: spring ? "rgba(82, 112, 102, 0.14)" : "rgba(148, 163, 184, 0.11)",
+        zeroLine: spring ? "rgba(214, 83, 109, 0.72)" : "rgba(251, 113, 133, 0.75)",
+        accent: spring ? "#4ea89d" : "#38bdf8",
+        accentFill: spring ? "rgba(78, 168, 157, 0.16)" : "rgba(56, 189, 248, 0.14)",
+        refLine: spring ? "rgba(82, 112, 102, 0.55)" : "rgba(148, 163, 184, 0.55)",
+        pointBorder: spring ? "#ffffff" : "#0b111e",
+        slope2s10s: spring ? "#0f766e" : "#38bdf8",
+        slope3m10y: spring ? "#c47a12" : "#f59e0b",
+        slopeNegFill: spring ? "rgba(214, 83, 109, 0.14)" : "rgba(251, 113, 133, 0.16)",
+        slopePosFill: spring ? "rgba(46, 158, 119, 0.10)" : "rgba(52, 211, 153, 0.10)",
+      };
+    }
+
+    function getTenorColor(t) {
+      return isSpringTheme() ? t.lightColor : t.darkColor;
+    }
+
+    function updateThemeButton() {
+      const btn = document.getElementById("themeToggle");
+      if (!btn) return;
+      btn.textContent = isSpringTheme() ? "🌙 Night Emerald" : "☀️ Spring Pastel";
+    }
+
+    function applyTheme(theme, persist = true) {
+      const canonical = normalizeTheme(theme);
+      document.documentElement.setAttribute("data-theme", canonical);
+      if (persist) {
+        try { localStorage.setItem(THEME_KEY, canonical); } catch (_) {}
+      }
+      updateThemeButton();
+      if (allRows.length) {
+        renderHistoryChart(filterByRange(allRows, activeRange));
+        renderSlopeChart(filterByRange(allRows, activeSlopeRange));
+        renderYieldCurveSnapshot(selectedCurveIdx);
+      }
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      applyTheme(isSpringTheme() ? "night-emerald" : "spring", true);
+    });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === THEME_KEY) {
+        applyTheme(e.newValue, false);
+      }
+    });
+
+    /* -------------------- Formatting & Helpers -------------------- */
+    function formatStampSGT() {
       return new Date().toLocaleString("en-SG", {
+        timeZone: "Asia/Singapore",
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
@@ -994,7 +1797,7 @@
         minute: "2-digit",
         second: "2-digit",
         hour12: false,
-      });
+      }) + " SGT";
     }
 
     function formatDisplayDate(isoDate) {
@@ -1006,12 +1809,54 @@
       return `${day}-${mon}-${parts[0]}`;
     }
 
+    function fmtBp(bp, decimals = 0) {
+      if (bp === null || bp === undefined || !Number.isFinite(bp)) return "N/A";
+      const rounded = Number(bp.toFixed(decimals));
+      const sign = rounded > 0 ? "+" : "";
+      return `${sign}${rounded.toFixed(decimals)} bp`;
+    }
+
+    function fmtPct(v, decimals = 2) {
+      if (v === null || v === undefined || !Number.isFinite(v)) return "--";
+      return `${v.toFixed(decimals)}%`;
+    }
+
+    function parseIsoUTC(iso) {
+      const p = iso.split("-").map(Number);
+      if (p.length !== 3 || p.some(Number.isNaN)) return null;
+      return Date.UTC(p[0], p[1] - 1, p[2]);
+    }
+
+    function calendarDaysBetween(isoA, isoB) {
+      const a = parseIsoUTC(isoA);
+      const b = parseIsoUTC(isoB);
+      if (a === null || b === null) return null;
+      return Math.round((b - a) / 86400000);
+    }
+
     function showError(msg) {
       const el = document.getElementById("errorBanner");
       el.style.display = "block";
       el.textContent = msg;
     }
 
+    function renderAutoInsight(elId, title, meta, items, ctaHtml) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const gridHtml = items
+        .map((it) => `<div class="auto-insight-item"><strong>${it.heading}</strong><p>${it.body}</p></div>`)
+        .join("");
+      el.innerHTML = `
+        <div class="auto-insight-head">
+          <span>${title}</span>
+          <span class="auto-insight-meta">${meta}</span>
+        </div>
+        <div class="auto-insight-grid">${gridHtml}</div>
+        <div class="auto-insight-cta"><strong>Call-to-Action:</strong> ${ctaHtml}</div>
+      `;
+    }
+
+    /* -------------------- CSV Parsing -------------------- */
     function splitCSVLine(line) {
       const out = [];
       let cur = "";
@@ -1087,9 +1932,9 @@
       for (let i = rows.length - 1; i >= 0; i--) {
         const v = rows[i][key];
         if (typeof v === "number" && Number.isFinite(v)) {
-          if (!latest) latest = { value: v, date: rows[i].date };
+          if (!latest) latest = { value: v, date: rows[i].date, idx: i };
           else if (!prev) {
-            prev = { value: v, date: rows[i].date };
+            prev = { value: v, date: rows[i].date, idx: i };
             break;
           }
         }
@@ -1097,105 +1942,49 @@
       return { latest, prev };
     }
 
-    function renderCards(rows) {
-      const grid = document.getElementById("tenorCards");
-      grid.innerHTML = TENORS.map((t) => {
-        const { latest, prev } = getLatestAndPrev(rows, t.key);
-        if (!latest) {
-          return `
-            <div class="stat-card">
-              <div class="stat-label">${t.label} Treasury</div>
-              <div class="stat-main">
-                <div class="stat-value">--</div>
-                <div class="stat-delta">--</div>
-              </div>
-              <div class="stat-sub">No data</div>
-            </div>
-          `;
-        }
+    function findClosestRowIndex(isoDate) {
+      if (!allRows.length || !isoDate) return { idx: 0, exact: false };
+      if (isoDate <= allRows[0].date) return { idx: 0, exact: isoDate === allRows[0].date };
+      const lastIdx = allRows.length - 1;
+      if (isoDate >= allRows[lastIdx].date) return { idx: lastIdx, exact: isoDate === allRows[lastIdx].date };
 
-        let deltaHtml = `<div class="stat-delta">N/A</div>`;
-        let subText = `Date: ${latest.date} · Prior: --`;
-
-        if (prev) {
-          const diffBp = (latest.value - prev.value) * 100;
-          const pctChg = prev.value !== 0 ? ((latest.value - prev.value) / Math.abs(prev.value)) * 100 : null;
-          const sign = diffBp > 0 ? "+" : "";
-          const cls = diffBp > 0 ? "pos" : diffBp < 0 ? "neg" : "";
-          const label = pctChg !== null
-            ? `${sign}${pctChg.toFixed(2)}% (${sign}${diffBp.toFixed(0)} bp)`
-            : `${sign}${diffBp.toFixed(0)} bp`;
-          deltaHtml = `<div class="stat-delta ${cls}">${label}</div>`;
-          subText = `${latest.date} vs ${prev.date} (${prev.value.toFixed(2)}%)`;
-        }
-
-        return `
-          <div class="stat-card">
-            <div class="stat-label">${t.label} Treasury</div>
-            <div class="stat-main">
-              <div class="stat-value">${latest.value.toFixed(2)}%</div>
-              ${deltaHtml}
-            </div>
-            <div class="stat-sub">${subText}</div>
-          </div>
-        `;
-      }).join("");
+      let lo = 0;
+      let hi = lastIdx;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const cmp = allRows[mid].date.localeCompare(isoDate);
+        if (cmp === 0) return { idx: mid, exact: true };
+        if (cmp < 0) lo = mid + 1;
+        else hi = mid - 1;
+      }
+      return { idx: Math.max(0, hi), exact: false };
     }
 
-    function renderSignals(rows) {
-      const y2 = getLatestAndPrev(rows, "y2");
-      const y10 = getLatestAndPrev(rows, "y10");
-      const m3 = getLatestAndPrev(rows, "m3");
-
-      const trendEl = document.getElementById("trendHeadline");
-      const trendDetailEl = document.getElementById("trendDetail");
-
-      const d2 = y2.latest && y2.prev ? y2.latest.value - y2.prev.value : null;
-      const d10 = y10.latest && y10.prev ? y10.latest.value - y10.prev.value : null;
-
-      if (d2 === null && d10 === null) {
-        trendEl.textContent = "Trend Unavailable";
-        trendDetailEl.textContent = "Insufficient 2Y and 10Y observations to determine daily rate trend.";
-      } else if ((d2 ?? 0) > 0 && (d10 ?? 0) > 0) {
-        trendEl.innerHTML = `Yields Rising (Bear Move) <span class="badge inverted">UP</span>`;
-      } else if ((d2 ?? 0) < 0 && (d10 ?? 0) < 0) {
-        trendEl.innerHTML = `Yields Falling (Bull Move) <span class="badge normal">DOWN</span>`;
-      } else {
-        trendEl.innerHTML = `Mixed / Diverging Curve Move <span class="badge flat">MIXED</span>`;
+    function findLookbackRow(rows, endIdx, spec) {
+      if (!rows.length || endIdx <= 0) return null;
+      if (spec.tradingDays !== undefined) {
+        const targetIdx = endIdx - spec.tradingDays;
+        return targetIdx >= 0 ? { row: rows[targetIdx], idx: targetIdx } : null;
       }
+      const endDate = rows[endIdx].date;
+      const p = endDate.split("-").map(Number);
+      if (p.length !== 3 || p.some(Number.isNaN)) return null;
+      const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+      if (spec.days) d.setUTCDate(d.getUTCDate() - spec.days);
+      if (spec.months) d.setUTCMonth(d.getUTCMonth() - spec.months);
+      if (spec.years) d.setUTCFullYear(d.getUTCFullYear() - spec.years);
+      const targetStr = d.toISOString().slice(0, 10);
+      if (targetStr < rows[0].date) return null;
 
-      if (y2.latest && y10.latest) {
-        const bp2 = d2 !== null ? `${d2 >= 0 ? "+" : ""}${(d2 * 100).toFixed(0)} bp` : "N/A";
-        const bp10 = d10 !== null ? `${d10 >= 0 ? "+" : ""}${(d10 * 100).toFixed(0)} bp` : "N/A";
-        trendDetailEl.textContent = `2Y: ${y2.latest.value.toFixed(2)}% (${bp2} d/d on ${y2.latest.date}) · 10Y: ${y10.latest.value.toFixed(2)}% (${bp10} d/d on ${y10.latest.date}).`;
+      let lo = 0;
+      let hi = endIdx - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (rows[mid].date <= targetStr) lo = mid + 1;
+        else hi = mid - 1;
       }
-
-      const invEl = document.getElementById("inversionHeadline");
-      const invDetailEl = document.getElementById("inversionDetail");
-
-      const s2s10Bp = (y10.latest && y2.latest) ? (y10.latest.value - y2.latest.value) * 100 : null;
-      const s3m10Bp = (y10.latest && m3.latest) ? (y10.latest.value - m3.latest.value) * 100 : null;
-
-      if (s2s10Bp === null && s3m10Bp === null) {
-        invEl.textContent = "Curve Spread Unavailable";
-        invDetailEl.textContent = "Missing 10Y, 2Y, or 3M yield data.";
-        return;
-      }
-
-      const primaryInverted = s2s10Bp !== null ? s2s10Bp < 0 : (s3m10Bp !== null && s3m10Bp < 0);
-      const anyInverted = (s2s10Bp !== null && s2s10Bp < 0) || (s3m10Bp !== null && s3m10Bp < 0);
-
-      if (primaryInverted) {
-        invEl.innerHTML = `Inverted Yield Curve <span class="badge inverted">INVERTED</span>`;
-      } else if (anyInverted) {
-        invEl.innerHTML = `Partial Curve Inversion <span class="badge flat">WATCH</span>`;
-      } else {
-        invEl.innerHTML = `Normal Yield Curve <span class="badge normal">NORMAL</span>`;
-      }
-
-      const p10_2 = s2s10Bp !== null ? `10Y−2Y: ${s2s10Bp >= 0 ? "+" : ""}${s2s10Bp.toFixed(0)} bp` : "10Y−2Y: N/A";
-      const p10_3 = s3m10Bp !== null ? `10Y−3M: ${s3m10Bp >= 0 ? "+" : ""}${s3m10Bp.toFixed(0)} bp` : "10Y−3M: N/A";
-      invDetailEl.textContent = `${p10_2} · ${p10_3} (negative spread indicates short/medium yields above 10Y — monitored as a macro/recession & equity-downturn risk signal).`;
+      const idx = Math.max(0, hi);
+      return idx < endIdx ? { row: rows[idx], idx } : null;
     }
 
     function filterByRange(rows, range) {
@@ -1213,90 +2002,1001 @@
       else if (range === "2Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
       else if (range === "5Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
       else if (range === "10Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
+      else if (range === "15Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 15);
+      else if (range === "20Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 20);
 
       const cutoffStr = cutoff.toISOString().slice(0, 10);
       const filtered = rows.filter((r) => r.date >= cutoffStr);
       return filtered.length ? filtered : rows;
     }
 
-    function renderChart(rows) {
-      if (typeof Chart === "undefined") {
-        showError("Chart.js failed to load.");
-        return;
+    /* -------------------- Spread & Pattern Analytics -------------------- */
+    function computeSpreadSeries(rows, longKey, shortKey) {
+      const pts = [];
+      for (let i = 0; i < rows.length; i++) {
+        const l = rows[i][longKey];
+        const s = rows[i][shortKey];
+        if (typeof l === "number" && typeof s === "number" && Number.isFinite(l) && Number.isFinite(s)) {
+          pts.push({ idx: i, date: rows[i].date, bp: (l - s) * 100 });
+        }
+      }
+      return pts;
+    }
+
+    function analyzeInversionStreak(spreadPts) {
+      if (!spreadPts.length) return null;
+      const latest = spreadPts[spreadPts.length - 1];
+      const currentlyInverted = latest.bp < 0;
+
+      let streakStartIdx = 0;
+      for (let i = spreadPts.length - 2; i >= 0; i--) {
+        if ((spreadPts[i].bp < 0) !== currentlyInverted) {
+          streakStartIdx = i + 1;
+          break;
+        }
+      }
+      const streakStart = spreadPts[streakStartIdx];
+      const streakDays = calendarDaysBetween(streakStart.date, latest.date);
+
+      let belowCount = 0;
+      for (let i = 0; i < spreadPts.length; i++) {
+        if (spreadPts[i].bp <= latest.bp) belowCount++;
+      }
+      const percentile = (belowCount / spreadPts.length) * 100;
+
+      let lastEpisode = null;
+      if (currentlyInverted) {
+        let minBp = latest.bp;
+        let minDate = latest.date;
+        for (let i = streakStartIdx; i < spreadPts.length; i++) {
+          if (spreadPts[i].bp < minBp) {
+            minBp = spreadPts[i].bp;
+            minDate = spreadPts[i].date;
+          }
+        }
+        lastEpisode = {
+          ongoing: true,
+          start: streakStart.date,
+          end: latest.date,
+          days: streakDays,
+          troughBp: minBp,
+          troughDate: minDate,
+        };
+      } else {
+        let i = spreadPts.length - 1;
+        while (i >= 0) {
+          if (spreadPts[i].bp < 0) {
+            const endIdx = i;
+            let minBp = spreadPts[i].bp;
+            let minDate = spreadPts[i].date;
+            while (i >= 0 && spreadPts[i].bp < 0) {
+              if (spreadPts[i].bp < minBp) {
+                minBp = spreadPts[i].bp;
+                minDate = spreadPts[i].date;
+              }
+              i--;
+            }
+            const startIdx = i + 1;
+            const obsCount = endIdx - startIdx + 1;
+            if (obsCount >= 5 || !lastEpisode) {
+              lastEpisode = {
+                ongoing: false,
+                start: spreadPts[startIdx].date,
+                end: spreadPts[endIdx].date,
+                days: calendarDaysBetween(spreadPts[startIdx].date, spreadPts[endIdx].date),
+                troughBp: minBp,
+                troughDate: minDate,
+              };
+              if (obsCount >= 5) break;
+            }
+          } else {
+            i--;
+          }
+        }
       }
 
+      return {
+        latest,
+        currentlyInverted,
+        streakStart: streakStart.date,
+        streakDays,
+        percentile,
+        lastEpisode,
+      };
+    }
+
+    function classifyCurveShift(curRow, pastRow, moveThresh = 5, spreadThresh = 5) {
+      if (!curRow || !pastRow) return null;
+      const d3m = (curRow.m3 !== null && pastRow.m3 !== null) ? (curRow.m3 - pastRow.m3) * 100 : null;
+      const d2 = (curRow.y2 !== null && pastRow.y2 !== null) ? (curRow.y2 - pastRow.y2) * 100 : null;
+      const d10 = (curRow.y10 !== null && pastRow.y10 !== null) ? (curRow.y10 - pastRow.y10) * 100 : null;
+      const d30 = (curRow.y30 !== null && pastRow.y30 !== null) ? (curRow.y30 - pastRow.y30) * 100 : null;
+      const d2s10s = (d10 !== null && d2 !== null) ? d10 - d2 : null;
+      const d3m10y = (d10 !== null && d3m !== null) ? d10 - d3m : null;
+
+      if (d2 === null || d10 === null) {
+        return {
+          d3m, d2, d10, d30, d2s10s, d3m10y,
+          label: "Insufficient Data",
+          badgeClass: "neutral",
+          driver: "Missing 2Y or 10Y observation on comparison date.",
+        };
+      }
+
+      let label = "Range-Bound";
+      let badgeClass = "neutral";
+      let driver = "2Y and 10Y moved narrowly with minimal slope change.";
+
+      if (Math.abs(d2) < moveThresh && Math.abs(d10) < moveThresh && Math.abs(d2s10s) < spreadThresh) {
+        label = "Range-Bound";
+        badgeClass = "neutral";
+        driver = "Quiet consolidation across both policy-sensitive and long-end tenors.";
+      } else if (Math.abs(d2s10s) < spreadThresh) {
+        if ((d2 + d10) / 2 > 0) {
+          label = "Parallel Bear Shift";
+          badgeClass = "inverted";
+          driver = "Broad-based sell-off lifting front and long yields together.";
+        } else {
+          label = "Parallel Bull Shift";
+          badgeClass = "normal";
+          driver = "Broad-based rally lowering front and long yields in tandem.";
+        }
+      } else if (d2s10s > 0) {
+        if (d2 < -Math.max(2, moveThresh * 0.4) && d10 > Math.max(2, moveThresh * 0.4)) {
+          label = "Twist Steepener";
+          badgeClass = "steep";
+          driver = "Front end pricing easing (2Y down) while long end reprices inflation/supply (10Y up).";
+        } else if (d2 <= 0 && d10 <= 0) {
+          label = "Bull Steepener";
+          badgeClass = "normal";
+          driver = "Front-end led rally (2Y falling faster than 10Y) as markets price policy cuts.";
+        } else if (d2 < 0 && Math.abs(d2) > Math.abs(d10)) {
+          label = "Bull Steepener";
+          badgeClass = "normal";
+          driver = "Front-end easing expectations outpacing long-end movement.";
+        } else {
+          label = "Bear Steepener";
+          badgeClass = "flat";
+          driver = "Long-end led sell-off (10Y rising faster than 2Y) on growth, inflation, or term-premium pressure.";
+        }
+      } else {
+        if (d2 > Math.max(2, moveThresh * 0.4) && d10 < -Math.max(2, moveThresh * 0.4)) {
+          label = "Twist Flattener";
+          badgeClass = "flat";
+          driver = "Hawkish front end (2Y up) paired with growth-scare/haven rally at the long end (10Y down).";
+        } else if (d2 <= 0 && d10 <= 0) {
+          label = "Bull Flattener";
+          badgeClass = "steep";
+          driver = "Long-end led rally (10Y falling faster than 2Y) on disinflation or safe-haven demand.";
+        } else if (d10 < 0 && Math.abs(d10) > Math.abs(d2)) {
+          label = "Bull Flattener";
+          badgeClass = "steep";
+          driver = "Long-duration demand compressing term spread while front end remains anchored.";
+        } else {
+          label = "Bear Flattener";
+          badgeClass = "inverted";
+          driver = "Front-end led sell-off (2Y rising faster than 10Y) on hawkish policy repricing.";
+        }
+      }
+
+      return { d3m, d2, d10, d30, d2s10s, d3m10y, label, badgeClass, driver };
+    }
+
+    function computeHistoricalPercentile(rows, key, targetVal) {
+      if (targetVal === null || targetVal === undefined) return null;
+      let total = 0;
+      let below = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const v = rows[i][key];
+        if (typeof v === "number" && Number.isFinite(v)) {
+          total++;
+          if (v <= targetVal) below++;
+        }
+      }
+      return total ? (below / total) * 100 : null;
+    }
+
+    /* -------------------- Section 1: Signals -------------------- */
+    function renderSignals(rows) {
+      const y2 = getLatestAndPrev(rows, "y2");
+      const y10 = getLatestAndPrev(rows, "y10");
+      const latestIdx = rows.length - 1;
+      const latestRow = rows[latestIdx];
+
+      const trendEl = document.getElementById("trendHeadline");
+      const trendDetailEl = document.getElementById("trendDetail");
+
+      const d2 = y2.latest && y2.prev ? y2.latest.value - y2.prev.value : null;
+      const d10 = y10.latest && y10.prev ? y10.latest.value - y10.prev.value : null;
+
+      if (d2 === null && d10 === null) {
+        trendEl.textContent = "Trend Unavailable";
+        trendDetailEl.textContent = "Insufficient 2Y and 10Y observations to determine daily rate trend.";
+      } else if ((d2 ?? 0) > 0 && (d10 ?? 0) > 0) {
+        trendEl.innerHTML = `Yields Rising (Bear Move) <span class="badge inverted">UP</span>`;
+      } else if ((d2 ?? 0) < 0 && (d10 ?? 0) < 0) {
+        trendEl.innerHTML = `Yields Falling (Bull Move) <span class="badge normal">DOWN</span>`;
+      } else {
+        trendEl.innerHTML = `Mixed / Diverging Move <span class="badge flat">MIXED</span>`;
+      }
+
+      const row1M = findLookbackRow(rows, latestIdx, { months: 1 });
+      const d2_1m = (latestRow.y2 !== null && row1M && row1M.row.y2 !== null) ? (latestRow.y2 - row1M.row.y2) * 100 : null;
+      const d10_1m = (latestRow.y10 !== null && row1M && row1M.row.y10 !== null) ? (latestRow.y10 - row1M.row.y10) * 100 : null;
+
+      if (y2.latest && y10.latest) {
+        const bp2 = d2 !== null ? fmtBp(d2 * 100) : "N/A";
+        const bp10 = d10 !== null ? fmtBp(d10 * 100) : "N/A";
+        trendDetailEl.textContent =
+          `2Y: ${y2.latest.value.toFixed(2)}% (${bp2} d/d · ${fmtBp(d2_1m)} 1M) · ` +
+          `10Y: ${y10.latest.value.toFixed(2)}% (${bp10} d/d · ${fmtBp(d10_1m)} 1M) as of ${y10.latest.date}.`;
+      }
+
+      const invEl = document.getElementById("inversionHeadline");
+      const invDetailEl = document.getElementById("inversionDetail");
+      const s2s10Pts = computeSpreadSeries(rows, "y10", "y2");
+      const s3m10Pts = computeSpreadSeries(rows, "y10", "m3");
+      const streak2s10 = analyzeInversionStreak(s2s10Pts);
+      const streak3m10 = analyzeInversionStreak(s3m10Pts);
+
+      const s2s10Bp = streak2s10 ? streak2s10.latest.bp : null;
+      const s3m10Bp = streak3m10 ? streak3m10.latest.bp : null;
+
+      if (s2s10Bp === null && s3m10Bp === null) {
+        invEl.textContent = "Curve Spread Unavailable";
+        invDetailEl.textContent = "Missing 10Y, 2Y, or 3M yield data.";
+      } else {
+        const primaryInverted = s2s10Bp !== null ? s2s10Bp < 0 : (s3m10Bp !== null && s3m10Bp < 0);
+        const anyInverted = (s2s10Bp !== null && s2s10Bp < 0) || (s3m10Bp !== null && s3m10Bp < 0);
+
+        if (primaryInverted) {
+          invEl.innerHTML = `Inverted Yield Curve <span class="badge inverted">INVERTED</span>`;
+        } else if (anyInverted) {
+          invEl.innerHTML = `Partial Curve Inversion <span class="badge flat">WATCH</span>`;
+        } else {
+          invEl.innerHTML = `Normal Yield Curve <span class="badge normal">NORMAL</span>`;
+        }
+
+        const p10_2 = s2s10Bp !== null
+          ? `10Y−2Y: ${fmtBp(s2s10Bp)} (${streak2s10.currentlyInverted ? "inverted" : "normal"} since ${streak2s10.streakStart}, ${streak2s10.streakDays}d)`
+          : "10Y−2Y: N/A";
+        const p10_3 = s3m10Bp !== null
+          ? `10Y−3M: ${fmtBp(s3m10Bp)} (${streak3m10.currentlyInverted ? "inverted" : "normal"} ${streak3m10.streakDays}d)`
+          : "10Y−3M: N/A";
+        invDetailEl.textContent = `${p10_2} · ${p10_3}.`;
+      }
+
+      const regimeEl = document.getElementById("regimeHeadline");
+      const regimeDetailEl = document.getElementById("regimeDetail");
+      const latestDiag = classifyYieldCurve(latestRow);
+      const lb21 = findLookbackRow(rows, latestIdx, { tradingDays: 21 });
+      const lb3M = findLookbackRow(rows, latestIdx, { months: 3 });
+      const shift21 = lb21 ? classifyCurveShift(latestRow, lb21.row, 4, 4) : null;
+      const shift3M = lb3M ? classifyCurveShift(latestRow, lb3M.row, 8, 8) : null;
+
+      regimeEl.innerHTML = `${latestDiag.pattern.name.replace(" Curve", "")} <span class="badge ${latestDiag.pattern.badgeClass}">${latestDiag.pattern.badgeText}</span>`;
+      const s21Txt = shift21 ? `21D: ${shift21.label} (${fmtBp(shift21.d2s10s)} on 2s10s)` : "21D: N/A";
+      const s3mTxt = shift3M ? `3M: ${shift3M.label} (${fmtBp(shift3M.d2s10s)} on 2s10s)` : "3M: N/A";
+      regimeDetailEl.textContent = `${s21Txt} · ${s3mTxt}.`;
+
+      const ctaParts = [];
+      if (s2s10Bp !== null && s2s10Bp < 0) {
+        ctaParts.push("Maintain defensive liquidity in short-dated T-Bills (3M–6M) for peak carry while selectively staggering 2Y–5Y lock-ins to hedge reinvestment risk ahead of eventual policy easing.");
+      } else if (s3m10Bp !== null && s3m10Bp < 0) {
+        ctaParts.push("With 10Y−2Y positive but 10Y−3M still negative, cash/bills still out-yield the 10Y anchor—keep near-term cash working at the front end while scaling into 2Y–5Y notes on yield spikes.");
+      } else if (s2s10Bp !== null && s2s10Bp > 100) {
+        ctaParts.push("A steeply sloped curve compensates for extending duration; evaluate laddering out to 5Y–10Y while watching long-end inflation/fiscal supply risk if 10Y yields trend higher.");
+      } else {
+        ctaParts.push("With a normal positive slope, balance front-end liquidity (3M–6M bills) against intermediate duration (2Y–5Y) where term pickup is earned without taking full 30Y duration volatility.");
+      }
+
+      if (shift21 && shift21.label.includes("Bear")) {
+        ctaParts.push("Near-term momentum is bearish for bond prices—avoid chasing long-duration rallies and prefer staged entries on pullbacks.");
+      } else if (shift21 && shift21.label.includes("Bull")) {
+        ctaParts.push("Recent bull momentum signals growing duration demand; lock in target yields before reinvestment rates compress further.");
+      }
+
+      renderAutoInsight(
+        "insight-signals",
+        "Auto-Updated Key Takeaway · Core Signals",
+        `As of ${latestRow.date}`,
+        [
+          {
+            heading: "Macro Curve Regime",
+            body: `Curve classifies as ${latestDiag.pattern.name} with 10Y−2Y at ${fmtBp(s2s10Bp)} and 10Y−3M at ${fmtBp(s3m10Bp)}.`,
+          },
+          {
+            heading: "Momentum vs. Medium-Term Trend",
+            body: shift21 && shift3M
+              ? `21-day tape shows a ${shift21.label} (${fmtBp(shift21.d2)} on 2Y, ${fmtBp(shift21.d10)} on 10Y) compared with a 3-month ${shift3M.label}.`
+              : "Insufficient lookback observations to compare 21-day and 3-month shifts.",
+          },
+        ],
+        ctaParts.join(" ")
+      );
+    }
+
+    /* -------------------- Section 2: Tenor Cards -------------------- */
+    function renderCards(rows) {
+      const grid = document.getElementById("tenorCards");
+      const latestIdx = rows.length - 1;
+      const row1M = findLookbackRow(rows, latestIdx, { months: 1 });
+      const latestSnapshot = [];
+
+      grid.innerHTML = TENORS.map((t) => {
+        const { latest, prev } = getLatestAndPrev(rows, t.key);
+        const bucketClass = t.bucket === "anchor" ? "anchor-10y" : (t.bucket === "long" ? "bucket-long" : "bucket-short");
+
+        if (!latest) {
+          return `
+            <div class="stat-card ${bucketClass}">
+              <div class="stat-label-row">
+                <div class="stat-label">${t.label} Treasury</div>
+                <span class="stat-role">${t.role}</span>
+              </div>
+              <div class="stat-main">
+                <div class="stat-value">--</div>
+                <div class="stat-delta">--</div>
+              </div>
+              <div class="stat-sub">No data</div>
+            </div>
+          `;
+        }
+
+        latestSnapshot.push({ label: t.label, key: t.key, value: latest.value, date: latest.date });
+
+        let deltaHtml = `<div class="stat-delta">N/A</div>`;
+        let subText = `Date: ${latest.date} · Prior: --`;
+
+        if (prev) {
+          const diffBp = (latest.value - prev.value) * 100;
+          const pctChg = prev.value !== 0 ? ((latest.value - prev.value) / Math.abs(prev.value)) * 100 : null;
+          const sign = diffBp > 0 ? "+" : "";
+          const cls = diffBp > 0 ? "pos" : diffBp < 0 ? "neg" : "";
+          const label = pctChg !== null
+            ? `${sign}${pctChg.toFixed(2)}% (${sign}${diffBp.toFixed(0)} bp)`
+            : `${sign}${diffBp.toFixed(0)} bp`;
+          deltaHtml = `<div class="stat-delta ${cls}">${label}</div>`;
+
+          const past1M = row1M ? row1M.row[t.key] : null;
+          const m1Txt = past1M !== null ? ` · 1M: ${fmtBp((latest.value - past1M) * 100)}` : "";
+          subText = `${latest.date} vs ${prev.date} (${prev.value.toFixed(2)}%)${m1Txt}`;
+        }
+
+        return `
+          <div class="stat-card ${bucketClass}">
+            <div class="stat-label-row">
+              <div class="stat-label">${t.label} Treasury</div>
+              <span class="stat-role">${t.role}</span>
+            </div>
+            <div class="stat-main">
+              <div class="stat-value">${latest.value.toFixed(2)}%</div>
+              ${deltaHtml}
+            </div>
+            <div class="stat-sub">${subText}</div>
+          </div>
+        `;
+      }).join("");
+
+      if (!latestSnapshot.length) return;
+      const highest = latestSnapshot.reduce((a, b) => (b.value > a.value ? b : a));
+      const lowest = latestSnapshot.reduce((a, b) => (b.value < a.value ? b : a));
+      const byKey = Object.fromEntries(latestSnapshot.map((x) => [x.key, x.value]));
+      const spread30_10 = (byKey.y30 !== undefined && byKey.y10 !== undefined) ? (byKey.y30 - byKey.y10) * 100 : null;
+      const spread5_2 = (byKey.y5 !== undefined && byKey.y2 !== undefined) ? (byKey.y5 - byKey.y2) * 100 : null;
+      const spread2_3m = (byKey.y2 !== undefined && byKey.m3 !== undefined) ? (byKey.y2 - byKey.m3) * 100 : null;
+
+      let ctaTenors = "";
+      if (highest.key === "m1" || highest.key === "m3" || highest.key === "m6") {
+        ctaTenors = `Front-end bills (${highest.label} at ${fmtPct(highest.value)}) currently pay the highest nominal yield on the curve—capture this low-volatility carry for liquid USD cash while comparing whether locking 2Y–5Y mitigates reinvestment drop if policy eases.`;
+      } else if (spread5_2 !== null && spread5_2 > 20) {
+        ctaTenors = `Positive roll-down in the 2Y–5Y belly (${fmtBp(spread5_2)}) rewards stepping out from cash/bills into intermediate notes; weigh the ${fmtBp(spread30_10)} 30Y−10Y pickup carefully against much higher long-bond duration sensitivity.`;
+      } else {
+        ctaTenors = `Yield dispersion between ${lowest.label} (${fmtPct(lowest.value)}) and ${highest.label} (${fmtPct(highest.value)}) is ${fmtBp((highest.value - lowest.value) * 100)}—anchor core USD cash in 3M–6M T-Bills and require a clear term-premium cushion before extending beyond 10Y.`;
+      }
+
+      renderAutoInsight(
+        "insight-tenors",
+        "Auto-Updated Key Takeaway · Term Structure Carry",
+        `Peak: ${highest.label} (${fmtPct(highest.value)}) · Trough: ${lowest.label} (${fmtPct(lowest.value)})`,
+        [
+          {
+            heading: "Yield Extremes & Full Span",
+            body: `Highest par yield is ${highest.label} at ${fmtPct(highest.value)} and lowest is ${lowest.label} at ${fmtPct(lowest.value)} (total curve span: ${fmtBp((highest.value - lowest.value) * 100)}).`,
+          },
+          {
+            heading: "Segment Pickups",
+            body: `Front pricing (2Y−3M): ${fmtBp(spread2_3m)} · Belly pickup (5Y−2Y): ${fmtBp(spread5_2)} · Ultra-long term premium (30Y−10Y): ${fmtBp(spread30_10)}.`,
+          },
+        ],
+        ctaTenors
+      );
+    }
+
+    /* -------------------- Section 3: Par Yield History Chart -------------------- */
+    function renderHistoryChart(rows) {
+      if (typeof Chart === "undefined" || !rows.length) return;
+      const tc = getThemeColors();
+      const visibleKeys = new Set(TENOR_PRESETS[activePreset] || TENOR_PRESETS.all);
+
       const labels = rows.map((r) => r.date);
-      const datasets = TENORS.map((t) => ({
-        label: t.label,
-        data: rows.map((r) => r[t.key]),
-        borderColor: t.color,
-        backgroundColor: t.color,
-        borderWidth: t.key === "y10" || t.key === "y2" ? 2.3 : 1.75,
-        pointRadius: 0,
-        pointHoverRadius: 4,
-        tension: 0.15,
-        spanGaps: false,
-      }));
+      const datasets = TENORS.map((t) => {
+        const col = getTenorColor(t);
+        return {
+          label: t.label,
+          data: rows.map((r) => r[t.key]),
+          borderColor: col,
+          backgroundColor: col,
+          borderWidth: t.width,
+          pointRadius: 0,
+          pointHoverRadius: 4.5,
+          tension: 0.14,
+          spanGaps: false,
+          hidden: !visibleKeys.has(t.key),
+        };
+      });
 
       if (ustChart) {
         ustChart.data.labels = labels;
         ustChart.data.datasets = datasets;
+        ustChart.options.plugins.legend.labels.color = tc.legend;
+        ustChart.options.scales.x.ticks.color = tc.tick;
+        ustChart.options.scales.x.grid.color = tc.grid;
+        ustChart.options.scales.y.ticks.color = tc.tick;
+        ustChart.options.scales.y.grid.color = tc.grid;
         ustChart.update();
-        return;
-      }
-
-      const ctx = document.getElementById("ustChart").getContext("2d");
-      ustChart = new Chart(ctx, {
-        type: "line",
-        data: { labels, datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
-          plugins: {
-            legend: { labels: { color: "#e2e8f0", usePointStyle: true, boxWidth: 10 } },
-            tooltip: {
-              callbacks: {
-                label: (item) => {
-                  const v = item.parsed.y;
-                  return v === null || v === undefined ? `${item.dataset.label}: --` : `${item.dataset.label}: ${Number(v).toFixed(2)}%`;
+      } else {
+        const ctx = document.getElementById("ustChart").getContext("2d");
+        ustChart = new Chart(ctx, {
+          type: "line",
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { labels: { color: tc.legend, usePointStyle: true, boxWidth: 10 } },
+              tooltip: {
+                callbacks: {
+                  label: (item) => {
+                    const v = item.parsed.y;
+                    return v === null || v === undefined
+                      ? `${item.dataset.label}: --`
+                      : `${item.dataset.label}: ${Number(v).toFixed(2)}%`;
+                  },
                 },
               },
             },
-          },
-          scales: {
-            x: { ticks: { color: "#94a3b8", maxTicksLimit: 10 }, grid: { color: "rgba(148, 163, 184, 0.1)" } },
-            y: {
-              ticks: { color: "#94a3b8", callback: (val) => `${Number(val).toFixed(2)}%` },
-              grid: { color: "rgba(148, 163, 184, 0.1)" },
+            scales: {
+              x: { ticks: { color: tc.tick, maxTicksLimit: 10 }, grid: { color: tc.grid } },
+              y: {
+                ticks: { color: tc.tick, callback: (val) => `${Number(val).toFixed(2)}%` },
+                grid: { color: tc.grid },
+              },
             },
           },
+        });
+      }
+
+      renderHistoryInsight(rows);
+    }
+
+    function renderHistoryInsight(windowRows) {
+      if (!windowRows.length) return;
+      const firstValid = (key) => windowRows.find((r) => r[key] !== null);
+      const lastValid = (key) => {
+        for (let i = windowRows.length - 1; i >= 0; i--) {
+          if (windowRows[i][key] !== null) return windowRows[i];
+        }
+        return null;
+      };
+
+      const r10Start = firstValid("y10");
+      const r10End = lastValid("y10");
+      const r2Start = firstValid("y2");
+      const r2End = lastValid("y2");
+
+      let min10 = Infinity;
+      let max10 = -Infinity;
+      let min10Date = "";
+      let max10Date = "";
+      for (const r of windowRows) {
+        if (r.y10 !== null) {
+          if (r.y10 < min10) { min10 = r.y10; min10Date = r.date; }
+          if (r.y10 > max10) { max10 = r.y10; max10Date = r.date; }
+        }
+      }
+
+      const d10Bp = (r10Start && r10End) ? (r10End.y10 - r10Start.y10) * 100 : null;
+      const d2Bp = (r2Start && r2End) ? (r2End.y2 - r2Start.y2) * 100 : null;
+      const shift = (r10Start && r10End) ? classifyCurveShift(r10End, r10Start, 6, 6) : null;
+      const pct10All = r10End ? computeHistoricalPercentile(allRows, "y10", r10End.y10) : null;
+      const posInRange = (r10End && max10 > min10) ? ((r10End.y10 - min10) / (max10 - min10)) * 100 : null;
+
+      let cta = "";
+      if (posInRange !== null && posInRange >= 75) {
+        cta = `The 10Y anchor sits in the upper quartile (${posInRange.toFixed(0)}%) of its ${activeRange} trading range—attractive relative entry territory for staging into intermediate/long fixed income, provided inflation expectations stay contained.`;
+      } else if (posInRange !== null && posInRange <= 25) {
+        cta = `The 10Y anchor sits near the bottom quartile (${posInRange.toFixed(0)}%) of its ${activeRange} range—avoid aggressively extending long duration at local yield lows and keep dry powder in short T-Bills for better entry yields.`;
+      } else {
+        cta = `With 10Y yields near the middle (${posInRange !== null ? posInRange.toFixed(0) + "%" : "--"}) of the ${activeRange} band and net shift classified as ${shift ? shift.label : "mixed"}, maintain a balanced ladder rather than making an all-in duration bet.`;
+      }
+
+      renderAutoInsight(
+        "insight-history",
+        `Auto-Updated Key Takeaway · ${activeRange} Historical Window`,
+        `${windowRows[0].date} to ${windowRows[windowRows.length - 1].date} (${windowRows.length} obs)`,
+        [
+          {
+            heading: `10Y Anchor Range (${activeRange})`,
+            body: r10End && Number.isFinite(min10)
+              ? `10Y moved ${fmtBp(d10Bp)} to ${fmtPct(r10End.y10)}, trading between ${fmtPct(min10)} (${min10Date}) and ${fmtPct(max10)} (${max10Date}) — full-history percentile: ${pct10All !== null ? pct10All.toFixed(0) + "th" : "N/A"}.`
+              : "10Y range unavailable in this window.",
+          },
+          {
+            heading: "Period Curve Dynamics",
+            body: shift
+              ? `2Y moved ${fmtBp(d2Bp)} vs. 10Y ${fmtBp(d10Bp)}, producing a net ${shift.label} (${fmtBp(shift.d2s10s)} on 10Y−2Y). ${shift.driver}`
+              : "Insufficient overlapping 2Y and 10Y quotes for period classification.",
+          },
+        ],
+        cta
+      );
+    }
+
+    /* -------------------- Section 4: Derived Patterns (Slopes, Recent, Emerging) -------------------- */
+    function renderSlopeChart(windowRows) {
+      if (typeof Chart === "undefined" || !windowRows.length) return;
+      const tc = getThemeColors();
+
+      const labels = windowRows.map((r) => r.date);
+      const s2s10 = windowRows.map((r) => (r.y10 !== null && r.y2 !== null ? Number(((r.y10 - r.y2) * 100).toFixed(1)) : null));
+      const s3m10 = windowRows.map((r) => (r.y10 !== null && r.m3 !== null ? Number(((r.y10 - r.m3) * 100).toFixed(1)) : null));
+      const zeroLine = windowRows.map(() => 0);
+
+      const datasets = [
+        {
+          label: "10Y−2Y Spread (bps)",
+          data: s2s10,
+          borderColor: tc.slope2s10s,
+          backgroundColor: tc.slopePosFill,
+          fill: {
+            target: { value: 0 },
+            above: tc.slopePosFill,
+            below: tc.slopeNegFill,
+          },
+          borderWidth: 2.3,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.14,
+          spanGaps: false,
         },
-      });
+        {
+          label: "10Y−3M Spread (bps)",
+          data: s3m10,
+          borderColor: tc.slope3m10y,
+          backgroundColor: "transparent",
+          borderWidth: 1.9,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.14,
+          fill: false,
+          spanGaps: false,
+        },
+        {
+          label: "Inversion Threshold (0 bp)",
+          data: zeroLine,
+          borderColor: tc.zeroLine,
+          borderDash: [6, 5],
+          borderWidth: 1.35,
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: false,
+        },
+      ];
+
+      if (slopeChart) {
+        slopeChart.data.labels = labels;
+        slopeChart.data.datasets = datasets;
+        slopeChart.options.plugins.legend.labels.color = tc.legend;
+        slopeChart.options.scales.x.ticks.color = tc.tick;
+        slopeChart.options.scales.x.grid.color = tc.grid;
+        slopeChart.options.scales.y.ticks.color = tc.tick;
+        slopeChart.options.scales.y.grid.color = tc.grid;
+        slopeChart.update();
+      } else {
+        const ctx = document.getElementById("slopeChart").getContext("2d");
+        slopeChart = new Chart(ctx, {
+          type: "line",
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { labels: { color: tc.legend, usePointStyle: true, boxWidth: 10 } },
+              tooltip: {
+                callbacks: {
+                  label: (item) => {
+                    if (item.dataset.label.startsWith("Inversion Threshold")) return null;
+                    const v = item.parsed.y;
+                    return v === null || v === undefined
+                      ? `${item.dataset.label}: --`
+                      : `${item.dataset.label}: ${fmtBp(v, 1)}`;
+                  },
+                },
+              },
+            },
+            scales: {
+              x: { ticks: { color: tc.tick, maxTicksLimit: 10 }, grid: { color: tc.grid } },
+              y: {
+                ticks: { color: tc.tick, callback: (val) => `${Number(val) > 0 ? "+" : ""}${Number(val).toFixed(0)} bp` },
+                grid: { color: tc.grid },
+              },
+            },
+          },
+        });
+      }
     }
 
-    function findClosestRowIndex(isoDate) {
-      if (!allRows.length || !isoDate) return { idx: 0, exact: false };
-      if (isoDate <= allRows[0].date) {
-        return { idx: 0, exact: isoDate === allRows[0].date };
-      }
-      const lastIdx = allRows.length - 1;
-      if (isoDate >= allRows[lastIdx].date) {
-        return { idx: lastIdx, exact: isoDate === allRows[lastIdx].date };
+    function renderDerivedPatternsSection(rows) {
+      if (!rows.length) return;
+      const latestIdx = rows.length - 1;
+      const latestRow = rows[latestIdx];
+
+      /* --- 4A: Slope Regime Strip & Auto-Insight --- */
+      const s2s10Pts = computeSpreadSeries(rows, "y10", "y2");
+      const s3m10Pts = computeSpreadSeries(rows, "y10", "m3");
+      const st2s10 = analyzeInversionStreak(s2s10Pts);
+      const st3m10 = analyzeInversionStreak(s3m10Pts);
+
+      const stripEl = document.getElementById("slopeRegimeStrip");
+      const cardsHtml = [];
+
+      if (st2s10) {
+        cardsHtml.push(`
+          <div class="regime-pill-card">
+            <div class="regime-pill-label">10Y−2Y Slope Status</div>
+            <div class="regime-pill-value">${fmtBp(st2s10.latest.bp)} <span class="badge ${st2s10.currentlyInverted ? "inverted" : (st2s10.latest.bp < 25 ? "flat" : "normal")}">${st2s10.currentlyInverted ? "INVERTED" : (st2s10.latest.bp < 25 ? "FLAT" : "NORMAL")}</span></div>
+            <div class="regime-pill-sub">${st2s10.currentlyInverted ? "Inverted" : "Normal"} since ${st2s10.streakStart} (${st2s10.streakDays}d) · ${st2s10.percentile.toFixed(0)}th pct</div>
+          </div>
+        `);
       }
 
-      let lo = 0;
-      let hi = lastIdx;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        const cmp = allRows[mid].date.localeCompare(isoDate);
-        if (cmp === 0) return { idx: mid, exact: true };
-        if (cmp < 0) lo = mid + 1;
-        else hi = mid - 1;
+      if (st3m10) {
+        cardsHtml.push(`
+          <div class="regime-pill-card">
+            <div class="regime-pill-label">10Y−3M Policy Slope</div>
+            <div class="regime-pill-value">${fmtBp(st3m10.latest.bp)} <span class="badge ${st3m10.currentlyInverted ? "inverted" : (st3m10.latest.bp < 25 ? "flat" : "normal")}">${st3m10.currentlyInverted ? "INVERTED" : (st3m10.latest.bp < 25 ? "FLAT" : "NORMAL")}</span></div>
+            <div class="regime-pill-sub">${st3m10.currentlyInverted ? "Inverted" : "Normal"} since ${st3m10.streakStart} (${st3m10.streakDays}d) · ${st3m10.percentile.toFixed(0)}th pct</div>
+          </div>
+        `);
       }
-      return { idx: Math.max(0, hi), exact: false };
+
+      if (st2s10 && st2s10.lastEpisode) {
+        const ep = st2s10.lastEpisode;
+        cardsHtml.push(`
+          <div class="regime-pill-card">
+            <div class="regime-pill-label">${ep.ongoing ? "Ongoing 10Y−2Y Inversion" : "Last 10Y−2Y Inversion Episode"}</div>
+            <div class="regime-pill-value">Trough: ${fmtBp(ep.troughBp)} (${ep.days}d)</div>
+            <div class="regime-pill-sub">${ep.start} → ${ep.end} · Deepest on ${ep.troughDate}</div>
+          </div>
+        `);
+      }
+
+      const s30_10 = (latestRow.y30 !== null && latestRow.y10 !== null) ? (latestRow.y30 - latestRow.y10) * 100 : null;
+      const butterfly = (latestRow.y5 !== null && latestRow.y2 !== null && latestRow.y10 !== null)
+        ? (2 * latestRow.y5 - (latestRow.y2 + latestRow.y10)) * 100
+        : null;
+      cardsHtml.push(`
+        <div class="regime-pill-card">
+          <div class="regime-pill-label">Term Premium &amp; Belly Curvature</div>
+          <div class="regime-pill-value">30Y−10Y: ${fmtBp(s30_10)}</div>
+          <div class="regime-pill-sub">2s5s10s Butterfly: ${fmtBp(butterfly)} (${butterfly !== null ? (butterfly < -10 ? "belly rich / concave" : (butterfly > 10 ? "belly cheap / humped" : "balanced")) : "N/A"})</div>
+        </div>
+      `);
+
+      stripEl.innerHTML = cardsHtml.join("");
+
+      let slopeCta = "";
+      if (st2s10 && st2s10.currentlyInverted) {
+        slopeCta = `10Y−2Y has been inverted for ${st2s10.streakDays} calendar days. Historically, macro stress accelerates not at peak inversion but during the subsequent bull un-inversion—keep core liquidity in 3M–6M T-Bills and monitor front-end 2Y breakdowns closely.`;
+      } else if (st2s10 && st3m10 && !st2s10.currentlyInverted && st3m10.currentlyInverted) {
+        slopeCta = `10Y−2Y has normalized (${fmtBp(st2s10.latest.bp)}) while 10Y−3M remains inverted (${fmtBp(st3m10.latest.bp)})—a classic transition phase where markets price cuts ahead of actual Fed moves. Prepare to transition maturing short bills into 2Y–5Y maturities before 3M yields drop.`;
+      } else if (st2s10 && st2s10.lastEpisode && !st2s10.lastEpisode.ongoing && st2s10.streakDays <= 365) {
+        slopeCta = `The curve un-inverted ${st2s10.streakDays} calendar days ago (after a ${st2s10.lastEpisode.days}-day inversion troughing at ${fmtBp(st2s10.lastEpisode.troughBp)}). Post-inversion steepening warrants discriminating between healthy growth steepening and recessionary bull steepening—verify credit/equity breadth before over-allocating to cyclicals.`;
+      } else {
+        slopeCta = `Both 10Y−2Y (${fmtBp(st2s10 ? st2s10.latest.bp : null)}) and 10Y−3M (${fmtBp(st3m10 ? st3m10.latest.bp : null)}) sit in positive territory (${st2s10 ? st2s10.percentile.toFixed(0) + "th" : "--"} historical percentile). Favor normal term-structure positioning: keep emergency cash in 3M–6M bills and lock intermediate duration when 10Y−2Y offers adequate carry.`;
+      }
+
+      renderAutoInsight(
+        "insight-slopes",
+        "Auto-Updated Key Takeaway · Curve Slope & Inversion Cycle",
+        `Window: ${activeSlopeRange} · Latest: ${latestRow.date}`,
+        [
+          {
+            heading: "Dual-Spread Alignment",
+            body: st2s10 && st3m10
+              ? `10Y−2Y stands at ${fmtBp(st2s10.latest.bp)} (${st2s10.percentile.toFixed(0)}th pct) and 10Y−3M at ${fmtBp(st3m10.latest.bp)} (${st3m10.percentile.toFixed(0)}th pct).`
+              : "Spread percentile metrics partially unavailable.",
+          },
+          {
+            heading: "Cycle Context",
+            body: st2s10 && st2s10.lastEpisode
+              ? (st2s10.lastEpisode.ongoing
+                ? `Active inversion began ${st2s10.lastEpisode.start} (${st2s10.lastEpisode.days} calendar days) with trough at ${fmtBp(st2s10.lastEpisode.troughBp)}.`
+                : `Most recent 10Y−2Y inversion lasted ${st2s10.lastEpisode.days} days (${st2s10.lastEpisode.start} to ${st2s10.lastEpisode.end}, trough ${fmtBp(st2s10.lastEpisode.troughBp)}); normal for ${st2s10.streakDays} days since.`)
+              : "No prior multi-day inversion episode recorded in dataset.",
+          },
+        ],
+        slopeCta
+      );
+
+      /* --- 4B: Recent Historical Pattern Matrix (1W, 1M, 3M, 6M, 1Y) --- */
+      const horizons = [
+        { name: "1 Week",   spec: { days: 7 },    moveT: 3,  spreadT: 3 },
+        { name: "1 Month",  spec: { months: 1 },  moveT: 5,  spreadT: 5 },
+        { name: "3 Months", spec: { months: 3 },  moveT: 8,  spreadT: 8 },
+        { name: "6 Months", spec: { months: 6 },  moveT: 10, spreadT: 10 },
+        { name: "1 Year",   spec: { years: 1 },   moveT: 12, spreadT: 12 },
+      ];
+
+      const matrixResults = [];
+      const tbody = document.getElementById("recentPatternBody");
+      const fmtCell = (bp) => {
+        if (bp === null || bp === undefined || !Number.isFinite(bp)) return `<td class="num num-flat">--</td>`;
+        const cls = bp > 0.5 ? "num-pos" : (bp < -0.5 ? "num-neg" : "num-flat");
+        return `<td class="num ${cls}">${fmtBp(bp)}</td>`;
+      };
+
+      tbody.innerHTML = horizons.map((h) => {
+        const lb = findLookbackRow(rows, latestIdx, h.spec);
+        if (!lb) {
+          return `<tr><td><strong>${h.name}</strong></td><td>--</td><td class="num">--</td><td class="num">--</td><td class="num">--</td><td class="num">--</td><td class="num">--</td><td class="num">--</td><td><span class="badge neutral">N/A</span></td><td>Insufficient history</td></tr>`;
+        }
+        const res = classifyCurveShift(latestRow, lb.row, h.moveT, h.spreadT);
+        matrixResults.push({ horizon: h.name, date: lb.row.date, res });
+        return `
+          <tr>
+            <td><strong>${h.name}</strong></td>
+            <td style="font-variant-numeric:tabular-nums;white-space:nowrap;">${lb.row.date}</td>
+            ${fmtCell(res.d3m)}
+            ${fmtCell(res.d2)}
+            ${fmtCell(res.d10)}
+            ${fmtCell(res.d30)}
+            ${fmtCell(res.d2s10s)}
+            ${fmtCell(res.d3m10y)}
+            <td><span class="badge ${res.badgeClass}" style="margin-left:0;">${res.label}</span></td>
+            <td style="color:var(--muted);">${res.driver}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const r3M = matrixResults.find((x) => x.horizon === "3 Months")?.res;
+      const r1Y = matrixResults.find((x) => x.horizon === "1 Year")?.res;
+
+      let recentCta = "";
+      if (r3M && r1Y) {
+        if (r3M.label.includes("Steepener") && r1Y.label.includes("Steepener")) {
+          recentCta = r3M.label.includes("Bear")
+            ? "Persistent bear steepening across 3M and 1Y warns that long-end duration is absorbing inflation/supply repricing—favor shorter-to-intermediate maturities (3M–5Y) and keep long-bond allocations underweight until 10Y/30Y yields stabilize."
+            : "Sustained bull steepening across 3M and 1Y confirms an easing repricing cycle—front-end T-Bill yields face steady reinvestment decay, favoring progressive lock-in of 2Y–5Y maturities.";
+        } else if (r3M.label.includes("Flattener")) {
+          recentCta = r3M.label.includes("Bear")
+            ? "Recent 3M bear flattening reflects hawkish front-end repricing—capture rising short-end T-Bill/2Y yields without over-committing to long duration until policy tightening expectations peak."
+            : "Recent 3M bull flattening signals growing demand for duration and cooling growth/inflation expectations—existing longer-dated holdings are benefiting, while new cash should scale in gradually on yield bounces.";
+        } else {
+          recentCta = `With 3M showing ${r3M.label} against a 1Y ${r1Y.label}, the curve is transitioning rather than trending in one direction—keep maturities laddered across 3M, 1Y, 2Y, and 5Y to reduce timing risk.`;
+        }
+      } else {
+        recentCta = "Review multi-horizon spread shifts as history accumulates before making concentrated duration shifts.";
+      }
+
+      renderAutoInsight(
+        "insight-recent",
+        "Auto-Updated Key Takeaway · Recent Historical Trajectory (1M–1Y)",
+        `Reference: ${latestRow.date}`,
+        [
+          {
+            heading: "3-Month vs. 1-Year Regime",
+            body: r3M && r1Y
+              ? `Over 3M the curve printed a ${r3M.label} (2Y ${fmtBp(r3M.d2)}, 10Y ${fmtBp(r3M.d10)}, 2s10s ${fmtBp(r3M.d2s10s)}), following a 1Y ${r1Y.label} (2s10s ${fmtBp(r1Y.d2s10s)}).`
+              : "Insufficient lookback observations for 3M–1Y comparison.",
+          },
+          {
+            heading: "Leadership Check (Front vs. Long End)",
+            body: r3M && r3M.d2 !== null && r3M.d10 !== null
+              ? (Math.abs(r3M.d2) >= Math.abs(r3M.d10)
+                ? `The policy-sensitive 2Y note led the 3M move (|${Math.abs(r3M.d2).toFixed(0)}| bp vs. |${Math.abs(r3M.d10).toFixed(0)}| bp on 10Y), pointing to Federal Reserve rate-path repricing as the primary driver.`
+                : `The long-end 10Y anchor led the 3M move (|${Math.abs(r3M.d10).toFixed(0)}| bp vs. |${Math.abs(r3M.d2).toFixed(0)}| bp on 2Y), pointing to growth, inflation, or term-premium repricing.`)
+              : "Leadership comparison unavailable.",
+          },
+        ],
+        recentCta
+      );
+
+      /* --- 4C: Emerging Pattern & Early Inflection Monitor (5D & 21D) --- */
+      const lb5D = findLookbackRow(rows, latestIdx, { tradingDays: 5 });
+      const lb21D = findLookbackRow(rows, latestIdx, { tradingDays: 21 });
+      const sh5 = lb5D ? classifyCurveShift(latestRow, lb5D.row, 3, 3) : null;
+      const sh21 = lb21D ? classifyCurveShift(latestRow, lb21D.row, 5, 5) : null;
+
+      let d1Status = { badge: "neutral", tag: "STABLE", title: "Trend Continuation", body: "Insufficient data." };
+      if (sh5 && sh21 && r3M && sh21.d2s10s !== null && r3M.d2s10s !== null) {
+        const sameSlopeDir = (sh21.d2s10s >= 0 && r3M.d2s10s >= 0) || (sh21.d2s10s < 0 && r3M.d2s10s < 0);
+        const reversing = !sameSlopeDir && Math.abs(sh21.d2s10s) >= 6 && Math.abs(r3M.d2s10s) >= 8;
+        const accelerating = sameSlopeDir && Math.abs(sh21.d2s10s) >= Math.abs(r3M.d2s10s) * 0.45 && Math.abs(sh21.d2s10s) >= 8;
+
+        if (reversing) {
+          d1Status = {
+            badge: "flat",
+            tag: "INFLECTION",
+            title: `Emerging ${sh21.label} Counter-Trend`,
+            body: `21D slope shifted ${fmtBp(sh21.d2s10s)} (5D: ${fmtBp(sh5.d2s10s)}), pushing against the prior 3M ${r3M.label} (${fmtBp(r3M.d2s10s)}). Early sign of a regime turn.`,
+          };
+        } else if (accelerating) {
+          d1Status = {
+            badge: sh21.d2s10s > 0 ? "steep" : "inverted",
+            tag: "ACCELERATING",
+            title: `${sh21.label} Gaining Pace`,
+            body: `21D slope move (${fmtBp(sh21.d2s10s)}, 5D: ${fmtBp(sh5.d2s10s)}) accounts for a large share of the 3M shift (${fmtBp(r3M.d2s10s)}), confirming active momentum.`,
+          };
+        } else {
+          d1Status = {
+            badge: "normal",
+            tag: "STEADY",
+            title: `Consolidating (${sh21.label})`,
+            body: `5D (${fmtBp(sh5.d2s10s)}) and 21D (${fmtBp(sh21.d2s10s)}) slope changes remain contained relative to the 3M ${r3M.label} (${fmtBp(r3M.d2s10s)}).`,
+          };
+        }
+      }
+
+      const cur2_3m = (latestRow.y2 !== null && latestRow.m3 !== null) ? (latestRow.y2 - latestRow.m3) * 100 : null;
+      const past2_3m = (lb21D && lb21D.row.y2 !== null && lb21D.row.m3 !== null) ? (lb21D.row.y2 - lb21D.row.m3) * 100 : null;
+      const d2_3m_21 = (cur2_3m !== null && past2_3m !== null) ? cur2_3m - past2_3m : null;
+      let d2Status = { badge: "neutral", tag: "N/A", title: "Front-End Pricing Unavailable", body: "Missing 2Y or 3M data." };
+      if (cur2_3m !== null) {
+        if (cur2_3m < -25) {
+          d2Status = {
+            badge: "flat",
+            tag: "CUTS PRICED",
+            title: `Market Pricing Policy Easing (${fmtBp(cur2_3m)})`,
+            body: `2Y sits well below 3M bills (21D change: ${fmtBp(d2_3m_21)}), indicating bond markets anticipate Fed rate cuts ahead of actual policy moves.`,
+          };
+        } else if (cur2_3m > 25) {
+          d2Status = {
+            badge: "inverted",
+            tag: "HAWKISH FRONT",
+            title: `Tighter / Higher-for-Longer Pricing (${fmtBp(cur2_3m)})`,
+            body: `2Y trades above 3M bills (21D change: ${fmtBp(d2_3m_21)}), pricing either policy hikes or prolonged higher rates over the next 24 months.`,
+          };
+        } else {
+          d2Status = {
+            badge: "normal",
+            tag: "NEUTRAL",
+            title: `Front-End Aligned Near Policy (${fmtBp(cur2_3m)})`,
+            body: `2Y−3M spread is tight within ±25 bp (21D change: ${fmtBp(d2_3m_21)}), signaling limited near-term policy surprise priced into bills and 2Y notes.`,
+          };
+        }
+      }
+
+      const cur30_10 = (latestRow.y30 !== null && latestRow.y10 !== null) ? (latestRow.y30 - latestRow.y10) * 100 : null;
+      const past30_10 = (lb21D && lb21D.row.y30 !== null && lb21D.row.y10 !== null) ? (lb21D.row.y30 - lb21D.row.y10) * 100 : null;
+      const d30_10_21 = (cur30_10 !== null && past30_10 !== null) ? cur30_10 - past30_10 : null;
+      const d10_21 = sh21 ? sh21.d10 : null;
+      let d3Status = { badge: "neutral", tag: "N/A", title: "Long-End Monitor Unavailable", body: "Missing 10Y or 30Y data." };
+      if (cur30_10 !== null) {
+        if (d30_10_21 !== null && d30_10_21 >= 8 && (d10_21 ?? 0) > 5) {
+          d3Status = {
+            badge: "inverted",
+            tag: "TERM PREMIUM UP",
+            title: `Long-End Bear Pressure (${fmtBp(cur30_10)})`,
+            body: `30Y−10Y widened ${fmtBp(d30_10_21)} over 21D while 10Y rose ${fmtBp(d10_21)}, flagging rising fiscal-supply or inflation-compensation demands.`,
+          };
+        } else if (d30_10_21 !== null && d30_10_21 <= -8 && (d10_21 ?? 0) < -5) {
+          d3Status = {
+            badge: "steep",
+            tag: "DURATION BID",
+            title: `Long-End Haven / Duration Rally (${fmtBp(cur30_10)})`,
+            body: `30Y−10Y compressed ${fmtBp(d30_10_21)} over 21D as 10Y fell ${fmtBp(d10_21)}, signaling institutional bidding for long duration.`,
+          };
+        } else {
+          d3Status = {
+            badge: "normal",
+            tag: "ANCHORED",
+            title: `Long-End Term Spread Orderly (${fmtBp(cur30_10)})`,
+            body: `30Y−10Y changed ${fmtBp(d30_10_21)} over 21D (10Y 21D: ${fmtBp(d10_21)}), showing no acute dislocation in ultra-long Treasury pricing.`,
+          };
+        }
+      }
+
+      const curFly = (latestRow.y5 !== null && latestRow.y2 !== null && latestRow.y10 !== null)
+        ? (2 * latestRow.y5 - (latestRow.y2 + latestRow.y10)) * 100
+        : null;
+      const pastFly = (lb21D && lb21D.row.y5 !== null && lb21D.row.y2 !== null && lb21D.row.y10 !== null)
+        ? (2 * lb21D.row.y5 - (lb21D.row.y2 + lb21D.row.y10)) * 100
+        : null;
+      const dFly21 = (curFly !== null && pastFly !== null) ? curFly - pastFly : null;
+      let d4Status = { badge: "neutral", tag: "N/A", title: "Belly Curvature Unavailable", body: "Missing 2Y, 5Y, or 10Y data." };
+      if (curFly !== null) {
+        if (curFly > 15) {
+          d4Status = {
+            badge: "flat",
+            tag: "BELLY CHEAP",
+            title: `5Y Belly Humped (${fmtBp(curFly)})`,
+            body: `5Y yields trade above the 2Y–10Y midpoint (21D change: ${fmtBp(dFly21)}), making intermediate 5Y notes relatively attractive on a bullet-vs-barbell basis.`,
+          };
+        } else if (curFly < -15) {
+          d4Status = {
+            badge: "steep",
+            tag: "BELLY RICH",
+            title: `5Y Belly Concave / Rich (${fmtBp(curFly)})`,
+            body: `5Y yields sit below the 2Y–10Y midpoint (21D change: ${fmtBp(dFly21)}), favoring a barbell (short T-Bills + selective 10Y) over an intermediate bullet.`,
+          };
+        } else {
+          d4Status = {
+            badge: "normal",
+            tag: "LINEAR",
+            title: `Balanced Belly Curvature (${fmtBp(curFly)})`,
+            body: `2s5s10s butterfly sits close to zero (21D change: ${fmtBp(dFly21)}), indicating smooth linear pricing across the 2Y–5Y–10Y curve.`,
+          };
+        }
+      }
+
+      document.getElementById("emergingPatternsGrid").innerHTML = [
+        { k: "1 · Slope Momentum (5D / 21D vs 3M)", d: d1Status },
+        { k: "2 · Front-End Policy Pricing (2Y−3M)", d: d2Status },
+        { k: "3 · Long-End Term Premium (30Y−10Y)", d: d3Status },
+        { k: "4 · Belly Butterfly (2×5Y − 2Y − 10Y)", d: d4Status },
+      ].map(({ k, d }) => `
+        <div class="emerging-card">
+          <div class="emerging-head">
+            <span class="emerging-kicker">${k}</span>
+            <span class="badge ${d.badge}" style="margin-left:0;">${d.tag}</span>
+          </div>
+          <div class="emerging-title">${d.title}</div>
+          <div class="emerging-body">${d.body}</div>
+        </div>
+      `).join("");
+
+      const ctaEm = [];
+      if (d1Status.tag === "INFLECTION") {
+        ctaEm.push(`An early inflection is underway (${d1Status.title})—tighten monitoring over the next 2–3 weeks before repositioning core duration to confirm whether this counter-trend sticks.`);
+      } else if (d1Status.tag === "ACCELERATING") {
+        ctaEm.push(`Short-term curve momentum is reinforcing the broader move (${d1Status.title})—align new USD cash rollovers with the active direction rather than fading the tape early.`);
+      } else {
+        ctaEm.push("No sharp short-term curve breakout is flashing right now—stick to scheduled ladder rollovers and wait for clearer macro catalysts.");
+      }
+
+      if (d2Status.tag === "CUTS PRICED") {
+        ctaEm.push("Because 2Y already prices cuts below 3M, expect short T-Bill rollover yields to soften if the Fed validates market pricing.");
+      } else if (d3Status.tag === "TERM PREMIUM UP") {
+        ctaEm.push("Rising 30Y−10Y term-premium stress cautions against chasing ultra-long bonds until long-end volatility cools.");
+      } else if (d4Status.tag === "BELLY RICH") {
+        ctaEm.push("A rich 5Y belly favors barbelled positioning (front-end bills + selective 10Y) over heavy 5Y bullet concentration.");
+      } else if (d4Status.tag === "BELLY CHEAP") {
+        ctaEm.push("A cheap/humped 5Y belly favors intermediate notes for optimal yield-per-unit-of-duration.");
+      }
+
+      renderAutoInsight(
+        "insight-emerging",
+        "Auto-Updated Key Takeaway · Emerging Pattern Signals (5D & 21D)",
+        `5D from ${lb5D ? lb5D.row.date : "--"} · 21D from ${lb21D ? lb21D.row.date : "--"}`,
+        [
+          {
+            heading: "Short-Horizon Verdict",
+            body: `5D move: ${sh5 ? `${sh5.label} (${fmtBp(sh5.d2s10s)} on 2s10s)` : "N/A"} · 21D move: ${sh21 ? `${sh21.label} (${fmtBp(sh21.d2s10s)} on 2s10s)` : "N/A"}.`,
+          },
+          {
+            heading: "Key Watchpoints",
+            body: `Front pricing: ${d2Status.tag} (${fmtBp(cur2_3m)}) · Long-end term spread: ${d3Status.tag} (${fmtBp(cur30_10)}) · Belly: ${d4Status.tag} (${fmtBp(curFly)}).`,
+          },
+        ],
+        ctaEm.join(" ")
+      );
     }
 
+    /* -------------------- Section 5: Interactive Snapshot & Diagnosis -------------------- */
     function describeRateRegime(y10Val) {
       if (y10Val === null || y10Val === undefined) return "";
       if (y10Val < 1.5) return `Zero-Lower-Bound / Ultra-Low Rate Regime (10Y at ${y10Val.toFixed(2)}%)`;
@@ -1329,12 +3029,8 @@
       const dLong = (cur[longKey] - prev[longKey]) * 100;
       const dSpread = dLong - dShort;
 
-      if (Math.abs(dShort) < 1 && Math.abs(dLong) < 1) {
-        return "1D Move: Unchanged (<1 bp)";
-      }
-      if (Math.abs(dSpread) < 1.5) {
-        return dLong > 0 ? "1D Move: Parallel Bear Shift" : "1D Move: Parallel Bull Shift";
-      }
+      if (Math.abs(dShort) < 1 && Math.abs(dLong) < 1) return "1D Move: Unchanged (<1 bp)";
+      if (Math.abs(dSpread) < 1.5) return dLong > 0 ? "1D Move: Parallel Bear Shift" : "1D Move: Parallel Bull Shift";
       if (dSpread > 0) {
         return Math.abs(dShort) >= Math.abs(dLong) && dShort < 0
           ? "1D Move: Bull Steepener"
@@ -1353,7 +3049,6 @@
       const y10 = row.y10;
       const y30 = row.y30;
 
-      // Fallback short anchor for pre-1976 dates before 2Y (DGS2) begins
       const shortAnchor = y2 !== null ? y2 : (y1 !== null ? y1 : m3);
       const shortLabel = y2 !== null ? "2Y" : (y1 !== null ? "1Y" : "3M");
 
@@ -1366,10 +3061,7 @@
         : null;
 
       let patternKey = "normal";
-
-      if (sShort10 === null && s3m10 === null) {
-        patternKey = "normal";
-      } else {
+      if (sShort10 !== null || s3m10 !== null) {
         const primarySlope = sShort10 !== null ? sShort10 : s3m10;
         const moneySlope = s3m10 !== null ? s3m10 : primarySlope;
 
@@ -1391,24 +3083,19 @@
       }
 
       const activeTenors = TENORS.filter((t) => row[t.key] !== null);
-      const minTenor = activeTenors.length
-        ? activeTenors.reduce((a, b) => (row[b.key] < row[a.key] ? b : a))
-        : null;
-      const maxTenor = activeTenors.length
-        ? activeTenors.reduce((a, b) => (row[b.key] > row[a.key] ? b : a))
-        : null;
+      const minTenor = activeTenors.length ? activeTenors.reduce((a, b) => (row[b.key] < row[a.key] ? b : a)) : null;
+      const maxTenor = activeTenors.length ? activeTenors.reduce((a, b) => (row[b.key] > row[a.key] ? b : a)) : null;
 
       const regimeNote = describeRateRegime(y10);
       const rangeSummary = (minTenor && maxTenor)
         ? `Yields span from ${minTenor.label} (${row[minTenor.key].toFixed(2)}%) at the trough to ${maxTenor.label} (${row[maxTenor.key].toFixed(2)}%) at the peak`
         : "";
-      const fallbackNote = y2 === null
-        ? ` (pre-1976 history uses ${shortLabel} as the short policy anchor)`
-        : "";
+      const fallbackNote = y2 === null ? ` (pre-1976 history uses ${shortLabel} as the short policy anchor)` : "";
 
       const summary = [regimeNote, rangeSummary].filter(Boolean).join(" · ") + (rangeSummary ? "." : "") + fallbackNote;
 
       return {
+        patternKey,
         pattern: TEXTBOOK_PATTERNS[patternKey],
         summary,
         sShort10,
@@ -1421,6 +3108,7 @@
 
     function renderCurveInterpretation(idx) {
       const row = allRows[idx];
+      const latestRow = allRows[allRows.length - 1];
       if (!row) return;
 
       const analysis = classifyYieldCurve(row);
@@ -1428,30 +3116,15 @@
       const p = analysis.pattern;
 
       document.getElementById("interpPatternName").textContent = p.name;
-      document.getElementById("interpRegimeBadge").innerHTML =
-        `<span class="badge ${p.badgeClass}">${p.badgeText}</span>`;
+      document.getElementById("interpRegimeBadge").innerHTML = `<span class="badge ${p.badgeClass}">${p.badgeText}</span>`;
       document.getElementById("interpSummary").textContent = analysis.summary;
 
       const chips = [];
-      if (analysis.sShort10 !== null) {
-        const s = analysis.sShort10;
-        chips.push(`10Y−${analysis.shortLabel}: ${s >= 0 ? "+" : ""}${s.toFixed(0)} bp`);
-      }
-      if (analysis.s3m10 !== null) {
-        const s = analysis.s3m10;
-        chips.push(`10Y−3M: ${s >= 0 ? "+" : ""}${s.toFixed(0)} bp`);
-      }
-      if (analysis.s10_30 !== null) {
-        const s = analysis.s10_30;
-        chips.push(`30Y−10Y: ${s >= 0 ? "+" : ""}${s.toFixed(0)} bp`);
-      }
-      if (analysis.bellyCurvature !== null) {
-        const b = analysis.bellyCurvature;
-        chips.push(`5Y Belly: ${b >= 0 ? "+" : ""}${b.toFixed(0)} bp`);
-      }
-      if (shiftLabel) {
-        chips.push(shiftLabel);
-      }
+      if (analysis.sShort10 !== null) chips.push(`10Y−${analysis.shortLabel}: ${fmtBp(analysis.sShort10)}`);
+      if (analysis.s3m10 !== null) chips.push(`10Y−3M: ${fmtBp(analysis.s3m10)}`);
+      if (analysis.s10_30 !== null) chips.push(`30Y−10Y: ${fmtBp(analysis.s10_30)}`);
+      if (analysis.bellyCurvature !== null) chips.push(`5Y Belly: ${fmtBp(analysis.bellyCurvature)}`);
+      if (shiftLabel) chips.push(shiftLabel);
 
       document.getElementById("interpMetrics").innerHTML = chips
         .map((txt) => `<span class="metric-chip">${txt}</span>`)
@@ -1460,14 +3133,52 @@
       document.getElementById("tbEconomy").textContent = p.economy;
       document.getElementById("tbBonds").textContent = p.bonds;
       document.getElementById("tbStocks").textContent = p.stocks;
+
+      const isLatest = idx === allRows.length - 1;
+      const vsLatestShift = !isLatest ? classifyCurveShift(latestRow, row, 5, 5) : null;
+
+      let snapCta = "";
+      if (analysis.patternKey === "inverted") {
+        snapCta = "In a deep inversion regime, prioritize high-yielding front-end T-Bills for liquidity while gradually building a 2Y–5Y ladder to lock in coupons before eventual easing compresses short rates.";
+      } else if (analysis.patternKey === "partial_front" || analysis.patternKey === "partial_belly") {
+        snapCta = "A kinked/partially inverted curve signals policy transition—avoid leaving excess cash un-laddered at the very front end if 2Y notes are already pricing lower rates ahead.";
+      } else if (analysis.patternKey === "flat" || analysis.patternKey === "humped") {
+        snapCta = "A flat or humped curve offers poor compensation for ultra-long duration—concentrate fixed-income exposure in the short-to-intermediate segment where yield per unit of duration peaks.";
+      } else if (analysis.patternKey === "steep") {
+        snapCta = "A steep curve rewards extending duration into intermediate/long notes for carry and roll-down, while keeping an eye on inflation momentum that could trigger bear-steepening mark-to-market drawdowns.";
+      } else {
+        snapCta = "A normal upward-sloping curve supports a balanced Treasury ladder across short bills and intermediate notes, matching maturity buckets to your USD liquidity horizon.";
+      }
+
+      const snapItems = [
+        {
+          heading: isLatest ? "Latest Curve Posture" : `Evolution Since ${row.date}`,
+          body: isLatest
+            ? `Currently displaying the latest observation (${row.date}): ${p.name} with 10Y at ${fmtPct(row.y10)} and 2Y at ${fmtPct(row.y2)}.`
+            : (vsLatestShift
+              ? `From ${row.date} to latest (${latestRow.date}), the curve underwent a ${vsLatestShift.label}: 2Y moved ${fmtBp(vsLatestShift.d2)}, 10Y moved ${fmtBp(vsLatestShift.d10)}, and 10Y−2Y shifted ${fmtBp(vsLatestShift.d2s10s)}.`
+              : `Comparing ${row.date} against latest observation (${latestRow.date}).`),
+        },
+        {
+          heading: "Regime Context & Daily Action",
+          body: `${analysis.summary} ${shiftLabel ? `(${shiftLabel}.)` : ""}`,
+        },
+      ];
+
+      renderAutoInsight(
+        "insight-snapshot",
+        "Auto-Updated Key Takeaway · Curve Snapshot & Regime Action",
+        `Selected: ${row.date} · ${p.badgeText}`,
+        snapItems,
+        snapCta
+      );
     }
 
     function updateCurveMetadataUI(idx, snapNote = "") {
       const row = allRows[idx];
       if (!row) return;
 
-      document.getElementById("curveSelectedDate").textContent =
-        `${formatDisplayDate(row.date)} (${row.date})`;
+      document.getElementById("curveSelectedDate").textContent = `${formatDisplayDate(row.date)} (${row.date})`;
       document.getElementById("curveSnapNote").textContent = snapNote;
 
       const s2s10Bp = (row.y10 !== null && row.y2 !== null) ? (row.y10 - row.y2) * 100 : null;
@@ -1479,19 +3190,14 @@
       } else {
         const primaryInverted = s2s10Bp !== null ? s2s10Bp < 0 : (s3m10Bp !== null && s3m10Bp < 0);
         const anyInverted = (s2s10Bp !== null && s2s10Bp < 0) || (s3m10Bp !== null && s3m10Bp < 0);
-        if (primaryInverted) {
-          badgeEl.innerHTML = `<span class="badge inverted">INVERTED</span>`;
-        } else if (anyInverted) {
-          badgeEl.innerHTML = `<span class="badge flat">WATCH</span>`;
-        } else {
-          badgeEl.innerHTML = `<span class="badge normal">NORMAL</span>`;
-        }
+        if (primaryInverted) badgeEl.innerHTML = `<span class="badge inverted">INVERTED</span>`;
+        else if (anyInverted) badgeEl.innerHTML = `<span class="badge flat">WATCH</span>`;
+        else badgeEl.innerHTML = `<span class="badge normal">NORMAL</span>`;
       }
 
-      const p10_2 = s2s10Bp !== null ? `10Y−2Y: ${s2s10Bp >= 0 ? "+" : ""}${s2s10Bp.toFixed(0)} bp` : "10Y−2Y: N/A";
-      const p10_3 = s3m10Bp !== null ? `10Y−3M: ${s3m10Bp >= 0 ? "+" : ""}${s3m10Bp.toFixed(0)} bp` : "10Y−3M: N/A";
-      document.getElementById("curveSpreadMeta").textContent =
-        `${p10_2} · ${p10_3} · Obs ${idx + 1} of ${allRows.length}`;
+      const p10_2 = s2s10Bp !== null ? `10Y−2Y: ${fmtBp(s2s10Bp)}` : "10Y−2Y: N/A";
+      const p10_3 = s3m10Bp !== null ? `10Y−3M: ${fmtBp(s3m10Bp)}` : "10Y−3M: N/A";
+      document.getElementById("curveSpreadMeta").textContent = `${p10_2} · ${p10_3} · Obs ${idx + 1} of ${allRows.length}`;
     }
 
     function renderYieldCurveSnapshot(idx) {
@@ -1500,6 +3206,7 @@
       const latestRow = allRows[allRows.length - 1];
       if (!row) return;
 
+      const tc = getThemeColors();
       const labels = TENORS.map((t) => t.label);
       const selectedData = TENORS.map((t) => row[t.key]);
       const latestData = TENORS.map((t) => latestRow[t.key]);
@@ -1508,10 +3215,10 @@
         {
           label: `Selected (${row.date})`,
           data: selectedData,
-          borderColor: "#38bdf8",
-          backgroundColor: "rgba(56, 189, 248, 0.14)",
-          pointBackgroundColor: TENORS.map((t) => t.color),
-          pointBorderColor: "#0b111e",
+          borderColor: tc.accent,
+          backgroundColor: tc.accentFill,
+          pointBackgroundColor: TENORS.map((t) => getTenorColor(t)),
+          pointBorderColor: tc.pointBorder,
           pointBorderWidth: 1.5,
           pointRadius: 5.5,
           pointHoverRadius: 7.5,
@@ -1523,7 +3230,7 @@
         {
           label: `Latest (${latestRow.date})`,
           data: latestData,
-          borderColor: "rgba(148, 163, 184, 0.55)",
+          borderColor: tc.refLine,
           backgroundColor: "transparent",
           borderDash: [5, 5],
           pointRadius: 2.5,
@@ -1541,6 +3248,11 @@
         curveSnapshotChart.data.labels = labels;
         curveSnapshotChart.data.datasets = datasets;
         curveSnapshotChart.options.scales.y.max = yMax;
+        curveSnapshotChart.options.plugins.legend.labels.color = tc.legend;
+        curveSnapshotChart.options.scales.x.ticks.color = tc.tickStrong;
+        curveSnapshotChart.options.scales.x.grid.color = tc.grid;
+        curveSnapshotChart.options.scales.y.ticks.color = tc.tick;
+        curveSnapshotChart.options.scales.y.grid.color = tc.grid;
         curveSnapshotChart.update("none");
         return;
       }
@@ -1554,9 +3266,7 @@
           maintainAspectRatio: false,
           interaction: { mode: "index", intersect: false },
           plugins: {
-            legend: {
-              labels: { color: "#e2e8f0", usePointStyle: true, boxWidth: 10 },
-            },
+            legend: { labels: { color: tc.legend, usePointStyle: true, boxWidth: 10 } },
             tooltip: {
               callbacks: {
                 title: (items) => (items.length ? `${items[0].label} Treasury Maturity` : ""),
@@ -1571,17 +3281,14 @@
           },
           scales: {
             x: {
-              ticks: { color: "#e2e8f0", font: { weight: "600" } },
-              grid: { color: "rgba(148, 163, 184, 0.1)" },
+              ticks: { color: tc.tickStrong, font: { weight: "600" } },
+              grid: { color: tc.grid },
             },
             y: {
               beginAtZero: true,
               max: yMax,
-              ticks: {
-                color: "#94a3b8",
-                callback: (val) => `${Number(val).toFixed(2)}%`,
-              },
-              grid: { color: "rgba(148, 163, 184, 0.1)" },
+              ticks: { color: tc.tick, callback: (val) => `${Number(val).toFixed(2)}%` },
+              grid: { color: tc.grid },
             },
           },
         },
@@ -1622,16 +3329,12 @@
         return;
       }
       if (!allRows.length) return;
-
-      if (selectedCurveIdx >= allRows.length - 1) {
-        selectCurveIndex(0);
-      }
+      if (selectedCurveIdx >= allRows.length - 1) selectCurveIndex(0);
 
       const playBtn = document.getElementById("playCurveBtn");
       playBtn.textContent = "⏸ Pause";
       playBtn.classList.add("active");
 
-      // Scale step size so a full playback finishes in ~12–15 seconds regardless of history length
       const stepSize = Math.max(1, Math.round(allRows.length / 260));
       playTimer = setInterval(() => {
         if (selectedCurveIdx >= allRows.length - 1) {
@@ -1642,6 +3345,49 @@
       }, 55);
     }
 
+    function buildCurveLandmarks() {
+      const bar = document.getElementById("curveLandmarkBar");
+      if (!bar || !allRows.length) return;
+      const firstDate = allRows[0].date;
+      const lastIdx = allRows.length - 1;
+      const lastDate = allRows[lastIdx].date;
+
+      const items = [{ label: "Latest", idx: lastIdx }];
+
+      const relSpecs = [
+        { label: "1M Ago", spec: { months: 1 } },
+        { label: "3M Ago", spec: { months: 3 } },
+        { label: "1Y Ago", spec: { years: 1 } },
+      ];
+      for (const r of relSpecs) {
+        const lb = findLookbackRow(allRows, lastIdx, r.spec);
+        if (lb) items.push({ label: r.label, idx: lb.idx });
+      }
+
+      const histDates = [
+        { label: "2023 Peak Inversion", iso: "2023-07-03" },
+        { label: "2020 COVID Low", iso: "2020-08-04" },
+        { label: "2007 Pre-GFC", iso: "2007-02-27" },
+      ];
+      for (const h of histDates) {
+        if (h.iso >= firstDate && h.iso <= lastDate) {
+          const { idx } = findClosestRowIndex(h.iso);
+          items.push({ label: h.label, idx });
+        }
+      }
+
+      bar.innerHTML = `<span class="controls-label">Quick Compare:</span>` + items
+        .map((it) => `<button type="button" class="tool-btn landmark-btn" data-idx="${it.idx}">${it.label}</button>`)
+        .join("");
+
+      bar.querySelectorAll(".landmark-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          stopCurvePlayback();
+          selectCurveIndex(Number(btn.dataset.idx));
+        });
+      });
+    }
+
     function initYieldCurveControls() {
       if (!allRows.length) return;
 
@@ -1649,9 +3395,7 @@
       for (const r of allRows) {
         for (const t of TENORS) {
           const v = r[t.key];
-          if (typeof v === "number" && Number.isFinite(v) && v > maxSeen) {
-            maxSeen = v;
-          }
+          if (typeof v === "number" && Number.isFinite(v) && v > maxSeen) maxSeen = v;
         }
       }
       globalMaxYield = maxSeen > 0 ? Math.ceil(maxSeen) : 10;
@@ -1674,9 +3418,11 @@
       document.getElementById("sliderMidLabel").textContent = formatDisplayDate(midDate);
       document.getElementById("sliderMaxLabel").textContent = formatDisplayDate(lastDate);
 
+      buildCurveLandmarks();
       selectCurveIndex(allRows.length - 1);
     }
 
+    /* -------------------- Event Wiring -------------------- */
     document.getElementById("curveSlider").addEventListener("input", (e) => {
       stopCurvePlayback();
       selectCurveIndex(Number(e.target.value));
@@ -1711,23 +3457,42 @@
       renderYieldCurveSnapshot(selectedCurveIdx);
     });
 
-    function refreshView() {
-      renderChart(filterByRange(allRows, activeRange));
-    }
-
-    document.querySelectorAll(".range-btn").forEach((btn) => {
+    document.querySelectorAll(".range-btn[data-range]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".range-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".range-btn[data-range]").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         activeRange = btn.dataset.range;
-        refreshView();
+        renderHistoryChart(filterByRange(allRows, activeRange));
       });
     });
 
+    document.querySelectorAll(".preset-btn[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset-btn[data-preset]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activePreset = btn.dataset.preset;
+        renderHistoryChart(filterByRange(allRows, activeRange));
+      });
+    });
+
+    document.querySelectorAll(".slope-range-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".slope-range-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeSlopeRange = btn.dataset.slopeRange;
+        renderSlopeChart(filterByRange(allRows, activeSlopeRange));
+        renderDerivedPatternsSection(allRows);
+      });
+    });
+
+    /* -------------------- Init -------------------- */
     async function init() {
+      updateThemeButton();
+      const stamp = formatStampSGT();
       const metaEl = document.getElementById("metaInfo");
-      const stamp = formatStamp();
-      metaEl.textContent = `Rendered: ${stamp} | Loading US Treasury yields...`;
+      const footerDateEl = document.getElementById("dateRendered");
+      metaEl.textContent = "Loading US Treasury yields...";
+      footerDateEl.textContent = `Date Rendered: ${stamp}`;
 
       try {
         const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
@@ -1738,15 +3503,17 @@
 
         const firstDate = allRows[0].date;
         const lastDate = allRows[allRows.length - 1].date;
-        metaEl.textContent = `Rendered: ${stamp} | Latest row: ${lastDate} | ${allRows.length} observations (${firstDate} to ${lastDate})`;
+        metaEl.textContent = `Latest: ${lastDate} | ${allRows.length.toLocaleString("en-US")} obs (${firstDate} to ${lastDate})`;
 
         renderSignals(allRows);
         renderCards(allRows);
-        refreshView();
+        renderHistoryChart(filterByRange(allRows, activeRange));
+        renderSlopeChart(filterByRange(allRows, activeSlopeRange));
+        renderDerivedPatternsSection(allRows);
         initYieldCurveControls();
       } catch (err) {
         showError(`Unable to load US Treasury yields: ${err.message}`);
-        metaEl.textContent = `Rendered: ${stamp} | Failed to load US Treasury yields`;
+        metaEl.textContent = "Failed to load US Treasury yields";
       }
     }
 
