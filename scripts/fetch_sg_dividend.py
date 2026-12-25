@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import json
 import os
 import sys
 import time
@@ -183,9 +184,16 @@ def http_get_json(session: requests.Session, params: Dict[str, str], tries: int 
     for i in range(1, tries + 1):
         try:
             resp = session.get(MSCI_URL, params=params, headers=HTTP_HEADERS, timeout=60)
+            ctype = resp.headers.get("Content-Type", "")
             if resp.status_code == 200 and len(resp.content) > 20:
-                return resp.json()
-            last_err = f"HTTP {resp.status_code}, {len(resp.content)} bytes"
+                try:
+                    return resp.json()
+                except Exception as exc:
+                    snippet = resp.text[:240].replace("\n", " ")
+                    last_err = f"JSONDecodeError ({ctype}): {snippet}"
+            else:
+                snippet = resp.text[:240].replace("\n", " ")
+                last_err = f"HTTP {resp.status_code} ({ctype}), {len(resp.content)}B: {snippet}"
         except Exception as exc:
             last_err = f"{type(exc).__name__}: {exc}"
         if i < tries:
@@ -211,6 +219,17 @@ def find_rows(obj: object) -> Optional[List[dict]]:
     return None
 
 
+def _payload_summary(payload: object) -> str:
+    if isinstance(payload, dict):
+        keys = list(payload.keys())[:12]
+        snippet = json.dumps(payload, default=str)[:300]
+        return f"dict keys={keys} snippet={snippet}"
+    if isinstance(payload, list):
+        snippet = json.dumps(payload[:2], default=str)[:300]
+        return f"list len={len(payload)} snippet={snippet}"
+    return f"{type(payload).__name__}: {str(payload)[:200]}"
+
+
 def fetch_variant(
     session: requests.Session,
     variant: str,
@@ -230,6 +249,7 @@ def fetch_variant(
     )
     rows = find_rows(payload)
     if not rows:
+        print(f"::error::MSCI {variant} payload mismatch: {_payload_summary(payload)}")
         raise RuntimeError(f"No level rows found in MSCI response for {variant}")
 
     first = rows[0]
@@ -257,6 +277,7 @@ def fetch_variant(
         if obs_date not in series:
             series[obs_date] = val_dec
     if not series:
+        print(f"::error::MSCI {variant} parsed 0 rows from sample: {str(rows[:2])[:300]}")
         raise RuntimeError(f"Parsed zero valid observations for {variant}")
     return series
 
