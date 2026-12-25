@@ -2,8 +2,8 @@ name: Fetch SG Dividend (MSCI 709308) history
 
 on:
   schedule:
-    # Mon-Fri 23:17 UTC = Tue-Sat 07:17 SGT (post-MSCI EOD; clears 06:13 FRED & 08:20 Gold/Silver history)
-    - cron: "17 23 * * 1-5"
+    # Mon-Sat 00:30 UTC = Mon-Sat 08:30 SGT (test later MSCI EOD availability)
+    - cron: "30 0 * * 1-6"
   workflow_dispatch:
     inputs:
       lookback_days:
