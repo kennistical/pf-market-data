@@ -1,79 +1,157 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="night-emerald">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>USD/SGD &amp; MYR/SGD FOREX</title>
-  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <title>SGD Foreign Exchange Monitor — USD/SGD, MYR/SGD &amp; Regional Currencies</title>
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
+  <script>
+    (function () {
+      const THEME_KEY = "pf_theme_v1";
+      const quarter = () => {
+        const m = new Date().getMonth();
+        return m <= 2 ? "spring.jpeg" : m <= 5 ? "summer.jpeg" : m <= 8 ? "autumn.jpeg" : "winter.jpeg";
+      };
+      const normalize = (v) => (v === "spring" ? "spring" : "night-emerald");
+      const sync = () => {
+        const link = document.getElementById("favicon");
+        if (!link) return;
+        const spring = document.documentElement.getAttribute("data-theme") === "spring";
+        link.href = `${spring ? "./pix/icon-pastel-" : "./pix/icon-"}${quarter()}`;
+      };
+      let theme = "night-emerald";
+      try {
+        theme = normalize(localStorage.getItem(THEME_KEY));
+      } catch (_) {}
+      document.documentElement.setAttribute("data-theme", theme);
+      sync();
+      window.addEventListener("DOMContentLoaded", sync);
+      new MutationObserver((ms) => {
+        if (ms.some((m) => m.attributeName === "data-theme")) sync();
+      }).observe(document.documentElement, { attributes: true });
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root {
+    :root,
+    [data-theme="night-emerald"] {
       --bg: #0b111e;
       --surface: #131c2e;
       --surface-2: #19243b;
+      --surface-3: #1e2c46;
       --border: #25334d;
+      --border-strong: #38507a;
+      --divider-line: #2b4a6f;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --usd-color: #f87171;
-      --myr-color: #38bdf8;
+      --accent-ink: #06101d;
+      --ok: #34d399;
       --pos: #34d399;
+      --pos-bg: rgba(52, 211, 153, 0.14);
       --neg: #fb7185;
+      --neg-bg: rgba(251, 113, 133, 0.14);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.14);
+      --info-bg: rgba(56, 189, 248, 0.14);
       --flat: #94a3b8;
+      --flat-bg: rgba(148, 163, 184, 0.13);
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
+      --table-stripe: rgba(255, 255, 255, 0.02);
+      --table-hover: rgba(56, 189, 248, 0.07);
+      --bar-track: rgba(148, 163, 184, 0.2);
+    }
+
+    [data-theme="spring"] {
+      --bg: #f4f9f6;
+      --surface: #ffffff;
+      --surface-2: #eaf4ef;
+      --surface-3: #dcece5;
+      --border: #cbe0d6;
+      --border-strong: #94c0ae;
+      --divider-line: var(--border);
+      --text: #1f332d;
+      --muted: #527066;
+      --accent: #4ea89d;
+      --accent-ink: #ffffff;
+      --ok: #2e9e77;
+      --pos: #2e9e77;
+      --pos-bg: rgba(46, 158, 119, 0.13);
+      --neg: #d14b6a;
+      --neg-bg: rgba(209, 75, 106, 0.12);
+      --warn: #b45309;
+      --warn-bg: rgba(217, 119, 6, 0.12);
+      --info-bg: rgba(78, 168, 157, 0.14);
+      --flat: #527066;
+      --flat-bg: rgba(82, 112, 102, 0.11);
+      --shadow: 0 3px 14px rgba(31, 51, 45, 0.06);
+      --table-stripe: rgba(31, 51, 45, 0.022);
+      --table-hover: rgba(78, 168, 157, 0.09);
+      --bar-track: rgba(82, 112, 102, 0.18);
     }
 
     * {
       box-sizing: border-box;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       margin: 0;
-      padding: 24px 20px 40px;
+      padding: 20px 18px 48px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .container {
-      max-width: 1180px;
+      max-width: 1240px;
       margin: 0 auto;
     }
 
+    /* Top bar & navigation */
     .top-bar {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
+      gap: 14px;
+      margin-bottom: 12px;
     }
 
     .title-group {
       display: flex;
       align-items: center;
       gap: 12px;
+      min-width: 0;
     }
 
     .home-link {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 10px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
       text-decoration: none;
+      box-shadow: var(--shadow);
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
       flex-shrink: 0;
     }
 
-    .home-link:hover {
+    .home-link:hover,
+    .home-link:focus-visible {
       background: var(--surface-2);
       border-color: var(--accent);
       color: var(--accent);
+      outline: none;
     }
 
     .home-link svg {
@@ -84,121 +162,733 @@
 
     h1 {
       margin: 0;
-      font-size: clamp(1.5rem, 2.6vw, 2rem);
-      font-weight: 700;
+      font-size: clamp(1.35rem, 2.5vw, 1.92rem);
+      font-weight: 750;
       letter-spacing: -0.02em;
+      line-height: 1.18;
+    }
+
+    .page-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .theme-toggle:hover,
+    .theme-toggle:focus-visible {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      outline: none;
     }
 
     .meta-info {
-      font-size: 0.85rem;
+      font-size: 0.78rem;
       color: var(--muted);
       text-align: right;
+      font-variant-numeric: tabular-nums;
     }
 
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 14px;
+    .jump-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
       margin-bottom: 18px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .jump-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .jump-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      text-decoration: none;
+      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .jump-link:hover,
+    .jump-link:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent);
+      outline: none;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--info-bg);
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Dividers */
+    .theme-divider {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 26px auto 22px;
+      user-select: none;
+    }
+
+    .theme-divider img {
+      width: min(100%, clamp(200px, 33.333%, 400px));
+      aspect-ratio: 4 / 1;
+      object-fit: contain;
+      display: none;
+      border: 0;
+    }
+
+    [data-theme="night-emerald"] .theme-divider img.div-night,
+    :root:not([data-theme="spring"]) .theme-divider img.div-night {
+      display: block;
+    }
+
+    [data-theme="spring"] .theme-divider img.div-spring {
+      display: block;
+    }
+
+    .theme-divider.fallback-line {
+      height: 1px;
+      width: 100%;
+      background: linear-gradient(90deg, transparent 0%, var(--divider-line) 50%, transparent 100%);
+    }
+
+    /* Section headings & Back to Top */
+    .section-block {
+      scroll-margin-top: 18px;
+    }
+
+    .section-header {
+      margin-bottom: 12px;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: clamp(1.08rem, 1.8vw, 1.32rem);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--info-bg);
+      color: var(--accent);
+    }
+
+    .back-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .back-top-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.14s ease;
+    }
+
+    .back-top-link:hover,
+    .back-top-link:focus-visible {
+      color: var(--accent);
+      outline: none;
+    }
+
+    .back-top-link svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .section-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Error / advisory banners */
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--neg-bg);
+      border: 1px solid rgba(251, 113, 133, 0.4);
+      color: var(--neg);
+      font-size: 0.86rem;
+      font-weight: 500;
+    }
+
+    .advisory-banner {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      color: var(--text);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .advisory-banner strong {
+      color: var(--warn);
+    }
+
+    .advisory-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .info-note-banner {
+      display: none;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: var(--info-bg);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--text);
+      font-size: 0.76rem;
+      line-height: 1.4;
+    }
+
+    /* Cards grids */
+    .tier-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 14px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tier-label:first-of-type {
+      margin-top: 2px;
+    }
+
+    .cards-grid-primary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .cards-grid-row2 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .cards-grid-row3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
     }
 
     .stat-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px 18px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.14s ease, transform 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .stat-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .stat-card.primary {
+      padding: 17px 19px;
+      border-top: 3px solid var(--card-accent, var(--accent));
+    }
+
+    .stat-card.secondary {
+      border-top: 2px solid var(--card-accent, var(--accent));
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     .stat-label {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      line-height: 1.25;
+    }
+
+    .stat-quote {
+      font-size: 0.7rem;
       color: var(--muted);
-      margin-bottom: 8px;
+      font-weight: 500;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .proxy-badge {
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      white-space: nowrap;
+    }
+
+    .dir-badge {
+      font-size: 0.63rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--muted);
+      white-space: nowrap;
     }
 
     .stat-main {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
+      margin-top: 2px;
     }
 
     .stat-value {
-      font-size: 1.55rem;
-      font-weight: 700;
+      font-size: 1.56rem;
+      font-weight: 750;
       letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .stat-card.secondary .stat-value {
+      font-size: 1.32rem;
     }
 
     .stat-delta {
-      font-size: 0.84rem;
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-weight: 700;
       padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.12);
+      background: var(--flat-bg);
       color: var(--flat);
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     .stat-delta.pos {
-      background: rgba(52, 211, 153, 0.14);
+      background: var(--pos-bg);
       color: var(--pos);
     }
 
     .stat-delta.neg {
-      background: rgba(251, 113, 133, 0.14);
+      background: var(--neg-bg);
       color: var(--neg);
     }
 
     .stat-sub {
-      margin-top: 6px;
-      font-size: 0.74rem;
-      line-height: 1.4;
+      font-size: 0.72rem;
+      line-height: 1.38;
       color: var(--muted);
+      font-variant-numeric: tabular-nums;
     }
 
-    .controls-row {
+    .stat-mini-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 6px;
+      margin-top: 2px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
     }
 
-    .range-group {
+    .mini-horizons {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
 
-    .range-btn {
+    .mini-pos { color: var(--pos); font-weight: 600; }
+    .mini-neg { color: var(--neg); font-weight: 600; }
+    .mini-flat { color: var(--flat); font-weight: 600; }
+
+    .regime-chip {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      background: var(--flat-bg);
+      color: var(--flat);
+    }
+
+    .regime-chip.bull { background: var(--pos-bg); color: var(--pos); }
+    .regime-chip.bear { background: var(--neg-bg); color: var(--neg); }
+    .regime-chip.early-up,
+    .regime-chip.early-dn { background: var(--warn-bg); color: var(--warn); }
+
+    .cards-footnote {
+      margin-top: 10px;
+      font-size: 0.73rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    /* Controls */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .range-group,
+    .mode-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .range-btn,
+    .mode-btn,
+    .mini-btn {
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 13px;
-      font-size: 0.85rem;
+      padding: 6px 11px;
+      font-size: 0.79rem;
       font-weight: 600;
       cursor: pointer;
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
 
-    .range-btn:hover {
+    .range-btn:hover,
+    .mode-btn:hover,
+    .mini-btn:hover,
+    .range-btn:focus-visible,
+    .mode-btn:focus-visible,
+    .mini-btn:focus-visible {
       background: var(--surface-2);
-      border-color: #3b527a;
+      border-color: var(--border-strong);
+      outline: none;
     }
 
-    .range-btn.active {
+    .range-btn.active,
+    .mode-btn.active {
       background: var(--accent);
       border-color: var(--accent);
-      color: #06101d;
+      color: var(--accent-ink);
     }
 
+    .mini-btn {
+      padding: 4px 9px;
+      font-size: 0.72rem;
+    }
+
+    .mini-btn.accent-outline {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--info-bg);
+    }
+
+    .gap-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .gap-toggle input {
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Chart panel */
     .chart-panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .series-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .line-key {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .key-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .key-line {
+      width: 22px;
+      height: 0;
+      border-top: 2px solid var(--text);
+      display: inline-block;
+    }
+
+    .key-line.ma21 { border-top: 1.5px dotted var(--muted); }
+    .key-line.ma50 { border-top: 1.7px dashed var(--muted); }
+    .key-line.ma200 { border-top: 2px dashed var(--text); opacity: 0.85; }
+
+    /* Pair matrix toggles */
+    .matrix-groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .matrix-groups.all-chart-groups {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+
+    .axis-group-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .axis-group-title {
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pair-chip-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 7px;
+    }
+
+    .pair-chip-grid.primary-pair-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .pair-ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 0.14s ease;
+    }
+
+    .pair-ctrl-row.has-active {
+      border-color: var(--pair-color, var(--accent));
+    }
+
+    .pair-spot-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 2px 2px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .pair-spot-btn .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1.5px solid var(--pair-color, var(--accent));
+      background: transparent;
+      flex-shrink: 0;
+      transition: background-color 0.14s ease;
+    }
+
+    .pair-spot-btn.active .swatch {
+      background: var(--pair-color, var(--accent));
+    }
+
+    .pair-spot-btn:not(.active) {
+      color: var(--muted);
+    }
+
+    .ma-chips {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .ma-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 5px;
+      padding: 2px 5px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .ma-chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .ma-chip.active {
+      background: var(--pair-color, var(--accent));
+      border-color: var(--pair-color, var(--accent));
+      color: #06101d;
+    }
+
+    [data-theme="spring"] .ma-chip.active {
+      color: #ffffff;
     }
 
     .chart-wrap {
@@ -207,98 +897,1044 @@
       width: 100%;
     }
 
-    .error-banner {
-      display: none;
-      margin-bottom: 16px;
-      padding: 12px 16px;
-      border-radius: 10px;
-      background: rgba(251, 113, 133, 0.14);
-      border: 1px solid rgba(251, 113, 133, 0.35);
-      color: #fecdd3;
-      font-size: 0.88rem;
-      word-break: break-word;
+    .chart-wrap.tall {
+      height: 460px;
     }
 
-    @media (max-width: 600px) {
-      .chart-wrap {
-        height: 340px;
+    .empty-chart-msg {
+      display: none;
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    /* Commentary & Call-to-Action Panels */
+    .commentary-panel {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .commentary-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .commentary-header h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .commentary-meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .commentary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .insight-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--card-accent, var(--accent));
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    .insight-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .insight-title {
+      font-weight: 750;
+      font-size: 0.86rem;
+    }
+
+    .insight-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin: 8px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .insight-kv {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 7px;
+    }
+
+    .insight-kv .k {
+      font-size: 0.65rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .insight-kv .v {
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .range-meter {
+      height: 6px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--bar-track);
+      position: relative;
+      margin: 5px 0 4px;
+      overflow: hidden;
+    }
+
+    .range-meter-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      background: var(--card-accent, var(--accent));
+    }
+
+    .cta-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .cta-heading {
+      font-size: 0.78rem;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cta-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.8rem;
+      line-height: 1.48;
+    }
+
+    .cta-disclaimer {
+      margin-top: 8px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .rank-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .rank-pill {
+      flex: 1 1 220px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.79rem;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rank-pill .rk-label {
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    /* Multi-horizon matrix table */
+    .table-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table.fx-matrix {
+      width: 100%;
+      min-width: 960px;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.fx-matrix thead th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    table.fx-matrix thead tr.group-row th {
+      padding: 5px 8px;
+      font-size: 0.65rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      color: var(--accent);
+    }
+
+    table.fx-matrix thead th:first-child,
+    table.fx-matrix tbody td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--surface);
+      min-width: 175px;
+      box-shadow: 2px 0 6px rgba(0, 0, 0, 0.12);
+    }
+
+    table.fx-matrix thead th:first-child {
+      background: var(--surface-2);
+    }
+
+    table.fx-matrix tbody tr:nth-child(even) td {
+      background: var(--table-stripe);
+    }
+
+    table.fx-matrix tbody tr:nth-child(even) td:first-child {
+      background: var(--surface);
+    }
+
+    table.fx-matrix tbody tr:hover td,
+    table.fx-matrix tbody tr:hover td:first-child {
+      background: var(--table-hover);
+    }
+
+    table.fx-matrix tbody td {
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    table.fx-matrix tbody tr.group-divider td {
+      background: var(--surface-2) !important;
+      color: var(--muted);
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 5px 10px;
+      text-align: left;
+    }
+
+    .matrix-pair-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .matrix-pair-btn:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .matrix-pair-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .matrix-pair-sub {
+      display: block;
+      font-size: 0.66rem;
+      color: var(--muted);
+      font-weight: 500;
+      padding-left: 14px;
+    }
+
+    .val-pos { color: var(--pos); font-weight: 600; }
+    .val-neg { color: var(--neg); font-weight: 600; }
+    .val-flat { color: var(--flat); }
+
+    .pos52-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .pos52-bar {
+      position: relative;
+      width: 58px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bar-track);
+      flex-shrink: 0;
+    }
+
+    .pos52-dot {
+      position: absolute;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--accent);
+      border: 1.5px solid var(--surface);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 0.76rem;
+      line-height: 1.55;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .footer-right {
+      text-align: right;
+    }
+
+    @media (max-width: 1040px) {
+      .cards-grid-row2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .matrix-groups,
+      .matrix-groups.all-chart-groups {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .cards-grid-row3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .commentary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 14px 12px 36px;
+      }
+      .top-actions {
+        align-items: flex-start;
       }
       .meta-info {
         text-align: left;
+      }
+      .cards-grid-primary,
+      .cards-grid-row2,
+      .cards-grid-row3 {
+        grid-template-columns: 1fr;
+      }
+      .chart-wrap,
+      .chart-wrap.tall {
+        height: 330px;
+      }
+      .footer-right {
+        text-align: left;
+      }
+      .insight-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
   </style>
 </head>
 <body>
-  <main class="container">
-    <div class="top-bar">
+  <main class="container" id="top">
+    <header class="top-bar">
       <div class="title-group">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
           </svg>
         </a>
-        <h1>USD/SGD &amp; MYR/SGD FOREX</h1>
+        <div>
+          <h1>SGD Foreign Exchange Monitor</h1>
+          <p class="page-subtitle">USD/SGD &amp; MYR/SGD primary focus with EUR, CNH (CNY proxy), JPY, AUD, TWD, THB &amp; IDR &middot; Short, medium &amp; long-term horizons</p>
+        </div>
       </div>
-      <div class="meta-info" id="metaInfo">Rendered: -- | Loading FX history...</div>
+      <div class="top-actions">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch color theme" aria-pressed="false">
+          <span id="themeIcon" aria-hidden="true">&#9728;&#65039;</span>
+          <span id="themeLabel">Spring Pastel</span>
+        </button>
+        <div class="meta-info" id="metaInfo">Loading exchange-rate history...</div>
+      </div>
+    </header>
+
+    <div class="error-banner" id="errorBanner" role="alert"></div>
+
+    <nav class="jump-nav" aria-label="Page sections">
+      <div class="jump-links">
+        <a class="jump-link" href="#sec-cards">FX Snapshot Cards</a>
+        <a class="jump-link" href="#sec-primary-chart">Primary Pairs Chart</a>
+        <a class="jump-link" href="#sec-all-chart">All-Currency Explorer</a>
+        <a class="jump-link" href="#sec-horizons">Multi-Horizon Matrix</a>
+      </div>
+      <span class="status-pill" id="activeWindowBadge">Window: 1Y &middot; D-o-D Live</span>
+    </nav>
+
+    <!-- SECTION 1: KPI Cards -->
+    <section class="section-block" id="sec-cards" aria-label="Latest FX Exchange Rates">
+      <div class="section-header">
+        <h2>Exchange-Rate Snapshot <span class="section-tag">9 Pairs &middot; D-o-D</span></h2>
+        <div class="back-top-row">
+          <span class="section-desc">Latest end-of-day MAS rates with day-on-day change, 1M / 1Y context, and MA21/50/200 trend regime.</span>
+          <a class="back-top-link" href="#top" aria-label="Back to top">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+            Back to Top
+          </a>
+        </div>
+      </div>
+
+      <div class="tier-label">Primary Interest Pairs</div>
+      <div class="cards-grid-primary" id="cardsRowPrimary"></div>
+
+      <div class="tier-label">Major &amp; Tier-2 Currencies (EUR &middot; CNH &middot; JPY / YEN &middot; AUD)</div>
+      <div class="cards-grid-row2" id="cardsRow2"></div>
+
+      <div class="tier-label">Regional Asian Currencies (TWD &middot; THB &middot; IDR)</div>
+      <div class="cards-grid-row3" id="cardsRow3"></div>
+
+      <p class="cards-footnote">
+        <strong>Quote convention &amp; proxy notes:</strong>
+        <strong>USD/SGD</strong> and <strong>EUR/SGD</strong> are quoted as <em>SGD per 1 foreign unit</em> (rising = foreign currency stronger, SGD weaker).
+        <strong>MYR, CNH, JPY, AUD, TWD, THB &amp; IDR</strong> are quoted as <em>foreign units per 1 SGD</em> (rising = SGD stronger, cheaper to convert SGD outward).
+        MYR per 1 SGD is inverted from the MAS per-100-MYR quotation.
+        <strong>CNH/SGD</strong> uses the MAS onshore <strong>CNY</strong> exchange rate as a proxy for offshore CNH.
+      </p>
+    </section>
+
+    <div class="theme-divider" role="separator" aria-hidden="true">
+      <img class="div-night" src="./pix/Divider_Night.png" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-line');" />
+      <img class="div-spring" src="./pix/Divider_Spring.png" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-line');" />
     </div>
 
-    <div class="error-banner" id="errorBanner"></div>
-
-    <section class="cards-grid" aria-label="Latest FX Exchange Rates">
-      <div class="stat-card">
-        <div class="stat-label">USD/SGD (SGD per 1 USD)</div>
-        <div class="stat-main">
-          <div class="stat-value" id="val-usd">--</div>
-          <div class="stat-delta" id="chg-usd">--</div>
+    <!-- SECTION 2: Primary Pairs Dual-Axis Chart -->
+    <section class="section-block" id="sec-primary-chart" aria-label="USD/SGD and MYR/SGD primary chart">
+      <div class="section-header">
+        <h2>Primary Pairs: USD/SGD &amp; MYR/SGD <span class="section-tag">Dual-Axis &middot; MAs On</span></h2>
+        <div class="back-top-row">
+          <span class="section-desc">Left axis: MYR per 1 SGD &middot; Right axis: SGD per 1 USD &middot; Timeframe is synchronized with the All-Currency Explorer below.</span>
+          <a class="back-top-link" href="#top" aria-label="Back to top">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+            Back to Top
+          </a>
         </div>
-        <div class="stat-sub" id="prev-usd">Latest: -- &middot; vs prev: --</div>
       </div>
 
-      <div class="stat-card">
-        <div class="stat-label">MYR/SGD (MYR per 1 SGD)</div>
-        <div class="stat-main">
-          <div class="stat-value" id="val-myr">--</div>
-          <div class="stat-delta" id="chg-myr">--</div>
+      <div class="controls-row">
+        <div class="range-group" role="group" aria-label="Timeframe selector (synchronized across both charts)" data-range-bar="primary">
+          <button class="range-btn" data-range="1W">1W</button>
+          <button class="range-btn" data-range="2W">2W</button>
+          <button class="range-btn" data-range="1M">1M</button>
+          <button class="range-btn" data-range="3M">3M</button>
+          <button class="range-btn" data-range="6M">6M</button>
+          <button class="range-btn active" data-range="1Y">1Y</button>
+          <button class="range-btn" data-range="2Y">2Y</button>
+          <button class="range-btn" data-range="5Y">5Y</button>
+          <button class="range-btn" data-range="10Y">10Y</button>
+          <button class="range-btn" data-range="15Y">15Y</button>
+          <button class="range-btn" data-range="20Y">20Y</button>
+          <button class="range-btn" data-range="30Y">30Y</button>
+          <button class="range-btn" data-range="ALL">All</button>
         </div>
-        <div class="stat-sub" id="prev-myr">Latest: -- &middot; vs prev: --</div>
+      </div>
+
+      <div class="info-note-banner" id="cadenceNotePrimary"></div>
+
+      <div class="chart-panel">
+        <div class="series-toolbar">
+          <div class="toolbar-top">
+            <div class="line-key" aria-hidden="true">
+              <span class="key-item"><span class="key-line"></span>Spot</span>
+              <span class="key-item"><span class="key-line ma21"></span>MA21</span>
+              <span class="key-item"><span class="key-line ma50"></span>MA50</span>
+              <span class="key-item"><span class="key-line ma200"></span>MA200</span>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="mini-btn" id="pBtnAll">Both + All MAs</button>
+              <button type="button" class="mini-btn" id="pBtnRatesOnly">Rates Only</button>
+              <button type="button" class="mini-btn" id="pBtnNoMA21">Hide MA21</button>
+              <label class="gap-toggle" title="Connect across any missing interior observation dates">
+                <input type="checkbox" id="pBridgeGaps" />
+                Bridge gaps
+              </label>
+            </div>
+          </div>
+          <div class="matrix-groups" id="primaryMatrix"></div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="fxChartPrimary"></canvas>
+          <div class="empty-chart-msg" id="emptyPrimaryMsg">Select at least one series or moving average above to display the chart.</div>
+        </div>
+      </div>
+
+      <div class="commentary-panel" id="primaryCommentary">
+        <div class="commentary-header">
+          <h3>Primary Pairs Analysis &amp; Call-to-Action</h3>
+          <span class="commentary-meta" id="primaryCommMeta">Awaiting data...</span>
+        </div>
+        <div class="commentary-grid" id="primaryCommCards"></div>
+        <div class="cta-box">
+          <div class="cta-heading">Call-to-Action Takeaways</div>
+          <ul class="cta-list" id="primaryCtaList"></ul>
+          <div class="cta-disclaimer">Derived from historical MAS exchange-rate observations for personal planning context only — not financial advice. MA21/MA50 crossovers serve as contextual early-warning signals ahead of slower MA50/MA200 shifts.</div>
+        </div>
       </div>
     </section>
 
-    <div class="controls-row">
-      <div class="range-group" role="group" aria-label="Timeframe selector">
-        <button class="range-btn" data-range="1W">1W</button>
-        <button class="range-btn" data-range="2W">2W</button>
-        <button class="range-btn" data-range="1M">1M</button>
-        <button class="range-btn" data-range="3M">3M</button>
-        <button class="range-btn" data-range="6M">6M</button>
-        <button class="range-btn active" data-range="1Y">1Y</button>
-        <button class="range-btn" data-range="2Y">2Y</button>
-        <button class="range-btn" data-range="5Y">5Y</button>
-        <button class="range-btn" data-range="10Y">10Y</button>
-        <button class="range-btn" data-range="15Y">15Y</button>
-        <button class="range-btn" data-range="20Y">20Y</button>
-        <button class="range-btn" data-range="30Y">30Y</button>
-        <button class="range-btn" data-range="ALL">All</button>
-      </div>
+    <div class="theme-divider" role="separator" aria-hidden="true">
+      <img class="div-night" src="./pix/Divider_Night.png" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-line');" />
+      <img class="div-spring" src="./pix/Divider_Spring.png" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-line');" />
     </div>
 
-    <section class="chart-panel">
-      <div class="chart-wrap">
-        <canvas id="fxChart"></canvas>
+    <!-- SECTION 3: All-Currency Explorer Chart -->
+    <section class="section-block" id="sec-all-chart" aria-label="All currencies historical explorer chart">
+      <div class="section-header">
+        <h2>All-Currency Explorer <span class="section-tag">Dynamic Dual-Axis</span></h2>
+        <div class="back-top-row">
+          <span class="section-desc">Starts with USD/SGD spot only &middot; Manually toggle any of the 9 pairs and their MA21 / MA50 / MA200 curves.</span>
+          <a class="back-top-link" href="#top" aria-label="Back to top">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+            Back to Top
+          </a>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="range-group" role="group" aria-label="Timeframe selector mirror" data-range-bar="all">
+          <button class="range-btn" data-range="1W">1W</button>
+          <button class="range-btn" data-range="2W">2W</button>
+          <button class="range-btn" data-range="1M">1M</button>
+          <button class="range-btn" data-range="3M">3M</button>
+          <button class="range-btn" data-range="6M">6M</button>
+          <button class="range-btn active" data-range="1Y">1Y</button>
+          <button class="range-btn" data-range="2Y">2Y</button>
+          <button class="range-btn" data-range="5Y">5Y</button>
+          <button class="range-btn" data-range="10Y">10Y</button>
+          <button class="range-btn" data-range="15Y">15Y</button>
+          <button class="range-btn" data-range="20Y">20Y</button>
+          <button class="range-btn" data-range="30Y">30Y</button>
+          <button class="range-btn" data-range="ALL">All</button>
+        </div>
+
+        <div class="mode-group" role="group" aria-label="Y-axis scaling mode">
+          <button type="button" class="mode-btn active" data-scale-mode="dual-raw" title="Left linear axis: USD/EUR/AUD. Right linear axis: MYR/CNH/JPY/TWD/THB/IDR.">Dual-Axis (Raw)</button>
+          <button type="button" class="mode-btn" data-scale-mode="indexed" title="Normalize every selected pair to 100 at its first valid date in this window for fair % comparison.">Indexed (Start = 100)</button>
+          <button type="button" class="mode-btn" data-scale-mode="dual-log" title="Left linear axis: USD/EUR/AUD. Right logarithmic axis: MYR through IDR.">Dual-Axis (Log Right)</button>
+        </div>
+      </div>
+
+      <div class="info-note-banner" id="cadenceNoteAll"></div>
+
+      <div class="advisory-banner" id="scaleAdvisory">
+        <div id="scaleAdvisoryText"></div>
+        <div class="advisory-actions">
+          <button type="button" class="mini-btn accent-outline" id="btnSwitchIndexed">Switch to Indexed (100)</button>
+          <button type="button" class="mini-btn" id="btnSwitchLog">Use Log Right Axis</button>
+        </div>
+      </div>
+
+      <div class="chart-panel">
+        <div class="series-toolbar">
+          <div class="toolbar-top">
+            <div class="line-key">
+              <span id="allActiveCount" style="font-weight: 700; color: var(--text);">1 / 36 series active</span>
+              <span class="key-item"><span class="key-line"></span>Spot</span>
+              <span class="key-item"><span class="key-line ma21"></span>MA21</span>
+              <span class="key-item"><span class="key-line ma50"></span>MA50</span>
+              <span class="key-item"><span class="key-line ma200"></span>MA200</span>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="mini-btn" id="aBtnReset">Reset (USD Only)</button>
+              <button type="button" class="mini-btn" id="aBtnMajors">Majors (L)</button>
+              <button type="button" class="mini-btn" id="aBtnRight">Rest (R)</button>
+              <button type="button" class="mini-btn" id="aBtnAllPairs">All 9 Rates</button>
+              <button type="button" class="mini-btn" id="aBtnAddMAs">MAs for Visible</button>
+              <button type="button" class="mini-btn" id="aBtnClearMAs">Clear MAs</button>
+              <label class="gap-toggle" title="Connect across any missing interior observation dates">
+                <input type="checkbox" id="aBridgeGaps" />
+                Bridge gaps
+              </label>
+            </div>
+          </div>
+
+          <div class="matrix-groups all-chart-groups" id="allMatrix"></div>
+        </div>
+
+        <div class="chart-wrap tall">
+          <canvas id="fxChartAll"></canvas>
+          <div class="empty-chart-msg" id="emptyAllMsg">Toggle any currency rate or moving average above to display it here.</div>
+        </div>
+      </div>
+
+      <div class="commentary-panel" id="allCommentary">
+        <div class="commentary-header">
+          <h3>Selected-Basket Analysis &amp; Call-to-Action</h3>
+          <span class="commentary-meta" id="allCommMeta">Awaiting data...</span>
+        </div>
+        <div class="rank-strip" id="allRankStrip"></div>
+        <div class="commentary-grid" id="allCommCards"></div>
+        <div class="cta-box">
+          <div class="cta-heading">Call-to-Action Takeaways</div>
+          <ul class="cta-list" id="allCtaList"></ul>
+          <div class="cta-disclaimer">Cross-currency rankings normalize USD/SGD and EUR/SGD quotes to an apples-to-apples SGD strength basis. Analytical context only — not financial advice.</div>
+        </div>
       </div>
     </section>
+
+    <div class="theme-divider" role="separator" aria-hidden="true">
+      <img class="div-night" src="./pix/Divider_Night.png" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-line');" />
+      <img class="div-spring" src="./pix/Divider_Spring.png" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-line');" />
+    </div>
+
+    <!-- SECTION 4: Multi-Horizon Performance Matrix -->
+    <section class="section-block" id="sec-horizons" aria-label="Multi-horizon FX performance matrix">
+      <div class="section-header">
+        <h2>Multi-Horizon Performance &amp; Trend Matrix <span class="section-tag">Short / Medium / Long</span></h2>
+        <div class="back-top-row">
+          <span class="section-desc">Compare 1D through 10Y moves, 52-week range position, and MA trend regime across all 9 pairs. Click any pair to inspect it above.</span>
+          <a class="back-top-link" href="#top" aria-label="Back to top">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+            Back to Top
+          </a>
+        </div>
+      </div>
+
+      <div class="table-panel">
+        <div class="table-toolbar">
+          <div class="section-desc" id="matrixModeNote">Showing raw quote % change (USD/SGD &amp; EUR/SGD: + means foreign currency stronger; all others: + means SGD stronger).</div>
+          <div class="mode-group" role="group" aria-label="Matrix return convention">
+            <button type="button" class="mode-btn active" data-matrix-mode="quote">Quote % Change</button>
+            <button type="button" class="mode-btn" data-matrix-mode="sgd">SGD Strength %</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="fx-matrix" id="fxMatrixTable">
+            <thead>
+              <tr class="group-row">
+                <th>&nbsp;</th>
+                <th>&nbsp;</th>
+                <th colspan="4">Short-Term</th>
+                <th colspan="3">Medium-Term</th>
+                <th colspan="3">Long-Term</th>
+                <th colspan="2">Position &amp; Trend</th>
+              </tr>
+              <tr>
+                <th>Pair &amp; Quote</th>
+                <th>Latest Rate</th>
+                <th>1D</th>
+                <th>1W</th>
+                <th>1M</th>
+                <th>3M</th>
+                <th>6M</th>
+                <th>YTD</th>
+                <th>1Y</th>
+                <th>3Y</th>
+                <th>5Y</th>
+                <th>10Y</th>
+                <th>52W Position</th>
+                <th>MA Regime</th>
+              </tr>
+            </thead>
+            <tbody id="fxMatrixBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div id="footerRendered">Date Rendered: --</div>
+      <div class="footer-right">
+        Source: Monetary Authority of Singapore end-of-day FX series (weekday updates, ~19:23 SGT).<br />
+        CNH/SGD uses MAS onshore CNY as a proxy. Analytical context only, not financial advice.
+      </div>
+    </footer>
   </main>
 
   <script>
-    const CSV_URL = "../data/history/fx_sgd_history.csv";
-    let allRows = [];
-    let activeRange = "1Y";
-    let fxChart = null;
+    const DATA_URL = "../data/history/fx_sgd_history.csv";
+    const THEME_KEY = "pf_theme_v1";
+    const MA_WINDOWS = [21, 50, 200];
 
+    // Pair metadata in display order per section rules
+    const PAIRS = [
+      {
+        key: "usd",
+        label: "USD/SGD",
+        short: "USD",
+        fullName: "US Dollar",
+        quoteDesc: "SGD per 1 USD",
+        unit: "SGD",
+        decimals: 4,
+        tooltipDecimals: 4,
+        axisDecimals: 4,
+        group: "primary",
+        axis: "left",
+        invertForSgd: true, // rising quote => USD stronger, SGD weaker
+        colors: { dark: "#f87171", light: "#dc2626" },
+        maColors: {
+          dark: { 21: "#fca5a5", 50: "#fb923c", 200: "#e879f9" },
+          light: { 21: "#f87171", 50: "#c2410c", 200: "#a21caf" },
+        },
+        headerCandidates: ["usdsgd", "usdsgdquote", "usd"],
+        transform: (v) => v,
+        isProxy: false,
+      },
+      {
+        key: "myr",
+        label: "MYR/SGD",
+        short: "MYR",
+        fullName: "Malaysian Ringgit",
+        quoteDesc: "MYR per 1 SGD",
+        unit: "MYR",
+        decimals: 4,
+        tooltipDecimals: 4,
+        axisDecimals: 2,
+        group: "primary",
+        axis: "right",
+        invertForSgd: false,
+        colors: { dark: "#38bdf8", light: "#0284c7" },
+        maColors: {
+          dark: { 21: "#7dd3fc", 50: "#2dd4bf", 200: "#818cf8" },
+          light: { 21: "#38bdf8", 50: "#0f766e", 200: "#4f46e5" },
+        },
+        headerCandidates: ["myrsgd", "myrsgdquote", "myr"],
+        // MAS raw MYR quote is SGD per 100 MYR; invert to MYR per 1 SGD
+        transform: (v) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? 100 / v : null),
+        isProxy: false,
+      },
+      // Row 2: EUR, CNH, YEN (JPY), AUD
+      {
+        key: "eur",
+        label: "EUR/SGD",
+        short: "EUR",
+        fullName: "Euro",
+        quoteDesc: "SGD per 1 EUR",
+        unit: "SGD",
+        decimals: 4,
+        tooltipDecimals: 4,
+        axisDecimals: 3,
+        group: "row2",
+        axis: "left",
+        invertForSgd: true,
+        colors: { dark: "#a78bfa", light: "#6d28d9" },
+        headerCandidates: ["eursgd", "eur"],
+        transform: (v) => v,
+        isProxy: false,
+      },
+      {
+        key: "cnh",
+        label: "CNH/SGD",
+        short: "CNH",
+        fullName: "Chinese Yuan (CNY proxy)",
+        quoteDesc: "CNH per 1 SGD · CNY proxy",
+        unit: "CNH",
+        decimals: 4,
+        tooltipDecimals: 4,
+        axisDecimals: 2,
+        group: "row2",
+        axis: "right",
+        invertForSgd: false,
+        colors: { dark: "#f472b6", light: "#be185d" },
+        headerCandidates: ["cnhpersgd", "cnypersgd", "cnh", "cny"],
+        transform: (v) => v,
+        isProxy: true,
+      },
+      {
+        key: "jpy",
+        label: "JPY/SGD (YEN)",
+        short: "JPY",
+        fullName: "Japanese Yen",
+        quoteDesc: "JPY per 1 SGD",
+        unit: "JPY",
+        decimals: 2,
+        tooltipDecimals: 4,
+        axisDecimals: 1,
+        group: "row2",
+        axis: "right",
+        invertForSgd: false,
+        colors: { dark: "#34d399", light: "#059669" },
+        headerCandidates: ["jpypersgd", "jpy", "yen"],
+        transform: (v) => v,
+        isProxy: false,
+      },
+      {
+        key: "aud",
+        label: "AUD/SGD",
+        short: "AUD",
+        fullName: "Australian Dollar",
+        quoteDesc: "AUD per 1 SGD",
+        unit: "AUD",
+        decimals: 4,
+        tooltipDecimals: 4,
+        axisDecimals: 3,
+        group: "row2",
+        axis: "left",
+        invertForSgd: false,
+        colors: { dark: "#fbbf24", light: "#b45309" },
+        headerCandidates: ["audpersgd", "aud"],
+        transform: (v) => v,
+        isProxy: false,
+      },
+      // Row 3: TWD, THB, IDR
+      {
+        key: "twd",
+        label: "TWD/SGD",
+        short: "TWD",
+        fullName: "New Taiwan Dollar",
+        quoteDesc: "TWD per 1 SGD",
+        unit: "TWD",
+        decimals: 2,
+        tooltipDecimals: 4,
+        axisDecimals: 2,
+        group: "row3",
+        axis: "right",
+        invertForSgd: false,
+        colors: { dark: "#2dd4bf", light: "#0f766e" },
+        headerCandidates: ["twdpersgd", "twd"],
+        transform: (v) => v,
+        isProxy: false,
+      },
+      {
+        key: "thb",
+        label: "THB/SGD",
+        short: "THB",
+        fullName: "Thai Baht",
+        quoteDesc: "THB per 1 SGD",
+        unit: "THB",
+        decimals: 2,
+        tooltipDecimals: 4,
+        axisDecimals: 2,
+        group: "row3",
+        axis: "right",
+        invertForSgd: false,
+        colors: { dark: "#fb923c", light: "#c2410c" },
+        headerCandidates: ["thbpersgd", "thb"],
+        transform: (v) => v,
+        isProxy: false,
+      },
+      {
+        key: "idr",
+        label: "IDR/SGD",
+        short: "IDR",
+        fullName: "Indonesian Rupiah",
+        quoteDesc: "IDR per 1 SGD",
+        unit: "IDR",
+        decimals: 0,
+        tooltipDecimals: 2,
+        axisDecimals: 0,
+        group: "row3",
+        axis: "right",
+        invertForSgd: false,
+        colors: { dark: "#a3e635", light: "#4d7c0f" },
+        headerCandidates: ["idrpersgd", "idr"],
+        transform: (v) => v,
+        isProxy: false,
+      },
+    ];
+
+    const PAIR_MAP = Object.fromEntries(PAIRS.map((p) => [p.key, p]));
+    const PRIMARY_KEYS = ["usd", "myr"];
+    const LEFT_KEYS = ["usd", "eur", "aud"];
+    const RIGHT_KEYS = ["myr", "cnh", "jpy", "twd", "thb", "idr"];
+
+    // State
+    let allRows = [];
+    let maStore = {}; // maStore[pairKey][window] = array aligned to allRows
+    let firstValidDates = {}; // firstValidDates[pairKey] = "YYYY-MM-DD"
+    let activeRange = "1Y";
+    let allScaleMode = "dual-raw"; // "dual-raw" | "indexed" | "dual-log"
+    let matrixMode = "quote"; // "quote" | "sgd"
+    let primaryBridgeGaps = false;
+    let allBridgeGaps = false;
+    let primaryChart = null;
+    let allChart = null;
+    let allChartCurrentMode = null;
+
+    // Graph 1 default: BOTH pairs + ALL MAs (MA21, MA50, MA200) ON
+    const primaryVis = {
+      usd: { spot: true, 21: true, 50: true, 200: true },
+      myr: { spot: true, 21: true, 50: true, 200: true },
+    };
+
+    // Graph 2 default: ONLY USD/SGD spot ON; all other pairs & all MAs OFF
+    const allVis = {};
+    for (const p of PAIRS) {
+      allVis[p.key] = { spot: p.key === "usd", 21: false, 50: false, 200: false };
+    }
+
+    // Theme helpers
+    function getTheme() {
+      return document.documentElement.getAttribute("data-theme") === "spring" ? "spring" : "night-emerald";
+    }
+
+    function isLight() {
+      return getTheme() === "spring";
+    }
+
+    function pairColor(pairKey, alpha = 1) {
+      const p = PAIR_MAP[pairKey];
+      const hex = isLight() ? p.colors.light : p.colors.dark;
+      if (alpha >= 1) return hex;
+      return hexToRgba(hex, alpha);
+    }
+
+    function primaryMaColor(pairKey, win) {
+      const p = PAIR_MAP[pairKey];
+      return isLight() ? p.maColors.light[win] : p.maColors.dark[win];
+    }
+
+    function hexToRgba(hex, alpha) {
+      const h = hex.replace("#", "");
+      const r = parseInt(h.slice(0, 2), 16);
+      const g = parseInt(h.slice(2, 4), 16);
+      const b = parseInt(h.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function themeChartTokens() {
+      const light = isLight();
+      return {
+        text: light ? "#1f332d" : "#e2e8f0",
+        muted: light ? "#527066" : "#94a3b8",
+        grid: light ? "rgba(31, 51, 45, 0.10)" : "rgba(148, 163, 184, 0.11)",
+        tooltipBg: light ? "rgba(255, 255, 255, 0.96)" : "rgba(15, 23, 42, 0.95)",
+        tooltipBorder: light ? "#cbe0d6" : "#334155",
+      };
+    }
+
+    function updateThemeToggleUI() {
+      const btn = document.getElementById("themeToggle");
+      const icon = document.getElementById("themeIcon");
+      const label = document.getElementById("themeLabel");
+      const light = isLight();
+      // Shows target theme toggle cleanly using emoji only (no SVG)
+      icon.textContent = light ? "🌙" : "☀️";
+      label.textContent = light ? "Night Emerald" : "Spring Pastel";
+      btn.setAttribute("aria-pressed", String(light));
+      btn.setAttribute("title", light ? "Switch to Night Emerald theme" : "Switch to Spring Pastel theme");
+    }
+
+    function setTheme(nextTheme, persist = true) {
+      const normalized = nextTheme === "spring" ? "spring" : "night-emerald";
+      document.documentElement.setAttribute("data-theme", normalized);
+      if (persist) {
+        try {
+          localStorage.setItem(THEME_KEY, normalized);
+        } catch (_) {}
+      }
+      updateThemeToggleUI();
+      if (allRows.length) {
+        updateCards();
+        buildControlMatrices();
+        renderPrimaryChart(getVisibleRows());
+        renderAllChart(getVisibleRows(), true);
+        renderMatrixTable();
+        updatePrimaryCommentary(getVisibleRows());
+        updateAllCommentary(getVisibleRows());
+      }
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      setTheme(isLight() ? "night-emerald" : "spring", true);
+    });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === THEME_KEY) {
+        setTheme(e.newValue === "spring" ? "spring" : "night-emerald", false);
+      }
+    });
+
+    updateThemeToggleUI();
+
+    // Formatting utilities
     function formatRenderedStamp() {
       const now = new Date();
       return now.toLocaleString("en-SG", {
+        timeZone: "Asia/Singapore",
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
@@ -306,32 +1942,65 @@
         minute: "2-digit",
         second: "2-digit",
         hour12: false,
+      }) + " SGT";
+    }
+
+    function fmtNum(val, decimals) {
+      if (val === null || val === undefined || !Number.isFinite(val)) return "--";
+      return val.toLocaleString("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
       });
     }
 
-    function showDebug(msg) {
-      const errEl = document.getElementById("errorBanner");
-      errEl.style.display = "block";
-      errEl.textContent = msg;
+    function fmtRate(val, pairKey, useTooltip = false) {
+      const p = PAIR_MAP[pairKey];
+      const d = useTooltip ? p.tooltipDecimals : p.decimals;
+      return `${fmtNum(val, d)} ${p.unit}`;
     }
 
+    function fmtPct(val, showSign = true, decimals = 2) {
+      if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+      const sign = showSign && val > 0 ? "+" : "";
+      return `${sign}${val.toFixed(decimals)}%`;
+    }
+
+    function pctClass(val) {
+      if (val === null || val === undefined || !Number.isFinite(val) || Math.abs(val) < 0.005) return "val-flat";
+      return val > 0 ? "val-pos" : "val-neg";
+    }
+
+    function sgdPctFromQuote(startVal, endVal, invertForSgd) {
+      if (!Number.isFinite(startVal) || !Number.isFinite(endVal) || startVal <= 0 || endVal <= 0) return null;
+      return invertForSgd
+        ? (startVal / endVal - 1) * 100
+        : (endVal / startVal - 1) * 100;
+    }
+
+    function showSafeError(msg) {
+      const el = document.getElementById("errorBanner");
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+
+    // CSV parsing
     function splitCSVLine(line) {
-      const result = [];
-      let current = "";
-      let inQuotes = false;
+      const out = [];
+      let cur = "";
+      let inQ = false;
       for (let i = 0; i < line.length; i++) {
         const ch = line[i];
         if (ch === '"') {
-          inQuotes = !inQuotes;
-        } else if (ch === "," && !inQuotes) {
-          result.push(current.trim());
-          current = "";
+          inQ = !inQ;
+        } else if (ch === "," && !inQ) {
+          out.push(cur.trim());
+          cur = "";
         } else {
-          current += ch;
+          cur += ch;
         }
       }
-      result.push(current.trim());
-      return result;
+      out.push(cur.trim());
+      return out;
     }
 
     function toNum(val) {
@@ -348,68 +2017,130 @@
       return Number.isFinite(n) ? n : null;
     }
 
-    // CSV MYRSGD is quoted per 100 MYR (e.g., 31.08 SGD per 100 MYR).
-    // Convert to MYR per 1 SGD: 100 / MYRSGD.
-    function toMyrPerSgd(rawMyrSgd) {
-      if (typeof rawMyrSgd !== "number" || !Number.isFinite(rawMyrSgd) || rawMyrSgd <= 0) {
-        return null;
-      }
-      return 100 / rawMyrSgd;
-    }
-
-    function parseCSV(text) {
+    function parseFXData(text) {
       const lines = text
         .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0);
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
       if (lines.length < 2) return [];
 
       const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^"|"$/g, "").trim());
       const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-      const findIdx = (candidates) => {
+      const findIdx = (cands) => {
         for (let i = 0; i < headers.length; i++) {
-          if (candidates.includes(norm(headers[i]))) return i;
+          if (cands.includes(norm(headers[i]))) return i;
         }
         return -1;
       };
 
       const dateIdx = findIdx(["date", "observationdate", "endofday", "tradedate"]);
-      const usdIdx = findIdx(["usdsgd", "usdsgdquote", "usd"]);
-      const myrIdx = findIdx(["myrsgd", "myrsgdquote", "myr"]);
+      const colMap = {};
+      for (const p of PAIRS) {
+        colMap[p.key] = findIdx(p.headerCandidates);
+      }
 
       const rows = [];
       for (let i = 1; i < lines.length; i++) {
         const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
-        const dIdx = dateIdx !== -1 ? dateIdx : 0;
-        const dateStr = cols[dIdx] || "";
-        if (!dateStr) continue;
+        const dateStr = cols[dateIdx !== -1 ? dateIdx : 0] || "";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) continue;
 
-        const usdSgd = usdIdx !== -1 ? toNum(cols[usdIdx]) : null;
-        const rawMyrSgd = myrIdx !== -1 ? toNum(cols[myrIdx]) : null;
-        const myrPerSgd = toMyrPerSgd(rawMyrSgd);
-
-        rows.push({
-          date: dateStr,
-          usdSgd,
-          myrPerSgd,
-        });
+        const row = { date: dateStr };
+        for (const p of PAIRS) {
+          const idx = colMap[p.key];
+          const raw = idx !== -1 ? toNum(cols[idx]) : null;
+          row[p.key] = raw === null ? null : p.transform(raw);
+        }
+        rows.push(row);
       }
 
+      // Source history can be descending; always sort ascending chronologically
       rows.sort((a, b) => a.date.localeCompare(b.date));
       return rows;
     }
 
-    function getLatestAndPrevious(rows, key) {
+    // Compute rolling simple moving averages over full non-null chronological history
+    function computeAllMAs(rows) {
+      maStore = {};
+      firstValidDates = {};
+      for (const p of PAIRS) {
+        const key = p.key;
+        maStore[key] = {};
+        for (const w of MA_WINDOWS) {
+          const arr = new Array(rows.length).fill(null);
+          const buf = [];
+          let sum = 0;
+          for (let i = 0; i < rows.length; i++) {
+            const v = rows[i][key];
+            if (typeof v === "number" && Number.isFinite(v)) {
+              if (!firstValidDates[key]) firstValidDates[key] = rows[i].date;
+              buf.push(v);
+              sum += v;
+              if (buf.length > w) {
+                sum -= buf.shift();
+              }
+              if (buf.length === w) {
+                arr[i] = sum / w;
+              }
+            } else {
+              arr[i] = null;
+            }
+          }
+          maStore[key][w] = arr;
+        }
+      }
+    }
+
+    // Date slicing & lookup helpers
+    function addUTCDateOffset(dateStr, range) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      if (range === "1W") dt.setUTCDate(dt.getUTCDate() - 7);
+      else if (range === "2W") dt.setUTCDate(dt.getUTCDate() - 14);
+      else if (range === "1M") dt.setUTCMonth(dt.getUTCMonth() - 1);
+      else if (range === "3M") dt.setUTCMonth(dt.getUTCMonth() - 3);
+      else if (range === "6M") dt.setUTCMonth(dt.getUTCMonth() - 6);
+      else if (range === "YTD") return `${y - 1}-12-31`;
+      else if (range === "1Y") dt.setUTCFullYear(dt.getUTCFullYear() - 1);
+      else if (range === "2Y") dt.setUTCFullYear(dt.getUTCFullYear() - 2);
+      else if (range === "3Y") dt.setUTCFullYear(dt.getUTCFullYear() - 3);
+      else if (range === "5Y") dt.setUTCFullYear(dt.getUTCFullYear() - 5);
+      else if (range === "10Y") dt.setUTCFullYear(dt.getUTCFullYear() - 10);
+      else if (range === "15Y") dt.setUTCFullYear(dt.getUTCFullYear() - 15);
+      else if (range === "20Y") dt.setUTCFullYear(dt.getUTCFullYear() - 20);
+      else if (range === "30Y") dt.setUTCFullYear(dt.getUTCFullYear() - 30);
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function getVisibleSlice(range) {
+      if (!allRows.length || range === "ALL") {
+        return { startIdx: 0, rows: allRows };
+      }
+      const lastDate = allRows[allRows.length - 1].date;
+      const cutoff = addUTCDateOffset(lastDate, range);
+      let startIdx = 0;
+      for (let i = 0; i < allRows.length; i++) {
+        if (allRows[i].date >= cutoff) {
+          startIdx = i;
+          break;
+        }
+      }
+      return { startIdx, rows: allRows.slice(startIdx) };
+    }
+
+    function getVisibleRows() {
+      return getVisibleSlice(activeRange);
+    }
+
+    function getLatestAndPrev(pairKey) {
       let latest = null;
       let prev = null;
-      for (let i = rows.length - 1; i >= 0; i--) {
-        const val = rows[i][key];
-        if (typeof val === "number" && Number.isFinite(val)) {
-          if (!latest) {
-            latest = { value: val, date: rows[i].date };
-          } else if (!prev) {
-            prev = { value: val, date: rows[i].date };
+      for (let i = allRows.length - 1; i >= 0; i--) {
+        const v = allRows[i][pairKey];
+        if (typeof v === "number" && Number.isFinite(v)) {
+          if (!latest) latest = { idx: i, date: allRows[i].date, value: v };
+          else if (!prev) {
+            prev = { idx: i, date: allRows[i].date, value: v };
             break;
           }
         }
@@ -417,237 +2148,1181 @@
       return { latest, prev };
     }
 
-    function updateCards(rows) {
-      const pairs = [
-        { key: "usdSgd", prefix: "usd", unit: "SGD", decimals: 4 },
-        { key: "myrPerSgd", prefix: "myr", unit: "MYR", decimals: 4 },
-      ];
-
-      for (const { key, prefix, unit, decimals } of pairs) {
-        const valEl = document.getElementById(`val-${prefix}`);
-        const chgEl = document.getElementById(`chg-${prefix}`);
-        const prevEl = document.getElementById(`prev-${prefix}`);
-
-        const { latest, prev } = getLatestAndPrevious(rows, key);
-        chgEl.classList.remove("pos", "neg");
-
-        if (!latest) {
-          valEl.textContent = "--";
-          chgEl.textContent = "--";
-          prevEl.textContent = "Latest: -- \u00b7 vs prev: --";
-          continue;
+    function getHorizonReturn(pairKey, horizon) {
+      const { latest } = getLatestAndPrev(pairKey);
+      if (!latest) return null;
+      const cutoff = addUTCDateOffset(latest.date, horizon);
+      let baseVal = null;
+      let baseDate = null;
+      for (let i = latest.idx; i >= 0; i--) {
+        if (allRows[i].date <= cutoff) {
+          const v = allRows[i][pairKey];
+          if (typeof v === "number" && Number.isFinite(v)) {
+            baseVal = v;
+            baseDate = allRows[i].date;
+            break;
+          }
         }
-
-        valEl.textContent = `${latest.value.toFixed(decimals)} ${unit}`;
-
-        if (!prev || prev.value === 0) {
-          chgEl.textContent = "N/A";
-          prevEl.textContent = `Latest: ${latest.date} \u00b7 vs prev: --`;
-          continue;
-        }
-
-        const pctChange = ((latest.value - prev.value) / Math.abs(prev.value)) * 100;
-        const sign = pctChange > 0 ? "+" : "";
-        chgEl.textContent = `${sign}${pctChange.toFixed(2)}%`;
-
-        if (pctChange > 0) {
-          chgEl.classList.add("pos");
-        } else if (pctChange < 0) {
-          chgEl.classList.add("neg");
-        }
-
-        prevEl.textContent = `Latest: ${latest.date} \u00b7 vs ${prev.date}: ${prev.value.toFixed(decimals)} ${unit}`;
       }
+      if (baseVal === null || baseVal <= 0) return null;
+      return {
+        baseDate,
+        baseVal,
+        quotePct: ((latest.value - baseVal) / baseVal) * 100,
+        sgdPct: sgdPctFromQuote(baseVal, latest.value, PAIR_MAP[pairKey].invertForSgd),
+      };
     }
 
-    function filterByRange(rows, range) {
-      if (!rows.length || range === "ALL") return rows;
+    function getMARegime(pairKey) {
+      const { latest } = getLatestAndPrev(pairKey);
+      if (!latest) return { label: "—", cls: "", desc: "No data", cross: null, ma21: null, ma50: null, ma200: null };
+      const i = latest.idx;
+      const spot = latest.value;
+      const ma21 = maStore[pairKey][21][i];
+      const ma50 = maStore[pairKey][50][i];
+      const ma200 = maStore[pairKey][200][i];
 
-      const latestDateStr = rows[rows.length - 1].date;
-      const parts = latestDateStr.split("-").map(Number);
-      if (parts.length !== 3 || parts.some(Number.isNaN)) return rows;
+      // Search last 60 valid observations for MA21/MA50 early-warning crossover
+      let lastCross = null;
+      const startScan = Math.max(1, i - 60);
+      for (let k = i; k >= startScan; k--) {
+        const p21 = maStore[pairKey][21][k - 1];
+        const p50 = maStore[pairKey][50][k - 1];
+        const c21 = maStore[pairKey][21][k];
+        const c50 = maStore[pairKey][50][k];
+        if (p21 !== null && p50 !== null && c21 !== null && c50 !== null) {
+          const prevD = p21 - p50;
+          const curD = c21 - c50;
+          if (prevD * curD <= 0 && prevD !== curD) {
+            lastCross = { date: allRows[k].date, dir: curD > 0 ? "UP" : "DN" };
+            break;
+          }
+        }
+      }
 
-      const cutoff = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
-      if (range === "1W") cutoff.setUTCDate(cutoff.getUTCDate() - 7);
-      else if (range === "2W") cutoff.setUTCDate(cutoff.getUTCDate() - 14);
-      else if (range === "1M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 1);
-      else if (range === "3M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 3);
-      else if (range === "6M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 6);
-      else if (range === "1Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
-      else if (range === "2Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
-      else if (range === "5Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
-      else if (range === "10Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
-      else if (range === "15Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 15);
-      else if (range === "20Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 20);
-      else if (range === "30Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 30);
+      if (ma21 === null || ma50 === null || ma200 === null) {
+        return { label: "Short Hist", cls: "", desc: "Insufficient history for MA200", cross: lastCross, ma21, ma50, ma200, spot };
+      }
 
-      const cutoffStr = cutoff.toISOString().slice(0, 10);
-      const filtered = rows.filter((r) => r.date >= cutoffStr);
-      return filtered.length ? filtered : rows;
+      let label = "Mixed";
+      let cls = "";
+      if (spot >= ma21 && ma21 > ma50 && ma50 > ma200) {
+        label = "Bullish";
+        cls = "bull";
+      } else if (spot <= ma21 && ma21 < ma50 && ma50 < ma200) {
+        label = "Bearish";
+        cls = "bear";
+      } else if (ma21 > ma50 && ma50 > ma200) {
+        label = "Bull Trend";
+        cls = "bull";
+      } else if (ma21 < ma50 && ma50 < ma200) {
+        label = "Bear Trend";
+        cls = "bear";
+      } else if (ma21 > ma50 && ma50 <= ma200) {
+        label = "Early ↑";
+        cls = "early-up";
+      } else if (ma21 < ma50 && ma50 >= ma200) {
+        label = "Early ↓";
+        cls = "early-dn";
+      }
+
+      const p = PAIR_MAP[pairKey];
+      const desc = `Spot ${fmtNum(spot, p.decimals)} · MA21 ${fmtNum(ma21, p.decimals)} · MA50 ${fmtNum(ma50, p.decimals)} · MA200 ${fmtNum(ma200, p.decimals)}`;
+      return { label, cls, desc, cross: lastCross, ma21, ma50, ma200, spot };
     }
 
-    function renderChart(rows) {
-      if (typeof Chart === "undefined") {
-        showDebug("Chart.js failed to load (Chart is undefined).");
-        return;
+    function computeWindowStats(pairKey, slice) {
+      const { startIdx, rows } = slice;
+      let startVal = null, startDate = null;
+      let endVal = null, endDate = null;
+      let lowVal = Infinity, lowDate = null;
+      let highVal = -Infinity, highDate = null;
+      let count = 0;
+      const logReturns = [];
+      let prevDaily = null;
+
+      for (let i = 0; i < rows.length; i++) {
+        const v = rows[i][pairKey];
+        if (typeof v !== "number" || !Number.isFinite(v)) continue;
+        if (startVal === null) {
+          startVal = v;
+          startDate = rows[i].date;
+        }
+        endVal = v;
+        endDate = rows[i].date;
+        if (v < lowVal) { lowVal = v; lowDate = rows[i].date; }
+        if (v > highVal) { highVal = v; highDate = rows[i].date; }
+        count++;
+        if (prevDaily !== null && rows[i].date >= "2003-01-02") {
+          logReturns.push(Math.log(v / prevDaily));
+        }
+        prevDaily = v;
       }
 
-      const labels = rows.map((r) => r.date);
-      const datasets = [
-        {
-          label: "MYR/SGD (MYR per 1 SGD)",
-          data: rows.map((r) => r.myrPerSgd),
-          yAxisID: "yMyr",
-          borderColor: "#38bdf8",
-          backgroundColor: "#38bdf8",
-          borderWidth: 2,
-          pointRadius: rows.length <= 7 ? 4 : 0,
-          pointHoverRadius: 5,
-          tension: 0.15,
-          spanGaps: false,
-        },
-        {
-          label: "USD/SGD (SGD per 1 USD)",
-          data: rows.map((r) => r.usdSgd),
-          yAxisID: "yUsd",
-          borderColor: "#f87171",
-          backgroundColor: "#f87171",
-          borderWidth: 2,
-          pointRadius: rows.length <= 7 ? 4 : 0,
-          pointHoverRadius: 5,
-          tension: 0.15,
-          spanGaps: false,
-        },
-      ];
+      if (count === 0) return null;
 
-      if (fxChart) {
-        fxChart.data.labels = labels;
-        fxChart.data.datasets = datasets;
-        fxChart.update();
-        return;
+      const quotePct = ((endVal - startVal) / startVal) * 100;
+      const sgdPct = sgdPctFromQuote(startVal, endVal, PAIR_MAP[pairKey].invertForSgd);
+      const span = highVal - lowVal;
+      const posPct = span > 0 ? ((endVal - lowVal) / span) * 100 : 50;
+
+      // Annualized volatility on daily observations only (>= 20 returns)
+      let annVol = null;
+      if (logReturns.length >= 20) {
+        const mean = logReturns.reduce((a, b) => a + b, 0) / logReturns.length;
+        const variance = logReturns.reduce((a, b) => a + (b - mean) ** 2, 0) / (logReturns.length - 1);
+        annVol = Math.sqrt(variance) * Math.sqrt(252) * 100;
       }
 
-      const ctx = document.getElementById("fxChart").getContext("2d");
-      fxChart = new Chart(ctx, {
-        type: "line",
-        data: { labels, datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: {
-            mode: "index",
-            intersect: false,
-          },
-          plugins: {
-            legend: {
-              labels: {
-                color: "#e2e8f0",
-                usePointStyle: true,
-                boxWidth: 10,
-              },
-            },
-            tooltip: {
-              callbacks: {
-                label: (item) => {
-                  const v = item.parsed.y;
-                  if (v === null || v === undefined) return `${item.dataset.label}: --`;
-                  const suffix = item.dataset.yAxisID === "yMyr" ? " MYR" : " SGD";
-                  return `${item.dataset.label}: ${v.toFixed(4)}${suffix}`;
-                },
-              },
-            },
-          },
-          scales: {
-            x: {
-              ticks: {
-                color: "#94a3b8",
-                maxTicksLimit: 10,
-              },
-              grid: {
-                color: "rgba(148, 163, 184, 0.1)",
-              },
-            },
-            yMyr: {
-              type: "linear",
-              display: true,
-              position: "left",
-              grace: "5%",
-              title: {
-                display: true,
-                text: "MYR / 1 SGD",
-                color: "#38bdf8",
-                font: { weight: "600" },
-              },
-              ticks: {
-                color: "#38bdf8",
-                callback: (value) => `${Number(value).toFixed(2)}`,
-              },
-              grid: {
-                color: "rgba(148, 163, 184, 0.1)",
-              },
-            },
-            yUsd: {
-              type: "linear",
-              display: true,
-              position: "right",
-              grace: "5%",
-              title: {
-                display: true,
-                text: "USD / SGD",
-                color: "#f87171",
-                font: { weight: "600" },
-              },
-              ticks: {
-                color: "#f87171",
-                callback: (value) => `${Number(value).toFixed(4)}`,
-              },
-              grid: {
-                drawOnChartArea: false,
-              },
-            },
-          },
-        },
+      return {
+        pairKey,
+        startIdx,
+        windowStart: rows[0].date,
+        startDate,
+        startVal,
+        endDate,
+        endVal,
+        lowDate,
+        lowVal,
+        highDate,
+        highVal,
+        count,
+        quotePct,
+        sgdPct,
+        posPct,
+        annVol,
+        startedLate: startDate > rows[0].date,
+        regime: getMARegime(pairKey),
+      };
+    }
+
+    // Build Section 1 KPI Cards
+    function renderCardHTML(pair, isPrimary) {
+      const { latest, prev } = getLatestAndPrev(pair.key);
+      const m1 = getHorizonReturn(pair.key, "1M");
+      const y1 = getHorizonReturn(pair.key, "1Y");
+      const reg = getMARegime(pair.key);
+      const color = pairColor(pair.key);
+
+      let valText = "--";
+      let deltaText = "--";
+      let deltaCls = "stat-delta";
+      let subText = "Latest: -- · vs prev: --";
+
+      if (latest) {
+        valText = fmtRate(latest.value, pair.key, false);
+        if (prev && prev.value > 0) {
+          const pct = ((latest.value - prev.value) / Math.abs(prev.value)) * 100;
+          deltaText = fmtPct(pct, true, 2);
+          if (pct > 0.004) deltaCls += " pos";
+          else if (pct < -0.004) deltaCls += " neg";
+          subText = `Latest: ${latest.date} · vs ${prev.date}: ${fmtRate(prev.value, pair.key, false)}`;
+        } else {
+          deltaText = "N/A";
+          subText = `Latest: ${latest.date} · vs prev: --`;
+        }
+      }
+
+      const dirText = pair.invertForSgd ? `↑ ${pair.short} stronger` : "↑ SGD stronger";
+      const proxyTag = pair.isProxy ? `<span class="proxy-badge" title="MAS onshore CNY series used as proxy for offshore CNH">CNY proxy</span>` : "";
+
+      const m1Cls = m1 ? (m1.quotePct > 0.004 ? "mini-pos" : m1.quotePct < -0.004 ? "mini-neg" : "mini-flat") : "mini-flat";
+      const y1Cls = y1 ? (y1.quotePct > 0.004 ? "mini-pos" : y1.quotePct < -0.004 ? "mini-neg" : "mini-flat") : "mini-flat";
+
+      return `
+        <article class="stat-card ${isPrimary ? "primary" : "secondary"}" style="--card-accent:${color};">
+          <div class="stat-top">
+            <div>
+              <div class="stat-label">${pair.label} ${proxyTag}</div>
+              <span class="stat-quote">${pair.quoteDesc}</span>
+            </div>
+            <span class="dir-badge">${dirText}</span>
+          </div>
+          <div class="stat-main">
+            <div class="stat-value">${valText}</div>
+            <div class="${deltaCls}" title="Day-on-day change">${deltaText}</div>
+          </div>
+          <div class="stat-sub">${subText}</div>
+          <div class="stat-mini-row">
+            <div class="mini-horizons">
+              <span>1M: <span class="${m1Cls}">${m1 ? fmtPct(m1.quotePct, true, 2) : "—"}</span></span>
+              <span>1Y: <span class="${y1Cls}">${y1 ? fmtPct(y1.quotePct, true, 2) : "—"}</span></span>
+            </div>
+            <span class="regime-chip ${reg.cls}" title="${reg.desc}">${reg.label}</span>
+          </div>
+        </article>
+      `;
+    }
+
+    function updateCards() {
+      document.getElementById("cardsRowPrimary").innerHTML = PAIRS.filter((p) => p.group === "primary").map((p) => renderCardHTML(p, true)).join("");
+      document.getElementById("cardsRow2").innerHTML = PAIRS.filter((p) => p.group === "row2").map((p) => renderCardHTML(p, false)).join("");
+      document.getElementById("cardsRow3").innerHTML = PAIRS.filter((p) => p.group === "row3").map((p) => renderCardHTML(p, false)).join("");
+    }
+
+    // Build custom control matrices for Graph 1 & Graph 2
+    function pairCtrlRowHTML(pair, visState, scope) {
+      const st = visState[pair.key];
+      const hasAny = st.spot || st[21] || st[50] || st[200];
+      const col = pairColor(pair.key);
+      const proxyDot = pair.isProxy ? ` <span class="proxy-badge" style="font-size:0.56rem;padding:1px 4px;">CNY*</span>` : "";
+      const maBtns = MA_WINDOWS.map((w) => `
+        <button type="button" class="ma-chip ${st[w] ? "active" : ""}" data-scope="${scope}" data-pair="${pair.key}" data-field="${w}" title="Toggle ${pair.label} MA${w}">${w}</button>
+      `).join("");
+
+      return `
+        <div class="pair-ctrl-row ${hasAny ? "has-active" : ""}" style="--pair-color:${col};">
+          <button type="button" class="pair-spot-btn ${st.spot ? "active" : ""}" data-scope="${scope}" data-pair="${pair.key}" data-field="spot" title="Toggle ${pair.label} spot rate">
+            <span class="swatch"></span>
+            <span>${pair.short}${proxyDot}</span>
+          </button>
+          <div class="ma-chips">${maBtns}</div>
+        </div>
+      `;
+    }
+
+    function buildControlMatrices() {
+      // Graph 1 matrix (MYR left axis, USD right axis)
+      document.getElementById("primaryMatrix").innerHTML = `
+        <div class="axis-group-box">
+          <div class="axis-group-title"><span>Left Axis &middot; MYR per 1 SGD</span><span>MYR/SGD</span></div>
+          <div class="pair-chip-grid primary-pair-grid">
+            ${pairCtrlRowHTML(PAIR_MAP.myr, primaryVis, "primary")}
+          </div>
+        </div>
+        <div class="axis-group-box">
+          <div class="axis-group-title"><span>Right Axis &middot; SGD per 1 USD</span><span>USD/SGD</span></div>
+          <div class="pair-chip-grid primary-pair-grid">
+            ${pairCtrlRowHTML(PAIR_MAP.usd, primaryVis, "primary")}
+          </div>
+        </div>
+      `;
+
+      // Graph 2 matrix (Left: USD, EUR, AUD | Right: MYR, CNH, JPY, TWD, THB, IDR)
+      document.getElementById("allMatrix").innerHTML = `
+        <div class="axis-group-box">
+          <div class="axis-group-title"><span>Left Axis &middot; Major Currencies</span><span>USD &middot; EUR &middot; AUD</span></div>
+          <div class="pair-chip-grid">
+            ${LEFT_KEYS.map((k) => pairCtrlRowHTML(PAIR_MAP[k], allVis, "all")).join("")}
+          </div>
+        </div>
+        <div class="axis-group-box">
+          <div class="axis-group-title"><span>Right Axis &middot; Rest of Currencies</span><span>MYR &middot; CNH* &middot; JPY &middot; TWD &middot; THB &middot; IDR</span></div>
+          <div class="pair-chip-grid">
+            ${RIGHT_KEYS.map((k) => pairCtrlRowHTML(PAIR_MAP[k], allVis, "all")).join("")}
+          </div>
+        </div>
+      `;
+
+      // Update active counter for Graph 2
+      let activeCnt = 0;
+      for (const p of PAIRS) {
+        const s = allVis[p.key];
+        if (s.spot) activeCnt++;
+        for (const w of MA_WINDOWS) if (s[w]) activeCnt++;
+      }
+      document.getElementById("allActiveCount").textContent = `${activeCnt} / ${PAIRS.length * 4} series active`;
+
+      // Bind matrix click handlers
+      document.querySelectorAll("[data-scope][data-pair][data-field]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const scope = btn.dataset.scope;
+          const pairKey = btn.dataset.pair;
+          const field = btn.dataset.field;
+          const target = scope === "primary" ? primaryVis : allVis;
+          target[pairKey][field] = !target[pairKey][field];
+          buildControlMatrices();
+          const slice = getVisibleRows();
+          if (scope === "primary") {
+            renderPrimaryChart(slice);
+          } else {
+            renderAllChart(slice, false);
+            updateAllCommentary(slice);
+          }
+        });
       });
     }
 
-    function refreshView() {
-      const visibleRows = filterByRange(allRows, activeRange);
-      renderChart(visibleRows);
+    // Dash pattern definitions
+    function maDash(w) {
+      if (w === 21) return [3, 3];
+      if (w === 50) return [7, 4];
+      return [12, 4, 2, 4];
+    }
+
+    // Cadence note banner
+    function updateCadenceNotes(slice) {
+      const hasPre2003 = slice.rows.length > 0 && slice.rows[0].date < "2003-01-02";
+      const noteText = hasPre2003
+        ? "Note: Observations before 2003-01-02 are weekly (~52 per year); from 2003-01-02 onward they are daily business days. MA21, MA50 & MA200 reflect observation counts across that boundary."
+        : "";
+      for (const id of ["cadenceNotePrimary", "cadenceNoteAll"]) {
+        const el = document.getElementById(id);
+        if (noteText) {
+          el.textContent = noteText;
+          el.style.display = "block";
+        } else {
+          el.style.display = "none";
+        }
+      }
+    }
+
+    // Render Chart 1: Primary Pairs (USD/SGD & MYR/SGD)
+    function renderPrimaryChart(slice) {
+      if (typeof Chart === "undefined") {
+        showSafeError("Charting library failed to load. Please refresh the page.");
+        return;
+      }
+
+      const { startIdx, rows } = slice;
+      const labels = rows.map((r) => r.date);
+      const t = themeChartTokens();
+      const dense = rows.length > 1500;
+      const ptRadius = rows.length <= 10 ? 3.5 : 0;
+
+      const datasets = [];
+      let hasMyr = false;
+      let hasUsd = false;
+
+      for (const key of ["myr", "usd"]) {
+        const p = PAIR_MAP[key];
+        const vis = primaryVis[key];
+        const yAxisID = key === "myr" ? "yMyr" : "yUsd";
+
+        if (vis.spot) {
+          if (key === "myr") hasMyr = true;
+          else hasUsd = true;
+          datasets.push({
+            label: `${p.label} (${p.quoteDesc})`,
+            pairKey: key,
+            kind: "spot",
+            data: rows.map((r) => r[key]),
+            yAxisID,
+            borderColor: pairColor(key),
+            backgroundColor: pairColor(key),
+            borderWidth: dense ? 1.7 : 2.2,
+            pointRadius: ptRadius,
+            pointHoverRadius: 5,
+            tension: 0.12,
+            spanGaps: primaryBridgeGaps,
+            order: 1,
+          });
+        }
+
+        for (const w of MA_WINDOWS) {
+          if (vis[w]) {
+            if (key === "myr") hasMyr = true;
+            else hasUsd = true;
+            const c = primaryMaColor(key, w);
+            datasets.push({
+              label: `${p.label} MA${w}`,
+              pairKey: key,
+              kind: `ma${w}`,
+              data: maStore[key][w].slice(startIdx),
+              yAxisID,
+              borderColor: c,
+              backgroundColor: c,
+              borderWidth: dense ? 1.05 : w === 200 ? 1.65 : w === 50 ? 1.4 : 1.25,
+              borderDash: maDash(w),
+              pointRadius: 0,
+              pointHoverRadius: 3.5,
+              tension: 0.12,
+              spanGaps: primaryBridgeGaps,
+              order: 2 + MA_WINDOWS.indexOf(w),
+            });
+          }
+        }
+      }
+
+      document.getElementById("emptyPrimaryMsg").style.display = datasets.length ? "none" : "flex";
+
+      const configOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: rows.length > 1000 ? false : { duration: 150 },
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: t.tooltipBg,
+            titleColor: t.text,
+            bodyColor: t.text,
+            borderColor: t.tooltipBorder,
+            borderWidth: 1,
+            padding: 10,
+            callbacks: {
+              label: (item) => {
+                const v = item.parsed.y;
+                if (v === null || v === undefined) return `${item.dataset.label}: —`;
+                return `${item.dataset.label}: ${fmtRate(v, item.dataset.pairKey, true)}`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            ticks: { color: t.muted, maxTicksLimit: 10 },
+            grid: { color: t.grid },
+          },
+          yMyr: {
+            type: "linear",
+            display: hasMyr,
+            position: "left",
+            grace: "5%",
+            title: {
+              display: true,
+              text: "MYR / 1 SGD",
+              color: pairColor("myr"),
+              font: { weight: "700", size: 12 },
+            },
+            ticks: {
+              color: pairColor("myr"),
+              callback: (v) => fmtNum(Number(v), 2),
+            },
+            grid: { color: t.grid },
+          },
+          yUsd: {
+            type: "linear",
+            display: hasUsd,
+            position: "right",
+            grace: "5%",
+            title: {
+              display: true,
+              text: "USD / SGD (SGD per 1 USD)",
+              color: pairColor("usd"),
+              font: { weight: "700", size: 12 },
+            },
+            ticks: {
+              color: pairColor("usd"),
+              callback: (v) => fmtNum(Number(v), 4),
+            },
+            grid: { drawOnChartArea: !hasMyr, color: t.grid },
+          },
+        },
+      };
+
+      if (primaryChart) {
+        primaryChart.data.labels = labels;
+        primaryChart.data.datasets = datasets;
+        primaryChart.options = configOptions;
+        primaryChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById("fxChartPrimary").getContext("2d");
+      primaryChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: configOptions,
+      });
+    }
+
+    // Format log scale ticks cleanly
+    function formatLogTick(v) {
+      const n = Number(v);
+      if (!Number.isFinite(n) || n <= 0) return "";
+      const log = Math.log10(n);
+      const frac = Math.abs(log - Math.round(log));
+      // Show 1, 2, 5 multiples nicely
+      const scaled = n / Math.pow(10, Math.floor(log));
+      const near = (x) => Math.abs(scaled - x) < 0.08;
+      if (frac < 0.05 || near(2) || near(3) || near(5)) {
+        return n >= 100 ? fmtNum(Math.round(n), 0) : n >= 10 ? fmtNum(n, 0) : fmtNum(n, 1);
+      }
+      return "";
+    }
+
+    // Render Chart 2: All-Currency Explorer (Dynamic Dual-Axis / Indexed / Log Right)
+    function renderAllChart(slice, forceRecreate = false) {
+      if (typeof Chart === "undefined") {
+        showSafeError("Charting library failed to load. Please refresh the page.");
+        return;
+      }
+
+      const { startIdx, rows } = slice;
+      const labels = rows.map((r) => r.date);
+      const t = themeChartTokens();
+      const dense = rows.length > 1500;
+      const ptRadius = rows.length <= 10 ? 3.5 : 0;
+
+      const datasets = [];
+      let hasLeft = false;
+      let hasRight = false;
+      const rightValues = [];
+      const lateStartNotes = [];
+
+      // Precompute base values for Indexed (Start = 100) mode
+      const baseInfo = {};
+      for (const p of PAIRS) {
+        for (let i = 0; i < rows.length; i++) {
+          const v = rows[i][p.key];
+          if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+            baseInfo[p.key] = { val: v, date: rows[i].date };
+            break;
+          }
+        }
+      }
+
+      for (const p of PAIRS) {
+        const key = p.key;
+        const vis = allVis[key];
+        const anyVis = vis.spot || vis[21] || vis[50] || vis[200];
+        if (!anyVis) continue;
+
+        const base = baseInfo[key];
+        if (base && rows.length && base.date > rows[0].date) {
+          lateStartNotes.push(`${p.short} starts ${base.date}`);
+        }
+
+        const isIndexed = allScaleMode === "indexed";
+        const yAxisID = isIndexed ? "yIdx" : (p.axis === "left" ? "yLeft" : "yRight");
+        if (!isIndexed) {
+          if (p.axis === "left") hasLeft = true;
+          else hasRight = true;
+        }
+
+        const mapVal = (raw) => {
+          if (raw === null || raw === undefined || !Number.isFinite(raw)) return null;
+          if (isIndexed) {
+            return base ? (raw / base.val) * 100 : null;
+          }
+          if (p.axis === "right") rightValues.push(raw);
+          return raw;
+        };
+
+        const rawSpotArr = rows.map((r) => r[key]);
+        const proxyTag = p.isProxy ? " (CNY proxy)" : "";
+
+        if (vis.spot) {
+          datasets.push({
+            label: `${p.short}${proxyTag}`,
+            pairKey: key,
+            rawData: rawSpotArr,
+            baseDate: base ? base.date : null,
+            data: rawSpotArr.map(mapVal),
+            yAxisID,
+            borderColor: pairColor(key),
+            backgroundColor: pairColor(key),
+            borderWidth: dense ? 1.65 : 2.15,
+            pointRadius: ptRadius,
+            pointHoverRadius: 5,
+            tension: 0.12,
+            spanGaps: allBridgeGaps,
+            order: 1,
+          });
+        }
+
+        for (const w of MA_WINDOWS) {
+          if (vis[w]) {
+            const rawMa = maStore[key][w].slice(startIdx);
+            const alpha = w === 21 ? 0.78 : w === 50 ? 0.66 : 0.56;
+            datasets.push({
+              label: `${p.short}${proxyTag} MA${w}`,
+              pairKey: key,
+              rawData: rawMa,
+              baseDate: base ? base.date : null,
+              data: rawMa.map(mapVal),
+              yAxisID,
+              borderColor: pairColor(key, alpha),
+              backgroundColor: pairColor(key, alpha),
+              borderWidth: dense ? 1.0 : w === 200 ? 1.5 : 1.25,
+              borderDash: maDash(w),
+              pointRadius: 0,
+              pointHoverRadius: 3.5,
+              tension: 0.12,
+              spanGaps: allBridgeGaps,
+              order: 2 + MA_WINDOWS.indexOf(w),
+            });
+          }
+        }
+      }
+
+      document.getElementById("emptyAllMsg").style.display = datasets.length ? "none" : "flex";
+
+      // Smart axis magnitude advisory
+      const advEl = document.getElementById("scaleAdvisory");
+      const advText = document.getElementById("scaleAdvisoryText");
+      let showAdv = false;
+      let msgParts = [];
+
+      if (allScaleMode === "dual-raw" && rightValues.length > 0) {
+        let minR = Infinity, maxR = -Infinity;
+        for (const rv of rightValues) {
+          if (rv < minR) minR = rv;
+          if (rv > maxR) maxR = rv;
+        }
+        if (minR > 0 && maxR / minR > 6) {
+          showAdv = true;
+          msgParts.push(`<strong>Scale distortion detected:</strong> Selected right-axis pairs span <strong>${fmtNum(minR, minR >= 100 ? 0 : 2)}</strong> to <strong>${fmtNum(maxR, maxR >= 100 ? 0 : 2)}</strong> (${Math.round(maxR / minR)}&times; ratio), which flattens smaller-unit currencies near zero on a linear axis. Use <strong>Indexed (Start = 100)</strong> for fair % comparison or switch to <strong>Log Right Axis</strong>.`);
+        }
+      }
+
+      if (lateStartNotes.length > 0) {
+        showAdv = true;
+        msgParts.push(`<strong>Partial early history:</strong> ${lateStartNotes.join(", ")}. Earlier missing dates remain blank${allScaleMode === "indexed" ? " and each line anchors to 100 on its first available date" : ""}.`);
+      }
+
+      if (showAdv) {
+        advText.innerHTML = msgParts.join(" ");
+        advEl.style.display = "flex";
+        document.getElementById("btnSwitchIndexed").style.display = allScaleMode === "indexed" ? "none" : "inline-flex";
+        document.getElementById("btnSwitchLog").style.display = allScaleMode === "dual-log" || allScaleMode === "indexed" ? "none" : "inline-flex";
+      } else {
+        advEl.style.display = "none";
+      }
+
+      const isIndexed = allScaleMode === "indexed";
+      const scales = {
+        x: {
+          ticks: { color: t.muted, maxTicksLimit: 10 },
+          grid: { color: t.grid },
+        },
+      };
+
+      if (isIndexed) {
+        scales.yIdx = {
+          type: "linear",
+          display: datasets.length > 0,
+          position: "left",
+          grace: "5%",
+          title: {
+            display: true,
+            text: "Indexed Rate (First Valid Date = 100)",
+            color: t.text,
+            font: { weight: "700", size: 12 },
+          },
+          ticks: {
+            color: t.muted,
+            callback: (v) => fmtNum(Number(v), 1),
+          },
+          grid: { color: t.grid },
+        };
+      } else {
+        scales.yLeft = {
+          type: "linear",
+          display: hasLeft,
+          position: "left",
+          grace: "5%",
+          title: {
+            display: true,
+            text: "Majors (USD / EUR / AUD)",
+            color: t.text,
+            font: { weight: "700", size: 12 },
+          },
+          ticks: {
+            color: t.muted,
+            callback: (v) => fmtNum(Number(v), 3),
+          },
+          grid: { color: t.grid },
+        };
+        scales.yRight = {
+          type: allScaleMode === "dual-log" ? "logarithmic" : "linear",
+          display: hasRight,
+          position: "right",
+          grace: allScaleMode === "dual-log" ? undefined : "5%",
+          title: {
+            display: true,
+            text: allScaleMode === "dual-log" ? "Other Currencies (Log Scale per 1 SGD)" : "Other Currencies (per 1 SGD)",
+            color: t.text,
+            font: { weight: "700", size: 12 },
+          },
+          ticks: {
+            color: t.muted,
+            callback: (v) => {
+              if (allScaleMode === "dual-log") return formatLogTick(v);
+              const n = Number(v);
+              if (n >= 100) return fmtNum(n, 0);
+              if (n >= 10) return fmtNum(n, 1);
+              return fmtNum(n, 2);
+            },
+          },
+          grid: { drawOnChartArea: !hasLeft, color: t.grid },
+        };
+      }
+
+      const configOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: rows.length > 1000 ? false : { duration: 150 },
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: t.tooltipBg,
+            titleColor: t.text,
+            bodyColor: t.text,
+            borderColor: t.tooltipBorder,
+            borderWidth: 1,
+            padding: 10,
+            callbacks: {
+              label: (item) => {
+                const v = item.parsed.y;
+                if (v === null || v === undefined) return `${item.dataset.label}: —`;
+                if (isIndexed) {
+                  const raw = item.dataset.rawData[item.dataIndex];
+                  const pct = v - 100;
+                  return `${item.dataset.label}: ${v.toFixed(2)} (${fmtPct(pct, true, 2)}) · ${fmtRate(raw, item.dataset.pairKey, true)}`;
+                }
+                return `${item.dataset.label}: ${fmtRate(v, item.dataset.pairKey, true)}`;
+              },
+            },
+          },
+        },
+        scales,
+      };
+
+      // Recreate chart when switching scale type (linear <-> logarithmic <-> indexed)
+      if (allChart && (forceRecreate || allChartCurrentMode !== allScaleMode)) {
+        allChart.destroy();
+        allChart = null;
+      }
+
+      allChartCurrentMode = allScaleMode;
+      if (allChart) {
+        allChart.data.labels = labels;
+        allChart.data.datasets = datasets;
+        allChart.options = configOptions;
+        allChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById("fxChartAll").getContext("2d");
+      allChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: configOptions,
+      });
+    }
+
+    // Dynamic commentary generators
+    function describeSgdImpact(pairKey, quotePct) {
+      const p = PAIR_MAP[pairKey];
+      const absMove = Math.abs(quotePct);
+      if (absMove < 0.25) return `roughly flat against SGD`;
+      if (p.invertForSgd) {
+        return quotePct > 0
+          ? `${p.short} strengthened (+${quotePct.toFixed(2)}%; SGD weaker)`
+          : `${p.short} weakened (${quotePct.toFixed(2)}%; SGD stronger)`;
+      }
+      return quotePct > 0
+        ? `SGD strengthened (+${quotePct.toFixed(2)}% more ${p.short} per S$1)`
+        : `SGD weakened (${quotePct.toFixed(2)}% fewer ${p.short} per S$1)`;
+    }
+
+    function generatePairCTA(st) {
+      const p = PAIR_MAP[st.pairKey];
+      const reg = st.regime;
+      const crossNote = reg.cross
+        ? ` Recent MA21/MA50 ${reg.cross.dir === "UP" ? "upward" : "downward"} crossover on ${reg.cross.date} (contextual early-warning signal).`
+        : "";
+
+      if (p.invertForSgd) {
+        // USD/SGD & EUR/SGD (higher = foreign currency stronger, costlier to buy from SGD)
+        if (st.posPct >= 75) {
+          return `<strong>${p.label} (upper quartile, ${st.posPct.toFixed(0)}% of ${activeRange} range):</strong> Foreign currency is priced relatively rich vs SGD over this window. Avoid chasing lump-sum SGD→${p.short} conversions; consider staggering purchases or trimming/rebalancing unhedged ${p.short} gains if overweight.${crossNote}`;
+        }
+        if (st.posPct <= 25) {
+          return `<strong>${p.label} (lower quartile, ${st.posPct.toFixed(0)}% of ${activeRange} range):</strong> Relatively favorable entry zone for SGD-funded ${p.short} investments, bills, or travel needs. Phased accumulation (DCA) helps manage downside risk if momentum stays soft (${reg.label}).${crossNote}`;
+        }
+        return `<strong>${p.label} (mid-range, ${st.posPct.toFixed(0)}% of ${activeRange} range):</strong> Rate sits near the middle of its period band with ${reg.label.toLowerCase()} moving-average alignment. Maintain scheduled DCA conversions and watch for breaks toward ${fmtNum(st.lowVal, p.decimals)} (support) or ${fmtNum(st.highVal, p.decimals)} (resistance).${crossNote}`;
+      }
+
+      // MYR, CNH, JPY, AUD, TWD, THB, IDR (higher = SGD stronger, more foreign units per S$1)
+      if (st.posPct >= 75) {
+        return `<strong>${p.label} (upper quartile, ${st.posPct.toFixed(0)}% of ${activeRange} range):</strong> Strong SGD purchasing power — favorable window to lock in tranches of ${p.short} for upcoming travel, spending buffers, or ${p.short}-denominated outlays, while noting that existing ${p.short} holdings translate lower in SGD.${crossNote}`;
+      }
+      if (st.posPct <= 25) {
+        return `<strong>${p.label} (lower quartile, ${st.posPct.toFixed(0)}% of ${activeRange} range):</strong> SGD buys comparatively less ${p.short} over this period. Defer discretionary lump-sum SGD→${p.short} conversions where practical and favor smaller staggered clips; conversely, repatriating ${p.short} back into SGD yields better value here.${crossNote}`;
+      }
+      return `<strong>${p.label} (mid-range, ${st.posPct.toFixed(0)}% of ${activeRange} range):</strong> Balanced zone with ${reg.label.toLowerCase()} MA alignment. Split planned ${p.short} funding into tranches rather than timing a single print; key window markers sit at ${fmtNum(st.lowVal, p.decimals)} and ${fmtNum(st.highVal, p.decimals)} ${p.unit}.${crossNote}`;
+    }
+
+    function insightCardHTML(st) {
+      const p = PAIR_MAP[st.pairKey];
+      const reg = st.regime;
+      const col = pairColor(st.pairKey);
+      const chgCls = pctClass(st.quotePct);
+      const volText = st.annVol !== null ? `${st.annVol.toFixed(1)}% ann.` : "Short window";
+      const ma21Spread = reg.ma21 ? fmtPct(((st.endVal - reg.ma21) / reg.ma21) * 100, true, 2) : "—";
+      const ma200Spread = reg.ma200 ? fmtPct(((st.endVal - reg.ma200) / reg.ma200) * 100, true, 2) : "—";
+      const crossHtml = reg.cross
+        ? `Early-warning: <strong>MA21 crossed ${reg.cross.dir === "UP" ? "above" : "below"} MA50</strong> on ${reg.cross.date}.`
+        : reg.ma21 && reg.ma50
+          ? `MA21 is <strong>${reg.ma21 > reg.ma50 ? "above" : "below"}</strong> MA50 (no cross in last 60 obs).`
+          : `Insufficient history for MA crossover scan.`;
+
+      return `
+        <div class="insight-card" style="--card-accent:${col};">
+          <div class="insight-title-row">
+            <span class="insight-title">${p.label}${p.isProxy ? ` <span class="proxy-badge">CNY proxy</span>` : ""}</span>
+            <span class="regime-chip ${reg.cls}">${reg.label}</span>
+          </div>
+          <div>
+            Period move: <strong class="${chgCls}">${fmtPct(st.quotePct, true, 2)}</strong>
+            (${fmtNum(st.startVal, p.decimals)} &rarr; ${fmtNum(st.endVal, p.decimals)} ${p.unit}) &mdash; ${describeSgdImpact(st.pairKey, st.quotePct)}.
+          </div>
+          <div class="insight-stats-grid">
+            <div class="insight-kv"><div class="k">Period Low</div><div class="v">${fmtNum(st.lowVal, p.decimals)}</div></div>
+            <div class="insight-kv"><div class="k">Period High</div><div class="v">${fmtNum(st.highVal, p.decimals)}</div></div>
+            <div class="insight-kv"><div class="k">Volatility</div><div class="v">${volText}</div></div>
+          </div>
+          <div style="font-size:0.72rem;color:var(--muted);display:flex;justify-content:space-between;">
+            <span>Low: ${st.lowDate}</span>
+            <span><strong>${st.posPct.toFixed(0)}%</strong> of range</span>
+            <span>High: ${st.highDate}</span>
+          </div>
+          <div class="range-meter"><div class="range-meter-fill" style="width:${Math.max(2, Math.min(100, st.posPct))}%;"></div></div>
+          <div style="font-size:0.74rem;color:var(--muted);margin-top:5px;">
+            vs MA21: <strong>${ma21Spread}</strong> &middot; vs MA200: <strong>${ma200Spread}</strong><br />
+            ${crossHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function updatePrimaryCommentary(slice) {
+      if (!slice.rows.length) return;
+      const stats = PRIMARY_KEYS.map((k) => computeWindowStats(k, slice)).filter(Boolean);
+      const startD = slice.rows[0].date;
+      const endD = slice.rows[slice.rows.length - 1].date;
+      document.getElementById("primaryCommMeta").textContent = `${activeRange} window · ${startD} to ${endD} (${slice.rows.length.toLocaleString()} obs)`;
+      document.getElementById("primaryCommCards").innerHTML = stats.map(insightCardHTML).join("");
+
+      const ctas = stats.map((st) => `<li>${generatePairCTA(st)}</li>`);
+      if (stats.length === 2) {
+        const usdSt = stats[0];
+        const myrSt = stats[1];
+        const spreadNote = (usdSt.sgdPct >= 0 && myrSt.sgdPct >= 0)
+          ? `SGD strengthened against <strong>both</strong> primary currencies over ${activeRange} (USD ${fmtPct(usdSt.sgdPct, true, 2)}, MYR ${fmtPct(myrSt.sgdPct, true, 2)} on an SGD strength basis).`
+          : (usdSt.sgdPct < 0 && myrSt.sgdPct < 0)
+            ? `SGD softened against <strong>both</strong> primary currencies over ${activeRange} — foreign holdings gained in SGD translation, while funding costs edged higher.`
+            : `Divergent ${activeRange} backdrop: SGD was ${usdSt.sgdPct >= 0 ? "stronger" : "weaker"} vs USD (${fmtPct(usdSt.sgdPct, true, 2)}) and ${myrSt.sgdPct >= 0 ? "stronger" : "weaker"} vs MYR (${fmtPct(myrSt.sgdPct, true, 2)}) on a unified SGD purchasing-power basis.`;
+        ctas.push(`<li><strong>Cross-Pair Context:</strong> ${spreadNote}</li>`);
+      }
+      document.getElementById("primaryCtaList").innerHTML = ctas.join("");
+    }
+
+    function updateAllCommentary(slice) {
+      if (!slice.rows.length) return;
+      const activeKeys = PAIRS.filter((p) => {
+        const v = allVis[p.key];
+        return v.spot || v[21] || v[50] || v[200];
+      }).map((p) => p.key);
+
+      const startD = slice.rows[0].date;
+      const endD = slice.rows[slice.rows.length - 1].date;
+      document.getElementById("allCommMeta").textContent = `${activeRange} window · ${activeKeys.length} pair${activeKeys.length === 1 ? "" : "s"} selected · ${startD} to ${endD}`;
+
+      if (!activeKeys.length) {
+        document.getElementById("allRankStrip").innerHTML = "";
+        document.getElementById("allCommCards").innerHTML = `<div class="insight-card" style="grid-column:1/-1;">No currencies selected yet. Toggle any pair or moving average above to generate period analytics and call-to-action guidance.</div>`;
+        document.getElementById("allCtaList").innerHTML = `<li>Enable one or more currency series above to populate tailored commentary.</li>`;
+        return;
+      }
+
+      const stats = activeKeys.map((k) => computeWindowStats(k, slice)).filter(Boolean);
+
+      // Build unified SGD-strength ranking strip when >= 2 pairs are active
+      const rankEl = document.getElementById("allRankStrip");
+      if (stats.length >= 2) {
+        const bySgd = [...stats].sort((a, b) => b.sgdPct - a.sgdPct);
+        const best = bySgd[0];
+        const worst = bySgd[bySgd.length - 1];
+        rankEl.innerHTML = `
+          <div class="rank-pill">
+            <div class="rk-label">Strongest SGD Gain (Active Basket)</div>
+            <strong>${PAIR_MAP[best.pairKey].label}</strong>:
+            <span class="${pctClass(best.sgdPct)}">${fmtPct(best.sgdPct, true, 2)}</span> SGD strength
+            <span style="color:var(--muted);font-size:0.72rem;">(${best.startedLate ? `since ${best.startDate}` : activeRange})</span>
+          </div>
+          <div class="rank-pill">
+            <div class="rk-label">Weakest SGD / Strongest Foreign Move</div>
+            <strong>${PAIR_MAP[worst.pairKey].label}</strong>:
+            <span class="${pctClass(worst.sgdPct)}">${fmtPct(worst.sgdPct, true, 2)}</span> SGD strength
+            <span style="color:var(--muted);font-size:0.72rem;">(${worst.startedLate ? `since ${worst.startDate}` : activeRange})</span>
+          </div>
+        `;
+      } else {
+        rankEl.innerHTML = "";
+      }
+
+      document.getElementById("allCommCards").innerHTML = stats.map(insightCardHTML).join("");
+
+      const ctas = [];
+      // Highlight outliers first if many selected
+      if (stats.length > 4) {
+        const highQ = stats.filter((s) => s.posPct >= 80);
+        const lowQ = stats.filter((s) => s.posPct <= 20);
+        if (highQ.length) {
+          ctas.push(`<li><strong>Upper-Band Extremes (&ge;80% of ${activeRange} range):</strong> ${highQ.map((s) => `${PAIR_MAP[s.pairKey].short} (${s.posPct.toFixed(0)}%)`).join(", ")}. Review quote direction: favorable for outward SGD conversion on <em>per-1-SGD</em> pairs; stretched entry cost on USD/EUR.</li>`);
+        }
+        if (lowQ.length) {
+          ctas.push(`<li><strong>Lower-Band Extremes (&le;20% of ${activeRange} range):</strong> ${lowQ.map((s) => `${PAIR_MAP[s.pairKey].short} (${s.posPct.toFixed(0)}%)`).join(", ")}. More attractive entry on USD/EUR; weaker SGD buying power on <em>per-1-SGD</em> pairs.</li>`);
+        }
+        const recentCrosses = stats.filter((s) => s.regime.cross);
+        if (recentCrosses.length) {
+          ctas.push(`<li><strong>Recent MA21/MA50 Early-Warning Crosses (last 60 obs):</strong> ${recentCrosses.map((s) => `${PAIR_MAP[s.pairKey].short} ${s.regime.cross.dir === "UP" ? "↑" : "↓"} (${s.regime.cross.date})`).join(" · ")}.</li>`);
+        }
+        const cnhIncluded = stats.some((s) => s.pairKey === "cnh");
+        if (cnhIncluded) {
+          ctas.push(`<li><strong>Proxy Reminder:</strong> Offshore CNH estimates use MAS onshore CNY closing rates; verify executable bank/broker spreads before large transfers.</li>`);
+        }
+        if (!ctas.length) {
+          ctas.push(...stats.slice(0, 3).map((s) => `<li>${generatePairCTA(s)}</li>`));
+        }
+      } else {
+        ctas.push(...stats.map((s) => `<li>${generatePairCTA(s)}</li>`));
+      }
+
+      if (allScaleMode === "dual-raw" && stats.filter((s) => PAIR_MAP[s.pairKey].axis === "right").length >= 2) {
+        ctas.push(`<li><strong>Viewing Tip:</strong> Switch the explorer above to <strong>Indexed (Start = 100)</strong> whenever comparing two or more right-axis currencies of different nominal sizes (e.g., MYR vs JPY/IDR).</li>`);
+      }
+
+      document.getElementById("allCtaList").innerHTML = ctas.join("");
+    }
+
+    // Section 4: Multi-Horizon Matrix Table
+    function renderMatrixTable() {
+      const tbody = document.getElementById("fxMatrixBody");
+      const horizons = ["1W", "1M", "3M", "6M", "YTD", "1Y", "3Y", "5Y", "10Y"];
+      const groups = [
+        { key: "primary", label: "Primary Interest Pairs" },
+        { key: "row2", label: "Major & Tier-2 Currencies (EUR · CNH · JPY / YEN · AUD)" },
+        { key: "row3", label: "Regional Asian Currencies (TWD · THB · IDR)" },
+      ];
+
+      document.getElementById("matrixModeNote").textContent =
+        matrixMode === "sgd"
+          ? "Showing SGD Strength % (+ means SGD strengthened / buys more of that foreign currency across ALL rows)."
+          : "Showing raw quote % change (USD/SGD & EUR/SGD: + means foreign currency stronger; all others: + means SGD stronger).";
+
+      const rowsHtml = [];
+      for (const grp of groups) {
+        rowsHtml.push(`<tr class="group-divider"><td colspan="14">${grp.label}</td></tr>`);
+        for (const p of PAIRS.filter((x) => x.group === grp.key)) {
+          const { latest, prev } = getLatestAndPrev(p.key);
+          const col = pairColor(p.key);
+          const d1Quote = latest && prev && prev.value > 0 ? ((latest.value - prev.value) / prev.value) * 100 : null;
+          const d1Sgd = latest && prev ? sgdPctFromQuote(prev.value, latest.value, p.invertForSgd) : null;
+          const d1Val = matrixMode === "sgd" ? d1Sgd : d1Quote;
+
+          const cells = horizons.map((h) => {
+            const res = getHorizonReturn(p.key, h);
+            if (!res) return `<td class="val-flat">—</td>`;
+            const v = matrixMode === "sgd" ? res.sgdPct : res.quotePct;
+            return `<td class="${pctClass(v)}" title="Base ${res.baseDate}: ${fmtRate(res.baseVal, p.key, true)}">${fmtPct(v, true, 2)}</td>`;
+          }).join("");
+
+          // 52W range position
+          const slice1Y = getVisibleSlice("1Y");
+          const st1Y = slice1Y.rows.length ? computeWindowStats(p.key, slice1Y) : null;
+          const pos52Html = st1Y
+            ? `<div class="pos52-wrap" title="52W Low: ${fmtNum(st1Y.lowVal, p.decimals)} (${st1Y.lowDate}) · High: ${fmtNum(st1Y.highVal, p.decimals)} (${st1Y.highDate})">
+                 <div class="pos52-bar"><div class="pos52-dot" style="left:${Math.max(4, Math.min(96, st1Y.posPct))}%;background:${col};"></div></div>
+                 <span>${st1Y.posPct.toFixed(0)}%</span>
+               </div>`
+            : "—";
+
+          const reg = getMARegime(p.key);
+          const proxyTag = p.isProxy ? ` <span class="proxy-badge" style="font-size:0.55rem;padding:1px 4px;">CNY*</span>` : "";
+
+          rowsHtml.push(`
+            <tr>
+              <td>
+                <button type="button" class="matrix-pair-btn" data-inspect-pair="${p.key}" title="Inspect ${p.label} in All-Currency Explorer">
+                  <span class="matrix-pair-dot" style="background:${col};"></span>
+                  <span>${p.label}${proxyTag}</span>
+                </button>
+                <span class="matrix-pair-sub">${p.quoteDesc}</span>
+              </td>
+              <td style="font-weight:700;">${latest ? fmtRate(latest.value, p.key, false) : "--"}</td>
+              <td class="${pctClass(d1Val)}">${fmtPct(d1Val, true, 2)}</td>
+              ${cells}
+              <td>${pos52Html}</td>
+              <td><span class="regime-chip ${reg.cls}" title="${reg.desc}">${reg.label}</span></td>
+            </tr>
+          `);
+        }
+      }
+
+      tbody.innerHTML = rowsHtml.join("");
+
+      // Click-to-inspect in Graph 2
+      tbody.querySelectorAll("[data-inspect-pair]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.inspectPair;
+          allVis[k].spot = true;
+          buildControlMatrices();
+          const slice = getVisibleRows();
+          renderAllChart(slice, false);
+          updateAllCommentary(slice);
+          document.getElementById("sec-all-chart").scrollIntoView({ behavior: "smooth" });
+        });
+      });
+    }
+
+    // Master view refresh
+    function refreshAllTimeframedViews() {
+      const slice = getVisibleRows();
+      document.getElementById("activeWindowBadge").textContent = `Window: ${activeRange} · ${slice.rows.length.toLocaleString()} obs`;
+      updateCadenceNotes(slice);
+      renderPrimaryChart(slice);
+      renderAllChart(slice, false);
+      updatePrimaryCommentary(slice);
+      updateAllCommentary(slice);
+    }
+
+    function syncRangeButtons() {
+      document.querySelectorAll(".range-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.range === activeRange);
+      });
     }
 
     document.querySelectorAll(".range-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".range-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
         activeRange = btn.dataset.range;
-        refreshView();
+        syncRangeButtons();
+        refreshAllTimeframedViews();
       });
     });
 
+    // Primary chart preset buttons
+    document.getElementById("pBtnAll").addEventListener("click", () => {
+      for (const k of PRIMARY_KEYS) primaryVis[k] = { spot: true, 21: true, 50: true, 200: true };
+      buildControlMatrices();
+      renderPrimaryChart(getVisibleRows());
+    });
+
+    document.getElementById("pBtnRatesOnly").addEventListener("click", () => {
+      for (const k of PRIMARY_KEYS) primaryVis[k] = { spot: true, 21: false, 50: false, 200: false };
+      buildControlMatrices();
+      renderPrimaryChart(getVisibleRows());
+    });
+
+    document.getElementById("pBtnNoMA21").addEventListener("click", () => {
+      for (const k of PRIMARY_KEYS) primaryVis[k][21] = false;
+      buildControlMatrices();
+      renderPrimaryChart(getVisibleRows());
+    });
+
+    document.getElementById("pBridgeGaps").addEventListener("change", (e) => {
+      primaryBridgeGaps = e.target.checked;
+      renderPrimaryChart(getVisibleRows());
+    });
+
+    // All-Currency chart preset buttons & scale toggles
+    function setScaleMode(mode) {
+      allScaleMode = mode;
+      document.querySelectorAll("[data-scale-mode]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.scaleMode === mode);
+      });
+      renderAllChart(getVisibleRows(), true);
+      updateAllCommentary(getVisibleRows());
+    }
+
+    document.querySelectorAll("[data-scale-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => setScaleMode(btn.dataset.scaleMode));
+    });
+
+    document.getElementById("btnSwitchIndexed").addEventListener("click", () => setScaleMode("indexed"));
+    document.getElementById("btnSwitchLog").addEventListener("click", () => setScaleMode("dual-log"));
+
+    document.getElementById("aBtnReset").addEventListener("click", () => {
+      for (const p of PAIRS) allVis[p.key] = { spot: p.key === "usd", 21: false, 50: false, 200: false };
+      buildControlMatrices();
+      renderAllChart(getVisibleRows(), false);
+      updateAllCommentary(getVisibleRows());
+    });
+
+    document.getElementById("aBtnMajors").addEventListener("click", () => {
+      for (const p of PAIRS) allVis[p.key] = { spot: LEFT_KEYS.includes(p.key), 21: false, 50: false, 200: false };
+      buildControlMatrices();
+      renderAllChart(getVisibleRows(), false);
+      updateAllCommentary(getVisibleRows());
+    });
+
+    document.getElementById("aBtnRight").addEventListener("click", () => {
+      for (const p of PAIRS) allVis[p.key] = { spot: RIGHT_KEYS.includes(p.key), 21: false, 50: false, 200: false };
+      buildControlMatrices();
+      renderAllChart(getVisibleRows(), false);
+      updateAllCommentary(getVisibleRows());
+    });
+
+    document.getElementById("aBtnAllPairs").addEventListener("click", () => {
+      for (const p of PAIRS) allVis[p.key] = { spot: true, 21: false, 50: false, 200: false };
+      buildControlMatrices();
+      renderAllChart(getVisibleRows(), false);
+      updateAllCommentary(getVisibleRows());
+    });
+
+    document.getElementById("aBtnAddMAs").addEventListener("click", () => {
+      for (const p of PAIRS) {
+        if (allVis[p.key].spot) {
+          allVis[p.key][21] = true;
+          allVis[p.key][50] = true;
+          allVis[p.key][200] = true;
+        }
+      }
+      buildControlMatrices();
+      renderAllChart(getVisibleRows(), false);
+      updateAllCommentary(getVisibleRows());
+    });
+
+    document.getElementById("aBtnClearMAs").addEventListener("click", () => {
+      for (const p of PAIRS) {
+        allVis[p.key][21] = false;
+        allVis[p.key][50] = false;
+        allVis[p.key][200] = false;
+      }
+      buildControlMatrices();
+      renderAllChart(getVisibleRows(), false);
+      updateAllCommentary(getVisibleRows());
+    });
+
+    document.getElementById("aBridgeGaps").addEventListener("change", (e) => {
+      allBridgeGaps = e.target.checked;
+      renderAllChart(getVisibleRows(), false);
+    });
+
+    // Multi-horizon matrix mode toggle
+    document.querySelectorAll("[data-matrix-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        matrixMode = btn.dataset.matrixMode;
+        document.querySelectorAll("[data-matrix-mode]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.matrixMode === matrixMode);
+        });
+        renderMatrixTable();
+      });
+    });
+
+    // Bootstrap
     async function init() {
       const metaEl = document.getElementById("metaInfo");
+      const footerEl = document.getElementById("footerRendered");
       const stamp = formatRenderedStamp();
-      metaEl.textContent = `Rendered: ${stamp} | Loading FX history...`;
+      footerEl.textContent = `Date Rendered: ${stamp}`;
+      metaEl.textContent = "Loading exchange-rate history...";
 
       try {
-        const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${CSV_URL}`);
+        const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
-        allRows = parseCSV(text);
+        allRows = parseFXData(text);
+        if (!allRows.length) throw new Error("Empty dataset");
 
-        if (!allRows.length) {
-          throw new Error("No valid rows found in FX CSV.");
-        }
-
+        computeAllMAs(allRows);
         const firstDate = allRows[0].date;
         const lastDate = allRows[allRows.length - 1].date;
-        metaEl.textContent = `Rendered: ${stamp} | Latest row: ${lastDate} | ${allRows.length} business-day observations (${firstDate} to ${lastDate})`;
+        metaEl.textContent = `Latest: ${lastDate} · ${allRows.length.toLocaleString()} observations (${firstDate} to ${lastDate})`;
+        footerEl.textContent = `Date Rendered: ${stamp} · Latest observation: ${lastDate} (${allRows.length.toLocaleString()} rows from ${firstDate})`;
 
-        updateCards(allRows);
-        refreshView();
-      } catch (err) {
-        showDebug(`Unable to load FX data: ${err.message}`);
-        metaEl.textContent = `Rendered: ${stamp} | Failed to load FX history`;
+        updateCards();
+        buildControlMatrices();
+        renderMatrixTable();
+        refreshAllTimeframedViews();
+      } catch (_) {
+        showSafeError("Unable to load FX historical exchange-rate data right now. Please try refreshing the page later.");
+        metaEl.textContent = "Failed to load exchange-rate history";
       }
     }
 
