@@ -22,6 +22,7 @@ Configured schedules below are converted from UTC to Singapore Time (UTC+8). App
 | FRED series (Treasury yields, Fed Funds, Crude Oil, US CPI/PCE, US Equities, DXY legs) | Tue–Sat at 06:13 (scheduled Mon–Fri at 22:13 UTC) | 20–23 |
 | Gold & Silver historical OHLC | Tue–Sat at 08:20 (00:20 UTC) | 20–23 |
 | GoldSilver and FOREX current rates | Mon–Fri at 08:37, 12:41, 17:43 and 21:37; Sat at 08:37 | 84–96 |
+| Fetch SG Dividend (MSCI 709308) history *(test schedule)* | Mon–Sat at 08:30 (00:30 UTC; previously Tue–Sat 07:17 SGT / Mon–Fri 23:17 UTC) | 24–27 |
 | Crypto historical prices (FMP) | Daily at 08:53 (00:53 UTC) | 28–31 |
 | FOMC & FedWatch Monitor | Mon–Sat at 09:11; additionally Thu at 11:31 | 28–32 |
 | Fixed deposit (FD) quotes | Mon–Fri at 12:07 (runs Fridays & within ±4 working days of FOMC dates) | 20–23 scheduled |
@@ -35,6 +36,6 @@ Configured schedules below are converted from UTC to Singapore Time (UTC+8). App
 ### Event-Driven & Manual Workflows
 
 - **Maybank MY PDF ingestion:** Off-schedule; triggers automatically when a matching rate-sheet PDF is uploaded, or via manual dispatch (shares a concurrency lock with the FD quotes workflow).
-- **Pages deployment:** Event-driven; dispatched automatically by data workflows only when new changes are committed and pushed, triggered by direct updates to site or published dataset layers, or run manually.
+- **Pages deployment:** Event-driven; dispatched automatically by data workflows only when new changes are committed and pushed (including Option A `deploy-pages.yml` dispatch after SG Dividend commits), triggered by direct updates to site or published dataset layers, or run manually.
 - **Maybank PDF grid diagnostic:** Manual dispatch only; retained while manual rate-sheet uploads remain active.
-- **Manual overrides & timing notes:** All production data workflows support manual dispatch on demand. SingStat CPI runs across the 22nd–28th and MAS S$NEER runs across the 1st–7th to reliably catch monthly release windows; the FD quotes workflow uses a pre-install schedule gate so scheduled runs outside Fridays and the ±4-working-day FOMC window exit quickly without browser setup.
+- **Manual overrides & timing notes:** All production data workflows support manual dispatch (`workflow_dispatch`) on demand. The SG Dividend (MSCI 709308) history workflow is temporarily testing `08:30 SGT` (`00:30 UTC`, Mon–Sat)—sitting between Gold & Silver historical OHLC (`08:20 SGT`) and GoldSilver/FOREX current rates (`08:37 SGT`)—to check whether MSCI `NETR`/`STRD` payloads are available later in the morning after Dec 24–25, 2026 scheduled runs hit missing `NETR` level rows. SingStat CPI runs across the 22nd–28th and MAS S$NEER runs across the 1st–7th to reliably catch monthly release windows; the FD quotes workflow uses a pre-install schedule gate so scheduled runs outside Fridays and the ±4-working-day FOMC window exit quickly without browser setup.
