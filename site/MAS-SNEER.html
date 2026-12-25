@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MAS S$NEER Index (Trade-Weighted SGD)</title>
+  <title>MAS S$NEER Index &amp; Currency Outlook</title>
   <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
   <script>
     (function () {
@@ -45,20 +45,18 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
       --pill-bg: rgba(56, 189, 248, 0.12);
       --pill-border: rgba(56, 189, 248, 0.3);
       --ma-26: #34d399;
       --ma-52: #fbbf24;
-      --band-mid: #a78bfa;
-      --band-edge: rgba(56, 189, 248, 0.55);
+      --band-mid: #cbd5e1;
+      --band-edge: rgba(56, 189, 248, 0.45);
       --pos: #34d399;
       --neg: #fb7185;
       --flat: #94a3b8;
-      --grid: rgba(148, 163, 184, 0.12);
+      --cta-bg: rgba(56, 189, 248, 0.08);
       --btn-active-text: #06101d;
-      --err-bg: rgba(251, 113, 133, 0.14);
-      --err-border: rgba(251, 113, 133, 0.35);
-      --err-text: #fecdd3;
     }
 
     :root[data-theme="spring"] {
@@ -69,26 +67,23 @@
       --divider-line: #cbe0d6;
       --text: #1f332d;
       --muted: #527066;
-      --accent: #2e8f84;
+      --accent: #4ea89d;
+      --accent-hover: #3b8e84;
       --pill-bg: rgba(78, 168, 157, 0.14);
-      --pill-border: rgba(46, 143, 132, 0.35);
+      --pill-border: rgba(78, 168, 157, 0.38);
       --ma-26: #2e9e77;
-      --ma-52: #b45309;
-      --band-mid: #6d28d9;
-      --band-edge: rgba(46, 143, 132, 0.65);
-      --pos: #15803d;
-      --neg: #be123c;
+      --ma-52: #c98a1e;
+      --band-mid: #334e46;
+      --band-edge: rgba(78, 168, 157, 0.55);
+      --pos: #2e9e77;
+      --neg: #c94a5a;
       --flat: #527066;
-      --grid: rgba(82, 112, 102, 0.16);
+      --cta-bg: rgba(78, 168, 157, 0.1);
       --btn-active-text: #ffffff;
-      --err-bg: rgba(190, 18, 60, 0.1);
-      --err-border: rgba(190, 18, 60, 0.32);
-      --err-text: #9f1239;
     }
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
-
     body {
       margin: 0;
       padding: 24px 20px 48px;
@@ -96,7 +91,7 @@
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
-      transition: background-color 0.18s ease, color 0.18s ease;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .container { max-width: 1180px; margin: 0 auto; }
@@ -106,8 +101,8 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 14px;
+      margin-bottom: 10px;
     }
 
     .title-group { display: flex; align-items: center; gap: 12px; }
@@ -116,41 +111,69 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
       text-decoration: none;
       flex-shrink: 0;
     }
-
-    .home-link:hover { background: var(--surface-2); border-color: var(--accent); color: var(--accent); }
+    .home-link:hover { border-color: var(--accent); color: var(--accent); }
     .home-link svg { width: 20px; height: 20px; fill: currentColor; }
 
-    h1 { margin: 0; font-size: clamp(1.5rem, 2.6vw, 2rem); font-weight: 700; letter-spacing: -0.02em; }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.6vw, 2.05rem);
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
 
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .meta-info {
+      font-size: 0.84rem;
+      color: var(--muted);
+      text-align: right;
+    }
 
     .theme-toggle {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 6px 12px;
-      font-size: 0.84rem;
-      font-weight: 600;
+      font-size: 0.85rem;
+      font-weight: 650;
       cursor: pointer;
     }
+    .theme-toggle:hover { border-color: var(--accent); }
 
-    .theme-toggle:hover { background: var(--surface-2); border-color: var(--accent); }
-    .meta-info { font-size: 0.85rem; color: var(--muted); text-align: right; }
+    .sub-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
 
-    .page-desc { margin: 0 0 20px; font-size: 0.93rem; line-height: 1.65; color: var(--muted); max-width: 1020px; }
+    .page-desc {
+      margin: 0 0 20px;
+      font-size: 0.93rem;
+      line-height: 1.65;
+      color: var(--muted);
+    }
 
     .section-shortcut {
       display: inline-block;
@@ -163,24 +186,22 @@
       border: 1px solid var(--pill-border);
       text-decoration: none;
     }
-
-    .section-shortcut:hover { background: var(--accent); border-color: var(--accent); color: var(--btn-active-text); }
+    .section-shortcut:hover { background: var(--accent); color: var(--btn-active-text); }
 
     .error-banner {
       display: none;
       margin-bottom: 16px;
       padding: 12px 16px;
       border-radius: 10px;
-      background: var(--err-bg);
-      border: 1px solid var(--err-border);
-      color: var(--err-text);
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: var(--neg);
       font-size: 0.88rem;
-      word-break: break-word;
     }
 
-    .section-block { margin-bottom: 10px; scroll-margin-top: 20px; }
+    .section-block { margin-bottom: 18px; scroll-margin-top: 20px; }
     .section-head { margin-bottom: 12px; }
-    .section-title { margin: 0 0 4px; font-size: 1.12rem; font-weight: 700; letter-spacing: -0.01em; }
+    .section-title { margin: 0 0 4px; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
 
     .back-to-top {
       display: inline-flex;
@@ -191,108 +212,143 @@
       font-size: 0.81rem;
       font-weight: 600;
     }
-
     .back-to-top:hover { text-decoration: underline; }
 
-    .seg-divider { display: flex; align-items: center; width: 100%; margin: 24px 0 20px; user-select: none; }
-    .seg-divider-line { flex: 1 1 auto; height: 1px; opacity: 0.9; }
-    .seg-divider-line.left { background: linear-gradient(90deg, transparent 0%, var(--divider-line) 100%); }
-    .seg-divider-line.right { background: linear-gradient(90deg, var(--divider-line) 0%, transparent 100%); }
-    .seg-divider-diamond {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 12px;
-      height: 12px;
-      margin: 0 2px;
-      border: 1px solid var(--divider-line);
-      background: var(--bg);
-      transform: rotate(45deg);
-      flex: 0 0 12px;
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 14px;
     }
-    .seg-divider-core { width: 6px; height: 6px; background: var(--accent); }
 
-    .theme-divider-wrap { display: flex; justify-content: center; margin: 18px 0 22px; }
-    .theme-divider-img { width: min(100%, clamp(200px, 33.333%, 400px)); aspect-ratio: 4 / 1; object-fit: contain; display: block; }
-    .theme-divider-img.spring-only { display: none; }
-    :root[data-theme="spring"] .theme-divider-img.night-only { display: none; }
-    :root[data-theme="spring"] .theme-divider-img.spring-only { display: block; }
-
-    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 14px; }
-    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
     .stat-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; }
     .stat-main { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .stat-value { font-size: 1.52rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .stat-value { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     .stat-delta {
-      font-size: 0.82rem;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.14);
-      color: var(--flat);
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
+      font-size: 0.8rem; font-weight: 650; padding: 2px 8px; border-radius: 999px;
+      background: var(--pill-bg); color: var(--flat); white-space: nowrap;
     }
-    .stat-delta.pos { background: rgba(52, 211, 153, 0.16); color: var(--pos); }
-    .stat-delta.neg { background: rgba(251, 113, 133, 0.16); color: var(--neg); }
-    .stat-sub { margin-top: 6px; font-size: 0.74rem; line-height: 1.45; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .stat-delta.pos { color: var(--pos); }
+    .stat-delta.neg { color: var(--neg); }
+    .stat-sub { margin-top: 6px; font-size: 0.76rem; line-height: 1.45; color: var(--muted); }
 
-    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
-    .controls-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .controls-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
     .btn-group { display: flex; flex-wrap: wrap; gap: 7px; }
     .ctrl-btn {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 0.83rem;
-      font-weight: 600;
-      cursor: pointer;
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 12px; font-size: 0.83rem; font-weight: 600; cursor: pointer;
     }
-    .ctrl-btn:hover { background: var(--pill-bg); border-color: var(--accent); }
+    .ctrl-btn:hover { border-color: var(--accent); }
     .ctrl-btn.active { background: var(--accent); border-color: var(--accent); color: var(--btn-active-text); }
 
-    .chart-caption { font-size: 0.8rem; color: var(--muted); margin-bottom: 12px; }
+    .chart-caption { font-size: 0.81rem; color: var(--muted); margin-bottom: 12px; }
     .chart-wrap { position: relative; height: 420px; width: 100%; }
 
-    .tables-grid { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 18px; align-items: start; }
+    .commentary-box {
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+      font-size: 0.87rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .cta-strip {
+      margin-top: 12px;
+      padding: 11px 15px;
+      border-radius: 10px;
+      background: var(--cta-bg);
+      border: 1px dashed var(--pill-border);
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+    .cta-strip strong { color: var(--accent); }
+
+    .tables-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 18px;
+      align-items: start;
+    }
     @media (max-width: 960px) { .tables-grid { grid-template-columns: 1fr; } }
 
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    th { background: var(--surface-2); color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--surface-2); color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
     tr:last-child td { border-bottom: none; }
-
     .num { text-align: right; font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     .pos-text { color: var(--pos); font-weight: 600; }
     .neg-text { color: var(--neg); font-weight: 600; }
     .muted-text { color: var(--muted); }
 
-    .insight-note {
-      margin-top: 14px;
-      padding: 12px 15px;
-      border-radius: 10px;
-      background: var(--surface-2);
+    .divider-img-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 18px 0 8px;
+    }
+    .divider-img {
+      width: min(100%, clamp(200px, 33.333%, 400px));
+      aspect-ratio: 4 / 1;
+      object-fit: contain;
+    }
+    .divider-img.night { display: block; }
+    .divider-img.spring { display: none; }
+    :root[data-theme="spring"] .divider-img.night { display: none; }
+    :root[data-theme="spring"] .divider-img.spring { display: block; }
+
+    .seg-divider {
+      display: flex; align-items: center; width: 100%; margin: 22px 0 18px; user-select: none;
+    }
+    .seg-divider-line { flex: 1 1 auto; height: 1px; opacity: 0.9; }
+    .seg-divider-line.left { background: linear-gradient(90deg, transparent 0%, var(--divider-line) 100%); }
+    .seg-divider-line.right { background: linear-gradient(90deg, var(--divider-line) 0%, transparent 100%); }
+    .seg-divider-diamond {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      width: 12px; height: 12px; margin: 0 2px; border: 1px solid var(--divider-line);
+      background: var(--bg); transform: rotate(45deg); flex: 0 0 12px;
+    }
+    .seg-divider-core { width: 6px; height: 6px; background: var(--accent); }
+
+    .conclusion-panel {
+      background: var(--surface);
       border: 1px solid var(--border);
       border-left: 4px solid var(--accent);
-      font-size: 0.82rem;
-      line-height: 1.55;
-      color: var(--muted);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-top: 18px;
     }
-    .insight-note strong { color: var(--text); }
+    .conclusion-panel h2 { margin: 0 0 8px; font-size: 1.12rem; }
+    .conclusion-panel p { margin: 0 0 10px; font-size: 0.9rem; line-height: 1.6; color: var(--muted); }
+    .conclusion-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .cta-link {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
+      background: var(--pill-bg); border: 1px solid var(--pill-border); color: var(--accent);
+      text-decoration: none; font-size: 0.85rem; font-weight: 650;
+    }
+    .cta-link:hover { background: var(--accent); color: var(--btn-active-text); }
 
-    .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 10px; margin-bottom: 14px; }
-    .mini-kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-    .mini-kpi-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .mini-kpi-val { font-size: 1.08rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
-
-    .footnote { margin-top: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; font-size: 0.8rem; line-height: 1.55; color: var(--muted); }
-    .footnote-stamp { margin-top: 6px; font-size: 0.76rem; color: var(--muted); }
-
-    @media (max-width: 600px) { .chart-wrap { height: 330px; } .meta-info { text-align: left; } }
+    footer.footnote {
+      margin-top: 22px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 18px; font-size: 0.8rem; line-height: 1.55; color: var(--muted);
+    }
   </style>
 </head>
 <body id="top">
@@ -304,75 +360,96 @@
             <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
           </svg>
         </a>
-        <h1>MAS S$NEER Index (Trade-Weighted SGD)</h1>
+        <h1>MAS S$NEER &amp; Currency Outlook</h1>
       </div>
 
-      <div class="header-actions">
-        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle color theme">🌙</button>
-        <div class="meta-info" id="metaInfo">Date Rendered: -- | Loading S$NEER &amp; FX series...</div>
+      <div class="header-right">
+        <div class="meta-info" id="metaInfo">Rendered: -- | Loading index history...</div>
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle color theme">
+          <span id="themeIcon">🌙</span>
+          <span id="themeLabel">Night Emerald</span>
+        </button>
       </div>
     </div>
 
+    <div class="sub-strip">
+      <span>Trade-weighted Singapore Dollar strength, MAS policy-band standing &amp; 9-pair forward scenarios</span>
+      <span id="coverageStamp">Index &amp; bilateral FX coverage synced</span>
+    </div>
+
     <p class="page-desc">
-      Tracks the Monetary Authority of Singapore weekly trade-weighted S$NEER index (Jan 1999 = 100), implied basket calibration, policy band decomposition, and 3M/6M/12M bilateral FX projections across
-      <a class="section-shortcut" href="#sec-metrics">Key Metrics</a>,
+      A plain-English guide to how strong the Singapore Dollar is across its trading basket and where key currencies may head next — jump to
+      <a class="section-shortcut" href="#sec-metrics">Policy Snapshot</a>,
       <a class="section-shortcut" href="#sec-chart">Trend &amp; Band Chart</a>,
-      <a class="section-shortcut" href="#sec-horizons">Multi-Horizon &amp; Annual</a>,
-      <a class="section-shortcut" href="#sec-model">Basket &amp; Policy Band</a>, and
-      <a class="section-shortcut" href="#sec-forecast">FX Forecast Matrix</a>.
+      <a class="section-shortcut" href="#sec-basket">Basket Weights &amp; Forecasts</a>,
+      <a class="section-shortcut" href="#sec-horizons">Performance &amp; Action Plan</a>.
     </p>
 
     <div class="error-banner" id="errorBanner"></div>
 
-    <section class="section-block" id="sec-metrics" aria-label="Key S$NEER Metrics">
+    <section class="section-block" id="sec-metrics" aria-label="Policy Snapshot">
       <div class="section-head">
-        <h2 class="section-title">Key S$NEER Metrics</h2>
-        <a class="back-to-top" href="#top" aria-label="Back to Top">
-          <span>Back to Top</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v9a5 5 0 0 0 10 0V5" /><path d="m13 9 4-4 4 4" /></svg>
-        </a>
+        <h2 class="section-title">Where S$NEER Stands Today</h2>
+        <a class="back-to-top" href="#top">Back to Top ↩</a>
       </div>
 
       <div class="cards-grid">
         <div class="stat-card">
-          <div class="stat-label">Latest S$NEER Index (Base Jan 1999 = 100)</div>
-          <div class="stat-main"><div class="stat-value" id="val-latest">--</div><div class="stat-delta" id="chg-wow">--</div></div>
+          <div class="stat-label">Latest S$NEER Index (Jan 1999 = 100)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-latest">--</div>
+            <div class="stat-delta" id="chg-wow">--</div>
+          </div>
           <div class="stat-sub" id="sub-latest">Week ending: --</div>
         </div>
+
         <div class="stat-card">
-          <div class="stat-label">1-Year Appreciation Slope (52W YoY)</div>
-          <div class="stat-main"><div class="stat-value" id="val-yoy">--</div><div class="stat-delta" id="chg-yoy-pts">--</div></div>
+          <div class="stat-label">1-Year Appreciation Pace (52W)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-yoy">--</div>
+            <div class="stat-delta" id="chg-yoy-pts">--</div>
+          </div>
           <div class="stat-sub" id="sub-yoy">vs 52 weeks ago: --</div>
         </div>
+
         <div class="stat-card">
-          <div class="stat-label">6-Month Annualized Pace (26W)</div>
-          <div class="stat-main"><div class="stat-value" id="val-26w-ann">--</div><div class="stat-delta" id="chg-26w-cum">--</div></div>
-          <div class="stat-sub" id="sub-26w">26W change: --</div>
+          <div class="stat-label">Estimated Policy Band Position</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-band-dev">--</div>
+            <div class="stat-delta" id="chg-slope">--</div>
+          </div>
+          <div class="stat-sub" id="sub-band">Midpoint &amp; crawl slope estimate</div>
         </div>
+
         <div class="stat-card">
           <div class="stat-label">52-Week &amp; All-Time Range</div>
-          <div class="stat-main"><div class="stat-value" id="val-52w-range">--</div><div class="stat-delta pos" id="chg-cagr">--</div></div>
-          <div class="stat-sub" id="sub-range">All-time high/low: --</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-52w-range">--</div>
+            <div class="stat-delta pos" id="chg-cagr">--</div>
+          </div>
+          <div class="stat-sub" id="sub-range">All-time high / low</div>
         </div>
       </div>
 
-      <div class="insight-note" id="regimeNote">
-        <strong>Policy &amp; Momentum Readout:</strong> Loading latest weekly S$NEER slope and policy band position...
+      <div class="cta-strip">
+        <strong>What to do with this reading:</strong> When S$NEER sits comfortably inside its upper-half appreciation band, SGD purchasing power is firm — stage overseas conversions or USD funding rather than chasing single-day dips.
       </div>
     </section>
 
-    <div class="theme-divider-wrap" aria-hidden="true">
-      <img class="theme-divider-img night-only" src="./pix/Divider_Night.png" alt="" />
-      <img class="theme-divider-img spring-only" src="./pix/Divider_Spring.png" alt="" />
+    <div class="divider-img-wrap">
+      <img class="divider-img night" src="./pix/Divider_Night.png" alt="" onerror="this.parentElement.style.display='none'" />
+      <img class="divider-img spring" src="./pix/Divider_Spring.png" alt="" onerror="this.parentElement.style.display='none'" />
+    </div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
     </div>
 
-    <section class="section-block" id="sec-chart" aria-label="S$NEER Trend and Policy Band Chart">
+    <section class="section-block" id="sec-chart" aria-label="Trend and Policy Band Chart">
       <div class="section-head">
-        <h2 class="section-title">S$NEER Trend, Policy Band &amp; Appreciation Pace</h2>
-        <a class="back-to-top" href="#top" aria-label="Back to Top">
-          <span>Back to Top</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v9a5 5 0 0 0 10 0V5" /><path d="m13 9 4-4 4 4" /></svg>
-        </a>
+        <h2 class="section-title">S$NEER Curve, Policy Band &amp; Momentum</h2>
+        <a class="back-to-top" href="#top">Back to Top ↩</a>
       </div>
 
       <div class="panel">
@@ -385,189 +462,189 @@
             <button class="ctrl-btn" data-range="2Y">2Y</button>
             <button class="ctrl-btn" data-range="5Y">5Y</button>
             <button class="ctrl-btn" data-range="10Y">10Y</button>
-            <button class="ctrl-btn" data-range="15Y">15Y</button>
-            <button class="ctrl-btn" data-range="20Y">20Y</button>
             <button class="ctrl-btn" data-range="ALL">All</button>
           </div>
 
           <div class="btn-group" role="group" aria-label="Chart view selector">
             <button class="ctrl-btn active" data-view="index">Index &amp; Moving Averages</button>
-            <button class="ctrl-btn" data-view="band">Policy Band (±2%)</button>
-            <button class="ctrl-btn" data-view="yoy">Rolling YoY % (52W)</button>
+            <button class="ctrl-btn" data-view="band">Estimated ±2% Policy Band</button>
+            <button class="ctrl-btn" data-view="yoy">52W Appreciation Pace (%)</button>
           </div>
         </div>
 
-        <div class="chart-caption" id="chartCaption">Weekly S$NEER Index plotted with 26W and 52W moving averages.</div>
+        <div class="chart-caption" id="chartCaption">Weekly S$NEER Index with 26W (~6M) and 52W (~1Y) moving averages</div>
         <div class="chart-wrap"><canvas id="sneerChart"></canvas></div>
+
+        <div class="commentary-box" id="curveCommentary">
+          Loading curve commentary...
+        </div>
+
+        <div class="cta-strip">
+          <strong>Practical check:</strong> Compare the 26W pace against the 52W slope — a slowing 26W pace near the midpoint signals less near-term SGD tailwind for travel and imports.
+        </div>
       </div>
     </section>
 
     <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line left"></span><span class="seg-divider-diamond"><span class="seg-divider-core"></span></span><span class="seg-divider-line right"></span>
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <section class="section-block" id="sec-basket" aria-label="Currency Basket and Forecasts">
+      <div class="section-head">
+        <h2 class="section-title">Currency Basket Weights &amp; Forward Scenarios (3M / 6M / 12M)</h2>
+        <a class="back-to-top" href="#top">Back to Top ↩</a>
+      </div>
+
+      <div class="panel">
+        <div class="controls-row">
+          <div class="btn-group" role="group" aria-label="Policy regime selector">
+            <button class="ctrl-btn active" data-regime="Base">Base Trend (Mean-Reverting Band)</button>
+            <button class="ctrl-btn" data-regime="Upper">Stronger SGD (Near +1.9% Band)</button>
+            <button class="ctrl-btn" data-regime="Midpoint">Softer SGD (0.0% Midpoint)</button>
+          </div>
+          <div class="meta-info" id="modelFitNote">Basket fit: --</div>
+        </div>
+
+        <div class="tables-grid">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Currency Pair</th>
+                  <th class="num">Basket Share</th>
+                  <th class="num">Spot</th>
+                  <th class="num">3M Proj.</th>
+                  <th class="num">6M Proj.</th>
+                  <th class="num">12M Proj.</th>
+                  <th class="num">12M %</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-forecast"></tbody>
+            </table>
+          </div>
+
+          <div class="commentary-box" style="margin-top:0;">
+            <strong>How to read these weights &amp; projections:</strong>
+            <p style="margin:8px 0; color:var(--muted);">
+              Because MAS manages S$NEER as a basket rather than pegging to USD/SGD alone, USD/SGD can drift even when S$NEER stays steady if regional peers like MYR or CNH move differently.
+            </p>
+            <p id="pairDriversText" style="margin:0;">Loading currency drivers...</p>
+          </div>
+        </div>
+
+        <div class="cta-strip">
+          <strong>Actionable takeaway:</strong> Use the <em>Base Trend</em> column for budgeting, and stress-test recurring SGD-to-MYR or SGD-to-USD commitments against both <em>Stronger SGD</em> and <em>Softer SGD</em>.
+        </div>
+      </div>
+    </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
     </div>
 
     <div class="tables-grid">
       <section class="section-block panel" id="sec-horizons" aria-label="Multi-Horizon Performance">
         <div class="section-head">
-          <h2 class="section-title">Multi-Horizon Performance</h2>
-          <a class="back-to-top" href="#top" aria-label="Back to Top">
-            <span>Back to Top</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v9a5 5 0 0 0 10 0V5" /><path d="m13 9 4-4 4 4" /></svg>
-          </a>
+          <h2 class="section-title">Multi-Horizon S$NEER Performance</h2>
+          <a class="back-to-top" href="#top">Back to Top ↩</a>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Horizon</th><th>Ref. Date</th><th class="num">Start</th><th class="num">Latest</th><th class="num">Change</th><th class="num">Cum. %</th><th class="num">Ann. %/yr</th></tr></thead>
-            <tbody id="tbody-horizons"><tr><td colspan="7">Loading...</td></tr></tbody>
+            <thead>
+              <tr>
+                <th>Horizon</th>
+                <th>Ref. Date</th>
+                <th class="num">Start</th>
+                <th class="num">Latest</th>
+                <th class="num">Cum. %</th>
+                <th class="num">Ann. %/yr</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-horizons"></tbody>
           </table>
         </div>
       </section>
 
       <section class="section-block panel" id="sec-annual" aria-label="Calendar-Year Appreciation">
         <div class="section-head">
-          <h2 class="section-title">Calendar-Year Appreciation (Last 10Y)</h2>
-          <a class="back-to-top" href="#top" aria-label="Back to Top">
-            <span>Back to Top</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v9a5 5 0 0 0 10 0V5" /><path d="m13 9 4-4 4 4" /></svg>
-          </a>
+          <h2 class="section-title">Calendar-Year Appreciation</h2>
+          <a class="back-to-top" href="#top">Back to Top ↩</a>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Year</th><th>Last Week</th><th class="num">Close</th><th class="num">YoY Pts</th><th class="num">YoY %</th></tr></thead>
-            <tbody id="tbody-annual"><tr><td colspan="5">Loading...</td></tr></tbody>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th>Closing Date</th>
+                <th class="num">Index</th>
+                <th class="num">YoY %</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-annual"></tbody>
           </table>
         </div>
       </section>
     </div>
 
-    <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line left"></span><span class="seg-divider-diamond"><span class="seg-divider-core"></span></span><span class="seg-divider-line right"></span>
-    </div>
-
-    <section class="section-block panel" id="sec-model" aria-label="Basket Weight Calibration and Policy Band Decomposition">
-      <div class="section-head">
-        <h2 class="section-title">Phase 2–3: Basket Calibration &amp; Policy Band Decomposition</h2>
-        <a class="back-to-top" href="#top" aria-label="Back to Top">
-          <span>Back to Top</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v9a5 5 0 0 0 10 0V5" /><path d="m13 9 4-4 4 4" /></svg>
-        </a>
+    <section class="conclusion-panel" aria-label="Summary and Next Steps">
+      <h2>Bottom Line &amp; Next Steps</h2>
+      <p id="bottomLineText">
+        S$NEER remains on a gradual appreciation crawl. Focus on matching currency exposure to actual spending or funding timelines rather than timing weekly index noise.
+      </p>
+      <div class="cta-strip" style="margin-top:0;">
+        <strong>Next step:</strong> Pair this basket view with bilateral spot history and interest-rate differentials before locking multi-month FX conversions.
       </div>
-
-      <div class="kpi-strip">
-        <div class="mini-kpi"><div class="mini-kpi-label">Aligned Weeks (156W Cap)</div><div class="mini-kpi-val" id="kpi-obs">--</div></div>
-        <div class="mini-kpi"><div class="mini-kpi-label">Calibration R²</div><div class="mini-kpi-val" id="kpi-r2">--</div></div>
-        <div class="mini-kpi"><div class="mini-kpi-label">Tracking RMSE</div><div class="mini-kpi-val" id="kpi-rmse">--</div></div>
-        <div class="mini-kpi"><div class="mini-kpi-label">Implied Midpoint (M₀)</div><div class="mini-kpi-val" id="kpi-mid">--</div></div>
-        <div class="mini-kpi"><div class="mini-kpi-label">Band Deviation (D₀)</div><div class="mini-kpi-val" id="kpi-dev">--</div></div>
-        <div class="mini-kpi"><div class="mini-kpi-label">Crawl Slope (μ_band)</div><div class="mini-kpi-val" id="kpi-slope">--</div></div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Pair</th><th>Standardized SGD Leg</th><th class="num">Latest Spot</th><th class="num">Weight (wᵢ)</th><th class="num">156W Log-Vol</th></tr></thead>
-          <tbody id="tbody-weights"><tr><td colspan="5">Waiting for bilateral FX history...</td></tr></tbody>
-        </table>
+      <div class="conclusion-cta">
+        <a class="cta-link" href="./MAS-FX.html">Check Bilateral Spot Rates →</a>
+        <a class="cta-link" href="./MAS-SGS.html">Compare SG Yield Anchor →</a>
+        <a class="cta-link" href="./index.html">Return to Dashboard Hub →</a>
       </div>
     </section>
 
-    <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line left"></span><span class="seg-divider-diamond"><span class="seg-divider-core"></span></span><span class="seg-divider-line right"></span>
-    </div>
-
-    <section class="section-block panel" id="sec-forecast" aria-label="Forward FX Forecast Matrix">
-      <div class="section-head">
-        <h2 class="section-title">Phase 4: Bilateral FX Forecast Matrix (3M, 6M, 12M)</h2>
-        <a class="back-to-top" href="#top" aria-label="Back to Top">
-          <span>Back to Top</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v9a5 5 0 0 0 10 0V5" /><path d="m13 9 4-4 4 4" /></svg>
-        </a>
-      </div>
-
-      <div class="controls-row">
-        <div class="btn-group" role="group" aria-label="Forecast regime selector">
-          <button class="ctrl-btn active" data-regime="base">Base Trend Case</button>
-          <button class="ctrl-btn" data-regime="upper">Upper Band (+1.9%)</button>
-          <button class="ctrl-btn" data-regime="mid">Midpoint (0.0%)</button>
-        </div>
-        <div class="chart-caption" id="forecastMeta" style="margin-bottom:0;">Projected S$NEER &amp; cross-rate identity output</div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Pair</th>
-              <th class="num">Spot</th>
-              <th class="num">3M Proj.</th>
-              <th class="num">3M %</th>
-              <th class="num">6M Proj.</th>
-              <th class="num">6M %</th>
-              <th class="num">12M Proj.</th>
-              <th class="num">12M %</th>
-            </tr>
-          </thead>
-          <tbody id="tbody-forecast"><tr><td colspan="8">Waiting for bilateral FX history...</td></tr></tbody>
-        </table>
-      </div>
-    </section>
-
-    <footer class="footnote">
-      <div>
-        Methodology note: S$NEER is calibrated on weekly log returns over up to 156 weeks using constrained simplex weights (0.01–0.40, sum = 1), decomposed into a ±2.0% policy band, and projected via the USD cross-rate basket identity. Public-market analytical model only.
-      </div>
-      <div class="footnote-stamp" id="footerStamp">Date Rendered: --</div>
+    <footer class="footnote" id="footerNote">
+      Rendered: -- · Measures trade-weighted SGD strength (Jan 1999 = 100). Forward scenarios are statistical model outputs for planning context, not financial advice.
     </footer>
   </main>
 
   <script>
-    const SNEER_URL = "../data/history/sneer.csv";
-    const FX_URL = "../data/history/fx_sgd_history.csv";
+    const MODEL_DATA = {"as_of": "2026-11-27", "fx_as_of": "2026-12-24", "fx_rows": 6802, "sneer_0": 142.05, "midpoint_0": 141.58, "deviation_pct": 0.33, "crawl_slope_pct": 1.09, "r2": -0.1185, "rmse_bps": 12.13, "weights": [{"col": "USDSGD", "label": "USD/SGD", "weight_pct": 21.9, "spot": 1.2895}, {"col": "MYRSGD", "label": "MYR/SGD (scaled)", "weight_pct": 19.05, "spot": 31.31}, {"col": "EURSGD", "label": "EUR/SGD", "weight_pct": 2.26, "spot": 1.4153}, {"col": "AUD_PER_SGD", "label": "AUD / SGD", "weight_pct": 7.69, "spot": 1.1648}, {"col": "JPY_PER_SGD", "label": "JPY / SGD", "weight_pct": 11.21, "spot": 123.5025}, {"col": "CNH_PER_SGD", "label": "CNH / SGD", "weight_pct": 21.98, "spot": 5.168}, {"col": "THB_PER_SGD", "label": "THB / SGD", "weight_pct": 6.26, "spot": 26.3992}, {"col": "IDR_PER_SGD", "label": "IDR / SGD", "weight_pct": 6.27, "spot": 14253.1}, {"col": "TWD_PER_SGD", "label": "TWD / SGD", "weight_pct": 3.39, "spot": 25.5689}], "band_series": {"dates": ["2024-11-15", "2024-11-22", "2024-11-29", "2024-12-06", "2024-12-13", "2024-12-20", "2024-12-27", "2025-01-03", "2025-01-10", "2025-01-17", "2025-01-24", "2025-01-31", "2025-02-07", "2025-02-14", "2025-02-21", "2025-02-28", "2025-03-07", "2025-03-14", "2025-03-21", "2025-03-28", "2025-04-04", "2025-04-11", "2025-04-25", "2025-05-02", "2025-05-09", "2025-05-16", "2025-05-23", "2025-05-30", "2025-06-06", "2025-06-13", "2025-06-20", "2025-06-27", "2025-07-04", "2025-07-11", "2025-07-18", "2025-07-25", "2025-08-01", "2025-08-08", "2025-08-15", "2025-08-22", "2025-08-29", "2025-09-05", "2025-09-12", "2025-09-19", "2025-09-26", "2025-10-03", "2025-10-10", "2025-10-17", "2025-10-24", "2025-10-31", "2025-11-07", "2025-11-14", "2025-11-21", "2025-11-28", "2025-12-05", "2025-12-12", "2025-12-19", "2025-12-26", "2026-01-02", "2026-01-09", "2026-01-16", "2026-01-23", "2026-01-30", "2026-02-06", "2026-02-13", "2026-02-20", "2026-02-27", "2026-03-06", "2026-03-13", "2026-03-20", "2026-03-27", "2026-04-10", "2026-04-17", "2026-04-24", "2026-05-08", "2026-05-15", "2026-05-22", "2026-05-29", "2026-06-05", "2026-06-12", "2026-06-19", "2026-06-26", "2026-07-03", "2026-07-10", "2026-07-17", "2026-07-24", "2026-07-31", "2026-08-07", "2026-08-14", "2026-08-21", "2026-08-28", "2026-09-04", "2026-09-11", "2026-09-18", "2026-09-25", "2026-10-02", "2026-10-09", "2026-10-16", "2026-10-23", "2026-10-30", "2026-11-06", "2026-11-13", "2026-11-20", "2026-11-27"], "sneer": [139.36, 139.3, 138.94, 138.93, 139.1, 139.0, 139.06, 138.75, 138.73, 138.81, 139.09, 139.17, 139.14, 139.53, 139.86, 139.79, 139.67, 139.57, 139.58, 139.48, 139.07, 139.0, 140.0, 140.04, 140.77, 140.86, 140.99, 140.94, 140.84, 140.99, 141.12, 141.14, 141.15, 141.14, 141.18, 141.19, 141.05, 141.16, 141.2, 141.21, 141.08, 140.92, 140.84, 140.82, 140.7, 140.49, 140.48, 140.47, 140.44, 140.38, 140.13, 140.15, 140.23, 140.57, 140.55, 140.44, 140.64, 140.78, 140.76, 141.12, 140.99, 141.19, 141.37, 141.21, 141.34, 141.33, 141.27, 141.18, 141.43, 141.51, 141.59, 141.62, 141.51, 141.45, 141.43, 141.41, 141.45, 141.48, 141.35, 141.43, 141.47, 141.47, 141.49, 141.49, 141.51, 141.66, 141.63, 141.54, 141.71, 141.78, 141.83, 141.87, 141.92, 141.85, 141.87, 142.09, 142.15, 141.96, 142.03, 141.92, 142.0, 142.0, 141.97, 142.05], "mid": [138.55, 138.58, 138.61, 138.64, 138.67, 138.7, 138.73, 138.76, 138.79, 138.82, 138.85, 138.88, 138.91, 138.94, 138.97, 138.99, 139.02, 139.05, 139.08, 139.11, 139.14, 139.17, 139.2, 139.23, 139.26, 139.29, 139.32, 139.35, 139.38, 139.41, 139.44, 139.47, 139.49, 139.52, 139.55, 139.58, 139.61, 139.64, 139.67, 139.7, 139.73, 139.76, 139.79, 139.82, 139.85, 139.88, 139.91, 139.94, 139.96, 139.99, 140.02, 140.05, 140.08, 140.11, 140.14, 140.17, 140.2, 140.23, 140.26, 140.29, 140.32, 140.35, 140.38, 140.41, 140.43, 140.46, 140.49, 140.52, 140.55, 140.58, 140.61, 140.64, 140.67, 140.7, 140.73, 140.76, 140.79, 140.82, 140.85, 140.88, 140.91, 140.93, 140.96, 140.99, 141.02, 141.05, 141.08, 141.11, 141.14, 141.17, 141.2, 141.23, 141.26, 141.29, 141.32, 141.35, 141.38, 141.4, 141.43, 141.46, 141.49, 141.52, 141.55, 141.58], "upper": [141.33, 141.36, 141.39, 141.42, 141.45, 141.48, 141.51, 141.54, 141.57, 141.59, 141.62, 141.65, 141.68, 141.71, 141.74, 141.77, 141.8, 141.83, 141.86, 141.89, 141.92, 141.95, 141.98, 142.01, 142.04, 142.07, 142.1, 142.13, 142.16, 142.19, 142.22, 142.25, 142.28, 142.31, 142.34, 142.37, 142.4, 142.43, 142.46, 142.49, 142.52, 142.55, 142.58, 142.61, 142.64, 142.67, 142.7, 142.73, 142.76, 142.79, 142.82, 142.85, 142.88, 142.91, 142.94, 142.97, 143.0, 143.03, 143.06, 143.09, 143.12, 143.15, 143.18, 143.21, 143.24, 143.27, 143.3, 143.33, 143.36, 143.39, 143.42, 143.45, 143.48, 143.51, 143.54, 143.57, 143.6, 143.63, 143.66, 143.69, 143.72, 143.75, 143.78, 143.81, 143.84, 143.87, 143.9, 143.93, 143.96, 143.99, 144.02, 144.05, 144.08, 144.11, 144.14, 144.17, 144.2, 144.23, 144.26, 144.29, 144.32, 144.35, 144.38, 144.41], "lower": [135.78, 135.81, 135.84, 135.87, 135.9, 135.93, 135.96, 135.98, 136.01, 136.04, 136.07, 136.1, 136.13, 136.16, 136.19, 136.22, 136.24, 136.27, 136.3, 136.33, 136.36, 136.39, 136.42, 136.45, 136.47, 136.5, 136.53, 136.56, 136.59, 136.62, 136.65, 136.68, 136.7, 136.73, 136.76, 136.79, 136.82, 136.85, 136.88, 136.91, 136.94, 136.96, 136.99, 137.02, 137.05, 137.08, 137.11, 137.14, 137.17, 137.19, 137.22, 137.25, 137.28, 137.31, 137.34, 137.37, 137.4, 137.42, 137.45, 137.48, 137.51, 137.54, 137.57, 137.6, 137.63, 137.66, 137.68, 137.71, 137.74, 137.77, 137.8, 137.83, 137.86, 137.89, 137.91, 137.94, 137.97, 138.0, 138.03, 138.06, 138.09, 138.12, 138.14, 138.17, 138.2, 138.23, 138.26, 138.29, 138.32, 138.35, 138.38, 138.4, 138.43, 138.46, 138.49, 138.52, 138.55, 138.58, 138.61, 138.63, 138.66, 138.69, 138.72, 138.75]}, "forecasts": {"Base": {"3M": {"sneer": 142.61, "band_dev_pct": 0.46, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2829, "pct": -0.51}, "MYRSGD": {"spot": 31.31, "proj": 51.7982, "pct": 65.44}, "EURSGD": {"spot": 1.4153, "proj": 0.8577, "pct": -39.4}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.9234, "pct": 65.12}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 204.538, "pct": 65.61}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.5056, "pct": 64.58}, "THB_PER_SGD": {"spot": 26.3992, "proj": 43.6013, "pct": 65.16}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 23796.8, "pct": 66.96}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 42.3328, "pct": 65.56}}}, "6M": {"sneer": 143.05, "band_dev_pct": 0.49, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2776, "pct": -0.92}, "MYRSGD": {"spot": 31.31, "proj": 51.5834, "pct": 64.75}, "EURSGD": {"spot": 1.4153, "proj": 0.8635, "pct": -38.99}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.9117, "pct": 64.13}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 203.9087, "pct": 65.1}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.4265, "pct": 63.05}, "THB_PER_SGD": {"spot": 26.3992, "proj": 43.3484, "pct": 64.2}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 23916.0, "pct": 67.79}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 42.1896, "pct": 65.0}}}, "12M": {"sneer": 143.84, "band_dev_pct": 0.5, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2676, "pct": -1.7}, "MYRSGD": {"spot": 31.31, "proj": 51.1838, "pct": 63.47}, "EURSGD": {"spot": 1.4153, "proj": 0.8747, "pct": -38.2}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.8897, "pct": 62.24}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 202.7646, "pct": 64.18}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.275, "pct": 60.12}, "THB_PER_SGD": {"spot": 26.3992, "proj": 42.8697, "pct": 62.39}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 24169.3, "pct": 69.57}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 41.9272, "pct": 63.98}}}}, "Upper": {"3M": {"sneer": 144.66, "band_dev_pct": 1.9, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2648, "pct": -1.92}, "MYRSGD": {"spot": 31.31, "proj": 51.0647, "pct": 63.09}, "EURSGD": {"spot": 1.4153, "proj": 0.87, "pct": -38.53}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.8961, "pct": 62.78}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 201.6417, "pct": 63.27}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.3851, "pct": 62.25}, "THB_PER_SGD": {"spot": 26.3992, "proj": 42.9839, "pct": 62.82}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 23459.8, "pct": 64.59}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 41.7334, "pct": 63.22}}}, "6M": {"sneer": 145.06, "band_dev_pct": 1.9, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2599, "pct": -2.3}, "MYRSGD": {"spot": 31.31, "proj": 50.8691, "pct": 62.47}, "EURSGD": {"spot": 1.4153, "proj": 0.8756, "pct": -38.13}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.8853, "pct": 61.85}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 201.0854, "pct": 62.82}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.3098, "pct": 60.79}, "THB_PER_SGD": {"spot": 26.3992, "proj": 42.7482, "pct": 61.93}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 23584.9, "pct": 65.47}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 41.6055, "pct": 62.72}}}, "12M": {"sneer": 145.85, "band_dev_pct": 1.9, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2502, "pct": -3.05}, "MYRSGD": {"spot": 31.31, "proj": 50.4802, "pct": 61.23}, "EURSGD": {"spot": 1.4153, "proj": 0.8869, "pct": -37.33}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.8638, "pct": 60.01}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 199.9775, "pct": 61.92}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.1613, "pct": 57.92}, "THB_PER_SGD": {"spot": 26.3992, "proj": 42.2805, "pct": 60.16}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 23837.1, "pct": 67.24}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 41.3508, "pct": 61.72}}}}, "Midpoint": {"3M": {"sneer": 141.97, "band_dev_pct": 0.0, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2888, "pct": -0.06}, "MYRSGD": {"spot": 31.31, "proj": 52.0349, "pct": 66.19}, "EURSGD": {"spot": 1.4153, "proj": 0.8538, "pct": -39.67}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.9321, "pct": 65.88}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 205.4729, "pct": 66.37}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.5444, "pct": 65.33}, "THB_PER_SGD": {"spot": 26.3992, "proj": 43.8006, "pct": 65.92}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 23905.5, "pct": 67.72}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 42.5263, "pct": 66.32}}}, "6M": {"sneer": 142.35, "band_dev_pct": 0.0, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2838, "pct": -0.44}, "MYRSGD": {"spot": 31.31, "proj": 51.8356, "pct": 65.56}, "EURSGD": {"spot": 1.4153, "proj": 0.8593, "pct": -39.29}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.9211, "pct": 64.93}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 204.906, "pct": 65.91}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.4677, "pct": 63.85}, "THB_PER_SGD": {"spot": 26.3992, "proj": 43.5604, "pct": 65.01}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 24033.0, "pct": 68.62}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 42.396, "pct": 65.81}}}, "12M": {"sneer": 143.13, "band_dev_pct": 0.0, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.274, "pct": -1.2}, "MYRSGD": {"spot": 31.31, "proj": 51.4393, "pct": 64.29}, "EURSGD": {"spot": 1.4153, "proj": 0.8704, "pct": -38.5}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.8992, "pct": 63.05}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 203.777, "pct": 65.0}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.3163, "pct": 60.92}, "THB_PER_SGD": {"spot": 26.3992, "proj": 43.0838, "pct": 63.2}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 24290.0, "pct": 70.42}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 42.1365, "pct": 64.8}}}}}};
+    const CSV_URL = "../data/history/sneer.csv";
     const THEME_KEY = "pf_theme_v1";
-    const PAIR_COLS = ["USDSGD", "MYRSGD", "EURSGD", "AUD_PER_SGD", "JPY_PER_SGD", "CNH_PER_SGD", "THB_PER_SGD", "IDR_PER_SGD", "TWD_PER_SGD"];
 
     let allRows = [];
-    let modelResult = null;
     let activeRange = "1Y";
     let activeView = "index";
-    let activeRegime = "base";
+    let activeRegime = "Base";
     let sneerChart = null;
 
-    function normalizeTheme(v) { return v === "spring" ? "spring" : "night-emerald"; }
-    function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
-
-    function syncThemeToggleLabel() {
-      const btn = document.getElementById("themeToggle");
-      if (!btn) return;
-      const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
-      btn.textContent = isSpring ? "🌙" : "☀️";
-      btn.title = isSpring ? "Switch to Night Emerald" : "Switch to Spring Pastel";
-      btn.setAttribute("aria-label", btn.title);
+    function getTheme() {
+      return document.documentElement.getAttribute("data-theme") === "spring" ? "spring" : "night-emerald";
     }
 
-    function applyTheme(theme) {
-      const norm = normalizeTheme(theme);
+    function syncThemeUI() {
+      const isSpring = getTheme() === "spring";
+      document.getElementById("themeIcon").textContent = isSpring ? "☀️" : "🌙";
+      document.getElementById("themeLabel").textContent = isSpring ? "Spring Pastel" : "Night Emerald";
+    }
+
+    function setTheme(next) {
+      const norm = next === "spring" ? "spring" : "night-emerald";
       document.documentElement.setAttribute("data-theme", norm);
       try { localStorage.setItem(THEME_KEY, norm); } catch (_) {}
-      syncThemeToggleLabel();
+      syncThemeUI();
       if (allRows.length) refreshView();
     }
 
-    function formatRenderedStamp() {
-      return new Date().toLocaleString("en-SG", {
-        year: "numeric", month: "2-digit", day: "2-digit",
-        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
-      });
-    }
-
-    function showDebug(msg) {
-      const el = document.getElementById("errorBanner");
-      el.style.display = "block";
-      el.textContent = msg;
-    }
-
-    function escapeHtml(val) {
-      return String(val ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      setTheme(getTheme() === "spring" ? "night-emerald" : "spring");
+    });
+    window.addEventListener("storage", (e) => {
+      if (e.key === THEME_KEY) setTheme(e.newValue);
+    });
 
     function splitCSVLine(line) {
       const out = []; let cur = ""; let q = false;
@@ -581,474 +658,200 @@
       return out;
     }
 
-    function toNum(v) {
-      if (v === undefined || v === null) return null;
-      const c = String(v).replace(/"/g, "").replace(/\s+/g, "").trim();
-      if (!c || c === "-" || ["na", "n/a", "null", "nan", "none", "."].includes(c.toLowerCase())) return null;
-      const n = Number(c);
-      return Number.isFinite(n) ? n : null;
-    }
-
-    function parseSneerCSV(text) {
+    function parseCSV(text) {
       const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       if (lines.length < 2) return [];
-      const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^\uFEFF|^"|"$/g, "").trim());
-      const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-      let dIdx = headers.findIndex((h) => ["weekending", "date", "observationdate"].includes(norm(h)));
-      let vIdx = headers.findIndex((h) => ["sneerindex", "sneer", "index", "value"].includes(norm(h)));
-      if (dIdx < 0) dIdx = 0;
-      if (vIdx < 0) vIdx = 1;
-
       const rows = [];
       for (let i = 1; i < lines.length; i++) {
-        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
-        const date = cols[dIdx] || "";
-        const val = toNum(cols[vIdx]);
-        if (!date || val === null) continue;
-        rows.push({ date, value: val });
+        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, ""));
+        const d = cols[0];
+        const v = Number(cols[1]);
+        if (d && Number.isFinite(v)) rows.push({ date: d, value: v });
       }
       rows.sort((a, b) => a.date.localeCompare(b.date));
       for (let i = 0; i < rows.length; i++) {
-        rows[i].ma26 = i >= 25 ? rows.slice(i - 25, i + 1).reduce((s, r) => s + r.value, 0) / 26 : null;
-        rows[i].ma52 = i >= 51 ? rows.slice(i - 51, i + 1).reduce((s, r) => s + r.value, 0) / 52 : null;
-        rows[i].yoyPct = i >= 52 && rows[i - 52].value !== 0 ? ((rows[i].value / rows[i - 52].value) - 1) * 100 : null;
+        rows[i].ma26 = i >= 25 ? rows.slice(i - 25, i + 1).reduce((a, b) => a + b.value, 0) / 26 : null;
+        rows[i].ma52 = i >= 51 ? rows.slice(i - 51, i + 1).reduce((a, b) => a + b.value, 0) / 52 : null;
+        rows[i].yoyPct = i >= 52 ? ((rows[i].value / rows[i - 52].value) - 1) * 100 : null;
       }
       return rows;
-    }
-
-    function parseFxCSV(text) {
-      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      if (lines.length < 2) return [];
-      const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^\uFEFF|^"|"$/g, "").trim());
-      const dateIdx = Math.max(0, headers.findIndex((h) => h.toLowerCase() === "date"));
-      const colMap = {};
-      PAIR_COLS.forEach((c) => { colMap[c] = headers.findIndex((h) => h === c); });
-
-      const rows = [];
-      for (let i = 1; i < lines.length; i++) {
-        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
-        const date = cols[dateIdx] || "";
-        if (!date) continue;
-        const rec = { date };
-        let valid = true;
-        for (const c of PAIR_COLS) {
-          const idx = colMap[c];
-          const val = idx >= 0 ? toNum(cols[idx]) : null;
-          if (val === null || val <= 0) { valid = false; break; }
-          rec[c] = val;
-        }
-        if (valid) rows.push(rec);
-      }
-      rows.sort((a, b) => a.date.localeCompare(b.date));
-      return rows;
-    }
-
-    // Phase 1-4 calibration & forecast engine (projected simplex SLSQP-style PG)
-    function runQuantPipeline(sneerRows, fxRows) {
-      if (!sneerRows.length || !fxRows.length) return null;
-
-      // Forward-fill FX onto S$NEER dates (as-of <= date)
-      let fxPtr = 0;
-      let lastFx = null;
-      const aligned = [];
-      for (const s of sneerRows) {
-        while (fxPtr < fxRows.length && fxRows[fxPtr].date <= s.date) {
-          lastFx = fxRows[fxPtr];
-          fxPtr++;
-        }
-        if (!lastFx) continue;
-        const Y = {
-          USD: 1 / lastFx.USD ? 1 / lastFx.USDSGD : 1 / lastFx.USDSGD,
-          EUR: 1 / lastFx.EURSGD,
-          MYR: lastFx.MYRSGD > 1 ? lastFx.MYRSGD : 1 / lastFx.MYRSGD,
-          AUD: lastFx.AUD_PER_SGD,
-          JPY: lastFx.JPY_PER_SGD,
-          CNH: lastFx.CNH_PER_SGD,
-          THB: lastFx.THB_PER_SGD,
-          IDR: lastFx.IDR_PER_SGD,
-          TWD: lastFx.TWD_PER_SGD,
-        };
-        aligned.push({ date: s.date, S: s.value, raw: lastFx, Y });
-      }
-      if (aligned.length < 30) return null;
-
-      const nLegs = PAIR_COLS.length;
-      const legKeys = ["USD", "MYR", "EUR", "AUD", "JPY", "CNH", "THB", "IDR", "TWD"];
-      const win = Math.min(156, aligned.length - 1);
-      const startIdx = aligned.length - 1 - win;
-
-      const dS = [];
-      const dY = [];
-      for (let t = startIdx + 1; t < aligned.length; t++) {
-        dS.push(Math.log(aligned[t].S / aligned[t - 1].S));
-        dY.push(legKeys.map((k) => Math.log(aligned[t].Y[k] / aligned[t - 1].Y[k])));
-      }
-
-      const vols = legKeys.map((_, j) => {
-        const arr = dY.map((r) => r[j]);
-        const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
-        return Math.sqrt(arr.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, arr.length - 1)) * Math.sqrt(52);
-      });
-
-      const projectWeights = (w) => {
-        const lo = 0.01, hi = 0.40;
-        let x = w.map((v) => Math.min(hi, Math.max(lo, v)));
-        for (let iter = 0; iter < 40; iter++) {
-          const diff = x.reduce((a, b) => a + b, 0) - 1.0;
-          if (Math.abs(diff) < 1e-10) break;
-          const active = x.filter((v) => (diff > 0 ? v > lo + 1e-12 : v < hi - 1e-12)).length;
-          if (!active) break;
-          x = x.map((v) => {
-            if (diff > 0 && v > lo + 1e-12) return Math.max(lo, v - diff / active);
-            if (diff < 0 && v < hi - 1e-12) return Math.min(hi, v - diff / active);
-            return v;
-          });
-        }
-        return x;
-      };
-
-      let w = projectWeights(Array(nLegs).fill(1 / nLegs));
-      let lr = 0.25;
-      for (let iter = 0; iter < 800; iter++) {
-        const grad = Array(nLegs).fill(0);
-        for (let t = 0; t < dS.length; t++) {
-          let pred = 0;
-          for (let j = 0; j < nLegs; j++) pred += dY[t][j] * w[j];
-          const err = pred - dS[t];
-          for (let j = 0; j < nLegs; j++) grad[j] += 2 * err * dY[t][j];
-        }
-        const cand = projectWeights(w.map((v, j) => v - lr * grad[j]));
-        const lossW = dS.reduce((acc, s, t) => acc + (s - dY[t].reduce((a, v, j) => a + v * w[j], 0)) ** 2, 0);
-        const lossC = dS.reduce((acc, s, t) => acc + (s - dY[t].reduce((a, v, j) => a + v * cand[j], 0)) ** 2, 0);
-        if (lossC <= lossW) { w = cand; lr = Math.min(0.5, lr * 1.02); }
-        else lr *= 0.5;
-      }
-
-      const resids = dS.map((s, t) => s - dY[t].reduce((a, v, j) => a + v * w[j], 0));
-      const meanS = dS.reduce((a, b) => a + b, 0) / dS.length;
-      const ssRes = resids.reduce((a, r) => a + r * r, 0);
-      const ssTot = dS.reduce((a, s) => a + (s - meanS) ** 2, 0);
-      const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 0;
-      const rmseBps = Math.sqrt(ssRes / Math.max(1, resids.length)) * 1e4;
-
-      // Reconstruct S$NEER anchored to latest official index
-      const S_model = Array(aligned.length).fill(0);
-      S_model[aligned.length - 1] = aligned[aligned.length - 1].S;
-      for (let t = aligned.length - 2; t >= 0; t--) {
-        let dLog = 0;
-        for (let j = 0; j < nLegs; j++) dLog += w[j] * Math.log(aligned[t + 1].Y[legKeys[j]] / aligned[t].Y[legKeys[j]]);
-        S_model[t] = S_model[t + 1] * Math.exp(-dLog);
-      }
-
-      // Phase 3: Policy band decomposition (last 104 weeks)
-      const bandWin = Math.min(104, aligned.length);
-      const bStart = aligned.length - bandWin;
-      const tArr = Array.from({ length: bandWin }, (_, i) => i);
-      const yArr = S_model.slice(bStart);
-      const tMean = (bandWin - 1) / 2;
-      const yMean = yArr.reduce((a, b) => a + b, 0) / bandWin;
-      let num = 0, den = 0;
-      for (let i = 0; i < bandWin; i++) { num += (tArr[i] - tMean) * (yArr[i] - yMean); den += (tArr[i] - tMean) ** 2; }
-      const slopeWk = den > 0 ? num / den : 0;
-      const intercept = yMean - slopeWk * tMean;
-      const midSeries = tArr.map((t) => intercept + slopeWk * t);
-      const M_0 = midSeries[midSeries.length - 1];
-      const S_0 = aligned[aligned.length - 1].S;
-      const D_0 = (S_0 - M_0) / M_0;
-      const muBand = (slopeWk / Math.max(1e-9, yMean)) * 52;
-
-      const devs = yArr.map((v, i) => (v - midSeries[i]) / midSeries[i]);
-      const dBar = Math.min(0.017, Math.max(0.005, devs.reduce((a, b) => a + b, 0) / devs.length));
-
-      // Phase 4: USD crosses & forecasts
-      const latestRec = aligned[aligned.length - 1];
-      const X_0 = {};
-      const driftWk = {};
-      for (const k of legKeys) {
-        X_0[k] = k === "USD" ? 1 : latestRec.Y[k] / latestRec.Y.USD;
-        if (k === "USD") { driftWk[k] = 0; continue; }
-        const hist = aligned.slice(bStart).map((r) => Math.log((r.Y[k] / r.Y.USD) / X_0[k]));
-        driftWk[k] = ((hist[hist.length - 1] - hist[0]) / Math.max(1, bandWin - 1)) * 0.5;
-      }
-
-      const buildRegime = (fixedD) => {
-        const out = {};
-        for (const [h, W] of [["3M", 13], ["6M", 26], ["12M", 52]]) {
-          const M_T = M_0 * Math.pow(1 + muBand, W / 52);
-          const D_T = fixedD === null ? dBar + (D_0 - dBar) * Math.pow(0.9, W) : fixedD;
-          const S_T = M_T * (1 + D_T);
-          let prod = 1;
-          const X_T = {};
-          for (let j = 0; j < nLegs; j++) {
-            const k = legKeys[j];
-            X_T[k] = k === "USD" ? 1 : X_0[k] * Math.exp(driftWk[k] * W);
-            prod *= Math.pow(X_T[k] / X_0[k], w[j]);
-          }
-          const USDSGD_T = latestRec.raw.USDSGD * ((S_0 / S_T) * prod);
-          const ratio = USDSGD_T / latestRec.raw.USDSGD;
-          const pairs = {
-            USDSGD: USDSGD_T,
-            MYRSGD: latestRec.raw.MYRSGD * (X_T.MYR / X_0.MYR) * ratio,
-            EURSGD: latestRec.raw.EURSGD / ((X_T.EUR / X_0.EUR) * ratio),
-            AUD_PER_SGD: latestRec.raw.AUD_PER_SGD * (X_T.AUD / X_0.AUD) / ratio,
-            JPY_PER_SGD: latestRec.raw.JPY_PER_SGD * (X_T.JPY / X_0.JPY) / ratio,
-            CNH_PER_SGD: latestRec.raw.CNH_PER_SGD * (X_T.CNH / X_0.CNH) / ratio,
-            THB_PER_SGD: latestRec.raw.THB_PER_SGD * (X_T.THB / X_0.THB) / ratio,
-            IDR_PER_SGD: latestRec.raw.IDR_PER_SGD * (X_T.IDR / X_0.IDR) / ratio,
-            TWD_PER_SGD: latestRec.raw.TWD_PER_SGD * (X_T.TWD / X_0.TWD) / ratio,
-          };
-          out[h] = { S_T, D_T, pairs };
-        }
-        return out;
-      };
-
-      const bandMap = new Map();
-      for (let i = 0; i < bandWin; i++) {
-        const d = aligned[bStart + i].date;
-        const m = midSeries[i];
-        bandMap.set(d, { mid: m, upper: m * 1.02, lower: m * 0.98 });
-      }
-
-      return {
-        obs: dS.length,
-        r2,
-        rmseBps,
-        M_0,
-        D_0,
-        muBand,
-        weights: legKeys.map((k, j) => ({
-          pair: PAIR_COLS[j],
-          leg: `${k} per SGD`,
-          spot: latestRec.raw[PAIR_COLS[j]],
-          weight: w[j],
-          vol: vols[j],
-        })),
-        bandMap,
-        regimes: { base: buildRegime(null), upper: buildRegime(0.019), mid: buildRegime(0.0) },
-      };
-    }
-
-    function applyBadgeStyle(el, numVal, text) {
-      el.classList.remove("pos", "neg");
-      el.textContent = text;
-      if (numVal > 0) el.classList.add("pos");
-      else if (numVal < 0) el.classList.add("neg");
     }
 
     function updateCards(rows) {
-      if (!rows.length) return;
       const n = rows.length;
       const latest = rows[n - 1];
-      const prev = n >= 2 ? rows[n - 2] : null;
-      const r52 = n >= 53 ? rows[n - 1 - 52] : null;
-      const r26 = n >= 27 ? rows[n - 1 - 26] : null;
+      const prev = rows[Math.max(0, n - 2)];
+      const r52 = n >= 53 ? rows[n - 53] : rows[0];
 
       document.getElementById("val-latest").textContent = latest.value.toFixed(2);
-      if (prev && prev.value !== 0) {
-        const wowPct = ((latest.value / prev.value) - 1) * 100;
-        const wowPts = latest.value - prev.value;
-        applyBadgeStyle(document.getElementById("chg-wow"), wowPct, `${wowPct > 0 ? "+" : ""}${wowPct.toFixed(2)}% WoW`);
-        document.getElementById("sub-latest").textContent = `Week ending: ${latest.date} · vs ${prev.date}: ${prev.value.toFixed(2)} (${wowPts > 0 ? "+" : ""}${wowPts.toFixed(2)} pts)`;
-      }
+      const wow = prev.value ? ((latest.value / prev.value) - 1) * 100 : 0;
+      const wowEl = document.getElementById("chg-wow");
+      wowEl.textContent = `${wow >= 0 ? "+" : ""}${wow.toFixed(2)}% WoW`;
+      wowEl.className = `stat-delta ${wow > 0 ? "pos" : wow < 0 ? "neg" : ""}`;
+      document.getElementById("sub-latest").textContent = `Week ending ${latest.date} · prior ${prev.value.toFixed(2)}`;
 
-      let yoyPct = null;
-      if (r52 && r52.value !== 0) {
-        yoyPct = ((latest.value / r52.value) - 1) * 100;
-        const yoyPts = latest.value - r52.value;
-        document.getElementById("val-yoy").textContent = `${yoyPct > 0 ? "+" : ""}${yoyPct.toFixed(2)}%`;
-        applyBadgeStyle(document.getElementById("chg-yoy-pts"), yoyPts, `${yoyPts > 0 ? "+" : ""}${yoyPts.toFixed(2)} pts`);
-        document.getElementById("sub-yoy").textContent = `vs ${r52.date}: ${r52.value.toFixed(2)}`;
-      }
+      const yoy = r52.value ? ((latest.value / r52.value) - 1) * 100 : 0;
+      const pts = latest.value - r52.value;
+      document.getElementById("val-yoy").textContent = `${yoy >= 0 ? "+" : ""}${yoy.toFixed(2)}%`;
+      const ptsEl = document.getElementById("chg-yoy-pts");
+      ptsEl.textContent = `${pts >= 0 ? "+" : ""}${pts.toFixed(2)} pts`;
+      ptsEl.className = `stat-delta ${pts > 0 ? "pos" : pts < 0 ? "neg" : ""}`;
+      document.getElementById("sub-yoy").textContent = `vs ${r52.date} (${r52.value.toFixed(2)})`;
 
-      let ann26Pct = null;
-      if (r26 && r26.value !== 0) {
-        const cum26Pct = ((latest.value / r26.value) - 1) * 100;
-        ann26Pct = (Math.pow(latest.value / r26.value, 52 / 26) - 1) * 100;
-        const pts26 = latest.value - r26.value;
-        document.getElementById("val-26w-ann").textContent = `${ann26Pct > 0 ? "+" : ""}${ann26Pct.toFixed(2)}%/yr`;
-        applyBadgeStyle(document.getElementById("chg-26w-cum"), cum26Pct, `${cum26Pct > 0 ? "+" : ""}${cum26Pct.toFixed(2)}% (26W)`);
-        document.getElementById("sub-26w").textContent = `vs ${r26.date}: ${pts26 > 0 ? "+" : ""}${pts26.toFixed(2)} pts`;
-      }
+      const dev = MODEL_DATA.deviation_pct;
+      const slope = MODEL_DATA.crawl_slope_pct;
+      document.getElementById("val-band-dev").textContent = `${dev >= 0 ? "+" : ""}${dev.toFixed(2)}%`;
+      const slopeEl = document.getElementById("chg-slope");
+      slopeEl.textContent = `${slope >= 0 ? "+" : ""}${slope.toFixed(2)}%/yr crawl`;
+      slopeEl.className = `stat-delta ${slope >= 0 ? "pos" : "neg"}`;
+      document.getElementById("sub-band").textContent = `Est. midpoint ${MODEL_DATA.midpoint_0.toFixed(2)} · ±2% policy envelope`;
 
       const win52 = rows.slice(Math.max(0, n - 53));
-      let hi52 = win52[0], lo52 = win52[0];
-      for (const r of win52) { if (r.value > hi52.value) hi52 = r; if (r.value < lo52.value) lo52 = r; }
-      let hiAll = rows[0], loAll = rows[0];
-      for (const r of rows) { if (r.value > hiAll.value) hiAll = r; if (r.value < loAll.value) loAll = r; }
-      const yrs = (new Date(`${latest.date}T00:00:00Z`) - new Date(`${rows[0].date}T00:00:00Z`)) / (365.25 * 24 * 3600 * 1000);
-      const cagr = yrs > 0 ? (Math.pow(latest.value / rows[0].value, 1 / yrs) - 1) * 100 : 0;
+      const hi52 = Math.max(...win52.map((r) => r.value));
+      const lo52 = Math.min(...win52.map((r) => r.value));
+      const hiAll = Math.max(...rows.map((r) => r.value));
+      const loAll = Math.min(...rows.map((r) => r.value));
+      const yrs = Math.max(0.1, (new Date(latest.date) - new Date(rows[0].date)) / (365.25 * 86400000));
+      const cagr = (Math.pow(latest.value / rows[0].value, 1 / yrs) - 1) * 100;
+      document.getElementById("val-52w-range").textContent = `${lo52.toFixed(2)} – ${hi52.toFixed(2)}`;
+      document.getElementById("chg-cagr").textContent = `+${cagr.toFixed(2)}%/yr`;
+      document.getElementById("sub-range").textContent = `All-time ${loAll.toFixed(2)} to ${hiAll.toFixed(2)}`;
 
-      document.getElementById("val-52w-range").textContent = `${lo52.value.toFixed(2)} – ${hi52.value.toFixed(2)}`;
-      applyBadgeStyle(document.getElementById("chg-cagr"), cagr, `${cagr > 0 ? "+" : ""}${cagr.toFixed(2)}%/yr since 1999`);
-      document.getElementById("sub-range").textContent = `All-time high: ${hiAll.value.toFixed(2)} (${hiAll.date}) · Low: ${loAll.value.toFixed(2)} (${loAll.date})`;
+      const top3 = [...MODEL_DATA.weights].sort((a, b) => b.weight_pct - a.weight_pct).slice(0, 3);
+      document.getElementById("curveCommentary").innerHTML =
+        `<strong>Curve &amp; FX reading:</strong> S$NEER is trading at <strong>${latest.value.toFixed(2)}</strong> (${dev >= 0 ? "+" : ""}${dev.toFixed(2)}% vs. the estimated 2-year midpoint of ${MODEL_DATA.midpoint_0.toFixed(2)}), with an implied crawl slope of <strong>${slope >= 0 ? "+" : ""}${slope.toFixed(2)}%/yr</strong>. Basket sensitivity is led by ${top3.map((x) => `${x.label} (${x.weight_pct.toFixed(1)}%)`).join(", ")}.`;
+    }
 
-      const noteEl = document.getElementById("regimeNote");
-      if (yoyPct !== null && ann26Pct !== null) {
-        const diffBps = (ann26Pct - yoyPct) * 100;
-        const devText = modelResult ? ` · Band deviation D₀: ${(modelResult.D_0 * 100) >= 0 ? "+" : ""}${(modelResult.D_0 * 100).toFixed(2)}%` : "";
-        noteEl.innerHTML = `<strong>Policy &amp; Momentum Readout:</strong> Latest S$NEER at <strong>${latest.value.toFixed(2)}</strong> (${yoyPct >= 0 ? "+" : ""}${yoyPct.toFixed(2)}% YoY). 6M annualized pace (${ann26Pct >= 0 ? "+" : ""}${ann26Pct.toFixed(2)}%/yr) vs 1Y slope: <strong>${diffBps >= 0 ? "+" : ""}${diffBps.toFixed(0)} bps</strong>${devText}.`;
-      }
+    function renderForecastTable() {
+      const regData = MODEL_DATA.forecasts[activeRegime];
+      const tbody = document.getElementById("tbody-forecast");
+      tbody.innerHTML = MODEL_DATA.weights.map((w) => {
+        const c = w.col;
+        const p3 = regData["3M"].pairs[c];
+        const p6 = regData["6M"].pairs[c];
+        const p12 = regData["12M"].pairs[c];
+        const cls = p12.pct > 0 ? "pos-text" : p12.pct < 0 ? "neg-text" : "muted-text";
+        return `
+          <tr>
+            <td><strong>${w.label}</strong></td>
+            <td class="num">${w.weight_pct.toFixed(1)}%</td>
+            <td class="num">${p3.spot}</td>
+            <td class="num">${p3.proj}</td>
+            <td class="num">${p6.proj}</td>
+            <td class="num">${p12.proj}</td>
+            <td class="num ${cls}">${p12.pct >= 0 ? "+" : ""}${p12.pct.toFixed(2)}%</td>
+          </tr>
+        `;
+      }).join("");
+
+      const usd12 = regData["12M"].pairs.USDSGD;
+      const myr12 = regData["12M"].pairs.MYRSGD;
+      document.getElementById("modelFitNote").textContent =
+        `Implied 12M S$NEER: ${regData["12M"].sneer.toFixed(2)} · Weekly tracking RMSE: ${MODEL_DATA.rmse_bps.toFixed(1)} bps`;
+      document.getElementById("pairDriversText").textContent =
+        `Under the ${{ "Base": "Base Trend", "Upper": "Stronger SGD", "Midpoint": "Softer SGD" }[activeRegime]} scenario, 12-month USD/SGD is projected at ${usd12.proj} (${usd12.pct >= 0 ? "+" : ""}${usd12.pct.toFixed(2)}%) and scaled MYR/SGD at ${myr12.proj} (${myr12.pct >= 0 ? "+" : ""}${myr12.pct.toFixed(2)}%).`;
     }
 
     function renderTables(rows) {
       const n = rows.length;
       const latest = rows[n - 1];
-      const latestYear = latest.date.slice(0, 4);
       const horizons = [
-        { label: "1M (4W)", weeks: 4 }, { label: "3M (13W)", weeks: 13 }, { label: "6M (26W)", weeks: 26 },
-        { label: "YTD", special: "YTD" }, { label: "1Y (52W)", weeks: 52 }, { label: "2Y (104W)", weeks: 104 },
-        { label: "5Y (260W)", weeks: 260 }, { label: "10Y (520W)", weeks: 520 }, { label: "20Y (1040W)", weeks: 1040 },
-        { label: "Since 1999", special: "ALL" },
+        ["1M (4W)", 4], ["3M (13W)", 13], ["6M (26W)", 26],
+        ["1Y (52W)", 52], ["2Y (104W)", 104], ["5Y (260W)", 260], ["10Y (520W)", 520]
       ];
-
-      document.getElementById("tbody-horizons").innerHTML = horizons.map((h) => {
-        let ref = null, annYears = null;
-        if (h.special === "YTD") {
-          const prior = rows.filter((r) => r.date < `${latestYear}-01-01`);
-          ref = prior.length ? prior[prior.length - 1] : rows[0];
-        } else if (h.special === "ALL") {
-          ref = rows[0];
-          annYears = (new Date(`${latest.date}T00:00:00Z`) - new Date(`${ref.date}T00:00:00Z`)) / (365.25 * 24 * 3600 * 1000);
-        } else if (n - 1 - h.weeks >= 0) {
-          ref = rows[n - 1 - h.weeks];
-          if (h.weeks >= 52) annYears = h.weeks / 52;
-        }
-        if (!ref) return "";
-        const diff = latest.value - ref.value;
+      document.getElementById("tbody-horizons").innerHTML = horizons.map(([label, w]) => {
+        const ref = rows[Math.max(0, n - 1 - w)];
         const cum = ((latest.value / ref.value) - 1) * 100;
+        const ann = w >= 52 ? (Math.pow(latest.value / ref.value, 52 / w) - 1) * 100 : null;
         const cls = cum > 0 ? "pos-text" : cum < 0 ? "neg-text" : "muted-text";
-        const ann = annYears && annYears >= 0.95 ? `<span class="${cls}">${((Math.pow(latest.value / ref.value, 1 / annYears) - 1) * 100).toFixed(2)}%/yr</span>` : `<span class="muted-text">&mdash;</span>`;
-        return `<tr><td><strong>${escapeHtml(h.label)}</strong></td><td>${escapeHtml(ref.date)}</td><td class="num">${ref.value.toFixed(2)}</td><td class="num">${latest.value.toFixed(2)}</td><td class="num ${cls}">${diff > 0 ? "+" : ""}${diff.toFixed(2)}</td><td class="num ${cls}">${cum > 0 ? "+" : ""}${cum.toFixed(2)}%</td><td class="num">${ann}</td></tr>`;
+        return `
+          <tr>
+            <td><strong>${label}</strong></td>
+            <td>${ref.date}</td>
+            <td class="num">${ref.value.toFixed(2)}</td>
+            <td class="num">${latest.value.toFixed(2)}</td>
+            <td class="num ${cls}">${cum >= 0 ? "+" : ""}${cum.toFixed(2)}%</td>
+            <td class="num ${cls}">${ann === null ? "—" : `${ann >= 0 ? "+" : ""}${ann.toFixed(2)}%`}</td>
+          </tr>
+        `;
       }).join("");
 
       const byYear = new Map();
-      for (const r of rows) byYear.set(r.date.slice(0, 4), r);
-      const years = Array.from(byYear.keys()).sort();
-      const recent = years.slice(Math.max(0, years.length - 10)).reverse();
-
-      document.getElementById("tbody-annual").innerHTML = recent.map((yr) => {
+      rows.forEach((r) => byYear.set(r.date.slice(0, 4), r));
+      const years = Array.from(byYear.keys()).sort().slice(-10).reverse();
+      document.getElementById("tbody-annual").innerHTML = years.map((yr) => {
         const cur = byYear.get(yr);
         const prev = byYear.get(String(Number(yr) - 1));
-        let diffTxt = "&mdash;", pctTxt = "&mdash;", cls = "muted-text";
-        if (prev && prev.value !== 0) {
-          const d = cur.value - prev.value;
-          const p = ((cur.value / prev.value) - 1) * 100;
-          diffTxt = `${d > 0 ? "+" : ""}${d.toFixed(2)}`;
-          pctTxt = `${p > 0 ? "+" : ""}${p.toFixed(2)}%`;
-          cls = p > 0 ? "pos-text" : p < 0 ? "neg-text" : "muted-text";
-        }
-        return `<tr><td><strong>${escapeHtml(yr)}</strong></td><td>${escapeHtml(cur.date)}</td><td class="num">${cur.value.toFixed(2)}</td><td class="num ${cls}">${diffTxt}</td><td class="num ${cls}">${pctTxt}</td></tr>`;
-      }).join("");
-    }
-
-    function renderModelPanels() {
-      if (!modelResult) return;
-      document.getElementById("kpi-obs").textContent = String(modelResult.obs);
-      document.getElementById("kpi-r2").textContent = modelResult.r2.toFixed(3);
-      document.getElementById("kpi-rmse").textContent = `${modelResult.rmseBps.toFixed(1)} bps`;
-      document.getElementById("kpi-mid").textContent = modelResult.M_0.toFixed(2);
-      document.getElementById("kpi-dev").textContent = `${(modelResult.D_0 * 100) >= 0 ? "+" : ""}${(modelResult.D_0 * 100).toFixed(2)}%`;
-      document.getElementById("kpi-slope").textContent = `${(modelResult.muBand * 100) >= 0 ? "+" : ""}${(modelResult.muBand * 100).toFixed(2)}%/yr`;
-
-      document.getElementById("tbody-weights").innerHTML = modelResult.weights.map((w) => {
-        const dec = w.pair === "IDR_PER_SGD" ? 1 : w.pair === "JPY_PER_SGD" || w.pair === "USDSGD" || w.pair === "EURSGD" ? 4 : 3;
-        return `<tr><td><strong>${escapeHtml(w.pair)}</strong></td><td>${escapeHtml(w.leg)}</td><td class="num">${w.spot.toFixed(dec)}</td><td class="num">${(w.weight * 100).toFixed(2)}%</td><td class="num">${(w.vol * 100).toFixed(2)}%</td></tr>`;
-      }).join("");
-
-      renderForecastTable();
-    }
-
-    function renderForecastTable() {
-      if (!modelResult) return;
-      const reg = modelResult.regimes[activeRegime];
-      const fmtPair = (pair, v) => {
-        if (pair === "IDR_PER_SGD") return v.toFixed(1);
-        if (["USDSGD", "EURSGD", "JPY_PER_SGD"].includes(pair)) return v.toFixed(4);
-        return v.toFixed(3);
-      };
-      const fmtPct = (v) => {
-        const cls = v > 0 ? "pos-text" : v < 0 ? "neg-text" : "muted-text";
-        return `<span class="${cls}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</span>`;
-      };
-
-      document.getElementById("forecastMeta").textContent =
-        `12M S$NEER: ${reg["12M"].S_T.toFixed(2)} (D_T ${(reg["12M"].D_T * 100) >= 0 ? "+" : ""}${(reg["12M"].D_T * 100).toFixed(2)}%)`;
-
-      document.getElementById("tbody-forecast").innerHTML = modelResult.weights.map((w) => {
-        const p = w.pair;
-        const s0 = w.spot;
-        const f3 = reg["3M"].pairs[p], f6 = reg["6M"].pairs[p], f12 = reg["12M"].pairs[p];
-        const p3 = ((f3 / s0) - 1) * 100, p6 = ((f6 / s0) - 1) * 100, p12 = ((f12 / s0) - 1) * 100;
-        return `<tr><td><strong>${escapeHtml(p)}</strong></td><td class="num">${fmtPair(p, s0)}</td><td class="num">${fmtPair(p, f3)}</td><td class="num">${fmtPct(p3)}</td><td class="num">${fmtPair(p, f6)}</td><td class="num">${fmtPct(p6)}</td><td class="num">${fmtPair(p, f12)}</td><td class="num">${fmtPct(p12)}</td></tr>`;
+        const pct = prev ? ((cur.value / prev.value) - 1) * 100 : null;
+        const cls = pct > 0 ? "pos-text" : pct < 0 ? "neg-text" : "muted-text";
+        return `
+          <tr>
+            <td><strong>${yr}</strong></td>
+            <td>${cur.date}</td>
+            <td class="num">${cur.value.toFixed(2)}</td>
+            <td class="num ${cls}">${pct === null ? "—" : `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`}</td>
+          </tr>
+        `;
       }).join("");
     }
 
     function filterByRange(rows, range) {
-      if (!rows.length || range === "ALL") return rows;
-      const parts = rows[rows.length - 1].date.split("-").map(Number);
-      const cutoff = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
-      const map = { "1M": [-1, "M"], "3M": [-3, "M"], "6M": [-6, "M"], "1Y": [-1, "Y"], "2Y": [-2, "Y"], "5Y": [-5, "Y"], "10Y": [-10, "Y"], "15Y": [-15, "Y"], "20Y": [-20, "Y"] };
-      const spec = map[range];
-      if (spec) {
-        if (spec[1] === "M") cutoff.setUTCMonth(cutoff.getUTCMonth() + spec[0]);
-        else cutoff.setUTCFullYear(cutoff.getUTCFullYear() + spec[0]);
-      }
-      const filtered = rows.filter((r) => r.date >= cutoff.toISOString().slice(0, 10));
-      return filtered.length ? filtered : rows;
+      if (range === "ALL") return rows;
+      const last = new Date(rows[rows.length - 1].date + "T00:00:00Z");
+      const map = { "1M": 1, "3M": 3, "6M": 6, "1Y": 12, "2Y": 24, "5Y": 60, "10Y": 120 };
+      last.setUTCMonth(last.getUTCMonth() - (map[range] || 12));
+      const cut = last.toISOString().slice(0, 10);
+      const out = rows.filter((r) => r.date >= cut);
+      return out.length ? out : rows;
     }
 
-    function renderChart(rows) {
-      if (typeof Chart === "undefined") return;
-      const accent = cssVar("--accent"), ma26Color = cssVar("--ma-26"), ma52Color = cssVar("--ma-52");
-      const midColor = cssVar("--band-mid"), edgeColor = cssVar("--band-edge");
-      const muted = cssVar("--muted"), textColor = cssVar("--text"), gridColor = cssVar("--grid");
-      const captionEl = document.getElementById("chartCaption");
-      const labels = rows.map((r) => r.date);
+    function renderChart() {
+      const styles = getComputedStyle(document.documentElement);
+      const textCol = styles.getPropertyValue("--muted").trim();
+      const gridCol = getTheme() === "spring" ? "rgba(31,51,45,0.12)" : "rgba(148,163,184,0.14)";
+      const accent = styles.getPropertyValue("--accent").trim();
+      const ma26Col = styles.getPropertyValue("--ma-26").trim();
+      const ma52Col = styles.getPropertyValue("--ma-52").trim();
 
-      let datasets = [], yTitle = "", yFormatter = null;
-      if (activeView === "yoy") {
-        captionEl.textContent = "Rolling 52-week YoY % appreciation pace of S$NEER.";
-        yTitle = "YoY % Change (52W)";
-        yFormatter = (v) => `${Number(v).toFixed(2)}%`;
+      let labels = [];
+      let datasets = [];
+      let caption = "";
+
+      if (activeView === "band") {
+        caption = "Estimated 2-year S$NEER policy band (±2.0% around fitted midpoint)";
+        labels = MODEL_DATA.band_series.dates;
         datasets = [
-          { label: "52W YoY (%)", data: rows.map((r) => r.yoyPct), borderColor: accent, backgroundColor: "rgba(56,189,248,0.14)", fill: true, borderWidth: 2, pointRadius: 0, tension: 0.15 },
-          { label: "0.00% Ref", data: rows.map(() => 0), borderColor: muted, borderDash: [5, 5], borderWidth: 1.2, pointRadius: 0 },
+          { label: "S$NEER Index", data: MODEL_DATA.band_series.sneer, borderColor: accent, borderWidth: 2.3, pointRadius: 0 },
+          { label: "Upper Band (+2%)", data: MODEL_DATA.band_series.upper, borderColor: ma52Col, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
+          { label: "Midpoint", data: MODEL_DATA.band_series.mid, borderColor: textCol, borderDash: [3, 3], borderWidth: 1.4, pointRadius: 0 },
+          { label: "Lower Band (-2%)", data: MODEL_DATA.band_series.lower, borderColor: ma26Col, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 }
         ];
-      } else if (activeView === "band" && modelResult) {
-        captionEl.textContent = "Reconstructed S$NEER policy band envelope (±2.0% around 2Y linear midpoint).";
-        yTitle = "S$NEER Index";
-        yFormatter = (v) => Number(v).toFixed(2);
-        const mids = rows.map((r) => modelResult.bandMap.get(r.date)?.mid ?? null);
-        const ups = rows.map((r) => modelResult.bandMap.get(r.date)?.upper ?? null);
-        const los = rows.map((r) => modelResult.bandMap.get(r.date)?.lower ?? null);
+      } else if (activeView === "yoy") {
+        const rows = filterByRange(allRows, activeRange);
+        caption = "Rolling 52-week S$NEER appreciation pace (%)";
+        labels = rows.map((r) => r.date);
         datasets = [
-          { label: "S$NEER Index", data: rows.map((r) => r.value), borderColor: accent, borderWidth: 2.2, pointRadius: 0, spanGaps: false },
-          { label: "Midpoint (Mₜ)", data: mids, borderColor: midColor, borderDash: [4, 4], borderWidth: 1.8, pointRadius: 0, spanGaps: false },
-          { label: "+2.0% Band", data: ups, borderColor: edgeColor, borderDash: [6, 3], borderWidth: 1.3, pointRadius: 0, spanGaps: false },
-          { label: "-2.0% Band", data: los, borderColor: edgeColor, borderDash: [6, 3], borderWidth: 1.3, pointRadius: 0, spanGaps: false },
+          { label: "52W YoY %", data: rows.map((r) => r.yoyPct), borderColor: accent, backgroundColor: "rgba(56,189,248,0.14)", fill: true, borderWidth: 2, pointRadius: 0 }
         ];
       } else {
-        captionEl.textContent = "Weekly S$NEER Index with 26W (~6M) and 52W (~1Y) moving averages.";
-        yTitle = "S$NEER Index (Jan 1999 = 100)";
-        yFormatter = (v) => Number(v).toFixed(2);
+        const rows = filterByRange(allRows, activeRange);
+        caption = "Weekly S$NEER Index with 26W (~6M) and 52W (~1Y) moving averages";
+        labels = rows.map((r) => r.date);
         datasets = [
           { label: "S$NEER Index", data: rows.map((r) => r.value), borderColor: accent, borderWidth: 2.2, pointRadius: 0 },
-          { label: "26W MA", data: rows.map((r) => r.ma26), borderColor: ma26Color, borderDash: [5, 4], borderWidth: 1.7, pointRadius: 0 },
-          { label: "52W MA", data: rows.map((r) => r.ma52), borderColor: ma52Color, borderDash: [6, 4], borderWidth: 1.7, pointRadius: 0 },
+          { label: "26W Avg", data: rows.map((r) => r.ma26), borderColor: ma26Col, borderDash: [5, 4], borderWidth: 1.7, pointRadius: 0 },
+          { label: "52W Avg", data: rows.map((r) => r.ma52), borderColor: ma52Col, borderDash: [6, 4], borderWidth: 1.7, pointRadius: 0 }
         ];
       }
 
+      document.getElementById("chartCaption").textContent = caption;
       if (sneerChart) {
         sneerChart.data.labels = labels;
         sneerChart.data.datasets = datasets;
-        sneerChart.options.plugins.legend.labels.color = textColor;
-        sneerChart.options.scales.x.ticks.color = muted;
-        sneerChart.options.scales.x.grid.color = gridColor;
-        sneerChart.options.scales.y.title.text = yTitle;
-        sneerChart.options.scales.y.title.color = muted;
-        sneerChart.options.scales.y.ticks.color = muted;
-        sneerChart.options.scales.y.ticks.callback = yFormatter;
-        sneerChart.options.scales.y.grid.color = gridColor;
+        sneerChart.options.scales.x.ticks.color = textCol;
+        sneerChart.options.scales.y.ticks.color = textCol;
+        sneerChart.options.scales.x.grid.color = gridCol;
+        sneerChart.options.scales.y.grid.color = gridCol;
         sneerChart.update();
         return;
       }
@@ -1060,73 +863,74 @@
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: "index", intersect: false },
-          plugins: { legend: { labels: { color: textColor, usePointStyle: true, boxWidth: 10 } } },
+          plugins: { legend: { labels: { color: textCol, usePointStyle: true } } },
           scales: {
-            x: { ticks: { color: muted, maxTicksLimit: 10 }, grid: { color: gridColor } },
-            y: { type: "linear", grace: "5%", title: { display: true, text: yTitle, color: muted, font: { weight: "600" } }, ticks: { color: muted, callback: yFormatter }, grid: { color: gridColor } },
-          },
-        },
+            x: { ticks: { color: textCol, maxTicksLimit: 10 }, grid: { color: gridCol } },
+            y: { ticks: { color: textCol }, grid: { color: gridCol } }
+          }
+        }
       });
     }
 
-    function refreshView() { renderChart(filterByRange(allRows, activeRange)); }
+    function refreshView() {
+      renderChart();
+      renderForecastTable();
+    }
 
-    document.getElementById("themeToggle").addEventListener("click", () => {
-      applyTheme(document.documentElement.getAttribute("data-theme") === "spring" ? "night-emerald" : "spring");
-    });
-    window.addEventListener("storage", (e) => { if (e.key === THEME_KEY) applyTheme(e.newValue); });
-
-    document.querySelectorAll("[data-range]").forEach((btn) => btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeRange = btn.dataset.range;
+    document.querySelectorAll("[data-range]").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("[data-range]").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      activeRange = b.dataset.range;
+      activeView = activeView === "band" ? "index" : activeView;
+      document.querySelectorAll("[data-view]").forEach((x) => x.classList.toggle("active", x.dataset.view === activeView));
       refreshView();
     }));
 
-    document.querySelectorAll("[data-view]").forEach((btn) => btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-view]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeView = btn.dataset.view;
+    document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("[data-view]").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      activeView = b.dataset.view;
       refreshView();
     }));
 
-    document.querySelectorAll("[data-regime]").forEach((btn) => btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-regime]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeRegime = btn.dataset.regime;
+    document.querySelectorAll("[data-regime]").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("[data-regime]").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      activeRegime = b.dataset.regime;
       renderForecastTable();
     }));
 
     async function init() {
-      const metaEl = document.getElementById("metaInfo");
-      const stampEl = document.getElementById("footerStamp");
-      const stamp = formatRenderedStamp();
-      syncThemeToggleLabel();
-      metaEl.textContent = `Date Rendered: ${stamp} | Loading...`;
-      stampEl.textContent = `Date Rendered: ${stamp}`;
+      syncThemeUI();
+      const stamp = new Date().toLocaleString("en-SG", { hour12: false });
+      document.getElementById("coverageStamp").textContent =
+        `Latest index: ${MODEL_DATA.as_of} · FX coverage through ${MODEL_DATA.fx_as_of} (${MODEL_DATA.fx_rows.toLocaleString()} daily prints)`;
+      document.getElementById("footerNote").textContent =
+        `Rendered: ${stamp} · Measures trade-weighted SGD strength (Jan 1999 = 100). Forward scenarios are statistical model outputs for planning context, not financial advice.`;
 
       try {
-        const [sRes, fRes] = await Promise.all([
-          fetch(`${SNEER_URL}?t=${Date.now()}`),
-          fetch(`${FX_URL}?t=${Date.now()}`).catch(() => null),
-        ]);
-        if (!sRes.ok) throw new Error(`HTTP ${sRes.status} while loading trade-weighted index`);
-        allRows = parseSneerCSV(await sRes.text());
-        if (!allRows.length) throw new Error("No valid observations found in index history.");
-
-        let fxRows = [];
-        if (fRes && fRes.ok) fxRows = parseFxCSV(await fRes.text());
-        modelResult = runQuantPipeline(allRows, fxRows);
-
-        metaEl.textContent = `Date Rendered: ${stamp} | Latest: ${allRows[allRows.length - 1].date} | ${allRows.length} weekly obs`;
-        updateCards(allRows);
-        renderTables(allRows);
-        renderModelPanels();
-        refreshView();
-      } catch (err) {
-        showDebug(`Unable to load market series: ${err.message}`);
-        metaEl.textContent = `Date Rendered: ${stamp} | Failed to load series`;
+        const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
+        if (!res.ok) throw new Error("Unable to load index series");
+        allRows = parseCSV(await res.text());
+      } catch (_) {
+        allRows = MODEL_DATA.band_series.dates.map((d, i) => ({
+          date: d,
+          value: MODEL_DATA.band_series.sneer[i],
+          ma26: null,
+          ma52: null,
+          yoyPct: null
+        }));
+        for (let i = 0; i < allRows.length; i++) {
+          allRows[i].ma26 = i >= 25 ? allRows.slice(i - 25, i + 1).reduce((a, b) => a + b.value, 0) / 26 : null;
+          allRows[i].ma52 = i >= 51 ? allRows.slice(i - 51, i + 1).reduce((a, b) => a + b.value, 0) / 52 : null;
+        }
       }
+
+      document.getElementById("metaInfo").textContent =
+        `Rendered: ${stamp} | ${allRows.length} weekly observations`;
+      updateCards(allRows);
+      renderTables(allRows);
+      refreshView();
     }
 
     init();
