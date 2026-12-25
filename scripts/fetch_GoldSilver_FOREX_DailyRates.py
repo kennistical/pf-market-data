@@ -6,6 +6,7 @@
 import re
 import io
 import sys
+import json
 import time
 import asyncio
 import subprocess
@@ -78,6 +79,29 @@ def guard(name):
 def clean(s):
     return re.sub(r"\s+", " ", s or "").strip()
 
+def curl_get_text(url, note, accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                  referer=None, timeout=TIMEOUT):
+    """Fetch via curl_cffi Chrome/Safari TLS fingerprints."""
+    try:
+        from curl_cffi import requests as creq
+    except ImportError:
+        return None, ""
+    headers = {"Accept-Language": "en-SG,en;q=0.9", "Accept": accept}
+    if referer:
+        headers["Referer"] = referer
+    for imp in ("chrome", "chrome124", "safari17_0"):
+        try:
+            r = creq.get(url, impersonate=imp, timeout=timeout, headers=headers)
+            DIAG.append(dict(src=note, how=f"curl_cffi/{imp}", code=r.status_code,
+                             bytes=len(r.text), tr=r.text.lower().count("<tr"),
+                             sample=clean(r.text)[:90]))
+            if r.status_code == 200 and r.text.strip():
+                return r.text, f"curl_cffi/{imp}"
+        except Exception as e:
+            DIAG.append(dict(src=note, how=f"curl_cffi/{imp}", code="EXC",
+                             bytes=0, tr=0, sample=type(e).__name__))
+    return None, ""
+
 def fetch(url, note, tries=(TIMEOUT,)):
     """requests.get with retries; logs http/bytes/tr-count to DIAG."""
     last = None
@@ -135,7 +159,7 @@ def pair_after(txt, label, lo, hi, span=200, ncols=2, max_spread=None):
 
 # ------------------------------------------------- shared headless browser ---
 def render(url, wait_for=None, note="", settle_ms=4000, wait_js=None,
-           after=None, http2=True, goto_ms=90_000, sniff=None):
+           after=None, http2=True, goto_ms=90_000, sniff=None, sniff_bodies=None):
     """Open url in headless Chromium (pre-installed by GitHub Actions) and return visible text."""
     if not USE_BROWSER:
         raise RuntimeError("needs browser but USE_BROWSER=False")
@@ -153,9 +177,17 @@ def render(url, wait_for=None, note="", settle_ms=4000, wait_js=None,
                                        extra_http_headers=XHDR,
                                        viewport={"width": 1366, "height": 900})
             page = await ctx.new_page()
-            if sniff is not None:
-                page.on("response", lambda r: sniff.append(r.url)
-                        if r.request.resource_type in ("xhr", "fetch") else None)
+            if sniff is not None or sniff_bodies is not None:
+                async def _on_resp(r):
+                    if r.request.resource_type in ("xhr", "fetch"):
+                        if sniff is not None:
+                            sniff.append(r.url)
+                        if sniff_bodies is not None and r.status == 200:
+                            try:
+                                sniff_bodies.append((r.url, await r.text()))
+                            except Exception:
+                                pass
+                page.on("response", _on_resp)
             await page.goto(url, wait_until="domcontentloaded", timeout=goto_ms)
             if wait_for:
                 try:
@@ -193,11 +225,12 @@ def around(txt, pat, n=220):
     m = re.search(pat, txt, re.I)
     return clean(txt[max(0, m.start() - 20): m.start() + n]) if m else "(no match)"
 
-# ================================================================ ADAPTERS ===
-@guard("UOB SG metals")
-def uob_metals():
-    j  = requests.get("https://www.uobgroup.com/wsm/gold-silver",
-                      headers=UA, timeout=TIMEOUT).json()
+def _parse_uob_metals_payload(raw_text, source_tag):
+    """Parse UOB gold-silver JSON payload and emit rows 13-15."""
+    txt = (raw_text or "").strip()
+    if not txt or not txt.lstrip().startswith("{"):
+        raise ValueError(f"{source_tag} returned non-JSON ({len(txt)} bytes): {clean(txt)[:80]}")
+    j = json.loads(txt)
     ts = f"{j.get('currentDate','')} {j.get('time','')}".strip()
     idx = {}
     for t in j.get("types", []):
@@ -210,9 +243,46 @@ def uob_metals():
             raise ValueError(f"{code} / {unit} missing from feed")
         return num(t.get("bankSell")), num(t.get("bankBuy"))
 
-    s, b = grab("CTB", "1 KILOBAR"); add(13, s, b, ts, 50e3, 500e3)
-    s, b = grab("PGL", "1 OZ");      add(14, s, b, ts, 1e3, 20e3)
-    s, b = grab("SSA", "1 OZ");      add(15, s, b, ts, 10, 500)
+    s, b = grab("CTB", "1 KILOBAR"); add(13, s, b, ts, 50e3, 500e3, why=source_tag)
+    s, b = grab("PGL", "1 OZ");      add(14, s, b, ts, 1e3, 20e3, why=source_tag)
+    s, b = grab("SSA", "1 OZ");      add(15, s, b, ts, 10, 500, why=source_tag)
+
+# ================================================================ ADAPTERS ===
+@guard("UOB SG metals")
+def uob_metals():
+    url = "https://www.uobgroup.com/wsm/gold-silver"
+    last_err = None
+    for attempt in (1, 2):
+        try:
+            r = requests.get(url, headers={**UA, "Accept": "application/json,text/plain,*/*"},
+                             timeout=TIMEOUT)
+            DIAG.append(dict(src="UOB SG metals", how=f"http try{attempt}", code=r.status_code,
+                             bytes=len(r.text), tr=0, sample=clean(r.text)[:90]))
+            r.raise_for_status()
+            _parse_uob_metals_payload(r.text, "http")
+            return
+        except Exception as e:
+            last_err = e
+            time.sleep(1.5 * attempt)
+
+    raw_c, how_c = curl_get_text(url, "UOB SG metals", accept="application/json,text/plain,*/*",
+                                 referer="https://www.uobgroup.com/")
+    if raw_c:
+        try:
+            _parse_uob_metals_payload(raw_c, how_c)
+            return
+        except Exception as e:
+            last_err = e
+
+    bodies = []
+    render("https://www.uobgroup.com/online-rates/gold-and-silver-prices.page",
+           wait_for="CTB", note="UOB SG metals", sniff_bodies=bodies)
+    for _, body in bodies:
+        if '"types"' in body and '"bankSell"' in body:
+            _parse_uob_metals_payload(body, "browser-xhr")
+            return
+
+    raise RuntimeError(f"UOB SG metals feed failed ({type(last_err).__name__}: {last_err})")
 
 @guard("Kitco")
 def kitco():
@@ -399,7 +469,12 @@ def bullionstar():
 def uob_fx():
     url = ("https://www.uobgroup.com/online-rates/"
            "foreign-exchange-rates-against-singapore-dollar.page")
-    txt = render(url, wait_for="US DOLLAR", note="UOB SG forex")
+    txt = render(url, wait_for="US DOLLAR", note="UOB SG forex",
+                 wait_js=r"() => /US\s+DOLLAR[\s\S]{0,120}\d\.\d{3,4}/i.test(document.body.innerText)",
+                 settle_ms=6000)
+    if "US DOLLAR" not in txt.upper():
+        txt = render(url, wait_for="US DOLLAR", note="UOB SG forex retry",
+                     http2=False, settle_ms=7000)
     ts  = (re.search(r"Rates as at ([^A-Z]{0,40}[AP]M)", txt) or [None, ""])[1]
     s, b = pair_after(txt, "US DOLLAR", 0.5, 3, span=120)
     add(19, s, b, ts.strip(), 0.5, 3)
@@ -416,25 +491,8 @@ def maybank_sg():
 def maybank_my():
     url = ("https://www.maybank2u.com.my/maybank2u/malaysia/en/"
            "personal/rates/forex_rates.page")
-    html, how = None, ""
-    try:
-        from curl_cffi import requests as creq
-        for imp in ("chrome", "chrome124", "safari17_0"):
-            try:
-                r = creq.get(url, impersonate=imp, timeout=45,
-                             headers={"Accept-Language": "en-US,en;q=0.9"})
-                DIAG.append(dict(src="Maybank MY", how=f"curl_cffi {imp}", code=r.status_code,
-                                 bytes=len(r.text), tr=r.text.lower().count("<tr"), sample=""))
-                if r.status_code == 200 and "<table" in r.text.lower():
-                    html, how = r.text, f"curl_cffi/{imp}"
-                    break
-            except Exception as e:
-                DIAG.append(dict(src="Maybank MY", how=f"curl_cffi {imp}", code="EXC",
-                                 bytes=0, tr=0, sample=type(e).__name__))
-    except ImportError:
-        LOG.append("  NOTE    curl_cffi not installed - Maybank MY uses fallback")
-
-    if html:
+    html, how = curl_get_text(url, "Maybank MY", accept="text/html,*/*", timeout=45)
+    if html and "<table" in html.lower():
         page_txt = clean(BeautifulSoup(html, "lxml").get_text(" "))
         m = re.search(r"(?:as at|as of|effective(?: date)?|last updated?(?: on)?)\s*:?\s*"
                       r"([^|]{6,45}?\d{1,2}[:.]\d{2}(?:\s*[AP]M)?)", page_txt, re.I)
@@ -485,20 +543,40 @@ def maybank_my():
 
 @guard("CIMB MY forex")
 def cimb_my():
-    _, sp, txt = fetch("https://www.cimb.com.my/en/personal/help-support/"
-                       "rates-charges/forex-rates.html", "CIMB MY")
+    url = ("https://www.cimb.com.my/en/personal/help-support/"
+           "rates-charges/forex-rates.html")
+    html, how = curl_get_text(url, "CIMB MY")
+    if html and "<table" in html.lower() and "just a moment" not in html.lower():
+        sp = BeautifulSoup(html, "lxml")
+        txt = clean(sp.get_text(" "))
+        ts = (re.search(r"Last Updated:\s*([^,]+, \d+ \w+ \d{4})", txt) or [None, ""])[1]
+        rows = table_rows(sp)
+        n = find_row(rows, "US Dollar", 2);        add(23, n[0], n[1], ts, 2, 8, why=how)
+        n = find_row(rows, "Singapore Dollar", 2); add(25, n[0], n[1], ts, 2, 6, why=how)
+        return
+    txt = render(url, wait_for="US Dollar", note="CIMB MY browser", settle_ms=6000)
     ts = (re.search(r"Last Updated:\s*([^,]+, \d+ \w+ \d{4})", txt) or [None, ""])[1]
-    rows = table_rows(sp)
-    n = find_row(rows, "US Dollar", 2);        add(23, n[0], n[1], ts, 2, 8)
-    n = find_row(rows, "Singapore Dollar", 2); add(25, n[0], n[1], ts, 2, 6)
+    s, b = pair_after(txt, "US Dollar", 2, 8, span=140)
+    add(23, s, b, ts, 2, 8, why="browser")
+    s, b = pair_after(txt, "Singapore Dollar", 2, 6, span=140)
+    add(25, s, b, ts, 2, 6, why="browser")
 
 @guard("CIMB SG forex")
 def cimb_sg_fx():
-    _, sp, txt = fetch("https://www.cimb.com.sg/en/personal/help-support/"
-                       "rates-charges/rates/foreign-exchange-rates.html", "CIMB SG")
+    url = ("https://www.cimb.com.sg/en/personal/help-support/"
+           "rates-charges/rates/foreign-exchange-rates.html")
+    html, how = curl_get_text(url, "CIMB SG")
+    if html and "<table" in html.lower() and "attention required" not in html.lower():
+        sp = BeautifulSoup(html, "lxml")
+        txt = clean(sp.get_text(" "))
+        ts = (re.search(r"as at\s*([^|]{0,40}\d{4})", txt) or [None, ""])[1].strip()
+        n = find_row(table_rows(sp), "US Dollar", 2)
+        add(21, n[0], n[1], ts, 0.5, 3, why=how)
+        return
+    txt = render(url, wait_for="US Dollar", note="CIMB SG browser", settle_ms=6000)
     ts = (re.search(r"as at\s*([^|]{0,40}\d{4})", txt) or [None, ""])[1].strip()
-    n  = find_row(table_rows(sp), "US Dollar", 2)
-    add(21, n[0], n[1], ts, 0.5, 3)
+    s, b = pair_after(txt, "US Dollar", 0.5, 3, span=140)
+    add(21, s, b, ts, 0.5, 3, why="browser")
 
 @guard("CIMB SG MYR")
 def cimb_sg_myr():
