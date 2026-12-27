@@ -1,31 +1,150 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="night-emerald">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>US Dollar Index (DXY Proxy) · Personal Finance Dashboards</title>
-  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
+  <script>
+    (function () {
+      const THEME_KEY = "pf_theme_v1";
+      let saved = "night-emerald";
+      try {
+        const raw = localStorage.getItem(THEME_KEY);
+        if (raw === "dark-emerald") {
+          saved = "night-emerald";
+          localStorage.setItem(THEME_KEY, "night-emerald");
+        } else if (raw === "spring" || raw === "night-emerald") {
+          saved = raw;
+        }
+      } catch (_) {}
+      document.documentElement.setAttribute("data-theme", saved);
+
+      function getQuarterIcon(theme) {
+        const m = new Date().getMonth();
+        const isSpring = theme === "spring";
+        if (m < 3) return isSpring ? "./pix/icon-pastel-q1.jpeg" : "./pix/icon-q1.jpeg";
+        if (m < 6) return isSpring ? "./pix/icon-pastel-q2.jpeg" : "./pix/icon-q2.jpeg";
+        if (m < 9) return isSpring ? "./pix/icon-pastel-q3.jpeg" : "./pix/icon-q3.jpeg";
+        return isSpring ? "./pix/icon-pastel-q4.jpeg" : "./pix/icon-q4.jpeg";
+      }
+
+      function syncFavicon() {
+        const link = document.getElementById("favicon");
+        if (!link) return;
+        const theme = document.documentElement.getAttribute("data-theme") || "night-emerald";
+        const href = getQuarterIcon(theme);
+        if (link.getAttribute("href") !== href) {
+          link.setAttribute("href", href);
+        }
+      }
+
+      syncFavicon();
+      new MutationObserver(syncFavicon).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+      });
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root {
-      --bg: #0b1120;
+    :root,
+    html[data-theme="night-emerald"] {
+      --bg: #0b111e;
+      --bg-grad: radial-gradient(circle at 12% 0%, #13203d 0%, #0b111e 42%);
       --panel: #111827;
       --panel-2: #0f172a;
-      --border: #1e293b;
+      --surface-soft: rgba(15, 23, 42, 0.85);
+      --border: #25334d;
       --border-strong: #334155;
+      --divider-line: #2b4a6f;
       --text: #e2e8f0;
+      --text-strong: #f8fafc;
+      --text-body: #cbd5e1;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.35);
+      --accent-contrast: #0b111e;
       --pos: #22c55e;
+      --pos-text: #4ade80;
       --pos-soft: rgba(34, 197, 94, 0.14);
+      --pos-border: rgba(34, 197, 94, 0.35);
       --neg: #f43f5e;
+      --neg-text: #fb7185;
       --neg-soft: rgba(244, 63, 94, 0.14);
+      --neg-border: rgba(244, 63, 94, 0.45);
       --warn: #f59e0b;
+      --warn-text: #fbbf24;
+      --warn-banner-text: #fde68a;
       --warn-soft: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(245, 158, 11, 0.35);
       --purple: #a78bfa;
       --teal: #2dd4bf;
       --gold: #fbbf24;
+      --bar-track: #1e293b;
+      --th-bg: rgba(15, 23, 42, 0.55);
+      --td-border: rgba(30, 41, 59, 0.75);
+      --chip-hover: #162033;
+      --code-bg: rgba(2, 6, 23, 0.75);
+      --code-text: #bae6fd;
+      --lens-bg: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(17, 24, 39, 0.95));
+      --chart-grid: rgba(30, 41, 59, 0.55);
+      --chart-tick: #94a3b8;
+      --chart-legend: #cbd5e1;
+      --chart-tooltip-bg: rgba(15, 23, 42, 0.95);
+      --chart-tooltip-border: #334155;
+      --chart-tooltip-title: #f8fafc;
+      --chart-tooltip-body: #e2e8f0;
+    }
+
+    html[data-theme="spring"] {
+      --bg: #f4f9f6;
+      --bg-grad: radial-gradient(circle at 12% 0%, #e4f2ec 0%, #f4f9f6 48%);
+      --panel: #ffffff;
+      --panel-2: #edf5f1;
+      --surface-soft: rgba(255, 255, 255, 0.9);
+      --border: #cbe0d6;
+      --border-strong: #a7c7b9;
+      --divider-line: var(--border);
+      --text: #1e352f;
+      --text-strong: #10241f;
+      --text-body: #2f4d45;
+      --muted: #527368;
+      --accent: #4ea89d;
+      --accent-soft: rgba(78, 168, 157, 0.14);
+      --accent-border: rgba(78, 168, 157, 0.42);
+      --accent-contrast: #ffffff;
+      --pos: #15803d;
+      --pos-text: #166534;
+      --pos-soft: rgba(21, 128, 61, 0.11);
+      --pos-border: rgba(21, 128, 61, 0.3);
+      --neg: #be123c;
+      --neg-text: #9f1239;
+      --neg-soft: rgba(190, 18, 60, 0.1);
+      --neg-border: rgba(190, 18, 60, 0.3);
+      --warn: #b45309;
+      --warn-text: #92400e;
+      --warn-banner-text: #78350f;
+      --warn-soft: rgba(180, 83, 9, 0.11);
+      --warn-border: rgba(180, 83, 9, 0.3);
+      --purple: #7c3aed;
+      --teal: #0f766e;
+      --gold: #b45309;
+      --bar-track: #d9ebe3;
+      --th-bg: #e7f1ec;
+      --td-border: rgba(203, 224, 214, 0.8);
+      --chip-hover: #e6f1ec;
+      --code-bg: #e7f1ec;
+      --code-text: #134e4a;
+      --lens-bg: linear-gradient(135deg, #ffffff, #edf5f1);
+      --chart-grid: rgba(167, 199, 185, 0.45);
+      --chart-tick: #48695e;
+      --chart-legend: #2f4d45;
+      --chart-tooltip-bg: rgba(255, 255, 255, 0.97);
+      --chart-tooltip-border: #a7c7b9;
+      --chart-tooltip-title: #10241f;
+      --chart-tooltip-body: #1e352f;
     }
 
     html {
@@ -42,9 +161,10 @@
       margin: 0;
       padding: 20px 16px 40px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: radial-gradient(circle at 12% 0%, #13203d 0%, var(--bg) 42%);
+      background: var(--bg-grad);
       color: var(--text);
       line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .container {
@@ -66,6 +186,37 @@
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
+    }
+
+    .top-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .theme-toggle {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
     }
 
     .home-link {
@@ -99,7 +250,7 @@
       font-size: clamp(1.3rem, 2.2vw, 1.75rem);
       letter-spacing: -0.02em;
       font-weight: 700;
-      color: #f8fafc;
+      color: var(--text-strong);
     }
 
     .title-tag {
@@ -109,7 +260,7 @@
       text-transform: uppercase;
       color: var(--accent);
       background: var(--accent-soft);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      border: 1px solid var(--accent-border);
       padding: 3px 8px;
       border-radius: 999px;
     }
@@ -119,28 +270,27 @@
       color: var(--muted);
       text-align: right;
       line-height: 1.45;
-      padding-top: 2px;
     }
 
     .intro-note {
-      background: rgba(15, 23, 42, 0.85);
+      background: var(--surface-soft);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px 16px;
       font-size: 0.86rem;
-      color: #cbd5e1;
+      color: var(--text-body);
       margin-bottom: 12px;
     }
 
     .intro-note strong {
-      color: #f8fafc;
+      color: var(--text-strong);
     }
 
     .lag-banner {
       display: none;
       background: var(--warn-soft);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      color: #fde68a;
+      border: 1px solid var(--warn-border);
+      color: var(--warn-banner-text);
       border-radius: 10px;
       padding: 8px 14px;
       font-size: 0.8rem;
@@ -154,8 +304,8 @@
     .error-banner {
       display: none;
       background: var(--neg-soft);
-      border: 1px solid rgba(244, 63, 94, 0.45);
-      color: #fecdd3;
+      border: 1px solid var(--neg-border);
+      color: var(--neg-text);
       border-radius: 10px;
       padding: 12px 16px;
       font-size: 0.86rem;
@@ -192,7 +342,7 @@
       align-items: center;
       font-size: 0.78rem;
       font-weight: 600;
-      color: #cbd5e1;
+      color: var(--text-body);
       text-decoration: none;
       padding: 4px 10px;
       border-radius: 999px;
@@ -207,8 +357,51 @@
       background: var(--accent-soft);
     }
 
+    /* Sole Canonical Section Divider (.seg-divider) */
+    .seg-divider {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      margin: 28px 0 24px;
+      user-select: none;
+    }
+
+    .seg-divider-line {
+      flex: 1 1 auto;
+      height: 1px;
+      opacity: 0.9;
+    }
+
+    .seg-divider-line.left {
+      background: linear-gradient(90deg, transparent 0%, var(--divider-line, #2b4a6f) 100%);
+    }
+
+    .seg-divider-line.right {
+      background: linear-gradient(90deg, var(--divider-line, #2b4a6f) 0%, transparent 100%);
+    }
+
+    .seg-divider-diamond {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
+      margin: 0 2px;
+      border: 1px solid var(--divider-line, #2b4a6f);
+      background: var(--bg, #0b111e);
+      transform: rotate(45deg);
+      flex: 0 0 12px;
+    }
+
+    .seg-divider-core {
+      width: 6px;
+      height: 6px;
+      background: var(--accent, #38bdf8);
+    }
+
     .page-section {
-      margin-bottom: 28px;
+      margin-bottom: 4px;
       scroll-margin-top: 16px;
     }
 
@@ -227,7 +420,7 @@
       margin: 0;
       font-size: 1.05rem;
       font-weight: 700;
-      color: #f8fafc;
+      color: var(--text-strong);
       letter-spacing: -0.01em;
     }
 
@@ -258,7 +451,7 @@
 
     .return-top-link:hover {
       color: var(--accent);
-      border-color: rgba(56, 189, 248, 0.45);
+      border-color: var(--accent-border);
       background: var(--accent-soft);
     }
 
@@ -304,7 +497,7 @@
       font-size: 1.55rem;
       font-weight: 700;
       letter-spacing: -0.02em;
-      color: #f8fafc;
+      color: var(--text-strong);
       font-variant-numeric: tabular-nums;
     }
 
@@ -319,27 +512,27 @@
     }
 
     .stat-delta.pos {
-      color: #4ade80;
+      color: var(--pos-text);
       background: var(--pos-soft);
-      border-color: rgba(34, 197, 94, 0.35);
+      border-color: var(--pos-border);
     }
 
     .stat-delta.neg {
-      color: #fb7185;
+      color: var(--neg-text);
       background: var(--neg-soft);
-      border-color: rgba(244, 63, 94, 0.35);
+      border-color: var(--neg-border);
     }
 
     .stat-delta.warn {
-      color: #fbbf24;
+      color: var(--warn-text);
       background: var(--warn-soft);
-      border-color: rgba(245, 158, 11, 0.35);
+      border-color: var(--warn-border);
     }
 
     .stat-delta.accent {
       color: var(--accent);
       background: var(--accent-soft);
-      border-color: rgba(56, 189, 248, 0.35);
+      border-color: var(--accent-border);
     }
 
     .stat-sub {
@@ -353,7 +546,7 @@
       width: 100%;
       height: 6px;
       border-radius: 999px;
-      background: #1e293b;
+      background: var(--bar-track);
       position: relative;
       margin: 4px 0 2px;
       overflow: hidden;
@@ -362,7 +555,7 @@
     .range-bar-fill {
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      background: linear-gradient(90deg, var(--accent), var(--purple));
       width: 0%;
       transition: width 0.25s ease;
     }
@@ -391,7 +584,7 @@
       appearance: none;
       border: 1px solid transparent;
       background: transparent;
-      color: #cbd5e1;
+      color: var(--text-body);
       font-size: 0.76rem;
       font-weight: 600;
       padding: 5px 10px;
@@ -407,13 +600,13 @@
     }
 
     .mode-btn:hover:not(:disabled), .tool-btn:hover:not(:disabled) {
-      background: rgba(56, 189, 248, 0.12);
+      background: var(--accent-soft);
       color: var(--accent);
     }
 
     .mode-btn.active, .tool-btn.active {
       background: var(--accent);
-      color: #0b1120;
+      color: var(--accent-contrast);
       border-color: var(--accent);
     }
 
@@ -460,7 +653,7 @@
       margin: 0;
       font-size: 0.94rem;
       font-weight: 700;
-      color: #f8fafc;
+      color: var(--text-strong);
     }
 
     .chart-note {
@@ -519,7 +712,7 @@
       border-bottom: 1px solid var(--border-strong);
       padding: 8px 9px;
       white-space: nowrap;
-      background: rgba(15, 23, 42, 0.55);
+      background: var(--th-bg);
     }
 
     th:first-child, td:first-child {
@@ -529,8 +722,8 @@
     td {
       text-align: right;
       padding: 7px 9px;
-      border-bottom: 1px solid rgba(30, 41, 59, 0.75);
-      color: #e2e8f0;
+      border-bottom: 1px solid var(--td-border);
+      color: var(--text);
       white-space: nowrap;
     }
 
@@ -539,12 +732,12 @@
     }
 
     tr.highlight-row td {
-      background: rgba(56, 189, 248, 0.07);
+      background: var(--accent-soft);
     }
 
-    .val-pos { color: #4ade80; font-weight: 600; }
-    .val-neg { color: #fb7185; font-weight: 600; }
-    .val-warn { color: #fbbf24; font-weight: 600; }
+    .val-pos { color: var(--pos-text); font-weight: 600; }
+    .val-neg { color: var(--neg-text); font-weight: 600; }
+    .val-warn { color: var(--warn-text); font-weight: 600; }
     .val-accent { color: var(--accent); font-weight: 600; }
     .val-muted { color: var(--muted); }
 
@@ -558,14 +751,14 @@
       letter-spacing: 0.02em;
       border: 1px solid var(--border-strong);
       background: rgba(148, 163, 184, 0.12);
-      color: #cbd5e1;
+      color: var(--text-body);
       white-space: nowrap;
     }
 
-    .badge.pos { color: #4ade80; background: var(--pos-soft); border-color: rgba(34, 197, 94, 0.35); }
-    .badge.neg { color: #fb7185; background: var(--neg-soft); border-color: rgba(244, 63, 94, 0.35); }
-    .badge.warn { color: #fbbf24; background: var(--warn-soft); border-color: rgba(245, 158, 11, 0.35); }
-    .badge.accent { color: var(--accent); background: var(--accent-soft); border-color: rgba(56, 189, 248, 0.35); }
+    .badge.pos { color: var(--pos-text); background: var(--pos-soft); border-color: var(--pos-border); }
+    .badge.neg { color: var(--neg-text); background: var(--neg-soft); border-color: var(--neg-border); }
+    .badge.warn { color: var(--warn-text); background: var(--warn-soft); border-color: var(--warn-border); }
+    .badge.accent { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); }
 
     /* Regime Bar */
     .regime-bar-wrap {
@@ -586,7 +779,7 @@
       justify-content: center;
       font-size: 0.68rem;
       font-weight: 700;
-      color: #0b1120;
+      color: #0b111e;
       transition: opacity 0.2s ease;
       overflow: hidden;
       white-space: nowrap;
@@ -612,13 +805,13 @@
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--panel-2);
-      color: #cbd5e1;
+      color: var(--text-body);
     }
 
     .regime-pill.active {
       border-color: var(--accent);
       background: var(--accent-soft);
-      color: #f8fafc;
+      color: var(--text-strong);
       font-weight: 700;
     }
 
@@ -653,7 +846,7 @@
     .mini-stat-v {
       font-size: 0.88rem;
       font-weight: 700;
-      color: #f8fafc;
+      color: var(--text-strong);
       margin-top: 2px;
       font-variant-numeric: tabular-nums;
     }
@@ -703,7 +896,7 @@
 
     .cross-chip:hover {
       border-color: var(--border-strong);
-      background: #162033;
+      background: var(--chip-hover);
     }
 
     .cross-chip.active {
@@ -728,7 +921,7 @@
     .cross-chip-val {
       font-size: 0.92rem;
       font-weight: 700;
-      color: #f8fafc;
+      color: var(--text-strong);
       margin-top: 2px;
       font-variant-numeric: tabular-nums;
     }
@@ -745,7 +938,7 @@
 
     /* SG Investor Lens */
     .lens-box {
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(17, 24, 39, 0.95));
+      background: var(--lens-bg);
       border: 1px solid var(--border-strong);
       border-radius: 12px;
       padding: 14px 16px;
@@ -754,7 +947,7 @@
 
     .lens-summary {
       font-size: 0.83rem;
-      color: #cbd5e1;
+      color: var(--text-body);
       margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid var(--border);
@@ -770,21 +963,21 @@
 
     /* Footnote & Source */
     .methodology-note {
-      background: rgba(15, 23, 42, 0.8);
+      background: var(--surface-soft);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
       font-size: 0.77rem;
-      color: #cbd5e1;
+      color: var(--text-body);
       line-height: 1.55;
-      margin-top: 28px;
+      margin-top: 24px;
     }
 
     .methodology-note h3 {
       margin: 0 0 8px;
       font-size: 0.84rem;
       font-weight: 700;
-      color: #f8fafc;
+      color: var(--text-strong);
       letter-spacing: 0.01em;
     }
 
@@ -795,11 +988,11 @@
     .methodology-formula {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.76rem;
-      background: rgba(2, 6, 23, 0.75);
+      background: var(--code-bg);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 12px;
-      color: #bae6fd;
+      color: var(--code-text);
       overflow-x: auto;
       margin: 8px 0;
       white-space: nowrap;
@@ -813,7 +1006,7 @@
     }
 
     .val-mini-item {
-      background: rgba(2, 6, 23, 0.55);
+      background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 7px 10px;
@@ -829,7 +1022,7 @@
     .val-mini-v {
       font-size: 0.83rem;
       font-weight: 700;
-      color: #f8fafc;
+      color: var(--text-strong);
       font-variant-numeric: tabular-nums;
       margin-top: 1px;
     }
@@ -840,6 +1033,19 @@
       margin-top: 12px;
       padding: 0 2px;
       line-height: 1.5;
+    }
+
+    .footer-meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.73rem;
+      color: var(--muted);
     }
 
     @media (max-width: 1100px) {
@@ -870,8 +1076,14 @@
       body {
         padding: 12px 10px 28px;
       }
+      .seg-divider {
+        margin: 22px 0 18px;
+      }
       .cards-grid {
         grid-template-columns: 1fr;
+      }
+      .top-right {
+        align-items: flex-start;
       }
       .meta-info {
         text-align: left;
@@ -909,7 +1121,10 @@
           </div>
         </div>
       </div>
-      <div class="meta-info" id="metaInfo">Rendered: --<br />Loading US Dollar Index dataset...</div>
+      <div class="top-right">
+        <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="Switch to Spring Pastel theme">🌙 Night Emerald</button>
+        <div class="meta-info" id="metaInfo">Rendered: --<br />Loading US Dollar Index dataset...</div>
+      </div>
     </header>
 
     <p class="intro-note">
@@ -989,6 +1204,14 @@
       </div>
     </section>
 
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
     <!-- SECTION 2: INTERACTIVE CHART -->
     <section class="page-section" id="sec-chart">
       <div class="section-heading-row">
@@ -1051,6 +1274,14 @@
       </div>
     </section>
 
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
     <!-- SECTION 3: TECHNICAL & REGIME SIGNALS -->
     <section class="page-section" id="sec-signals">
       <div class="section-heading-row">
@@ -1099,7 +1330,7 @@
 
           <div class="mini-stats-grid" id="cycleStatsGrid"></div>
 
-          <h4 style="margin:10px 0 6px;font-size:0.8rem;color:#cbd5e1;font-weight:700;">Decade Breakdown</h4>
+          <h4 style="margin:10px 0 6px;font-size:0.8rem;color:var(--text-body);font-weight:700;">Decade Breakdown</h4>
           <div class="table-wrap">
             <table style="min-width:380px;">
               <thead>
@@ -1120,6 +1351,14 @@
         </div>
       </div>
     </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <!-- SECTION 4: MULTI-HORIZON RETURNS -->
     <section class="page-section" id="sec-horizons">
@@ -1163,6 +1402,14 @@
         <div class="panel-note" id="horizonNote">Annualized rates are shown for horizons spanning roughly 11 months or longer using exact elapsed calendar days (365.25 basis). Reference Date picks the latest available observation on or before the target calendar cutoff.</div>
       </div>
     </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <!-- SECTION 5: CALENDAR-YEAR & SEASONALITY -->
     <section class="page-section" id="sec-seasonality">
@@ -1238,6 +1485,14 @@
         <div class="panel-note" id="seasonNote">Month-over-month return uses exact month-end to prior month-end closes. Any incomplete in-progress month is excluded from averages and win rates.</div>
       </div>
     </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <!-- SECTION 6: CROSS-ASSET INTELLIGENCE -->
     <section class="page-section" id="sec-cross-asset">
@@ -1330,6 +1585,14 @@
       </div>
     </section>
 
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
     <!-- METHODOLOGY & EMPIRICAL VALIDATION FOOTNOTE -->
     <aside class="methodology-note" aria-label="Methodology and validation notes">
       <h3>Methodology &amp; Empirical Validation (FRED H.10 Proxy vs. Spot US Dollar Index)</h3>
@@ -1372,13 +1635,77 @@
       </p>
     </aside>
 
-    <div class="footer-note" id="sourceLine">
+    <footer class="footer-note" id="sourceLine">
       Source: Federal Reserve Board H.10 foreign exchange releases (derived US Dollar Index composite), read-only. Optional cross-asset overlays are sourced from Monetary Authority of Singapore exchange-rate and S$NEER releases, US Treasury constant-maturity yields, Federal Reserve target range history, Bureau of Labor Statistics CPI, major US equity index histories, and spot precious-metal/crude-oil benchmarks.
-    </div>
+      <div class="footer-meta-bar">
+        <span>US Dollar Index (DXY Proxy)</span>
+        <span id="footerRendered">Date Rendered: --</span>
+      </div>
+    </footer>
   </div>
 
   <script>
     "use strict";
+
+    // Canonical Theme Sync (pf_theme_v1 with legacy dark-emerald normalization)
+    const THEME_KEY = "pf_theme_v1";
+
+    function normalizeTheme(val) {
+      if (val === "dark-emerald") {
+        try { localStorage.setItem(THEME_KEY, "night-emerald"); } catch (_) {}
+        return "night-emerald";
+      }
+      return val === "spring" ? "spring" : "night-emerald";
+    }
+
+    function getThemeColors() {
+      const cs = getComputedStyle(document.documentElement);
+      const get = (name, fb) => cs.getPropertyValue(name).trim() || fb;
+      return {
+        isSpring: document.documentElement.getAttribute("data-theme") === "spring",
+        grid: get("--chart-grid", "rgba(30,41,59,0.55)"),
+        tick: get("--chart-tick", "#94a3b8"),
+        legend: get("--chart-legend", "#cbd5e1"),
+        tooltipBg: get("--chart-tooltip-bg", "rgba(15,23,42,0.95)"),
+        tooltipBorder: get("--chart-tooltip-border", "#334155"),
+        tooltipTitle: get("--chart-tooltip-title", "#f8fafc"),
+        tooltipBody: get("--chart-tooltip-body", "#e2e8f0"),
+        accent: get("--accent", "#38bdf8"),
+        teal: get("--teal", "#2dd4bf"),
+        purple: get("--purple", "#a78bfa"),
+        gold: get("--gold", "#fbbf24"),
+        neg: get("--neg", "#f43f5e"),
+        pos: get("--pos", "#22c55e"),
+      };
+    }
+
+    function updateThemeToggleUI(theme) {
+      const btn = document.getElementById("themeToggle");
+      if (!btn) return;
+      const isSpring = theme === "spring";
+      btn.textContent = isSpring ? "☀️ Spring Pastel" : "🌙 Night Emerald";
+      btn.setAttribute("aria-pressed", isSpring ? "true" : "false");
+      btn.setAttribute(
+        "aria-label",
+        isSpring ? "Switch to Night Emerald theme" : "Switch to Spring Pastel theme"
+      );
+    }
+
+    function applyTheme(theme, persist = true) {
+      const next = normalizeTheme(theme);
+      document.documentElement.setAttribute("data-theme", next);
+      if (persist) {
+        try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+      }
+      updateThemeToggleUI(next);
+      if (state.dxy && state.dxy.length) {
+        renderMainChart();
+        renderAnnual();
+        renderSeasonality();
+        renderCrossStatusAndMatrix();
+        renderCrossChart();
+      }
+    }
 
     // Internal relative data locations (never displayed in visible UI or errors)
     const DATA_URLS = {
@@ -1706,7 +2033,6 @@
     }
 
     function downsamplePointsWeekly(points) {
-      // points: [{ x: ms, y: val|null, date: iso }, ...]
       if (points.length <= 3000) return { data: points, sampled: false };
       const map = new Map();
       const nulls = [];
@@ -1824,7 +2150,6 @@
       const yoy252 = new Array(n).fill(null);
       const logRets = new Array(n).fill(null);
 
-      // Running prefix sum for fast MAs
       const ps = new Array(n + 1).fill(0);
       for (let i = 0; i < n; i++) ps[i + 1] = ps[i] + vals[i];
 
@@ -1874,7 +2199,6 @@
         }
       }
 
-      // Wilder RSI-14
       if (n > 14) {
         let sumGain = 0, sumLoss = 0;
         for (let i = 1; i <= 14; i++) {
@@ -1895,7 +2219,6 @@
         }
       }
 
-      // Last Golden/Death Cross
       let crossType = null, crossDate = null, crossSessionsAgo = null;
       for (let i = n - 1; i >= 200; i--) {
         if (ma50[i] === null || ma200[i] === null || ma50[i - 1] === null || ma200[i - 1] === null) continue;
@@ -1947,7 +2270,6 @@
       const prev = n >= 2 ? rows[n - 2] : null;
       const prev5 = n >= 6 ? rows[n - 6] : null;
 
-      // Lag notice
       const todayIso = new Date().toISOString().slice(0, 10);
       const lagDays = diffDays(latest.date, todayIso);
       const lagEl = document.getElementById("lagBanner");
@@ -1958,10 +2280,14 @@
         lagEl.classList.remove("visible");
       }
 
+      const renderedSgt = getSgtTimestamp();
       document.getElementById("metaInfo").innerHTML =
-        `Rendered: ${escapeHtml(getSgtTimestamp())}<br />Latest H.10 Obs: <strong>${escapeHtml(latest.date)}</strong> · ${n.toLocaleString("en-US")} days (${escapeHtml(rows[0].date)} to ${escapeHtml(latest.date)})`;
+        `Rendered: ${escapeHtml(renderedSgt)}<br />Latest H.10 Obs: <strong>${escapeHtml(latest.date)}</strong> · ${n.toLocaleString("en-US")} days (${escapeHtml(rows[0].date)} to ${escapeHtml(latest.date)})`;
+      const footerRenderedEl = document.getElementById("footerRendered");
+      if (footerRenderedEl) {
+        footerRenderedEl.textContent = `Date Rendered: ${renderedSgt}`;
+      }
 
-      // Card 1: Latest DXY Proxy
       document.getElementById("card1-val").textContent = fmt(latest.value, 3);
       const d1El = document.getElementById("card1-delta");
       if (prev) {
@@ -1976,7 +2302,6 @@
         document.getElementById("card1-sub").textContent = `Obs: ${latest.date}`;
       }
 
-      // Card 2: 52W Range
       const win52 = rows.slice(Math.max(0, n - 252));
       let hi52 = win52[0], lo52 = win52[0];
       for (const r of win52) {
@@ -1993,7 +2318,6 @@
       document.getElementById("card2-sub").innerHTML =
         `52W High: <strong>${fmt(hi52.value, 3)}</strong> (${escapeHtml(hi52.date)})<br />52W Low: <strong>${fmt(lo52.value, 3)}</strong> (${escapeHtml(lo52.date)})`;
 
-      // Card 3: Secular Cycle Regime
       const pctRank = percentileOf(d.sortedVals, latest.value);
       const band = getRegimeBand(latest.value);
       document.getElementById("card3-val").textContent = `${pctRank.toFixed(1)}th pct`;
@@ -2003,7 +2327,6 @@
       document.getElementById("card3-sub").innerHTML =
         `Median: <strong>${fmt(d.medianVal, 3)}</strong> · Range: ${fmt(d.minVal, 2)} (${escapeHtml(d.minDate.slice(0, 4))}) – ${fmt(d.athVal, 2)} (${escapeHtml(d.athDate.slice(0, 4))})`;
 
-      // Card 4: Trend & USD/SGD Investor Lens (fallback to 1Y DXY return + 30D vol)
       const ma200Val = d.ma200[n - 1];
       const ma50Val = d.ma50[n - 1];
       const vs200 = Number.isFinite(ma200Val) ? ((latest.value / ma200Val) - 1) * 100 : null;
@@ -2038,7 +2361,6 @@
       }
     }
 
-    // Timeframe cutoff helper
     function getRangeCutoff(latestIso, rangeKey) {
       switch (rangeKey) {
         case "1M": return shiftUtcIso(latestIso, { months: -1 });
@@ -2061,6 +2383,7 @@
         showError("Charting library failed to load. Please check your network connection.");
         return;
       }
+      const tc = getThemeColors();
       const rows = state.dxy;
       const d = state.derived;
       const latest = rows[rows.length - 1];
@@ -2073,7 +2396,6 @@
 
       const view = state.mainView;
       const isPriceView = view === "price";
-      // Auto-disable Log scale on non-price views
       const logBtn = document.querySelector('#mainScaleGroup button[data-scale="logarithmic"]');
       if (!isPriceView) {
         state.mainScale = "linear";
@@ -2112,8 +2434,8 @@
           {
             label: "DXY Proxy",
             data: pDs.data,
-            borderColor: "#38bdf8",
-            backgroundColor: "rgba(56,189,248,0.10)",
+            borderColor: tc.accent,
+            backgroundColor: tc.isSpring ? "rgba(78,168,157,0.12)" : "rgba(56,189,248,0.10)",
             borderWidth: 2,
             pointRadius: 0,
             pointHoverRadius: 4,
@@ -2124,7 +2446,7 @@
           {
             label: "MA50",
             data: m50Ds.data,
-            borderColor: "#fbbf24",
+            borderColor: tc.gold,
             borderWidth: 1.4,
             pointRadius: 0,
             pointHoverRadius: 3,
@@ -2134,7 +2456,7 @@
           {
             label: "MA200",
             data: m200Ds.data,
-            borderColor: "#f43f5e",
+            borderColor: tc.neg,
             borderWidth: 1.5,
             borderDash: [5, 3],
             pointRadius: 0,
@@ -2144,8 +2466,8 @@
           },
         ];
         hLines = [
-          { value: 100, label: "100.0 Pivot", color: "rgba(226,232,240,0.28)", dash: [4, 4], align: "left" },
-          { value: d.medianVal, label: `Median ${fmt(d.medianVal, 2)}`, color: "rgba(167,139,250,0.5)", dash: [6, 4], align: "right" },
+          { value: 100, label: "100.0 Pivot", color: tc.isSpring ? "rgba(30,53,47,0.3)" : "rgba(226,232,240,0.28)", dash: [4, 4], align: "left" },
+          { value: d.medianVal, label: `Median ${fmt(d.medianVal, 2)}`, color: tc.isSpring ? "rgba(124,58,237,0.45)" : "rgba(167,139,250,0.5)", dash: [6, 4], align: "right" },
         ];
         yFmt = (v) => v.toFixed(1);
       } else if (view === "indexed") {
@@ -2158,8 +2480,8 @@
         datasets = [{
           label: `Indexed (${rows[startIdx].date} = 100)`,
           data: ds.data,
-          borderColor: "#2dd4bf",
-          backgroundColor: "rgba(45,212,191,0.12)",
+          borderColor: tc.teal,
+          backgroundColor: tc.isSpring ? "rgba(15,118,110,0.12)" : "rgba(45,212,191,0.12)",
           borderWidth: 2,
           pointRadius: 0,
           pointHoverRadius: 4,
@@ -2167,7 +2489,7 @@
           spanGaps: false,
           tension: 0,
         }];
-        hLines = [{ value: 100, label: "Base 100.0", color: "rgba(148,163,184,0.5)", dash: [5, 4], align: "left" }];
+        hLines = [{ value: 100, label: "Base 100.0", color: tc.isSpring ? "rgba(82,115,104,0.5)" : "rgba(148,163,184,0.5)", dash: [5, 4], align: "left" }];
         yFmt = (v) => v.toFixed(1);
       } else if (view === "drawdown") {
         titleText = "Drawdown (% Below Running 1999–Present ATH)";
@@ -2178,8 +2500,8 @@
         datasets = [{
           label: "Drawdown %",
           data: ds.data,
-          borderColor: "#f43f5e",
-          backgroundColor: "rgba(244,63,94,0.18)",
+          borderColor: tc.neg,
+          backgroundColor: tc.isSpring ? "rgba(190,18,60,0.14)" : "rgba(244,63,94,0.18)",
           borderWidth: 1.8,
           pointRadius: 0,
           pointHoverRadius: 4,
@@ -2187,7 +2509,7 @@
           spanGaps: false,
           tension: 0,
         }];
-        hLines = [{ value: 0, label: "ATH (0%)", color: "rgba(226,232,240,0.4)", dash: [3, 3], align: "left" }];
+        hLines = [{ value: 0, label: "ATH (0%)", color: tc.isSpring ? "rgba(30,53,47,0.35)" : "rgba(226,232,240,0.4)", dash: [3, 3], align: "left" }];
         yFmt = (v) => `${v.toFixed(1)}%`;
       } else if (view === "vol") {
         titleText = "Annualized Realized Volatility (30D & 90D)";
@@ -2201,7 +2523,7 @@
           {
             label: "30D Realized Vol",
             data: ds30.data,
-            borderColor: "#38bdf8",
+            borderColor: tc.accent,
             borderWidth: 1.7,
             pointRadius: 0,
             pointHoverRadius: 4,
@@ -2211,7 +2533,7 @@
           {
             label: "90D Realized Vol",
             data: ds90.data,
-            borderColor: "#fbbf24",
+            borderColor: tc.gold,
             borderWidth: 1.8,
             pointRadius: 0,
             pointHoverRadius: 4,
@@ -2221,7 +2543,7 @@
         ];
         const medVol = quantileSorted(d.validVol30, 0.5);
         if (Number.isFinite(medVol)) {
-          hLines = [{ value: medVol, label: `30D Median ${medVol.toFixed(1)}%`, color: "rgba(148,163,184,0.45)", dash: [5, 4], align: "right" }];
+          hLines = [{ value: medVol, label: `30D Median ${medVol.toFixed(1)}%`, color: tc.isSpring ? "rgba(82,115,104,0.45)" : "rgba(148,163,184,0.45)", dash: [5, 4], align: "right" }];
         }
         yFmt = (v) => `${v.toFixed(1)}%`;
       } else {
@@ -2233,8 +2555,8 @@
         datasets = [{
           label: "252-Session YoY %",
           data: ds.data,
-          borderColor: "#a78bfa",
-          backgroundColor: "rgba(167,139,250,0.14)",
+          borderColor: tc.purple,
+          backgroundColor: tc.isSpring ? "rgba(124,58,237,0.12)" : "rgba(167,139,250,0.14)",
           borderWidth: 1.9,
           pointRadius: 0,
           pointHoverRadius: 4,
@@ -2243,10 +2565,10 @@
           tension: 0,
         }];
         hLines = [
-          { value: 0, label: "0.0%", color: "rgba(226,232,240,0.45)", dash: [4, 4], align: "left" },
+          { value: 0, label: "0.0%", color: tc.isSpring ? "rgba(30,53,47,0.35)" : "rgba(226,232,240,0.45)", dash: [4, 4], align: "left" },
         ];
         if (Number.isFinite(d.meanYoy)) {
-          hLines.push({ value: d.meanYoy, label: `Hist Mean ${fmtPct(d.meanYoy, 1)}`, color: "rgba(251,191,36,0.5)", dash: [6, 4], align: "right" });
+          hLines.push({ value: d.meanYoy, label: `Hist Mean ${fmtPct(d.meanYoy, 1)}`, color: tc.isSpring ? "rgba(180,83,9,0.55)" : "rgba(251,191,36,0.5)", dash: [6, 4], align: "right" });
         }
         yFmt = (v) => `${v.toFixed(1)}%`;
       }
@@ -2275,14 +2597,14 @@
               display: datasets.length > 1,
               position: "top",
               align: "start",
-              labels: { color: "#cbd5e1", boxWidth: 14, font: { size: 11 } },
+              labels: { color: tc.legend, boxWidth: 14, font: { size: 11 } },
             },
             tooltip: {
-              backgroundColor: "rgba(15,23,42,0.95)",
-              borderColor: "#334155",
+              backgroundColor: tc.tooltipBg,
+              borderColor: tc.tooltipBorder,
               borderWidth: 1,
-              titleColor: "#f8fafc",
-              bodyColor: "#e2e8f0",
+              titleColor: tc.tooltipTitle,
+              bodyColor: tc.tooltipBody,
               callbacks: {
                 title(items) {
                   if (!items.length) return "";
@@ -2303,9 +2625,9 @@
               type: "linear",
               min: xMin,
               max: xMax,
-              grid: { color: "rgba(30,41,59,0.55)" },
+              grid: { color: tc.grid },
               ticks: {
-                color: "#94a3b8",
+                color: tc.tick,
                 maxTicksLimit: 9,
                 font: { size: 11 },
                 callback: (val) => formatAxisTick(val, spanDays),
@@ -2314,10 +2636,10 @@
             y: {
               type: state.mainScale,
               position: "right",
-              title: { display: true, text: yLabel, color: "#94a3b8", font: { size: 11 } },
-              grid: { color: "rgba(30,41,59,0.55)" },
+              title: { display: true, text: yLabel, color: tc.tick, font: { size: 11 } },
+              grid: { color: tc.grid },
               ticks: {
-                color: "#94a3b8",
+                color: tc.tick,
                 font: { size: 11 },
                 callback: (v) => yFmt(Number(v)),
               },
@@ -2421,7 +2743,6 @@
         </tr>
       `).join("");
 
-      // Regime distribution bar
       const counts = REGIME_BANDS.map(() => 0);
       for (const r of rows) {
         const idx = REGIME_BANDS.findIndex((b) => r.value >= b.min && r.value < b.max);
@@ -2454,7 +2775,6 @@
         </div>
       `).join("");
 
-      // Decade breakdown
       const decMap = new Map();
       for (const r of rows) {
         const y = Number(r.date.slice(0, 4));
@@ -2583,12 +2903,12 @@
 
     function renderAnnual() {
       if (typeof Chart === "undefined") return;
+      const tc = getThemeColors();
       const all = buildAnnualData();
       let filtered = all;
       if (state.annualFilter === "10Y") filtered = all.slice(-10);
       else if (state.annualFilter === "2010") filtered = all.filter((x) => x.year >= 2010);
 
-      // Mini bar chart (chronological left->right)
       if (state.charts.annual) {
         state.charts.annual.destroy();
         state.charts.annual = null;
@@ -2601,8 +2921,10 @@
           datasets: [{
             label: "Annual Return %",
             data: filtered.map((x) => x.ret),
-            backgroundColor: filtered.map((x) => x.ret >= 0 ? "rgba(34,197,94,0.72)" : "rgba(244,63,94,0.72)"),
-            borderColor: filtered.map((x) => x.ret >= 0 ? "#22c55e" : "#f43f5e"),
+            backgroundColor: filtered.map((x) => x.ret >= 0
+              ? (tc.isSpring ? "rgba(21,128,61,0.68)" : "rgba(34,197,94,0.72)")
+              : (tc.isSpring ? "rgba(190,18,60,0.65)" : "rgba(244,63,94,0.72)")),
+            borderColor: filtered.map((x) => x.ret >= 0 ? tc.pos : tc.neg),
             borderWidth: 1,
             borderRadius: 4,
           }],
@@ -2612,12 +2934,14 @@
           maintainAspectRatio: false,
           animation: false,
           plugins: {
-            hLines: { lines: [{ value: 0, color: "rgba(226,232,240,0.45)", dash: [], align: "left" }] },
+            hLines: { lines: [{ value: 0, color: tc.isSpring ? "rgba(30,53,47,0.35)" : "rgba(226,232,240,0.45)", dash: [], align: "left" }] },
             legend: { display: false },
             tooltip: {
-              backgroundColor: "rgba(15,23,42,0.95)",
-              borderColor: "#334155",
+              backgroundColor: tc.tooltipBg,
+              borderColor: tc.tooltipBorder,
               borderWidth: 1,
+              titleColor: tc.tooltipTitle,
+              bodyColor: tc.tooltipBody,
               callbacks: {
                 label: (item) => `Return: ${fmtPct(item.parsed.y, 2)}`,
               },
@@ -2626,18 +2950,17 @@
           scales: {
             x: {
               grid: { display: false },
-              ticks: { color: "#94a3b8", font: { size: 10 }, maxRotation: 45, autoSkip: true },
+              ticks: { color: tc.tick, font: { size: 10 }, maxRotation: 45, autoSkip: true },
             },
             y: {
               position: "right",
-              grid: { color: "rgba(30,41,59,0.55)" },
-              ticks: { color: "#94a3b8", font: { size: 10 }, callback: (v) => `${Number(v).toFixed(0)}%` },
+              grid: { color: tc.grid },
+              ticks: { color: tc.tick, font: { size: 10 }, callback: (v) => `${Number(v).toFixed(0)}%` },
             },
           },
         },
       });
 
-      // Table (newest year first)
       const desc = filtered.slice().reverse();
       document.getElementById("annualTableBody").innerHTML = desc.map((x) => {
         const cls = x.ret >= 0 ? "val-pos" : "val-neg";
@@ -2659,13 +2982,16 @@
     function heatBg(val, maxAbs = 1.2) {
       if (!Number.isFinite(val)) return "transparent";
       const ratio = Math.min(1, Math.abs(val) / maxAbs);
-      const alpha = (0.08 + ratio * 0.42).toFixed(3);
-      return val >= 0 ? `rgba(34,197,94,${alpha})` : `rgba(244,63,94,${alpha})`;
+      const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
+      const alpha = ((isSpring ? 0.1 : 0.08) + ratio * (isSpring ? 0.28 : 0.42)).toFixed(3);
+      return val >= 0
+        ? (isSpring ? `rgba(21,128,61,${alpha})` : `rgba(34,197,94,${alpha})`)
+        : (isSpring ? `rgba(190,18,60,${alpha})` : `rgba(244,63,94,${alpha})`);
     }
 
     function renderSeasonality() {
+      const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
       const rows = state.dxy;
-      // Aggregate to month-end last close
       const mMap = new Map();
       for (const r of rows) mMap.set(r.date.slice(0, 7), r);
       const ymKeys = Array.from(mMap.keys()).sort();
@@ -2678,7 +3004,6 @@
       for (let i = 1; i < ymKeys.length; i++) {
         const curYm = ymKeys[i], prevYm = ymKeys[i - 1];
         if (excludeLatest && curYm === latestYm) continue;
-        // Require strictly consecutive calendar month
         const [cy, cm] = curYm.split("-").map(Number);
         const [py, pm] = prevYm.split("-").map(Number);
         if ((cy - py) * 12 + (cm - pm) !== 1) continue;
@@ -2699,7 +3024,10 @@
 
       const avgRow = buckets.map((b) => {
         const v = mean(b);
-        return `<td class="hm-cell" style="background:${heatBg(v, 1.0)};color:${v >= 0 ? "#dcfce7" : "#ffe4e6"};">${fmtPct(v, 2)}</td>`;
+        const txtCol = isSpring
+          ? (v >= 0 ? "#14532d" : "#881337")
+          : (v >= 0 ? "#dcfce7" : "#ffe4e6");
+        return `<td class="hm-cell" style="background:${heatBg(v, 1.0)};color:${txtCol};">${fmtPct(v, 2)}</td>`;
       }).join("");
       const medRow = buckets.map((b) => {
         const s = b.slice().sort((a, c) => a - c);
@@ -2776,7 +3104,6 @@
       const chg = [];
       for (let i = 1; i < aligned.length; i++) {
         const prev = aligned[i - 1], cur = aligned[i];
-        // Continuity check
         if (def.freq === "monthly") {
           const [cy, cm] = cur.date.slice(0, 7).split("-").map(Number);
           const [py, pm] = prev.date.slice(0, 7).split("-").map(Number);
@@ -2801,9 +3128,12 @@
 
     function corrBadgeColor(r) {
       if (!Number.isFinite(r)) return "transparent";
+      const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
       const mag = Math.min(1, Math.abs(r));
-      const a = (0.08 + mag * 0.36).toFixed(3);
-      return r >= 0 ? `rgba(56,189,248,${a})` : `rgba(244,63,94,${a})`;
+      const a = (0.08 + mag * (isSpring ? 0.24 : 0.36)).toFixed(3);
+      return r >= 0
+        ? (isSpring ? `rgba(78,168,157,${a})` : `rgba(56,189,248,${a})`)
+        : (isSpring ? `rgba(190,18,60,${a})` : `rgba(244,63,94,${a})`);
     }
 
     function getCorrWindowOptions(freq) {
@@ -2826,8 +3156,7 @@
 
     function renderCrossStatusAndMatrix() {
       const dxyRows = state.dxy;
-
-      // Status strip + Matrix
+      const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
       const stripHtml = [];
       const matHtml = [];
 
@@ -2871,8 +3200,10 @@
         }
 
         const isSelected = state.crossKey === def.key;
+        const posColor = isSpring ? "#0f766e" : "#7dd3fc";
+        const negColor = isSpring ? "#9f1239" : "#fda4af";
         const corrBadge = Number.isFinite(trailCorr)
-          ? `<span style="color:${trailCorr >= 0 ? "#7dd3fc" : "#fda4af"};font-weight:700;">1Y r ${fmtSigned(trailCorr, 2)}</span>`
+          ? `<span style="color:${trailCorr >= 0 ? posColor : negColor};font-weight:700;">1Y r ${fmtSigned(trailCorr, 2)}</span>`
           : `<span>${ok ? "—" : "N/A"}</span>`;
 
         stripHtml.push(`
@@ -2919,7 +3250,6 @@
 
       document.getElementById("crossMatrixBody").innerHTML = matHtml.join("");
 
-      // Dropdown options
       const sel = document.getElementById("crossSelect");
       const avail = CROSS_DEFS.filter((d) => state.crossLoaded[d.key] && state.cross[d.key]?.length);
       if (avail.length) {
@@ -2935,6 +3265,7 @@
 
     function renderCrossChart() {
       if (typeof Chart === "undefined") return;
+      const tc = getThemeColors();
       const def = CROSS_DEFS.find((d) => d.key === state.crossKey);
       const assetRows = def ? state.cross[def.key] : null;
       if (state.charts.cross) {
@@ -2949,7 +3280,6 @@
 
       syncCorrWinSelect(def);
 
-      // Guard Indexed mode
       const idxBtn = document.querySelector('#crossModeGroup button[data-cmode="indexed"]');
       const invBtn = document.getElementById("crossInvertBtn");
       if (!def.canIndex) {
@@ -2976,7 +3306,6 @@
       const idxStart = Math.max(0, findAtOrBefore(alignedFull, cutoff));
       const slice = alignedFull.slice(idxStart);
 
-      // Additional WTI / negative base guard for Indexed mode
       let effectiveMode = state.crossMode;
       let modeFallbackNote = "";
       if (effectiveMode === "indexed") {
@@ -3018,7 +3347,7 @@
           label: `Rolling ${win}${winUnit} Pearson r`,
           data: ds.data,
           borderColor: def.color,
-          backgroundColor: "rgba(56,189,248,0.12)",
+          backgroundColor: tc.isSpring ? "rgba(78,168,157,0.12)" : "rgba(56,189,248,0.12)",
           borderWidth: 2,
           pointRadius: def.freq === "monthly" ? 2 : 0,
           pointHoverRadius: 4,
@@ -3027,20 +3356,20 @@
           tension: 0,
         }];
         hLines = [
-          { value: 0, label: "r = 0", color: "rgba(226,232,240,0.45)", dash: [4, 4], align: "left" },
-          { value: 0.5, label: "+0.50", color: "rgba(56,189,248,0.35)", dash: [5, 5], align: "right" },
-          { value: -0.5, label: "−0.50", color: "rgba(244,63,94,0.35)", dash: [5, 5], align: "right" },
+          { value: 0, label: "r = 0", color: tc.isSpring ? "rgba(30,53,47,0.35)" : "rgba(226,232,240,0.45)", dash: [4, 4], align: "left" },
+          { value: 0.5, label: "+0.50", color: tc.isSpring ? "rgba(15,118,110,0.35)" : "rgba(56,189,248,0.35)", dash: [5, 5], align: "right" },
+          { value: -0.5, label: "−0.50", color: tc.isSpring ? "rgba(190,18,60,0.35)" : "rgba(244,63,94,0.35)", dash: [5, 5], align: "right" },
         ];
         scales = {
           x: {
             type: "linear", min: xMin, max: xMax,
-            grid: { color: "rgba(30,41,59,0.55)" },
-            ticks: { color: "#94a3b8", maxTicksLimit: 9, font: { size: 11 }, callback: (v) => formatAxisTick(v, spanDays) },
+            grid: { color: tc.grid },
+            ticks: { color: tc.tick, maxTicksLimit: 9, font: { size: 11 }, callback: (v) => formatAxisTick(v, spanDays) },
           },
           y: {
             position: "right", min: -1, max: 1,
-            grid: { color: "rgba(30,41,59,0.55)" },
-            ticks: { color: "#94a3b8", font: { size: 11 }, callback: (v) => Number(v).toFixed(2) },
+            grid: { color: tc.grid },
+            ticks: { color: tc.tick, font: { size: 11 }, callback: (v) => Number(v).toFixed(2) },
           },
         };
       } else if (effectiveMode === "indexed") {
@@ -3088,17 +3417,17 @@
             yAxisID: state.crossInvert ? "y1" : "y",
           },
         ];
-        hLines = [{ value: 100, label: "Base 100", color: "rgba(148,163,184,0.45)", dash: [5, 4], align: "left" }];
+        hLines = [{ value: 100, label: "Base 100", color: tc.isSpring ? "rgba(82,115,104,0.45)" : "rgba(148,163,184,0.45)", dash: [5, 4], align: "left" }];
         scales = {
           x: {
             type: "linear", min: xMin, max: xMax,
-            grid: { color: "rgba(30,41,59,0.55)" },
-            ticks: { color: "#94a3b8", maxTicksLimit: 9, font: { size: 11 }, callback: (v) => formatAxisTick(v, spanDays) },
+            grid: { color: tc.grid },
+            ticks: { color: tc.tick, maxTicksLimit: 9, font: { size: 11 }, callback: (v) => formatAxisTick(v, spanDays) },
           },
           y: {
             position: "left",
-            grid: { color: "rgba(30,41,59,0.55)" },
-            ticks: { color: "#94a3b8", font: { size: 11 }, callback: (v) => Number(v).toFixed(1) },
+            grid: { color: tc.grid },
+            ticks: { color: tc.tick, font: { size: 11 }, callback: (v) => Number(v).toFixed(1) },
           },
         };
         if (state.crossInvert) {
@@ -3111,7 +3440,6 @@
           };
         }
       } else {
-        // Dual Axis raw levels
         const dRaw = [];
         const aRaw = [];
         for (let i = 0; i < slice.length; i++) {
@@ -3158,13 +3486,13 @@
         scales = {
           x: {
             type: "linear", min: xMin, max: xMax,
-            grid: { color: "rgba(30,41,59,0.55)" },
-            ticks: { color: "#94a3b8", maxTicksLimit: 9, font: { size: 11 }, callback: (v) => formatAxisTick(v, spanDays) },
+            grid: { color: tc.grid },
+            ticks: { color: tc.tick, maxTicksLimit: 9, font: { size: 11 }, callback: (v) => formatAxisTick(v, spanDays) },
           },
           y: {
             position: "left",
-            grid: { color: "rgba(30,41,59,0.55)" },
-            ticks: { color: "##ef4444", font: { size: 11 }, callback: (v) => Number(v).toFixed(1) },
+            grid: { color: tc.grid },
+            ticks: { color: "#ef4444", font: { size: 11 }, callback: (v) => Number(v).toFixed(1) },
             title: { display: true, text: "DXY Proxy", color: "#ef4444", font: { size: 10 } },
           },
           y1: {
@@ -3195,12 +3523,14 @@
             legend: {
               position: "top",
               align: "start",
-              labels: { color: "#cbd5e1", boxWidth: 14, font: { size: 11 } },
+              labels: { color: tc.legend, boxWidth: 14, font: { size: 11 } },
             },
             tooltip: {
-              backgroundColor: "rgba(15,23,42,0.95)",
-              borderColor: "#334155",
+              backgroundColor: tc.tooltipBg,
+              borderColor: tc.tooltipBorder,
               borderWidth: 1,
+              titleColor: tc.tooltipTitle,
+              bodyColor: tc.tooltipBody,
               callbacks: {
                 title(items) {
                   if (!items.length) return "";
@@ -3311,8 +3641,25 @@
       document.getElementById("sgLensSummary").textContent = lines.join(" ");
     }
 
-    // Bind interactive controls
+    // Bind interactive controls & theme sync
     function bindControls() {
+      const currentTheme = normalizeTheme(document.documentElement.getAttribute("data-theme"));
+      updateThemeToggleUI(currentTheme);
+
+      const themeBtn = document.getElementById("themeToggle");
+      if (themeBtn) {
+        themeBtn.addEventListener("click", () => {
+          const cur = document.documentElement.getAttribute("data-theme") || "night-emerald";
+          applyTheme(cur === "spring" ? "night-emerald" : "spring", true);
+        });
+      }
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === THEME_KEY) {
+          applyTheme(e.newValue, false);
+        }
+      });
+
       document.querySelectorAll("#mainRangeGroup .mode-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           state.mainRange = btn.dataset.range;
@@ -3398,7 +3745,6 @@
     async function init() {
       bindControls();
 
-      // 1. Fetch primary DXY Proxy dataset
       let primaryText = "";
       try {
         primaryText = await fetchTextSafe(DATA_URLS.dxy);
@@ -3422,7 +3768,6 @@
       state.dxy = dxyRows;
       state.derived = computeDerived(dxyRows);
 
-      // Render primary sections immediately
       renderSummary();
       renderMainChart();
       renderSignals();
@@ -3430,7 +3775,6 @@
       renderAnnual();
       renderSeasonality();
 
-      // 2. Fetch optional cross-asset datasets independently
       const jobs = [
         ["fxSgd", DATA_URLS.fxSgd],
         ["sneer", DATA_URLS.sneer],
@@ -3468,7 +3812,6 @@
       register("brent", texts.crude ? parseGenericSeries(texts.crude, ["date", "observationdate"], ["brentusd", "dcoilbrenteu", "brent"], { allowNegative: true }) : []);
       register("wti", texts.crude ? parseGenericSeries(texts.crude, ["date", "observationdate"], ["wtiusd", "dcoilwtico", "wti"], { allowNegative: true }) : []);
 
-      // Update Card 4 once USD/SGD loads, then render Section 6
       renderSummary();
       renderCrossStatusAndMatrix();
       renderCrossChart();
