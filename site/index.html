@@ -56,7 +56,6 @@
       --return-hover-bg: rgba(56, 189, 248, 0.08);
       --card-shadow: none;
       --card-shadow-hover: none;
-      --divider-img: url("./pix/Divider_Night.png");
     }
 
     html[data-theme="spring"] {
@@ -78,7 +77,6 @@
       --return-hover-bg: rgba(78, 168, 157, 0.14);
       --card-shadow: 0 2px 8px rgba(31, 51, 45, 0.05);
       --card-shadow-hover: 0 6px 16px rgba(31, 51, 45, 0.1);
-      --divider-img: url("./pix/Divider_Spring.png");
     }
 
     html {
@@ -254,17 +252,6 @@
       color: var(--accent-text);
     }
 
-    .section-divider {
-      width: min(100%, clamp(200px, 33.333%, 400px));
-      aspect-ratio: 4 / 1;
-      margin: 26px auto;
-      background-image: var(--divider-img);
-      background-repeat: no-repeat;
-      background-position: center;
-      background-size: contain;
-      pointer-events: none;
-    }
-
     .seg-divider {
       display: flex;
       align-items: center;
@@ -399,10 +386,6 @@
         padding: 16px;
       }
 
-      .section-divider {
-        margin: 20px auto;
-      }
-
       .seg-divider {
         margin: 22px 0 18px;
       }
@@ -448,7 +431,7 @@
               <span class="dash-status">Live</span>
               <h3 class="dash-title">MAS SGS &amp; T-Bill Yields</h3>
               <p class="dash-desc">
-                6M and 1Y T-Bill auction cut-off yields benchmarked against CPF-OA breakeven floors alongside 2Y&ndash;30Y SGS bond yields (10Y anchor in red) with dual-chart view and 1M&ndash;All range toggles.
+                6M/1Y T-Bill &amp; 2Y&ndash;30Y SGS auction cut-off yields (auto-hiding &gt;1Y inactive tenors) with upcoming/past auction calendar, interactive SG yield-curve playback (with UST overlay) &amp; slope regimes, CPF-OA net-yield calculator, bid-to-cover &amp; tail analytics, real yields &amp; S$NEER, SGD cash/MMF/FD ladders, SG&ndash;US FX carry, income yield spreads, and auto-updated Key Takeaway &amp; Suggested Action boxes.
               </p>
             </div>
             <div class="dash-link">Open SGS &amp; T-Bill Dashboard &rarr;</div>
@@ -459,7 +442,7 @@
               <span class="dash-status">Live</span>
               <h3 class="dash-title">US Treasury Securities Yields</h3>
               <p class="dash-desc">
-                Daily 1M&ndash;30Y par yields, 10Y&minus;2Y and 10Y&minus;3M inversion monitors, and an interactive historical yield-curve snapshot with timeline playback, calendar date picker, and automated textbook curve-regime interpretations.
+                Daily 1M&ndash;30Y constant-maturity par yields with 10Y&minus;2Y &amp; 10Y&minus;3M inversion regimes, 1W&ndash;1Y bull/bear steepening &amp; flattening pattern matrix, 5D/21D early inflection momentum monitor, interactive cross-sectional yield-curve playback with date picker, and auto-updated Key Takeaway &amp; Call-to-Action panels.
               </p>
             </div>
             <div class="dash-link">Open US Treasury Yields Dashboard &rarr;</div>
@@ -538,7 +521,13 @@
       </div>
     </section>
 
-    <div class="section-divider" role="separator" aria-hidden="true"></div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <section class="section-block" id="sec-fx" aria-label="B. FOREX">
       <div class="section-header">
@@ -556,9 +545,9 @@
         <a class="dash-card" href="./MAS-SNEER.html">
           <div>
             <span class="dash-status">Live</span>
-            <h3 class="dash-title">MAS S$NEER Index</h3>
+            <h3 class="dash-title">MAS S$NEER &amp; Currency Outlook</h3>
             <p class="dash-desc">
-              Weekly trade-weighted S$NEER index (1999&ndash;present) with 1Y appreciation slope, 6M annualized pace, 26W/52W moving averages, rolling YoY pace view, and multi-horizon/annual return tables.
+              Weekly trade-weighted S$NEER index with MAS policy-band standing, estimated &plusmn;2% band &amp; crawl slope, 52W appreciation pace, 9-pair currency basket weights, 3M/6M/12M forward scenarios (Base Trend, Stronger SGD, Softer SGD), multi-horizon &amp; calendar-year return tables, and bottom-line action plan.
             </p>
           </div>
           <div class="dash-link">Open S$NEER Dashboard &rarr;</div>
@@ -569,7 +558,7 @@
             <span class="dash-status">Live</span>
             <h3 class="dash-title">US Dollar Index (DXY Proxy)</h3>
             <p class="dash-desc">
-              Synthetic ICE-formula U.S. Dollar Index (since 1999) derived from official Federal Reserve H.10 spot series, with moving averages, RSI-14, percentile bands, drawdowns, seasonality, and optional USD/SGD, Treasury, Fed, CPI, equity, Gold &amp; crude oil overlays.
+              Synthetic ICE-formula U.S. Dollar Index (since 1999) from Federal Reserve H.10 spot series with 52-week band &amp; secular percentile framing, MA50/MA200, drawdowns, realized volatility, rolling YoY, decade distributions, 12-month seasonality, empirical spot-DXY validation, multi-window cross-asset correlations (USD/SGD, US 10Y, Fed, CPI, S&amp;P 500, Gold, Brent/WTI), and 1-year SG Investor FX &amp; Gold pass-through snapshot.
             </p>
           </div>
           <div class="dash-link">Open Dollar Index Dashboard &rarr;</div>
@@ -578,9 +567,9 @@
         <a class="dash-card" href="./MAS-FX.html">
           <div>
             <span class="dash-status">Live</span>
-            <h3 class="dash-title">USD/SGD &amp; MYR/SGD FOREX</h3>
+            <h3 class="dash-title">SGD Foreign Exchange Monitor</h3>
             <p class="dash-desc">
-              Dual-axis historical exchange rates for USD/SGD (SGD per 1 USD) and MYR/SGD (MYR per 1 SGD) with latest spot cards, previous-day % change badges, and 1W&ndash;All timeframe filters.
+              9-pair end-of-day MAS FX monitor anchored on USD/SGD &amp; MYR/SGD alongside EUR, CNH (CNY proxy), JPY, AUD, TWD, THB &amp; IDR, with synchronized Primary Pairs &amp; All-Currency Explorer charts (Raw Dual-Axis, Indexed = 100, Log Right), toggleable MA21/MA50/MA200 curves, automated Call-to-Action commentary, and a 1D&ndash;10Y multi-horizon performance &amp; 52-week regime matrix.
             </p>
           </div>
           <div class="dash-link">Open FX Dashboard &rarr;</div>
@@ -588,7 +577,13 @@
       </div>
     </section>
 
-    <div class="section-divider" role="separator" aria-hidden="true"></div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <section class="section-block" id="sec-assets" aria-label="C. Asset Prices">
       <div class="section-header">
@@ -722,7 +717,13 @@
       </div>
     </section>
 
-    <div class="section-divider" role="separator" aria-hidden="true"></div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <section class="section-block" id="sec-decisions" aria-label="D. Investment Decision Models">
       <div class="section-header">
