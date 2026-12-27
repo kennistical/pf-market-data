@@ -1,51 +1,174 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="night-emerald">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FOMC Decisions &amp; CME FedWatch</title>
-  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
+  <script>
+    (function () {
+      const THEME_KEY = "pf_theme_v1";
+
+      function normalizeTheme(val) {
+        if (val === "spring") return "spring";
+        if (val === "dark-emerald" || val === "night-emerald") return "night-emerald";
+        return "night-emerald";
+      }
+
+      function resolveQuarterSuffix() {
+        const month = new Date().getMonth();
+        if (month <= 2) return "spring.jpeg";
+        if (month <= 5) return "summer.jpeg";
+        if (month <= 8) return "autumn.jpeg";
+        return "winter.jpeg";
+      }
+
+      function syncFavicon() {
+        const link = document.getElementById("favicon");
+        if (!link) return;
+        const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
+        const prefix = isSpring ? "./pix/icon-pastel-" : "./pix/icon-";
+        link.href = `${prefix}${resolveQuarterSuffix()}`;
+      }
+
+      let rawSaved = null;
+      try {
+        rawSaved = localStorage.getItem(THEME_KEY);
+      } catch (_) {}
+
+      const activeTheme = normalizeTheme(rawSaved);
+      if (rawSaved === "dark-emerald") {
+        try {
+          localStorage.setItem(THEME_KEY, "night-emerald");
+        } catch (_) {}
+      }
+
+      document.documentElement.setAttribute("data-theme", activeTheme);
+      syncFavicon();
+
+      window.addEventListener("DOMContentLoaded", syncFavicon);
+      new MutationObserver((mutations) => {
+        if (mutations.some((m) => m.attributeName === "data-theme")) {
+          syncFavicon();
+        }
+      }).observe(document.documentElement, { attributes: true });
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root {
+    :root,
+    html[data-theme="night-emerald"] {
       --bg: #0b111e;
       --surface: #131c2e;
       --surface-2: #19243b;
+      --surface-3: #1f2d47;
       --border: #25334d;
+      --border-strong: #354b72;
+      --divider-line: #2b4a6f;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --accent-2: #34d399;
+      --accent-ink: #0b111e;
       --pos: #34d399;
+      --pos-bg: rgba(52, 211, 153, 0.16);
       --neg: #fb7185;
+      --neg-bg: rgba(251, 113, 133, 0.16);
       --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --info: #38bdf8;
+      --info-bg: rgba(56, 189, 248, 0.15);
+      --neutral: #cbd5e1;
+      --neutral-bg: rgba(148, 163, 184, 0.16);
+      --purple: #a78bfa;
+      --purple-bg: rgba(167, 139, 250, 0.16);
+      --table-head: #e2e8f0;
+      --table-row-border: rgba(37, 51, 77, 0.72);
+      --table-hover: rgba(56, 189, 248, 0.06);
+      --row-highlight: rgba(52, 211, 153, 0.09);
+      --grid-line: rgba(148, 163, 184, 0.11);
+      --tooltip-bg: rgba(11, 17, 30, 0.96);
+      --tooltip-border: #334669;
+      --tooltip-text: #f8fafc;
+      --legend-text: #e2e8f0;
+      --shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+      --err-bg: rgba(251, 113, 133, 0.14);
+      --err-bd: rgba(251, 113, 133, 0.35);
+      --err-fg: #fecdd3;
+    }
+
+    html[data-theme="spring"] {
+      --bg: #f4f9f6;
+      --surface: #ffffff;
+      --surface-2: #eaf4ef;
+      --surface-3: #dcece4;
+      --border: #cbe0d6;
+      --border-strong: #9bc4b0;
+      --divider-line: var(--border);
+      --text: #1f332d;
+      --muted: #506b63;
+      --accent: #4ea89d;
+      --accent-2: #2e9e77;
+      --accent-ink: #ffffff;
+      --pos: #15803d;
+      --pos-bg: rgba(21, 128, 61, 0.12);
+      --neg: #be123c;
+      --neg-bg: rgba(190, 18, 60, 0.11);
+      --warn: #b45309;
+      --warn-bg: rgba(180, 83, 9, 0.12);
+      --info: #0f766e;
+      --info-bg: rgba(15, 118, 110, 0.11);
+      --neutral: #475569;
+      --neutral-bg: rgba(71, 85, 105, 0.11);
+      --purple: #6d28d9;
+      --purple-bg: rgba(109, 40, 217, 0.11);
+      --table-head: #1f332d;
+      --table-row-border: rgba(155, 196, 176, 0.55);
+      --table-hover: rgba(78, 168, 157, 0.08);
+      --row-highlight: rgba(21, 128, 61, 0.08);
+      --grid-line: rgba(31, 51, 45, 0.1);
+      --tooltip-bg: rgba(255, 255, 255, 0.97);
+      --tooltip-border: #b3cfc1;
+      --tooltip-text: #1f332d;
+      --legend-text: #1f332d;
+      --shadow: 0 6px 18px rgba(31, 51, 45, 0.07);
+      --err-bg: rgba(190, 18, 60, 0.09);
+      --err-bd: rgba(190, 18, 60, 0.32);
+      --err-fg: #9f1239;
     }
 
     * {
       box-sizing: border-box;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       margin: 0;
-      padding: 24px 20px 44px;
+      padding: 22px 18px 48px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .container {
-      max-width: 1240px;
+      max-width: 1260px;
       margin: 0 auto;
     }
 
+    /* Header & Top Controls */
     .top-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 12px;
     }
 
     .title-group {
@@ -59,8 +182,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 10px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -84,17 +207,150 @@
 
     h1 {
       margin: 0;
-      font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+      font-size: clamp(1.5rem, 2.7vw, 2.05rem);
       font-weight: 700;
       letter-spacing: -0.02em;
+      line-height: 1.2;
     }
 
-    .meta-info {
-      font-size: 0.85rem;
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .theme-toggle:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .page-intro {
+      margin: 0 0 12px;
+      font-size: 0.9rem;
       color: var(--muted);
-      text-align: right;
+      line-height: 1.5;
     }
 
+    .jump-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .jump-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 2px;
+    }
+
+    .jump-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .jump-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Sole Canonical Section Divider (.seg-divider) */
+    .seg-divider {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      margin: 28px 0 24px;
+      user-select: none;
+    }
+
+    .seg-divider-line {
+      flex: 1 1 auto;
+      height: 1px;
+      opacity: 0.9;
+    }
+
+    .seg-divider-line.left {
+      background: linear-gradient(90deg, transparent 0%, var(--divider-line, #2b4a6f) 100%);
+    }
+
+    .seg-divider-line.right {
+      background: linear-gradient(90deg, var(--divider-line, #2b4a6f) 0%, transparent 100%);
+    }
+
+    .seg-divider-diamond {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
+      margin: 0 2px;
+      border: 1px solid var(--divider-line, #2b4a6f);
+      background: var(--bg, #0b111e);
+      transform: rotate(45deg);
+      flex: 0 0 12px;
+    }
+
+    .seg-divider-core {
+      width: 6px;
+      height: 6px;
+      background: var(--accent, #38bdf8);
+    }
+
+    /* Takeaway Banner */
+    .takeaway-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .takeaway-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .takeaway-text {
+      margin: 0;
+      font-size: 0.89rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    /* KPI Cards */
     .cards-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -108,49 +364,94 @@
       border-radius: 12px;
       padding: 16px 18px;
       min-width: 0;
+      box-shadow: var(--shadow);
     }
 
     .stat-label {
       font-size: 0.78rem;
+      font-weight: 600;
       color: var(--muted);
       margin-bottom: 8px;
     }
 
     .stat-value {
-      font-size: 1.45rem;
+      font-size: 1.5rem;
       font-weight: 700;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
+      line-height: 1.25;
     }
 
     .stat-sub {
       margin-top: 6px;
-      font-size: 0.76rem;
+      font-size: 0.77rem;
       color: var(--muted);
-      line-height: 1.4;
+      line-height: 1.45;
     }
 
+    /* Section Panels */
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 18px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
     }
 
     .panel-header {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 14px;
     }
 
+    .panel-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
     .panel-title {
       margin: 0;
-      font-size: 1.05rem;
+      font-size: 1.12rem;
       font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .back-to-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      width: fit-content;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.14s ease;
+    }
+
+    .back-to-top:hover {
+      color: var(--accent);
+    }
+
+    .back-to-top svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .panel-note {
+      margin: 0 0 12px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.45;
     }
 
     .control-group {
@@ -175,6 +476,7 @@
       padding: 7px 12px;
       font-size: 0.84rem;
       outline: none;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
     }
 
     select:focus,
@@ -209,16 +511,96 @@
     .range-btn.active {
       background: var(--accent);
       border-color: var(--accent);
-      color: #0b111e;
+      color: var(--accent-ink);
       font-weight: 700;
     }
 
+    /* Meeting Context Strip */
+    .context-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .context-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .context-chip .chip-lbl {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Upcoming Calendar Strip */
+    .upcoming-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .meeting-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.14s ease;
+    }
+
+    .meeting-tile.next-decision {
+      border-color: var(--accent);
+      background: var(--row-highlight);
+    }
+
+    .meeting-tile.non-decision {
+      border-style: dashed;
+      opacity: 0.88;
+    }
+
+    .meeting-tile-date {
+      font-size: 0.88rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meeting-tile-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Charts */
     .chart-wrap {
       position: relative;
-      height: 410px;
+      height: 400px;
       width: 100%;
     }
 
+    /* Tables */
     .table-wrap {
       width: 100%;
       overflow-x: auto;
@@ -228,10 +610,14 @@
       border-radius: 10px;
     }
 
+    .table-wrap.compact {
+      max-height: 360px;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.82rem;
+      font-size: 0.83rem;
       font-variant-numeric: tabular-nums;
     }
 
@@ -239,7 +625,7 @@
     td {
       padding: 9px 11px;
       text-align: left;
-      border-bottom: 1px solid rgba(37, 51, 77, 0.7);
+      border-bottom: 1px solid var(--table-row-border);
       white-space: nowrap;
     }
 
@@ -247,41 +633,112 @@
       position: sticky;
       top: 0;
       background: var(--surface-2);
-      color: #e2e8f0;
+      color: var(--table-head);
       font-weight: 700;
       z-index: 1;
     }
 
-    tr:hover td {
-      background: rgba(56, 189, 248, 0.05);
+    tbody tr:hover td {
+      background: var(--table-hover);
     }
 
+    tbody tr.clickable-row {
+      cursor: pointer;
+    }
+
+    tbody tr.active-row td {
+      background: var(--row-highlight);
+    }
+
+    .num {
+      text-align: right;
+    }
+
+    .pos-txt {
+      color: var(--pos);
+      font-weight: 600;
+    }
+
+    .neg-txt {
+      color: var(--neg);
+      font-weight: 600;
+    }
+
+    .warn-txt {
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    .muted-txt {
+      color: var(--muted);
+    }
+
+    /* Pills & Badges */
     .pill {
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 0.73rem;
       font-weight: 700;
+      line-height: 1.35;
     }
 
     .pill.hike {
-      background: rgba(251, 113, 133, 0.16);
+      background: var(--neg-bg);
       color: var(--neg);
     }
 
     .pill.cut {
-      background: rgba(52, 211, 153, 0.16);
+      background: var(--pos-bg);
       color: var(--pos);
     }
 
     .pill.hold {
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
+      background: var(--info-bg);
+      color: var(--info);
     }
 
     .pill.pending {
-      background: rgba(245, 158, 11, 0.15);
+      background: var(--warn-bg);
       color: var(--warn);
+    }
+
+    .pill.non-decision {
+      background: var(--purple-bg);
+      color: var(--purple);
+    }
+
+    .pill.unscheduled {
+      background: var(--neg-bg);
+      color: var(--neg);
+    }
+
+    .pill.cancelled {
+      background: var(--neutral-bg);
+      color: var(--neutral);
+      text-decoration: line-through;
+    }
+
+    .pill.hit {
+      background: var(--pos-bg);
+      color: var(--pos);
+    }
+
+    .pill.miss {
+      background: var(--neg-bg);
+      color: var(--neg);
+    }
+
+    .sub-heading {
+      margin: 16px 0 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .error-banner {
@@ -289,26 +746,49 @@
       margin-bottom: 16px;
       padding: 12px 16px;
       border-radius: 10px;
-      background: rgba(251, 113, 133, 0.14);
-      border: 1px solid rgba(251, 113, 133, 0.35);
-      color: #fecdd3;
+      background: var(--err-bg);
+      border: 1px solid var(--err-bd);
+      color: var(--err-fg);
       font-size: 0.88rem;
       word-break: break-word;
     }
 
+    /* Footer */
+    .page-footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 18px;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
     @media (max-width: 600px) {
-      .chart-wrap {
-        height: 310px;
+      body {
+        padding: 16px 12px 36px;
       }
-      .meta-info {
-        text-align: left;
+      .chart-wrap {
+        height: 300px;
+      }
+      .seg-divider {
+        margin: 22px 0 18px;
+      }
+      .panel {
+        padding: 15px 14px;
+      }
+      .upcoming-grid {
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
       }
     }
   </style>
 </head>
 <body>
-  <main class="container">
-    <div class="top-bar">
+  <main class="container" id="top">
+    <header class="top-bar">
       <div class="title-group">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -317,12 +797,36 @@
         </a>
         <h1>FOMC Decisions &amp; CME FedWatch</h1>
       </div>
-      <div class="meta-info" id="metaInfo">Rendered: -- | Loading FOMC &amp; FedWatch history...</div>
+      <button
+        type="button"
+        class="theme-toggle"
+        id="themeToggleBtn"
+        aria-pressed="false"
+        aria-label="Switch to Spring Pastel theme"
+      >🌙 Night Emerald</button>
+    </header>
+
+    <p class="page-intro">
+      Federal Reserve policy rate trajectory, forward CME FedWatch rate probabilities, pricing-shift diagnostics, upcoming decision calendar, and historical tightening/easing cycles.
+    </p>
+
+    <nav class="jump-bar" aria-label="Page sections">
+      <span class="jump-label">Jump to:</span>
+      <a class="jump-link" href="#sec-forward">Forward Rate Path</a>
+      <a class="jump-link" href="#sec-fedwatch">FedWatch Trajectory</a>
+      <a class="jump-link" href="#sec-ffr">Target Rate History</a>
+      <a class="jump-link" href="#sec-cycles">Calendar &amp; Cycles</a>
+      <a class="jump-link" href="#sec-history">Decisions Table</a>
+    </nav>
+
+    <div class="error-banner" id="errorBanner" role="alert"></div>
+
+    <div class="takeaway-box" id="takeawayBox" aria-live="polite">
+      <div class="takeaway-title">Policy &amp; Market Pricing Takeaway</div>
+      <p class="takeaway-text" id="takeawayText">Loading Federal Reserve decisions and CME FedWatch probability history…</p>
     </div>
 
-    <div class="error-banner" id="errorBanner"></div>
-
-    <section class="cards-grid" aria-label="Current Policy & FedWatch Summary">
+    <section class="cards-grid" aria-label="Current Policy and FedWatch Summary">
       <div class="stat-card">
         <div class="stat-label">Current Target Range &amp; Midpoint</div>
         <div class="stat-value" id="cardTargetRange">--</div>
@@ -336,34 +840,113 @@
       </div>
 
       <div class="stat-card">
-        <div class="stat-label">Selected FedWatch Meeting</div>
-        <div class="stat-value" id="cardSelectedMeeting">--</div>
-        <div class="stat-sub" id="cardSelectedMeetingSub">--</div>
+        <div class="stat-label">Next Rate-Decision Meeting</div>
+        <div class="stat-value" id="cardNextMeeting">--</div>
+        <div class="stat-sub" id="cardNextMeetingSub">--</div>
       </div>
 
       <div class="stat-card">
-        <div class="stat-label">Top Implied Target Range (Latest Snapshot)</div>
-        <div class="stat-value" id="cardTopProb">--</div>
-        <div class="stat-sub" id="cardTopProbSub">--</div>
+        <div class="stat-label">Implied Path (Next Decision)</div>
+        <div class="stat-value" id="cardNextImplied">--</div>
+        <div class="stat-sub" id="cardNextImpliedSub">--</div>
       </div>
     </section>
 
-    <section class="panel" aria-label="FedWatch Probability Stacked Line Chart">
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- Section 1: Forward Rate Path & Pricing Shifts -->
+    <section class="panel" id="sec-forward" aria-label="Forward Rate Path and Pricing Shifts">
       <div class="panel-header">
-        <h2 class="panel-title">FedWatch Target Rate Probability Trajectory (Stacked to 100%)</h2>
+        <div class="panel-title-wrap">
+          <h2 class="panel-title">1. Forward Rate Path &amp; Market Pricing Shifts</h2>
+          <a class="back-to-top" href="#top">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+            Back to Top
+          </a>
+        </div>
+      </div>
+      <p class="panel-note">
+        Latest CME FedWatch pricing across active upcoming rate-decision meetings (excluding non-decision strategy sessions), showing probability-weighted implied midpoints, expected cumulative moves vs. current target, Cut / Hold / Hike splits, and 1D / 1W / 1M repricing shifts. Click any row to load its probability trajectory below.
+      </p>
+      <div class="table-wrap compact">
+        <table>
+          <thead>
+            <tr>
+              <th>Meeting Date</th>
+              <th>Countdown</th>
+              <th>Modal Range</th>
+              <th class="num">Modal Prob</th>
+              <th class="num">Implied Mid</th>
+              <th class="num">Exp. vs Now</th>
+              <th class="num">Cut %</th>
+              <th class="num">Hold %</th>
+              <th class="num">Hike %</th>
+              <th class="num">1D Shift</th>
+              <th class="num">1W Shift</th>
+              <th class="num">1M Shift</th>
+              <th>Latest Snapshot</th>
+            </tr>
+          </thead>
+          <tbody id="forwardPathTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- Section 2: FedWatch Probability Stacked Trajectory -->
+    <section class="panel" id="sec-fedwatch" aria-label="FedWatch Probability Stacked Line Chart">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <h2 class="panel-title">2. FedWatch Target Rate Probability Trajectory (Stacked to 100%)</h2>
+          <a class="back-to-top" href="#top">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+            Back to Top
+          </a>
+        </div>
         <div class="control-group">
           <label class="select-label" for="meetingSelect">FOMC Meeting Date:</label>
           <select id="meetingSelect"></select>
         </div>
+      </div>
+      <div class="context-strip" id="meetingContextStrip">
+        <span class="muted-txt">Select a meeting date to inspect probability distribution and pricing context.</span>
       </div>
       <div class="chart-wrap">
         <canvas id="fedwatchChart"></canvas>
       </div>
     </section>
 
-    <section class="panel" aria-label="Federal Funds Target Rate History Chart">
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- Section 3: Federal Funds Target Rate History Chart -->
+    <section class="panel" id="sec-ffr" aria-label="Federal Funds Target Rate History Chart">
       <div class="panel-header">
-        <h2 class="panel-title">Federal Funds Target Rate &amp; Midpoint (%)</h2>
+        <div class="panel-title-wrap">
+          <h2 class="panel-title">3. Federal Funds Target Rate &amp; Midpoint (%)</h2>
+          <a class="back-to-top" href="#top">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+            Back to Top
+          </a>
+        </div>
         <div class="range-group" id="ffrRangeGroup" role="group" aria-label="Fed Funds Rate Timeframe">
           <button type="button" class="range-btn" data-range="6M">6M</button>
           <button type="button" class="range-btn" data-range="1Y">1Y</button>
@@ -373,15 +956,95 @@
           <button type="button" class="range-btn" data-range="ALL">All</button>
         </div>
       </div>
+      <div class="context-strip" id="ffrContextStrip">
+        <span class="muted-txt">Loading historical target-rate regime statistics…</span>
+      </div>
       <div class="chart-wrap">
         <canvas id="fedFundsChart"></canvas>
       </div>
     </section>
 
-    <section class="panel" aria-label="FOMC Historical Meetings and Decisions">
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- Section 4: Upcoming FOMC Calendar & Historical Policy Cycles -->
+    <section class="panel" id="sec-cycles" aria-label="Upcoming FOMC Calendar and Policy Cycles">
       <div class="panel-header">
-        <h2 class="panel-title">FOMC Meetings &amp; Rate Decisions History</h2>
+        <div class="panel-title-wrap">
+          <h2 class="panel-title">4. Upcoming FOMC Schedule &amp; Historical Policy Cycles</h2>
+          <a class="back-to-top" href="#top">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+            Back to Top
+          </a>
+        </div>
+      </div>
+
+      <div class="sub-heading">
+        <span>Scheduled FOMC Calendar (Upcoming)</span>
+        <span class="muted-txt" style="font-size:0.78rem; font-weight:500;" id="upcomingSummaryNote">--</span>
+      </div>
+      <div class="upcoming-grid" id="upcomingCalendarGrid"></div>
+
+      <div class="sub-heading">
+        <span>Historical Tightening &amp; Easing Cycles (1990–Present)</span>
+        <div class="range-group" id="cycleViewGroup" role="group" aria-label="Cycles display toggle">
+          <button type="button" class="range-btn active" data-cycles="RECENT">Recent 10 Cycles</button>
+          <button type="button" class="range-btn" data-cycles="ALL">All Cycles</button>
+        </div>
+      </div>
+      <p class="panel-note">
+        Net cycle moves are computed directly from executed FOMC rate changes within each cycle window. Click any cycle row to filter the Decisions History table below.
+      </p>
+      <div class="table-wrap compact">
+        <table>
+          <thead>
+            <tr>
+              <th>Cycle ID</th>
+              <th>Direction</th>
+              <th>Window</th>
+              <th class="num">Start → End Mid</th>
+              <th class="num">Net Move (bps)</th>
+              <th class="num">Hikes / Cuts / Holds</th>
+              <th class="num">Unsched.</th>
+              <th class="num">Max Hold (mo)</th>
+            </tr>
+          </thead>
+          <tbody id="cyclesTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- Section 5: FOMC Historical Meetings and Decisions -->
+    <section class="panel" id="sec-history" aria-label="FOMC Historical Meetings and Decisions">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <h2 class="panel-title">5. FOMC Meetings &amp; Rate Decisions History</h2>
+          <a class="back-to-top" href="#top">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+            Back to Top
+          </a>
+        </div>
         <div class="control-group">
+          <label class="select-label" for="typeFilter">Type:</label>
+          <select id="typeFilter">
+            <option value="ALL">All Types</option>
+            <option value="Scheduled">Scheduled</option>
+            <option value="Unscheduled">Unscheduled</option>
+            <option value="Non-Decision">Non-Decision</option>
+          </select>
           <label class="select-label" for="actionFilter">Action:</label>
           <select id="actionFilter">
             <option value="ALL">All Actions</option>
@@ -389,8 +1052,9 @@
             <option value="Cut">Cut</option>
             <option value="Hold">Hold</option>
             <option value="Pending">Pending</option>
+            <option value="Cancelled">Cancelled</option>
           </select>
-          <input type="search" id="fomcSearch" placeholder="Filter cycle, date, phase..." />
+          <input type="search" id="fomcSearch" placeholder="Filter cycle, date, phase..." aria-label="Search FOMC history" />
         </div>
       </div>
       <div class="table-wrap">
@@ -400,13 +1064,13 @@
               <th>Announcement Date</th>
               <th>Type</th>
               <th>Action</th>
-              <th>Change (bps)</th>
-              <th>Target Lower</th>
-              <th>Target Upper</th>
-              <th>Midpoint</th>
+              <th class="num">Change (bps)</th>
+              <th class="num">Target Lower</th>
+              <th class="num">Target Upper</th>
+              <th class="num">Midpoint</th>
               <th>Cycle ID</th>
               <th>Phase</th>
-              <th>Cycle Cum. (bps)</th>
+              <th class="num">Months at Level</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -414,14 +1078,20 @@
         </table>
       </div>
     </section>
+
+    <footer class="page-footer">
+      <span id="footerRendered">Date Rendered: --</span>
+      <span id="footerCoverage">Coverage: Loading Federal Reserve &amp; CME FedWatch datasets…</span>
+    </footer>
   </main>
 
   <script>
+    const THEME_KEY = "pf_theme_v1";
     const FOMC_CSV_URL = "../data/history/FOMC_Dates_Decisions.csv";
     const FEDWATCH_CSV_URL = "../data/history/FedWatch.csv";
     const FED_TARGET_CSV_URL = "../data/history/fed_target_rate.csv";
 
-    const PALETTE = [
+    const PALETTE_NIGHT = [
       "#38bdf8",
       "#34d399",
       "#f59e0b",
@@ -432,17 +1102,149 @@
       "#84cc16",
     ];
 
+    const PALETTE_SPRING = [
+      "#0f766e",
+      "#2563eb",
+      "#d97706",
+      "#be123c",
+      "#7c3aed",
+      "#0284c7",
+      "#db2777",
+      "#4d7c0f",
+    ];
+
     const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
     let fomcRows = [];
     let fedwatchRows = [];
     let fedTargetRows = [];
+    let fomcByTs = new Map();
+    let executedFomcAsc = [];
     let fwChart = null;
     let ffrChart = null;
     let activeFfrRange = "5Y";
+    let showAllCycles = false;
+    let currentSelectedMeeting = "";
 
-    function formatStamp() {
-      return new Date().toLocaleString("en-SG", {
+    /* ---------- Theme & Sync ---------- */
+    function normalizeTheme(val) {
+      if (val === "spring") return "spring";
+      if (val === "dark-emerald" || val === "night-emerald") return "night-emerald";
+      return "night-emerald";
+    }
+
+    function getActiveTheme() {
+      return document.documentElement.getAttribute("data-theme") === "spring" ? "spring" : "night-emerald";
+    }
+
+    function updateThemeToggleUI(theme) {
+      const btn = document.getElementById("themeToggleBtn");
+      if (!btn) return;
+      const isSpring = theme === "spring";
+      btn.textContent = isSpring ? "☀️ Spring Pastel" : "🌙 Night Emerald";
+      btn.setAttribute("aria-pressed", isSpring ? "true" : "false");
+      btn.setAttribute("aria-label", isSpring ? "Switch to Night Emerald theme" : "Switch to Spring Pastel theme");
+    }
+
+    function applyTheme(theme, persist = true) {
+      const canonical = normalizeTheme(theme);
+      document.documentElement.setAttribute("data-theme", canonical);
+      updateThemeToggleUI(canonical);
+      if (persist) {
+        try {
+          localStorage.setItem(THEME_KEY, canonical);
+        } catch (_) {}
+      }
+      refreshChartThemes();
+    }
+
+    function getThemeChartStyle() {
+      const cs = getComputedStyle(document.documentElement);
+      const isSpring = getActiveTheme() === "spring";
+      return {
+        isSpring,
+        palette: isSpring ? PALETTE_SPRING : PALETTE_NIGHT,
+        muted: cs.getPropertyValue("--muted").trim() || (isSpring ? "#506b63" : "#94a3b8"),
+        legend: cs.getPropertyValue("--legend-text").trim() || (isSpring ? "#1f332d" : "#e2e8f0"),
+        grid: cs.getPropertyValue("--grid-line").trim() || (isSpring ? "rgba(31,51,45,0.1)" : "rgba(148,163,184,0.11)"),
+        tooltipBg: cs.getPropertyValue("--tooltip-bg").trim() || (isSpring ? "rgba(255,255,255,0.97)" : "rgba(11,17,30,0.96)"),
+        tooltipBorder: cs.getPropertyValue("--tooltip-border").trim() || (isSpring ? "#b3cfc1" : "#334669"),
+        tooltipText: cs.getPropertyValue("--tooltip-text").trim() || (isSpring ? "#1f332d" : "#f8fafc"),
+        upperLine: isSpring ? "#0284c7" : "#38bdf8",
+        midLine: isSpring ? "#d97706" : "#f59e0b",
+        lowerLine: isSpring ? "#15803d" : "#34d399",
+        bandFill: isSpring ? "rgba(78, 168, 157, 0.14)" : "rgba(56, 189, 248, 0.11)",
+      };
+    }
+
+    function refreshChartThemes() {
+      const st = getThemeChartStyle();
+      if (fwChart) {
+        fwChart.data.datasets.forEach((ds, idx) => {
+          const c = st.palette[idx % st.palette.length];
+          ds.borderColor = c;
+          ds.backgroundColor = `${c}${st.isSpring ? "33" : "44"}`;
+        });
+        fwChart.options.plugins.legend.labels.color = st.legend;
+        fwChart.options.plugins.tooltip.backgroundColor = st.tooltipBg;
+        fwChart.options.plugins.tooltip.borderColor = st.tooltipBorder;
+        fwChart.options.plugins.tooltip.titleColor = st.tooltipText;
+        fwChart.options.plugins.tooltip.bodyColor = st.tooltipText;
+        fwChart.options.scales.x.ticks.color = st.muted;
+        fwChart.options.scales.x.grid.color = st.grid;
+        fwChart.options.scales.y.ticks.color = st.muted;
+        fwChart.options.scales.y.grid.color = st.grid;
+        fwChart.update("none");
+      }
+      if (ffrChart) {
+        if (ffrChart.data.datasets[0]) ffrChart.data.datasets[0].borderColor = st.upperLine;
+        if (ffrChart.data.datasets[1]) ffrChart.data.datasets[1].borderColor = st.midLine;
+        if (ffrChart.data.datasets[2]) {
+          ffrChart.data.datasets[2].borderColor = st.lowerLine;
+          ffrChart.data.datasets[2].backgroundColor = st.bandFill;
+        }
+        ffrChart.options.plugins.legend.labels.color = st.legend;
+        ffrChart.options.plugins.tooltip.backgroundColor = st.tooltipBg;
+        ffrChart.options.plugins.tooltip.borderColor = st.tooltipBorder;
+        ffrChart.options.plugins.tooltip.titleColor = st.tooltipText;
+        ffrChart.options.plugins.tooltip.bodyColor = st.tooltipText;
+        ffrChart.options.scales.x.ticks.color = st.muted;
+        ffrChart.options.scales.x.grid.color = st.grid;
+        ffrChart.options.scales.y.ticks.color = st.muted;
+        ffrChart.options.scales.y.grid.color = st.grid;
+        ffrChart.update("none");
+      }
+    }
+
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      applyTheme(getActiveTheme() === "spring" ? "night-emerald" : "spring", true);
+    });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key !== THEME_KEY) return;
+      const incoming = normalizeTheme(e.newValue);
+      if (e.newValue === "dark-emerald") {
+        try {
+          localStorage.setItem(THEME_KEY, "night-emerald");
+        } catch (_) {}
+      }
+      applyTheme(incoming, false);
+    });
+
+    updateThemeToggleUI(getActiveTheme());
+
+    /* ---------- Formatting & Parsing Utilities ---------- */
+    function escHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatSgtTimestamp() {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Singapore",
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
@@ -450,7 +1252,20 @@
         minute: "2-digit",
         second: "2-digit",
         hour12: false,
-      });
+      }).formatToParts(new Date());
+      const get = (t) => (parts.find((p) => p.type === t) || {}).value || "00";
+      return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}:${get("second")} SGT`;
+    }
+
+    function getTodayUtcTs() {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Singapore",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(new Date());
+      const get = (t) => Number((parts.find((p) => p.type === t) || {}).value || 0);
+      return Date.UTC(get("year"), get("month") - 1, get("day"));
     }
 
     function showError(msg) {
@@ -466,18 +1281,37 @@
       if (isoMatch) {
         return Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
       }
-      const m = cleaned.match(/^(\d{1,2})-([A-Za-z]{3,9})-(\d{4})$/);
-      if (!m) {
-        const dt = new Date(cleaned);
-        return Number.isNaN(dt.getTime()) ? null : dt.getTime();
+      const m = cleaned.match(/^(\d{1,2})-([A-Za-z]{3,9})-(\d{4})/);
+      if (m) {
+        const months = {
+          jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+          jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+        };
+        const mo = months[m[2].slice(0, 3).toLowerCase()];
+        if (mo !== undefined) {
+          return Date.UTC(Number(m[3]), mo, Number(m[1]));
+        }
       }
-      const months = {
-        jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
-        jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
-      };
-      const mo = months[m[2].slice(0, 3).toLowerCase()];
-      if (mo === undefined) return null;
-      return Date.UTC(Number(m[3]), mo, Number(m[1]));
+      const dt = new Date(cleaned);
+      return Number.isNaN(dt.getTime()) ? null : Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
+    }
+
+    function parseDateTimeValue(raw) {
+      if (!raw) return 0;
+      const cleaned = String(raw).trim().replace(/\bSept\b/i, "Sep");
+      const m = cleaned.match(/^(\d{1,2})-([A-Za-z]{3,9})-(\d{4})\s+(\d{1,2}):(\d{2})/);
+      if (m) {
+        const months = {
+          jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+          jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+        };
+        const mo = months[m[2].slice(0, 3).toLowerCase()];
+        if (mo !== undefined) {
+          return Date.UTC(Number(m[3]), mo, Number(m[1]), Number(m[4]), Number(m[5]));
+        }
+      }
+      const d = parseDateValue(cleaned);
+      return d !== null ? d : 0;
     }
 
     function formatUtcDate(ts) {
@@ -488,6 +1322,14 @@
       return `${day}-${mon}-${yr}`;
     }
 
+    function formatIsoDate(ts) {
+      const d = new Date(ts);
+      const yr = d.getUTCFullYear();
+      const mo = String(d.getUTCMonth() + 1).padStart(2, "0");
+      const day = String(d.getUTCDate()).padStart(2, "0");
+      return `${yr}-${mo}-${day}`;
+    }
+
     function formatMonthYear(ts) {
       const d = new Date(ts);
       return `${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
@@ -495,8 +1337,7 @@
 
     function canonicalMeetingDate(raw) {
       const ts = parseDateValue(raw);
-      if (ts === null) return String(raw || "").trim();
-      return formatUtcDate(ts);
+      return ts === null ? String(raw || "").trim() : formatUtcDate(ts);
     }
 
     function parseNumericRate(raw) {
@@ -540,43 +1381,566 @@
       return rows;
     }
 
-    function actionBadge(action) {
-      const a = (action || "").trim();
-      const cls = a.toLowerCase() === "hike"
-        ? "hike"
-        : a.toLowerCase() === "cut"
-        ? "cut"
-        : a.toLowerCase() === "hold"
-        ? "hold"
-        : "pending";
-      return `<span class="pill ${cls}">${a || "--"}</span>`;
+    /* ---------- Domain Helpers ---------- */
+    function isNonDecisionRow(r) {
+      return !!r && (r["Decision Type"] || "").trim().toLowerCase() === "non-decision";
     }
 
-    function renderSummaryCards() {
-      const announced = fomcRows
-        .filter((r) => (r["Action"] || "").toLowerCase() !== "pending")
-        .sort((a, b) => (parseDateValue(b["Announcement Date"]) || 0) - (parseDateValue(a["Announcement Date"]) || 0));
+    function isCancelledRow(r) {
+      return !!r && (
+        (r["Action"] || "").trim().toLowerCase() === "cancelled" ||
+        (r["Cycle Phase"] || "").trim().toLowerCase() === "cancelled"
+      );
+    }
 
-      if (announced.length) {
-        const latest = announced[0];
-        const lower = latest["Target Lower (%)"] || "--";
-        const upper = latest["Target Upper (%)"] || lower;
-        const mid = latest["Target Midpoint (%)"] || "--";
+    function isPendingRow(r) {
+      return !!r && (r["Action"] || "").trim().toLowerCase() === "pending";
+    }
+
+    function isExecutedRow(r) {
+      return !!r && !isPendingRow(r) && !isCancelledRow(r) && !isNonDecisionRow(r) && (r["Action"] || "").trim() !== "";
+    }
+
+    function isDecisionMeetingTs(ts) {
+      const row = fomcByTs.get(ts);
+      if (!row) return true;
+      return !isNonDecisionRow(row) && !isCancelledRow(row);
+    }
+
+    function getRowMidpointPct(r) {
+      if (!r) return null;
+      const lo = parseNumericRate(r["Target Lower (%)"]);
+      const hi = parseNumericRate(r["Target Upper (%)"]);
+      const mid = parseNumericRate(r["Target Midpoint (%)"]);
+      if (lo !== null && hi !== null) return (lo + hi) / 2;
+      if (mid !== null) return mid;
+      if (lo !== null) return lo;
+      if (hi !== null) return hi;
+      return null;
+    }
+
+    function formatSignedBps(val, digits = 0) {
+      if (val === null || val === undefined || !Number.isFinite(val)) return "--";
+      const sign = val > 0.05 ? "+" : "";
+      return `${sign}${val.toFixed(digits)} bps`;
+    }
+
+    function actionBadge(action) {
+      const a = (action || "").trim();
+      const low = a.toLowerCase();
+      const cls = low === "hike"
+        ? "hike"
+        : low === "cut"
+        ? "cut"
+        : low === "hold"
+        ? "hold"
+        : low === "cancelled"
+        ? "cancelled"
+        : "pending";
+      return `<span class="pill ${cls}">${escHtml(a || "--")}</span>`;
+    }
+
+    function typeBadge(dtype) {
+      const t = (dtype || "").trim();
+      const low = t.toLowerCase();
+      if (low === "non-decision") return `<span class="pill non-decision">Non-Decision</span>`;
+      if (low === "unscheduled") return `<span class="pill unscheduled">Unscheduled</span>`;
+      return escHtml(t || "--");
+    }
+
+    function getReferenceMidpointBefore(meetingTs) {
+      let ref = null;
+      for (const r of executedFomcAsc) {
+        if (r._ts < meetingTs) {
+          ref = r;
+        } else {
+          break;
+        }
+      }
+      if (!ref && executedFomcAsc.length) ref = executedFomcAsc[executedFomcAsc.length - 1];
+      return getRowMidpointPct(ref);
+    }
+
+    function analyzeFedWatchMeeting(meetingTs) {
+      const subset = fedwatchRows.filter((r) => parseDateValue(r["FOMC Meeting Date"]) === meetingTs);
+      if (!subset.length) return null;
+
+      // Deduplicate by (snapIso, rangeLabel), keeping the latest Retrieved (SGT) timestamp
+      const snapMap = new Map();
+      const rangeMeta = new Map();
+
+      for (const r of subset) {
+        const sTs = parseDateValue(r["Snapshot Date"]);
+        if (sTs === null) continue;
+        const sIso = formatIsoDate(sTs);
+        const lowBp = Number(r["Range Lower (bp)"]);
+        const highBp = Number(r["Range Upper (bp)"]);
+        if (!Number.isFinite(lowBp) || !Number.isFinite(highBp)) continue;
+        const rngLabel = `${lowBp}–${highBp} bp`;
+        const prob = Number(r["Probability (%)"]);
+        const retTs = parseDateTimeValue(r["Retrieved (SGT)"]);
+
+        rangeMeta.set(rngLabel, { label: rngLabel, lowBp, highBp, midPct: (lowBp + highBp) / 200 });
+        if (!snapMap.has(sIso)) {
+          snapMap.set(sIso, { ts: sTs, iso: sIso, bins: new Map() });
+        }
+        const entry = snapMap.get(sIso);
+        const prev = entry.bins.get(rngLabel);
+        if (!prev || retTs >= prev.retTs) {
+          entry.bins.set(rngLabel, { prob: Number.isFinite(prob) ? prob : 0, retTs });
+        }
+      }
+
+      const snapshots = Array.from(snapMap.values()).sort((a, b) => a.ts - b.ts);
+      const ranges = Array.from(rangeMeta.values()).sort((a, b) => a.lowBp - b.lowBp);
+      if (!snapshots.length || !ranges.length) return null;
+
+      const refMidPct = getReferenceMidpointBefore(meetingTs);
+      const refMidBp = refMidPct !== null ? refMidPct * 100 : null;
+
+      function summarizeSnapshot(snap) {
+        let probSum = 0;
+        let weightedMid = 0;
+        let topRange = ranges[0];
+        let topProb = -1;
+        let cutProb = 0;
+        let holdProb = 0;
+        let hikeProb = 0;
+
+        for (const rm of ranges) {
+          const b = snap.bins.get(rm.label);
+          const p = b ? b.prob : 0;
+          probSum += p;
+          weightedMid += rm.midPct * p;
+          if (p > topProb) {
+            topProb = p;
+            topRange = rm;
+          }
+          if (refMidBp !== null) {
+            const binMidBp = (rm.lowBp + rm.highBp) / 2;
+            if (binMidBp < refMidBp - 1) cutProb += p;
+            else if (binMidBp > refMidBp + 1) hikeProb += p;
+            else holdProb += p;
+          }
+        }
+
+        const impliedMidPct = probSum > 0 ? weightedMid / probSum : null;
+        return {
+          ts: snap.ts,
+          iso: snap.iso,
+          topRange,
+          topProb: topProb >= 0 ? topProb : 0,
+          impliedMidPct,
+          cutProb,
+          holdProb,
+          hikeProb,
+        };
+      }
+
+      const lastSnap = snapshots[snapshots.length - 1];
+      const latest = summarizeSnapshot(lastSnap);
+
+      function findPriorSummary(daysBack) {
+        if (snapshots.length < 2) return null;
+        if (daysBack === 1) {
+          return summarizeSnapshot(snapshots[snapshots.length - 2]);
+        }
+        const targetTs = lastSnap.ts - daysBack * 86400000;
+        let candidate = null;
+        for (const s of snapshots) {
+          if (s.ts <= targetTs) candidate = s;
+          else break;
+        }
+        return candidate ? summarizeSnapshot(candidate) : null;
+      }
+
+      const prev1D = findPriorSummary(1);
+      const prev1W = findPriorSummary(7);
+      const prev1M = findPriorSummary(30);
+
+      const shiftBps = (prior) =>
+        prior && prior.impliedMidPct !== null && latest.impliedMidPct !== null
+          ? (latest.impliedMidPct - prior.impliedMidPct) * 100
+          : null;
+
+      const fomcRow = fomcByTs.get(meetingTs) || null;
+      let realizedMatch = null;
+      if (fomcRow && isExecutedRow(fomcRow)) {
+        const realLo = parseNumericRate(fomcRow["Target Lower (%)"]);
+        const realHi = parseNumericRate(fomcRow["Target Upper (%)"]);
+        if (realLo !== null && realHi !== null) {
+          const hit = Math.round(realLo * 100) === latest.topRange.lowBp &&
+                      Math.round(realHi * 100) === latest.topRange.highBp;
+          realizedMatch = {
+            hit,
+            action: fomcRow["Action"],
+            changeBps: fomcRow["Change (bps)"],
+            rangeText: `${realLo.toFixed(2)}%–${realHi.toFixed(2)}%`,
+          };
+        }
+      }
+
+      return {
+        ts: meetingTs,
+        label: formatUtcDate(meetingTs),
+        snapshots,
+        ranges,
+        latest,
+        refMidPct,
+        expMoveBps: refMidPct !== null && latest.impliedMidPct !== null
+          ? (latest.impliedMidPct - refMidPct) * 100
+          : null,
+        shift1DBps: shiftBps(prev1D),
+        shift1WBps: shiftBps(prev1W),
+        shift1MBps: shiftBps(prev1M),
+        fomcRow,
+        realizedMatch,
+      };
+    }
+
+    function getTrackedDecisionMeetingsDesc() {
+      const byTs = new Map();
+      for (const r of fedwatchRows) {
+        const ts = parseDateValue(r["FOMC Meeting Date"]);
+        if (ts === null) continue;
+        if (!isDecisionMeetingTs(ts)) continue;
+        if (!byTs.has(ts)) byTs.set(ts, formatUtcDate(ts));
+      }
+      return Array.from(byTs.entries())
+        .map(([ts, label]) => ({ ts, label }))
+        .sort((a, b) => b.ts - a.ts); // Newest / latest meeting date first
+    }
+
+    function getDefaultUpcomingDecisionMeeting(descList) {
+      if (!descList.length) return null;
+      const todayTs = getTodayUtcTs();
+      // Prefer earliest upcoming Decision-type meeting that is still Pending (or >= today)
+      const upcomingPending = descList
+        .filter((m) => {
+          const row = fomcByTs.get(m.ts);
+          const pending = row ? isPendingRow(row) : m.ts >= todayTs;
+          return pending && m.ts >= todayTs - 86400000;
+        })
+        .sort((a, b) => a.ts - b.ts);
+      if (upcomingPending.length) return upcomingPending[0];
+
+      const upcomingAny = descList
+        .filter((m) => m.ts >= todayTs)
+        .sort((a, b) => a.ts - b.ts);
+      if (upcomingAny.length) return upcomingAny[0];
+
+      return descList[0];
+    }
+
+    /* ---------- Renderers ---------- */
+    function renderSummaryAndTakeaway() {
+      const todayTs = getTodayUtcTs();
+      const latestExec = executedFomcAsc.length ? executedFomcAsc[executedFomcAsc.length - 1] : null;
+      const curMidPct = getRowMidpointPct(latestExec);
+
+      // Compute true net bps for the active Cycle ID
+      let activeCycleNetBps = 0;
+      let activeCycleMoves = 0;
+      if (latestExec) {
+        const cid = (latestExec["Cycle ID"] || "").trim();
+        for (const r of executedFomcAsc) {
+          if ((r["Cycle ID"] || "").trim() === cid) {
+            const c = Number(r["Change (bps)"]);
+            if (Number.isFinite(c) && c !== 0) {
+              activeCycleNetBps += c;
+              activeCycleMoves += 1;
+            }
+          }
+        }
+      }
+
+      if (latestExec) {
+        const lower = latestExec["Target Lower (%)"] || "--";
+        const upper = latestExec["Target Upper (%)"] || lower;
+        const mid = latestExec["Target Midpoint (%)"] || (curMidPct !== null ? `${curMidPct.toFixed(2)}%` : "--");
         document.getElementById("cardTargetRange").textContent = `${lower}–${upper}`;
-        document.getElementById("cardTargetSub").textContent = `Midpoint: ${mid} · As of ${latest["Announcement Date"]}`;
+        document.getElementById("cardTargetSub").textContent =
+          `Midpoint: ${mid} · Effective since ${latestExec["Announcement Date"]}`;
 
-        const chg = latest["Change (bps)"] ? ` (${latest["Change (bps)"]} bps)` : "";
-        document.getElementById("cardLatestAction").innerHTML = `${actionBadge(latest["Action"])} <span style="font-size:1.1rem;">${chg}</span>`;
-        document.getElementById("cardLatestActionSub").textContent = `${latest["Announcement Date"]} · ${latest["Cycle ID"] || ""}`;
+        const chgNum = Number(latestExec["Change (bps)"]);
+        const chgTxt = Number.isFinite(chgNum) ? ` (${chgNum > 0 ? "+" : ""}${chgNum} bps)` : "";
+        document.getElementById("cardLatestAction").innerHTML =
+          `${actionBadge(latestExec["Action"])} <span style="font-size:1.05rem;">${escHtml(chgTxt)}</span>`;
+        document.getElementById("cardLatestActionSub").textContent =
+          `${latestExec["Announcement Date"]} · ${latestExec["Cycle ID"] || "--"} (Cycle net: ${formatSignedBps(activeCycleNetBps)})`;
+      }
+
+      // Next upcoming Decision-type meeting from FOMC calendar (skipping Non-Decision & Cancelled)
+      const upcomingDecisions = fomcRows
+        .filter((r) => isPendingRow(r) && !isNonDecisionRow(r) && !isCancelledRow(r) && r._ts !== null && r._ts >= todayTs - 86400000)
+        .sort((a, b) => a._ts - b._ts);
+
+      const nextDecisionRow = upcomingDecisions[0] || null;
+      const descTracked = getTrackedDecisionMeetingsDesc();
+      const defaultTracked = getDefaultUpcomingDecisionMeeting(descTracked);
+      const nextFw = defaultTracked ? analyzeFedWatchMeeting(defaultTracked.ts) : null;
+
+      if (nextDecisionRow) {
+        const daysLeft = Math.max(0, Math.round((nextDecisionRow._ts - todayTs) / 86400000));
+        document.getElementById("cardNextMeeting").textContent = nextDecisionRow["Announcement Date"];
+        document.getElementById("cardNextMeetingSub").textContent =
+          daysLeft === 0
+            ? "Decision day · Scheduled FOMC vote"
+            : `In ${daysLeft} day${daysLeft === 1 ? "" : "s"} · ${upcomingDecisions.length} upcoming vote${upcomingDecisions.length === 1 ? "" : "s"} scheduled`;
+      } else {
+        document.getElementById("cardNextMeeting").textContent = "--";
+        document.getElementById("cardNextMeetingSub").textContent = "No upcoming decision dates listed";
+      }
+
+      if (nextFw) {
+        const lt = nextFw.latest;
+        const shiftTxt = nextFw.shift1WBps !== null ? ` · 1W: ${formatSignedBps(nextFw.shift1WBps, 1)}` : "";
+        document.getElementById("cardNextImplied").textContent =
+          lt.impliedMidPct !== null ? `${lt.impliedMidPct.toFixed(2)}%` : "--";
+        document.getElementById("cardNextImpliedSub").textContent =
+          `${nextFw.label}: ${lt.topRange.label} (${lt.topProb.toFixed(1)}%) · Exp. ${formatSignedBps(nextFw.expMoveBps, 1)}${shiftTxt}`;
+      }
+
+      // Synthesize deterministic takeaway
+      const upcomingTracked = descTracked
+        .filter((m) => m.ts >= todayTs - 86400000)
+        .sort((a, b) => a.ts - b.ts)
+        .map((m) => analyzeFedWatchMeeting(m.ts))
+        .filter(Boolean);
+
+      const parts = [];
+      if (latestExec) {
+        parts.push(
+          `Federal Funds target stands at ${latestExec["Target Lower (%)"]}–${latestExec["Target Upper (%)"]} (${latestExec["Cycle ID"]}, ${activeCycleMoves} move${activeCycleMoves === 1 ? "" : "s"} totaling ${formatSignedBps(activeCycleNetBps)}).`
+        );
+      }
+      if (upcomingTracked.length) {
+        const m1 = upcomingTracked[0];
+        const days1 = Math.max(0, Math.round((m1.ts - todayTs) / 86400000));
+        const stance1 = m1.latest.hikeProb >= 50
+          ? `${m1.latest.hikeProb.toFixed(1)}% hike odds`
+          : m1.latest.cutProb >= 50
+          ? `${m1.latest.cutProb.toFixed(1)}% cut odds`
+          : `${m1.latest.holdProb.toFixed(1)}% hold odds`;
+        parts.push(
+          `For the upcoming ${m1.label} decision (in ${days1}d), FedWatch prices ${m1.latest.topRange.label} at ${m1.latest.topProb.toFixed(1)}% (${stance1}; implied midpoint ${m1.latest.impliedMidPct.toFixed(2)}%, ${formatSignedBps(m1.expMoveBps, 1)} vs. current).`
+        );
+        if (upcomingTracked.length >= 2) {
+          const m2 = upcomingTracked[1];
+          const cumExp = curMidPct !== null && m2.latest.impliedMidPct !== null
+            ? (m2.latest.impliedMidPct - curMidPct) * 100
+            : null;
+          parts.push(
+            `Looking one meeting further to ${m2.label}, modal pricing centers on ${m2.latest.topRange.label} (${m2.latest.topProb.toFixed(1)}%), implying ${formatSignedBps(cumExp, 1)} cumulative adjustment from today's target.`
+          );
+        }
+      }
+      document.getElementById("takeawayText").textContent =
+        parts.join(" ") || "Federal Reserve decisions and CME FedWatch snapshots loaded.";
+    }
+
+    function renderForwardPathTable() {
+      const todayTs = getTodayUtcTs();
+      const latestExec = executedFomcAsc.length ? executedFomcAsc[executedFomcAsc.length - 1] : null;
+      const curMidPct = getRowMidpointPct(latestExec);
+
+      const upcomingTracked = getTrackedDecisionMeetingsDesc()
+        .filter((m) => {
+          const row = fomcByTs.get(m.ts);
+          return (row ? isPendingRow(row) : m.ts >= todayTs) && m.ts >= todayTs - 86400000;
+        })
+        .sort((a, b) => a.ts - b.ts);
+
+      const tbody = document.getElementById("forwardPathTbody");
+      if (!upcomingTracked.length) {
+        tbody.innerHTML = `<tr><td colspan="13" class="muted-txt">No active upcoming FedWatch-tracked meetings available.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = upcomingTracked
+        .map((m, idx) => {
+          const info = analyzeFedWatchMeeting(m.ts);
+          if (!info) return "";
+          const lt = info.latest;
+          const daysLeft = Math.max(0, Math.round((m.ts - todayTs) / 86400000));
+          const expVsNow = curMidPct !== null && lt.impliedMidPct !== null
+            ? (lt.impliedMidPct - curMidPct) * 100
+            : null;
+
+          const fmtShift = (v) => {
+            if (v === null) return `<span class="muted-txt">--</span>`;
+            const cls = v > 0.2 ? "neg-txt" : v < -0.2 ? "pos-txt" : "muted-txt";
+            return `<span class="${cls}">${formatSignedBps(v, 1)}</span>`;
+          };
+
+          const isSelected = currentSelectedMeeting === info.label;
+          const tag = idx === 0 ? ` <span class="pill pending">Next</span>` : "";
+
+          return `
+            <tr class="clickable-row ${isSelected ? "active-row" : ""}" data-meeting="${escHtml(info.label)}" title="Click to view ${escHtml(info.label)} trajectory">
+              <td><strong>${escHtml(info.label)}</strong>${tag}</td>
+              <td>${daysLeft === 0 ? "Today" : `In ${daysLeft}d`}</td>
+              <td><strong>${escHtml(lt.topRange.label)}</strong></td>
+              <td class="num">${lt.topProb.toFixed(1)}%</td>
+              <td class="num"><strong>${lt.impliedMidPct !== null ? `${lt.impliedMidPct.toFixed(3)}%` : "--"}</strong></td>
+              <td class="num ${expVsNow > 1 ? "neg-txt" : expVsNow < -1 ? "pos-txt" : ""}">${formatSignedBps(expVsNow, 1)}</td>
+              <td class="num ${lt.cutProb >= 50 ? "pos-txt" : ""}">${lt.cutProb.toFixed(1)}%</td>
+              <td class="num">${lt.holdProb.toFixed(1)}%</td>
+              <td class="num ${lt.hikeProb >= 50 ? "neg-txt" : ""}">${lt.hikeProb.toFixed(1)}%</td>
+              <td class="num">${fmtShift(info.shift1DBps)}</td>
+              <td class="num">${fmtShift(info.shift1WBps)}</td>
+              <td class="num">${fmtShift(info.shift1MBps)}</td>
+              <td class="muted-txt">${escHtml(lt.iso)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function populateMeetingDropdown() {
+      const descList = getTrackedDecisionMeetingsDesc();
+      const defaultMtg = getDefaultUpcomingDecisionMeeting(descList);
+      const todayTs = getTodayUtcTs();
+
+      const select = document.getElementById("meetingSelect");
+      select.innerHTML = descList
+        .map((m) => {
+          const row = fomcByTs.get(m.ts);
+          const isUp = (row ? isPendingRow(row) : m.ts >= todayTs) && m.ts >= todayTs - 86400000;
+          const isDef = defaultMtg && defaultMtg.ts === m.ts && isUp;
+          const suffix = isDef ? " (Next Decision)" : isUp ? " (Upcoming)" : "";
+          return `<option value="${escHtml(m.label)}">${escHtml(m.label + suffix)}</option>`;
+        })
+        .join("");
+
+      if (defaultMtg) {
+        select.value = defaultMtg.label;
+        currentSelectedMeeting = defaultMtg.label;
+      } else if (descList.length) {
+        select.value = descList[0].label;
+        currentSelectedMeeting = descList[0].label;
       }
     }
 
+    function renderFedWatchForMeeting(meetingDateStr) {
+      currentSelectedMeeting = canonicalMeetingDate(meetingDateStr);
+      const targetTs = parseDateValue(currentSelectedMeeting);
+      const info = targetTs !== null ? analyzeFedWatchMeeting(targetTs) : null;
+      const strip = document.getElementById("meetingContextStrip");
+
+      // Sync active highlight in Forward Path table
+      document.querySelectorAll("#forwardPathTbody tr").forEach((tr) => {
+        tr.classList.toggle("active-row", tr.dataset.meeting === currentSelectedMeeting);
+      });
+
+      if (!info) {
+        strip.innerHTML = `<span class="muted-txt">No CME FedWatch snapshots available for ${escHtml(currentSelectedMeeting || "selected meeting")}.</span>`;
+        if (fwChart) {
+          fwChart.data.labels = [];
+          fwChart.data.datasets = [];
+          fwChart.update();
+        }
+        return;
+      }
+
+      const lt = info.latest;
+      const chips = [
+        `<span class="context-chip"><span class="chip-lbl">Modal:</span> ${escHtml(lt.topRange.label)} (${lt.topProb.toFixed(1)}%)</span>`,
+        `<span class="context-chip"><span class="chip-lbl">Implied Mid:</span> ${lt.impliedMidPct !== null ? `${lt.impliedMidPct.toFixed(3)}%` : "--"} (${formatSignedBps(info.expMoveBps, 1)})</span>`,
+        `<span class="context-chip"><span class="chip-lbl">Split (Cut/Hold/Hike):</span> ${lt.cutProb.toFixed(1)}% / ${lt.holdProb.toFixed(1)}% / ${lt.hikeProb.toFixed(1)}%</span>`,
+        `<span class="context-chip"><span class="chip-lbl">Snapshots:</span> ${info.snapshots.length} (${escHtml(info.snapshots[0].iso)} → ${escHtml(lt.iso)})</span>`,
+      ];
+
+      if (info.realizedMatch) {
+        const rm = info.realizedMatch;
+        const badgeCls = rm.hit ? "hit" : "miss";
+        const verdict = rm.hit ? "Modal Hit" : "Modal Miss";
+        chips.push(
+          `<span class="context-chip"><span class="chip-lbl">Realized:</span> ${escHtml(rm.action)} (${escHtml(rm.rangeText)}) <span class="pill ${badgeCls}">${verdict}</span></span>`
+        );
+      } else {
+        const daysLeft = Math.max(0, Math.round((info.ts - getTodayUtcTs()) / 86400000));
+        chips.push(
+          `<span class="context-chip"><span class="chip-lbl">Countdown:</span> ${daysLeft === 0 ? "Decision Day" : `In ${daysLeft} days`}</span>`
+        );
+      }
+      strip.innerHTML = chips.join("");
+
+      const st = getThemeChartStyle();
+      const labels = info.snapshots.map((s) => s.iso);
+      const datasets = info.ranges.map((rm, idx) => {
+        const color = st.palette[idx % st.palette.length];
+        return {
+          label: rm.label,
+          data: info.snapshots.map((s) => {
+            const b = s.bins.get(rm.label);
+            return b ? b.prob : 0;
+          }),
+          borderColor: color,
+          backgroundColor: `${color}${st.isSpring ? "33" : "44"}`,
+          borderWidth: 1.8,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          fill: true,
+          tension: 0.14,
+        };
+      });
+
+      if (fwChart) {
+        fwChart.data.labels = labels;
+        fwChart.data.datasets = datasets;
+        fwChart.update();
+        return;
+      }
+
+      const ctx = document.getElementById("fedwatchChart").getContext("2d");
+      fwChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: st.legend, usePointStyle: true, boxWidth: 10 },
+            },
+            tooltip: {
+              backgroundColor: st.tooltipBg,
+              borderColor: st.tooltipBorder,
+              borderWidth: 1,
+              titleColor: st.tooltipText,
+              bodyColor: st.tooltipText,
+              callbacks: {
+                label: (item) => `${item.dataset.label}: ${Number(item.parsed.y ?? 0).toFixed(1)}%`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              stacked: true,
+              ticks: { color: st.muted, maxTicksLimit: 12 },
+              grid: { color: st.grid },
+            },
+            y: {
+              stacked: true,
+              min: 0,
+              max: 100,
+              ticks: {
+                color: st.muted,
+                callback: (v) => `${Number(v).toFixed(0)}%`,
+              },
+              grid: { color: st.grid },
+            },
+          },
+        },
+      });
+    }
+
     function buildUnifiedFedFundsTimeline() {
-      const now = new Date();
-      const todayTs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      const todayTs = getTodayUtcTs();
       const byTs = new Map();
 
-      // Seed historical target range changes from FRED (DFEDTARL / DFEDTARU, Dec 2008+) when available
       for (const r of fedTargetRows) {
         const ts = parseDateValue(r["Effective_Date"] || r["Date"]);
         if (ts === null || ts > todayTs) continue;
@@ -602,16 +1966,8 @@
         });
       }
 
-      // Overlay all executed FOMC meetings (1990–present), handling both Point target (1990–2008)
-      // where Target Upper (%) is blank and Target range (Dec 2008–present)
-      for (const r of fomcRows) {
-        const actionRaw = (r["Action"] || "").trim();
-        if (!actionRaw || actionRaw.toLowerCase() === "pending") {
-          continue;
-        }
-        const ts = parseDateValue(r["Announcement Date"]);
-        if (ts === null || ts > todayTs) continue;
-
+      for (const r of executedFomcAsc) {
+        if (r._ts === null || r._ts > todayTs) continue;
         let lower = parseNumericRate(r["Target Lower (%)"]);
         let upper = parseNumericRate(r["Target Upper (%)"]);
         const midParsed = parseNumericRate(r["Target Midpoint (%)"]);
@@ -631,13 +1987,13 @@
             ? midParsed
             : Number(((lower + upper) / 2).toFixed(4));
 
-        byTs.set(ts, {
-          ts,
-          dateStr: formatUtcDate(ts),
+        byTs.set(r._ts, {
+          ts: r._ts,
+          dateStr: formatUtcDate(r._ts),
           lower,
           upper,
           midpoint,
-          action: actionRaw,
+          action: (r["Action"] || "").trim(),
           changeBps: (r["Change (bps)"] || "").trim(),
           era: (r["Era"] || (lower === upper ? "Point target" : "Target range")).trim(),
           isEvent: true,
@@ -649,7 +2005,6 @@
 
     function buildCalendarTicks(minTs, maxTs, rangeKey) {
       const minD = new Date(minTs);
-      const maxD = new Date(maxTs);
       const ticks = [];
 
       if (rangeKey === "6M" || rangeKey === "1Y") {
@@ -679,9 +2034,7 @@
         const stepMonths = rangeKey === "2Y" ? 3 : 6;
         let yr = minD.getUTCFullYear();
         let mo = Math.ceil(minD.getUTCMonth() / stepMonths) * stepMonths;
-        if (mo === minD.getUTCMonth() && minD.getUTCDate() > 1) {
-          mo += stepMonths;
-        }
+        if (mo === minD.getUTCMonth() && minD.getUTCDate() > 1) mo += stepMonths;
         if (mo > 11) {
           yr += Math.floor(mo / 12);
           mo %= 12;
@@ -699,20 +2052,14 @@
         return ticks;
       }
 
-      // 10Y or ALL: clean annual or multi-year Jan 1 boundaries
       const spanYears = (maxTs - minTs) / (365.2425 * 86400000);
       const isNarrow = typeof window !== "undefined" && window.innerWidth < 680;
       const stepYears = rangeKey === "10Y" ? (isNarrow ? 2 : 1) : spanYears > 25 ? (isNarrow ? 4 : 2) : 2;
 
       let startYear = minD.getUTCFullYear();
-      if (minD.getUTCMonth() > 0 || minD.getUTCDate() > 1) {
-        startYear += 1;
-      }
-      if (stepYears === 2 && startYear % 2 !== 0) {
-        startYear += 1;
-      } else if (stepYears === 4 && startYear % 4 !== 0) {
-        startYear += 4 - (startYear % 4);
-      }
+      if (minD.getUTCMonth() > 0 || minD.getUTCDate() > 1) startYear += 1;
+      if (stepYears === 2 && startYear % 2 !== 0) startYear += 1;
+      else if (stepYears === 4 && startYear % 4 !== 0) startYear += 4 - (startYear % 4);
 
       for (let yr = startYear; ; yr += stepYears) {
         const ts = Date.UTC(yr, 0, 1);
@@ -727,30 +2074,21 @@
       const allPoints = buildUnifiedFedFundsTimeline();
       if (!allPoints.length) return;
 
-      const now = new Date();
-      const todayTs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      const todayTs = getTodayUtcTs();
+      const todayD = new Date(todayTs);
 
       let cutoffTs = allPoints[0].ts;
-      if (rangeKey === "6M") {
-        cutoffTs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 6, now.getUTCDate());
-      } else if (rangeKey === "1Y") {
-        cutoffTs = Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate());
-      } else if (rangeKey === "2Y") {
-        cutoffTs = Date.UTC(now.getUTCFullYear() - 2, now.getUTCMonth(), now.getUTCDate());
-      } else if (rangeKey === "5Y") {
-        cutoffTs = Date.UTC(now.getUTCFullYear() - 5, now.getUTCMonth(), now.getUTCDate());
-      } else if (rangeKey === "10Y") {
-        cutoffTs = Date.UTC(now.getUTCFullYear() - 10, now.getUTCMonth(), now.getUTCDate());
-      }
+      if (rangeKey === "6M") cutoffTs = Date.UTC(todayD.getUTCFullYear(), todayD.getUTCMonth() - 6, todayD.getUTCDate());
+      else if (rangeKey === "1Y") cutoffTs = Date.UTC(todayD.getUTCFullYear() - 1, todayD.getUTCMonth(), todayD.getUTCDate());
+      else if (rangeKey === "2Y") cutoffTs = Date.UTC(todayD.getUTCFullYear() - 2, todayD.getUTCMonth(), todayD.getUTCDate());
+      else if (rangeKey === "5Y") cutoffTs = Date.UTC(todayD.getUTCFullYear() - 5, todayD.getUTCMonth(), todayD.getUTCDate());
+      else if (rangeKey === "10Y") cutoffTs = Date.UTC(todayD.getUTCFullYear() - 10, todayD.getUTCMonth(), todayD.getUTCDate());
       cutoffTs = Math.max(cutoffTs, allPoints[0].ts);
 
       let priorPoint = null;
       for (const p of allPoints) {
-        if (p.ts <= cutoffTs) {
-          priorPoint = p;
-        } else {
-          break;
-        }
+        if (p.ts <= cutoffTs) priorPoint = p;
+        else break;
       }
 
       const windowPoints = [];
@@ -764,9 +2102,7 @@
       }
 
       for (const p of allPoints) {
-        if (p.ts >= cutoffTs && p.ts <= todayTs) {
-          windowPoints.push(p);
-        }
+        if (p.ts >= cutoffTs && p.ts <= todayTs) windowPoints.push(p);
       }
 
       const lastPt = windowPoints[windowPoints.length - 1];
@@ -779,6 +2115,32 @@
         });
       }
 
+      // Context strip for active window
+      if (windowPoints.length) {
+        const firstMid = windowPoints[0].midpoint;
+        const endMid = windowPoints[windowPoints.length - 1].midpoint;
+        let hiPt = windowPoints[0];
+        let loPt = windowPoints[0];
+        let hikes = 0;
+        let cuts = 0;
+        for (const p of windowPoints) {
+          if (p.midpoint > hiPt.midpoint) hiPt = p;
+          if (p.midpoint < loPt.midpoint) loPt = p;
+          if (p.isEvent) {
+            if ((p.action || "").toLowerCase() === "hike") hikes += 1;
+            else if ((p.action || "").toLowerCase() === "cut") cuts += 1;
+          }
+        }
+        const netBps = (endMid - firstMid) * 100;
+        document.getElementById("ffrContextStrip").innerHTML = [
+          `<span class="context-chip"><span class="chip-lbl">Window (${escHtml(rangeKey)}):</span> ${formatSignedBps(netBps, 0)} net</span>`,
+          `<span class="context-chip"><span class="chip-lbl">Window High:</span> ${hiPt.midpoint.toFixed(2)}% (${escHtml(hiPt.dateStr)})</span>`,
+          `<span class="context-chip"><span class="chip-lbl">Window Low:</span> ${loPt.midpoint.toFixed(2)}% (${escHtml(loPt.dateStr)})</span>`,
+          `<span class="context-chip"><span class="chip-lbl">Rate Changes:</span> ${hikes} Hike${hikes === 1 ? "" : "s"} / ${cuts} Cut${cuts === 1 ? "" : "s"}</span>`,
+        ].join("");
+      }
+
+      const st = getThemeChartStyle();
       const showDots = rangeKey !== "ALL" && rangeKey !== "10Y" && windowPoints.length <= 80;
       const pointRadii = windowPoints.map((p) => (p.isEvent && showDots ? 3 : 0));
 
@@ -786,8 +2148,8 @@
         {
           label: "Target Upper (%)",
           data: windowPoints.map((p) => ({ x: p.ts, y: p.upper })),
-          borderColor: "#38bdf8",
-          backgroundColor: "rgba(56, 189, 248, 0.12)",
+          borderColor: st.upperLine,
+          backgroundColor: "transparent",
           borderWidth: 1.7,
           stepped: "before",
           pointRadius: pointRadii,
@@ -797,8 +2159,8 @@
         {
           label: "Target Midpoint (%)",
           data: windowPoints.map((p) => ({ x: p.ts, y: p.midpoint })),
-          borderColor: "#f59e0b",
-          backgroundColor: "rgba(245, 158, 11, 0.16)",
+          borderColor: st.midLine,
+          backgroundColor: "transparent",
           borderWidth: 2.5,
           stepped: "before",
           pointRadius: pointRadii,
@@ -808,8 +2170,8 @@
         {
           label: "Target Lower (%)",
           data: windowPoints.map((p) => ({ x: p.ts, y: p.lower })),
-          borderColor: "#34d399",
-          backgroundColor: "rgba(56, 189, 248, 0.10)",
+          borderColor: st.lowerLine,
+          backgroundColor: st.bandFill,
           borderWidth: 1.7,
           stepped: "before",
           pointRadius: pointRadii,
@@ -838,17 +2200,19 @@
           interaction: { mode: "index", intersect: false },
           plugins: {
             legend: {
-              labels: { color: "#e2e8f0", usePointStyle: true, boxWidth: 10 },
+              labels: { color: st.legend, usePointStyle: true, boxWidth: 10 },
             },
             tooltip: {
+              backgroundColor: st.tooltipBg,
+              borderColor: st.tooltipBorder,
+              borderWidth: 1,
+              titleColor: st.tooltipText,
+              bodyColor: st.tooltipText,
               callbacks: {
                 title: (items) => {
                   if (!items.length) return "";
-                  const idx = items[0].dataIndex;
-                  const pt = ffrChart && ffrChart.$windowPoints ? ffrChart.$windowPoints[idx] : null;
-                  if (pt) {
-                    return pt.isEvent ? `${pt.dateStr} (FOMC)` : pt.dateStr;
-                  }
+                  const pt = ffrChart && ffrChart.$windowPoints ? ffrChart.$windowPoints[items[0].dataIndex] : null;
+                  if (pt) return pt.isEvent ? `${pt.dateStr} (FOMC)` : pt.dateStr;
                   return formatUtcDate(items[0].parsed.x);
                 },
                 label: (item) => `${item.dataset.label}: ${Number(item.parsed.y ?? 0).toFixed(3).replace(/0$/, "")}%`,
@@ -877,20 +2241,20 @@
                 axis.ticks = buildCalendarTicks(axis.min, axis.max, rKey);
               },
               ticks: {
-                color: "#94a3b8",
+                color: st.muted,
                 maxRotation: 0,
                 autoSkip: false,
                 callback: (val) => formatMonthYear(Number(val)),
               },
-              grid: { color: "rgba(148, 163, 184, 0.1)" },
+              grid: { color: st.grid },
             },
             y: {
               beginAtZero: true,
               ticks: {
-                color: "#94a3b8",
+                color: st.muted,
                 callback: (v) => `${Number(v).toFixed(2)}%`,
               },
-              grid: { color: "rgba(148, 163, 184, 0.1)" },
+              grid: { color: st.grid },
             },
           },
         },
@@ -899,199 +2263,216 @@
       ffrChart.$rangeKey = rangeKey;
     }
 
+    function renderUpcomingCalendar() {
+      const todayTs = getTodayUtcTs();
+      const upcoming = fomcRows
+        .filter((r) => isPendingRow(r) && !isCancelledRow(r) && r._ts !== null && r._ts >= todayTs - 86400000)
+        .sort((a, b) => a._ts - b._ts);
+
+      const decisionCount = upcoming.filter((r) => !isNonDecisionRow(r)).length;
+      const nonDecisionCount = upcoming.filter((r) => isNonDecisionRow(r)).length;
+      document.getElementById("upcomingSummaryNote").textContent =
+        `${decisionCount} rate-decision${decisionCount === 1 ? "" : "s"}${nonDecisionCount ? ` · ${nonDecisionCount} non-decision strategy session` : ""}`;
+
+      const grid = document.getElementById("upcomingCalendarGrid");
+      if (!upcoming.length) {
+        grid.innerHTML = `<div class="muted-txt" style="font-size:0.84rem;">No upcoming meetings scheduled in the calendar dataset.</div>`;
+        return;
+      }
+
+      let foundNextDecision = false;
+      grid.innerHTML = upcoming
+        .map((r) => {
+          const isNonDec = isNonDecisionRow(r);
+          const isNextDec = !isNonDec && !foundNextDecision;
+          if (isNextDec) foundNextDecision = true;
+
+          const daysLeft = Math.max(0, Math.round((r._ts - todayTs) / 86400000));
+          const tileCls = isNextDec ? "next-decision" : isNonDec ? "non-decision" : "";
+          const badge = isNonDec
+            ? `<span class="pill non-decision">Non-Decision</span>`
+            : isNextDec
+            ? `<span class="pill pending">Next Vote</span>`
+            : `<span class="pill hold">Rate Vote</span>`;
+
+          return `
+            <div class="meeting-tile ${tileCls}">
+              <div class="meeting-tile-date">${escHtml(r["Announcement Date"])}</div>
+              <div class="meeting-tile-meta">
+                <span>${daysLeft === 0 ? "Today" : `In ${daysLeft}d`}</span>
+                ${badge}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderPolicyCyclesTable() {
+      const byCycle = new Map();
+      for (let i = 0; i < executedFomcAsc.length; i++) {
+        const r = executedFomcAsc[i];
+        const cid = (r["Cycle ID"] || "Unclassified").trim();
+        const prevRow = i > 0 ? executedFomcAsc[i - 1] : null;
+
+        if (!byCycle.has(cid)) {
+          const startMid = prevRow ? getRowMidpointPct(prevRow) : getRowMidpointPct(r);
+          byCycle.set(cid, {
+            id: cid,
+            firstTs: r._ts,
+            lastTs: r._ts,
+            startMid,
+            endMid: getRowMidpointPct(r),
+            netBps: 0,
+            hikes: 0,
+            cuts: 0,
+            holds: 0,
+            unscheduled: 0,
+            maxHoldMo: 0,
+          });
+        }
+
+        const c = byCycle.get(cid);
+        c.lastTs = r._ts;
+        c.endMid = getRowMidpointPct(r);
+        const chg = Number(r["Change (bps)"]);
+        if (Number.isFinite(chg)) c.netBps += chg;
+
+        const act = (r["Action"] || "").trim().toLowerCase();
+        if (act === "hike") c.hikes += 1;
+        else if (act === "cut") c.cuts += 1;
+        else if (act === "hold") c.holds += 1;
+
+        if ((r["Decision Type"] || "").trim().toLowerCase() === "unscheduled") c.unscheduled += 1;
+
+        const mo = Number(r["Months at This Level"]);
+        if (Number.isFinite(mo) && mo > c.maxHoldMo) c.maxHoldMo = mo;
+      }
+
+      const cyclesDesc = Array.from(byCycle.values()).sort((a, b) => b.lastTs - a.lastTs);
+      const displayCycles = showAllCycles ? cyclesDesc : cyclesDesc.slice(0, 10);
+
+      const tbody = document.getElementById("cyclesTbody");
+      tbody.innerHTML = displayCycles
+        .map((c) => {
+          const dirPill = c.netBps > 0
+            ? `<span class="pill hike">Tightening</span>`
+            : c.netBps < 0
+            ? `<span class="pill cut">Easing</span>`
+            : `<span class="pill hold">Neutral</span>`;
+          const midStr =
+            c.startMid !== null && c.endMid !== null
+              ? `${c.startMid.toFixed(2)}% → ${c.endMid.toFixed(2)}%`
+              : "--";
+          const netCls = c.netBps > 0 ? "neg-txt" : c.netBps < 0 ? "pos-txt" : "";
+
+          return `
+            <tr class="clickable-row" data-cycle="${escHtml(c.id)}" title="Click to filter Decisions History by ${escHtml(c.id)}">
+              <td><strong>${escHtml(c.id)}</strong></td>
+              <td>${dirPill}</td>
+              <td>${escHtml(formatMonthYear(c.firstTs))} – ${escHtml(formatMonthYear(c.lastTs))}</td>
+              <td class="num">${midStr}</td>
+              <td class="num ${netCls}">${formatSignedBps(c.netBps, 0)}</td>
+              <td class="num">${c.hikes} / ${c.cuts} / ${c.holds}</td>
+              <td class="num">${c.unscheduled ? `<span class="pill unscheduled">${c.unscheduled}</span>` : `<span class="muted-txt">0</span>`}</td>
+              <td class="num">${c.maxHoldMo.toFixed(1)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
     function renderFomcTable() {
+      const typeVal = document.getElementById("typeFilter").value;
       const actionVal = document.getElementById("actionFilter").value;
       const query = document.getElementById("fomcSearch").value.trim().toLowerCase();
 
       const filtered = fomcRows
         .slice()
-        .sort((a, b) => (parseDateValue(b["Announcement Date"]) || 0) - (parseDateValue(a["Announcement Date"]) || 0))
+        .sort((a, b) => (b._ts || 0) - (a._ts || 0))
         .filter((r) => {
-          if (actionVal !== "ALL" && (r["Action"] || "").toLowerCase() !== actionVal.toLowerCase()) {
+          if (typeVal !== "ALL" && (r["Decision Type"] || "").trim().toLowerCase() !== typeVal.toLowerCase()) {
+            return false;
+          }
+          if (actionVal !== "ALL" && (r["Action"] || "").trim().toLowerCase() !== actionVal.toLowerCase()) {
             return false;
           }
           if (!query) return true;
-          return Object.values(r).some((v) => String(v).toLowerCase().includes(query));
+          return Object.entries(r).some(([k, v]) => !k.startsWith("_") && String(v).toLowerCase().includes(query));
         });
 
       const tbody = document.getElementById("fomcTbody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="muted-txt">No meetings match the current filters.</td></tr>`;
+        return;
+      }
+
       tbody.innerHTML = filtered
-        .map((r) => `
-          <tr>
-            <td>${r["Announcement Date"] || "--"}</td>
-            <td>${r["Decision Type"] || "--"}</td>
-            <td>${actionBadge(r["Action"])}</td>
-            <td>${r["Change (bps)"] || "--"}</td>
-            <td>${r["Target Lower (%)"] || "--"}</td>
-            <td>${r["Target Upper (%)"] || "--"}</td>
-            <td>${r["Target Midpoint (%)"] || "--"}</td>
-            <td>${r["Cycle ID"] || "--"}</td>
-            <td>${r["Cycle Phase"] || "--"}</td>
-            <td>${r["Cumulative Move in Cycle (bps)"] || "--"}</td>
-            <td>${r["Announced?"] || "--"}</td>
-          </tr>
-        `)
+        .map((r) => {
+          const chgNum = Number(r["Change (bps)"]);
+          const chgCell = r["Change (bps)"] !== "" && Number.isFinite(chgNum)
+            ? `<span class="${chgNum > 0 ? "neg-txt" : chgNum < 0 ? "pos-txt" : "muted-txt"}">${chgNum > 0 ? "+" : ""}${chgNum}</span>`
+            : `<span class="muted-txt">--</span>`;
+          const hideRate = isPendingRow(r) || isCancelledRow(r);
+          const loCell = hideRate ? `<span class="muted-txt">--</span>` : escHtml(r["Target Lower (%)"] || "--");
+          const hiCell = hideRate ? `<span class="muted-txt">--</span>` : escHtml(r["Target Upper (%)"] || "--");
+          const midCell = hideRate ? `<span class="muted-txt">--</span>` : escHtml(r["Target Midpoint (%)"] || "--");
+          const moCell = hideRate ? `<span class="muted-txt">--</span>` : escHtml(r["Months at This Level"] || "--");
+
+          return `
+            <tr>
+              <td>${escHtml(r["Announcement Date"] || "--")}</td>
+              <td>${typeBadge(r["Decision Type"])}</td>
+              <td>${actionBadge(r["Action"])}</td>
+              <td class="num">${chgCell}</td>
+              <td class="num">${loCell}</td>
+              <td class="num">${hiCell}</td>
+              <td class="num">${midCell}</td>
+              <td>${escHtml(r["Cycle ID"] || "--")}</td>
+              <td>${escHtml(r["Cycle Phase"] || "--")}</td>
+              <td class="num">${moCell}</td>
+              <td>${escHtml(r["Announced?"] || "--")}</td>
+            </tr>
+          `;
+        })
         .join("");
     }
 
-    function populateMeetingDropdown() {
-      // Key by timestamp so YYYY-MM-DD and DD-Mon-YYYY for the same date collapse into one DD-Mon-YYYY option
-      const byTs = new Map();
+    function updateFooter(stamp) {
+      document.getElementById("footerRendered").textContent = `Date Rendered: ${stamp}`;
+      const latestExec = executedFomcAsc.length ? executedFomcAsc[executedFomcAsc.length - 1] : null;
+      let latestSnapIso = "--";
+      let latestSnapTs = 0;
       for (const r of fedwatchRows) {
-        const raw = r["FOMC Meeting Date"];
-        const ts = parseDateValue(raw);
-        if (raw && ts !== null && !byTs.has(ts)) {
-          byTs.set(ts, canonicalMeetingDate(raw));
+        const ts = parseDateValue(r["Snapshot Date"]);
+        if (ts !== null && ts > latestSnapTs) {
+          latestSnapTs = ts;
+          latestSnapIso = formatIsoDate(ts);
         }
       }
-
-      const sortedEntries = Array.from(byTs.entries()).sort((a, b) => a[0] - b[0]);
-
-      const select = document.getElementById("meetingSelect");
-      select.innerHTML = sortedEntries
-        .map(([, label]) => `<option value="${label}">${label}</option>`)
-        .join("");
-
-      if (sortedEntries.length) {
-        const nowTs = Date.now();
-        const upcoming = sortedEntries.find(([ts]) => ts >= nowTs - 86400000);
-        select.value = upcoming ? upcoming[1] : sortedEntries[sortedEntries.length - 1][1];
-      }
+      const firstDate = executedFomcAsc.length ? executedFomcAsc[0]["Announcement Date"] : "--";
+      const lastDate = latestExec ? latestExec["Announcement Date"] : "--";
+      document.getElementById("footerCoverage").textContent =
+        `FOMC Decisions: ${firstDate} – ${lastDate} (${fomcRows.length} rows) · Latest FedWatch Snapshot: ${latestSnapIso} (${fedwatchRows.length} rows)`;
     }
 
-    function renderFedWatchForMeeting(meetingDateStr) {
-      const targetTs = parseDateValue(meetingDateStr);
-      const displayLabel = canonicalMeetingDate(meetingDateStr);
-      const subset = fedwatchRows.filter((r) => {
-        const rTs = parseDateValue(r["FOMC Meeting Date"]);
-        if (targetTs !== null && rTs !== null) return rTs === targetTs;
-        return canonicalMeetingDate(r["FOMC Meeting Date"]) === displayLabel;
-      });
-
-      document.getElementById("cardSelectedMeeting").textContent = displayLabel || "--";
-
-      if (!subset.length) {
-        document.getElementById("cardSelectedMeetingSub").textContent = "No FedWatch snapshots for meeting.";
-        document.getElementById("cardTopProb").textContent = "--";
-        document.getElementById("cardTopProbSub").textContent = "--";
-        if (fwChart) {
-          fwChart.data.labels = [];
-          fwChart.data.datasets = [];
-          fwChart.update();
-        }
-        return;
-      }
-
-      const snapMap = new Map();
-      const rangeLabelsSet = new Set();
-
-      for (const r of subset) {
-        const sStr = r["Snapshot Date"];
-        const ts = parseDateValue(sStr);
-        if (!sStr || ts === null) continue;
-        snapMap.set(sStr, ts);
-        const low = r["Range Lower (bp)"] || "";
-        const high = r["Range Upper (bp)"] || "";
-        const rngLabel = `${low}–${high} bp`;
-        rangeLabelsSet.add(rngLabel);
-      }
-
-      const snapshots = Array.from(snapMap.entries())
-        .sort((a, b) => a[1] - b[1])
-        .map(([k]) => k);
-
-      const ranges = Array.from(rangeLabelsSet).sort((a, b) => {
-        const aLow = Number(a.split("–")[0]) || 0;
-        const bLow = Number(b.split("–")[0]) || 0;
-        return aLow - bLow;
-      });
-
-      const matrix = new Map();
-      for (const r of subset) {
-        const sStr = r["Snapshot Date"];
-        const rngLabel = `${r["Range Lower (bp)"] || ""}–${r["Range Upper (bp)"] || ""} bp`;
-        const prob = Number(r["Probability (%)"]);
-        matrix.set(`${sStr}__${rngLabel}`, Number.isFinite(prob) ? prob : 0);
-      }
-
-      const lastSnap = snapshots[snapshots.length - 1];
-      document.getElementById("cardSelectedMeetingSub").textContent =
-        `${snapshots.length} snapshots (${snapshots[0]} to ${lastSnap})`;
-
-      let topRange = "--";
-      let topProb = -1;
-      for (const rng of ranges) {
-        const p = matrix.get(`${lastSnap}__${rng}`) ?? 0;
-        if (p > topProb) {
-          topProb = p;
-          topRange = rng;
-        }
-      }
-      document.getElementById("cardTopProb").textContent = topProb >= 0 ? `${topProb.toFixed(1)}%` : "--";
-      document.getElementById("cardTopProbSub").textContent = `${topRange} on ${lastSnap}`;
-
-      const datasets = ranges.map((rng, idx) => {
-        const color = PALETTE[idx % PALETTE.length];
-        return {
-          label: rng,
-          data: snapshots.map((s) => matrix.get(`${s}__${rng}`) ?? 0),
-          borderColor: color,
-          backgroundColor: `${color}44`,
-          borderWidth: 1.8,
-          pointRadius: 0,
-          pointHoverRadius: 4,
-          fill: true,
-          tension: 0.15,
-        };
-      });
-
-      if (fwChart) {
-        fwChart.data.labels = snapshots;
-        fwChart.data.datasets = datasets;
-        fwChart.update();
-        return;
-      }
-
-      const ctx = document.getElementById("fedwatchChart").getContext("2d");
-      fwChart = new Chart(ctx, {
-        type: "line",
-        data: { labels: snapshots, datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
-          plugins: {
-            legend: { labels: { color: "#e2e8f0", usePointStyle: true, boxWidth: 10 } },
-            tooltip: {
-              callbacks: {
-                label: (item) => `${item.dataset.label}: ${Number(item.parsed.y ?? 0).toFixed(1)}%`,
-              },
-            },
-          },
-          scales: {
-            x: {
-              stacked: true,
-              ticks: { color: "#94a3b8", maxTicksLimit: 12 },
-              grid: { color: "rgba(148, 163, 184, 0.1)" },
-            },
-            y: {
-              stacked: true,
-              min: 0,
-              max: 100,
-              ticks: {
-                color: "#94a3b8",
-                callback: (v) => `${Number(v).toFixed(0)}%`,
-              },
-              grid: { color: "rgba(148, 163, 184, 0.1)" },
-            },
-          },
-        },
-      });
-    }
-
+    /* ---------- Event Wiring ---------- */
     document.getElementById("meetingSelect").addEventListener("change", (e) => {
       renderFedWatchForMeeting(e.target.value);
     });
+
+    document.getElementById("forwardPathTbody").addEventListener("click", (e) => {
+      const tr = e.target.closest("tr[data-meeting]");
+      if (!tr) return;
+      const mtg = tr.dataset.meeting;
+      const select = document.getElementById("meetingSelect");
+      if (Array.from(select.options).some((opt) => opt.value === mtg)) {
+        select.value = mtg;
+        renderFedWatchForMeeting(mtg);
+        document.getElementById("sec-fedwatch").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+
     document.getElementById("ffrRangeGroup").addEventListener("click", (e) => {
       const btn = e.target.closest(".range-btn");
       if (!btn) return;
@@ -1099,13 +2480,35 @@
       btn.classList.add("active");
       renderFedFundsChart(btn.dataset.range);
     });
+
+    document.getElementById("cycleViewGroup").addEventListener("click", (e) => {
+      const btn = e.target.closest(".range-btn");
+      if (!btn) return;
+      document.querySelectorAll("#cycleViewGroup .range-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      showAllCycles = btn.dataset.cycles === "ALL";
+      renderPolicyCyclesTable();
+    });
+
+    document.getElementById("cyclesTbody").addEventListener("click", (e) => {
+      const tr = e.target.closest("tr[data-cycle]");
+      if (!tr) return;
+      const cid = tr.dataset.cycle;
+      document.getElementById("typeFilter").value = "ALL";
+      document.getElementById("actionFilter").value = "ALL";
+      document.getElementById("fomcSearch").value = cid;
+      renderFomcTable();
+      document.getElementById("sec-history").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("typeFilter").addEventListener("change", renderFomcTable);
     document.getElementById("actionFilter").addEventListener("change", renderFomcTable);
     document.getElementById("fomcSearch").addEventListener("input", renderFomcTable);
 
+    /* ---------- Bootstrap ---------- */
     async function init() {
-      const metaEl = document.getElementById("metaInfo");
-      const stamp = formatStamp();
-      metaEl.textContent = `Rendered: ${stamp} | Loading FOMC & FedWatch history...`;
+      const stamp = formatSgtTimestamp();
+      document.getElementById("footerRendered").textContent = `Date Rendered: ${stamp}`;
 
       try {
         const [fomcRes, fwRes, fedTargetText] = await Promise.all([
@@ -1115,24 +2518,39 @@
             .then((r) => (r.ok ? r.text() : ""))
             .catch(() => ""),
         ]);
-        if (!fomcRes.ok) throw new Error(`HTTP ${fomcRes.status} loading ${FOMC_CSV_URL}`);
-        if (!fwRes.ok) throw new Error(`HTTP ${fwRes.status} loading ${FEDWATCH_CSV_URL}`);
 
-        fomcRows = parseCSVObjects(await fomcRes.text());
+        if (!fomcRes.ok) throw new Error(`Unable to retrieve Federal Reserve decisions history (HTTP ${fomcRes.status}).`);
+        if (!fwRes.ok) throw new Error(`Unable to retrieve CME FedWatch probability series (HTTP ${fwRes.status}).`);
+
+        fomcRows = parseCSVObjects(await fomcRes.text()).map((r) => ({
+          ...r,
+          _ts: parseDateValue(r["Announcement Date"]),
+        }));
         fedwatchRows = parseCSVObjects(await fwRes.text());
         fedTargetRows = fedTargetText ? parseCSVObjects(fedTargetText) : [];
 
-        metaEl.textContent =
-          `Rendered: ${stamp} | FOMC rows: ${fomcRows.length} · FedWatch rows: ${fedwatchRows.length}`;
+        fomcByTs = new Map();
+        for (const r of fomcRows) {
+          if (r._ts !== null) fomcByTs.set(r._ts, r);
+        }
 
-        renderSummaryCards();
-        renderFomcTable();
+        executedFomcAsc = fomcRows
+          .filter((r) => isExecutedRow(r) && r._ts !== null)
+          .sort((a, b) => a._ts - b._ts);
+
         populateMeetingDropdown();
+        renderSummaryAndTakeaway();
+        renderForwardPathTable();
         renderFedWatchForMeeting(document.getElementById("meetingSelect").value);
         renderFedFundsChart(activeFfrRange);
+        renderUpcomingCalendar();
+        renderPolicyCyclesTable();
+        renderFomcTable();
+        updateFooter(stamp);
       } catch (err) {
-        showError(`Unable to load FOMC/FedWatch data: ${err.message}`);
-        metaEl.textContent = `Rendered: ${stamp} | Failed to load data`;
+        showError(`Unable to load Federal Reserve & CME FedWatch data: ${err.message}`);
+        document.getElementById("takeawayText").textContent = "Data load failed. Please refresh to retry.";
+        document.getElementById("footerCoverage").textContent = "Coverage: Unavailable";
       }
     }
 
