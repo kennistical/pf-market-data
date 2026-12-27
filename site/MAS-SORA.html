@@ -1,68 +1,207 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="night-emerald">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MAS SORA Rates Trend</title>
-  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <title>MAS SORA Rates Trend &amp; Analytics</title>
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
+  <script>
+    (function () {
+      const THEME_KEY = "pf_theme_v1";
+
+      function normalizeTheme(val) {
+        if (val === "spring") return "spring";
+        if (val === "dark-emerald" || val === "night-emerald") return "night-emerald";
+        return "night-emerald";
+      }
+
+      function resolveQuarterSuffix() {
+        const month = new Date().getMonth();
+        if (month <= 2) return "spring.jpeg";
+        if (month <= 5) return "summer.jpeg";
+        if (month <= 8) return "autumn.jpeg";
+        return "winter.jpeg";
+      }
+
+      function syncFavicon() {
+        const link = document.getElementById("favicon");
+        if (!link) return;
+        const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
+        const prefix = isSpring ? "./pix/icon-pastel-" : "./pix/icon-";
+        link.href = `${prefix}${resolveQuarterSuffix()}`;
+      }
+
+      let savedTheme = "night-emerald";
+      try {
+        const raw = localStorage.getItem(THEME_KEY);
+        savedTheme = normalizeTheme(raw);
+        if (raw === "dark-emerald") {
+          localStorage.setItem(THEME_KEY, "night-emerald");
+        }
+      } catch (_) {
+        savedTheme = "night-emerald";
+      }
+
+      document.documentElement.setAttribute("data-theme", savedTheme);
+      syncFavicon();
+
+      window.addEventListener("DOMContentLoaded", syncFavicon);
+      new MutationObserver((mutations) => {
+        if (mutations.some((m) => m.attributeName === "data-theme")) {
+          syncFavicon();
+        }
+      }).observe(document.documentElement, { attributes: true });
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root {
+    :root,
+    html[data-theme="night-emerald"] {
+      color-scheme: dark;
       --bg: #0b111e;
       --surface: #131c2e;
       --surface-2: #19243b;
+      --surface-3: #202e4a;
       --border: #25334d;
+      --border-strong: #385075;
+      --divider-line: #2b4a6f;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --accent-ink: #06101d;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.36);
+
       --on-color: #0ea5e9;
       --m1-color: #10b981;
       --m3-color: #f59e0b;
       --m6-color: #ec4899;
+
+      --sp-on3m: #38bdf8;
+      --sp-on6m: #a78bfa;
+      --sp-3m6m: #f59e0b;
+      --vol-lvl: #fb7185;
+      --vol-chg: #34d399;
+
       --pos: #34d399;
+      --pos-bg: rgba(52, 211, 153, 0.14);
       --neg: #fb7185;
+      --neg-bg: rgba(251, 113, 133, 0.14);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.14);
       --flat: #94a3b8;
+      --flat-bg: rgba(148, 163, 184, 0.12);
+
+      --grid-line: rgba(148, 163, 184, 0.12);
+      --zero-line: rgba(226, 232, 240, 0.38);
+      --legend-text: #e2e8f0;
+      --tick-text: #94a3b8;
+      --tooltip-bg: rgba(15, 23, 42, 0.96);
+      --tooltip-border: #334155;
+      --tooltip-text: #f8fafc;
+      --table-hover: rgba(56, 189, 248, 0.06);
+      --error-bg: rgba(251, 113, 133, 0.14);
+      --error-border: rgba(251, 113, 133, 0.38);
+      --error-text: #fecdd3;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    html[data-theme="spring"] {
+      color-scheme: light;
+      --bg: #f4f9f6;
+      --surface: #ffffff;
+      --surface-2: #eaf4ef;
+      --surface-3: #dcece4;
+      --border: #cbe0d6;
+      --border-strong: #9bc4b0;
+      --divider-line: var(--border);
+      --text: #1f332d;
+      --muted: #506b63;
+      --accent: #4ea89d;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(78, 168, 157, 0.13);
+      --accent-border: rgba(78, 168, 157, 0.38);
+
+      --on-color: #0284c7;
+      --m1-color: #059669;
+      --m3-color: #d97706;
+      --m6-color: #db2777;
+
+      --sp-on3m: #0284c7;
+      --sp-on6m: #7c3aed;
+      --sp-3m6m: #d97706;
+      --vol-lvl: #e11d48;
+      --vol-chg: #059669;
+
+      --pos: #15803d;
+      --pos-bg: rgba(21, 128, 61, 0.12);
+      --neg: #be123c;
+      --neg-bg: rgba(190, 18, 60, 0.11);
+      --warn: #b45309;
+      --warn-bg: rgba(180, 83, 9, 0.12);
+      --flat: #4b6860;
+      --flat-bg: rgba(75, 104, 96, 0.11);
+
+      --grid-line: rgba(31, 51, 45, 0.1);
+      --zero-line: rgba(31, 51, 45, 0.38);
+      --legend-text: #1f332d;
+      --tick-text: #506b63;
+      --tooltip-bg: rgba(255, 255, 255, 0.97);
+      --tooltip-border: #b3cfc1;
+      --tooltip-text: #1f332d;
+      --table-hover: rgba(78, 168, 157, 0.08);
+      --error-bg: rgba(190, 18, 60, 0.09);
+      --error-border: rgba(190, 18, 60, 0.32);
+      --error-text: #9f1239;
+      --shadow: 0 6px 18px rgba(31, 51, 45, 0.07);
     }
 
     * {
       box-sizing: border-box;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       margin: 0;
-      padding: 24px 20px 40px;
+      padding: 22px 18px 44px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .container {
-      max-width: 1180px;
+      max-width: 1240px;
       margin: 0 auto;
     }
 
+    /* Header & Top Controls */
     .top-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 10px;
     }
 
     .title-group {
       display: flex;
       align-items: center;
       gap: 12px;
+      min-width: 0;
     }
 
     .home-link {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 10px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -86,22 +225,183 @@
 
     h1 {
       margin: 0;
-      font-size: clamp(1.5rem, 2.6vw, 2rem);
+      font-size: clamp(1.55rem, 2.8vw, 2.15rem);
       font-weight: 700;
       letter-spacing: -0.02em;
+      line-height: 1.2;
     }
 
-    .meta-info {
-      font-size: 0.85rem;
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .theme-toggle:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+    }
+
+    .page-intro {
+      margin: 0 0 12px;
+      font-size: 0.9rem;
+      line-height: 1.55;
       color: var(--muted);
-      text-align: right;
     }
 
+    .jump-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .jump-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .jump-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .jump-link:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    /* Sole Canonical Section Divider (.seg-divider) */
+    .seg-divider {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      margin: 28px 0 24px;
+      user-select: none;
+    }
+
+    .seg-divider-line {
+      flex: 1 1 auto;
+      height: 1px;
+      opacity: 0.9;
+    }
+
+    .seg-divider-line.left {
+      background: linear-gradient(90deg, transparent 0%, var(--divider-line, #2b4a6f) 100%);
+    }
+
+    .seg-divider-line.right {
+      background: linear-gradient(90deg, var(--divider-line, #2b4a6f) 0%, transparent 100%);
+    }
+
+    .seg-divider-diamond {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
+      margin: 0 2px;
+      border: 1px solid var(--divider-line, #2b4a6f);
+      background: var(--bg, #0b111e);
+      transform: rotate(45deg);
+      flex: 0 0 12px;
+    }
+
+    .seg-divider-core {
+      width: 6px;
+      height: 6px;
+      background: var(--accent, #38bdf8);
+    }
+
+    /* Section Headings & Back to Top */
+    .section-head {
+      margin-bottom: 14px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .back-to-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 5px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .back-to-top:hover {
+      text-decoration: underline;
+    }
+
+    .back-to-top svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .section-sub {
+      margin: 6px 0 0;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    /* Error Banner */
+    .error-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    /* KPI Cards */
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
       gap: 14px;
-      margin-bottom: 18px;
     }
 
     .stat-card {
@@ -109,19 +409,42 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px 18px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
     }
+
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--card-accent, var(--accent));
+    }
+
+    .stat-card.tenor-on { --card-accent: var(--on-color); }
+    .stat-card.tenor-1m { --card-accent: var(--m1-color); }
+    .stat-card.tenor-3m { --card-accent: var(--m3-color); }
+    .stat-card.tenor-6m { --card-accent: var(--m6-color); }
 
     .stat-label {
       font-size: 0.8rem;
+      font-weight: 600;
       color: var(--muted);
       margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .stat-main {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -129,198 +452,924 @@
       font-size: 1.55rem;
       font-weight: 700;
       letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
     }
 
     .stat-delta {
-      font-size: 0.84rem;
+      font-size: 0.8rem;
       font-weight: 600;
       padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.12);
+      background: var(--flat-bg);
       color: var(--flat);
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     .stat-delta.pos {
-      background: rgba(52, 211, 153, 0.14);
+      background: var(--pos-bg);
       color: var(--pos);
     }
 
     .stat-delta.neg {
-      background: rgba(251, 113, 133, 0.14);
+      background: var(--neg-bg);
       color: var(--neg);
     }
 
+    .stat-delta.warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
     .stat-sub {
-      margin-top: 6px;
-      font-size: 0.74rem;
-      line-height: 1.4;
+      margin-top: 7px;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-badge-row {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .mini-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
       color: var(--muted);
     }
 
+    .mini-pill.pos {
+      background: var(--pos-bg);
+      border-color: transparent;
+      color: var(--pos);
+    }
+
+    .mini-pill.neg {
+      background: var(--neg-bg);
+      border-color: transparent;
+      color: var(--neg);
+    }
+
+    .mini-pill.warn {
+      background: var(--warn-bg);
+      border-color: transparent;
+      color: var(--warn);
+    }
+
+    /* Range & Action Controls */
     .controls-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       margin-bottom: 14px;
     }
 
-    .range-group {
+    .range-group,
+    .action-group {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 7px;
+      align-items: center;
     }
 
-    .range-btn {
+    .range-btn,
+    .mode-btn,
+    .util-btn {
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 14px;
-      font-size: 0.85rem;
+      padding: 7px 13px;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
 
-    .range-btn:hover {
+    .range-btn:hover,
+    .mode-btn:hover,
+    .util-btn:hover {
       background: var(--surface-2);
-      border-color: #3b527a;
+      border-color: var(--border-strong);
     }
 
-    .range-btn.active {
+    .range-btn.active,
+    .mode-btn.active {
       background: var(--accent);
       border-color: var(--accent);
-      color: #06101d;
+      color: var(--accent-ink);
     }
 
+    .util-btn {
+      font-size: 0.78rem;
+      padding: 6px 11px;
+      color: var(--muted);
+    }
+
+    .util-btn:hover {
+      color: var(--text);
+    }
+
+    /* 4 SORA Duration Categories (Series + MA21 / MA50 / MA200 Controls) */
+    .tenor-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .tenor-cat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .tenor-cat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .series-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 3px 6px 3px 2px;
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .series-toggle-btn:hover {
+      background: var(--surface-2);
+    }
+
+    .series-toggle-btn.off {
+      opacity: 0.48;
+      text-decoration: line-through;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .swatch-on { background: var(--on-color); }
+    .swatch-m1 { background: var(--m1-color); }
+    .swatch-m3 { background: var(--m3-color); }
+    .swatch-m6 { background: var(--m6-color); }
+
+    .cat-state-tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--pos-bg);
+      color: var(--pos);
+    }
+
+    .cat-state-tag.off {
+      background: var(--flat-bg);
+      color: var(--flat);
+    }
+
+    .ma-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ma-pill {
+      flex: 1 1 auto;
+      min-width: 62px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ma-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .ma-pill.active {
+      background: var(--pill-active-bg, var(--accent-soft));
+      border-color: var(--pill-active-bd, var(--accent));
+      color: var(--pill-active-fg, var(--accent));
+    }
+
+    .ma-dash {
+      display: inline-block;
+      width: 14px;
+      height: 0;
+      border-top: 2px solid currentColor;
+    }
+
+    .ma-dash.d21 { border-top-style: dotted; }
+    .ma-dash.d50 { border-top-style: dashed; }
+    .ma-dash.d200 { border-top-style: solid; opacity: 0.85; }
+
+    /* Panels & Charts */
     .chart-panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 18px;
+      box-shadow: var(--shadow);
     }
 
     .chart-wrap {
       position: relative;
-      height: 430px;
+      height: 440px;
       width: 100%;
     }
 
-    .error-banner {
-      display: none;
-      margin-bottom: 16px;
-      padding: 12px 16px;
-      border-radius: 10px;
-      background: rgba(251, 113, 133, 0.14);
-      border: 1px solid rgba(251, 113, 133, 0.35);
-      color: #fecdd3;
-      font-size: 0.88rem;
-      word-break: break-word;
+    .chart-wrap-sm {
+      position: relative;
+      height: 340px;
+      width: 100%;
+    }
+
+    .chart-footnote {
+      margin: 10px 0 0;
+      font-size: 0.76rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    /* Range Progress Bar */
+    .range-bar-wrap {
+      margin-top: 9px;
+    }
+
+    .range-bar-track {
+      position: relative;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      overflow: visible;
+    }
+
+    .range-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .range-bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Tables */
+    .tables-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .table-card-title {
+      margin: 0 0 4px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .table-card-sub {
+      margin: 0 0 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      text-align: right;
+      padding: 9px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+    }
+
+    thead th:first-child,
+    tbody td:first-child {
+      text-align: left;
+    }
+
+    tbody td {
+      text-align: right;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--table-hover);
+    }
+
+    .tenor-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .val-pos { color: var(--pos); font-weight: 600; }
+    .val-neg { color: var(--neg); font-weight: 600; }
+    .val-flat { color: var(--muted); }
+
+    .regime-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--flat-bg);
+      color: var(--flat);
+    }
+
+    .regime-pill.pos { background: var(--pos-bg); color: var(--pos); }
+    .regime-pill.neg { background: var(--neg-bg); color: var(--neg); }
+    .regime-pill.warn { background: var(--warn-bg); color: var(--warn); }
+
+    /* Insights Grid */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .insight-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .insight-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .insight-card h3 {
+      margin: 0 0 8px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .insight-card p {
+      margin: 0;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    /* Footer */
+    .page-footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 18px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
     }
 
     @media (max-width: 600px) {
-      .chart-wrap {
-        height: 330px;
+      body {
+        padding: 16px 12px 36px;
       }
-      .meta-info {
-        text-align: left;
+      .chart-wrap {
+        height: 340px;
+      }
+      .chart-wrap-sm {
+        height: 290px;
+      }
+      .seg-divider {
+        margin: 22px 0 18px;
       }
     }
   </style>
 </head>
-<body>
+<body id="top">
   <main class="container">
-    <div class="top-bar">
+    <header class="top-bar">
       <div class="title-group">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
           </svg>
         </a>
-        <h1>MAS SORA Rates Trend</h1>
+        <h1>MAS SORA Rates Trend &amp; Analytics</h1>
       </div>
-      <div class="meta-info" id="metaInfo">Rendered: -- | Loading SORA history...</div>
-    </div>
+      <button
+        type="button"
+        class="theme-toggle"
+        id="themeToggle"
+        aria-pressed="false"
+        aria-label="Switch to Spring Pastel theme"
+      >🌙 Night Emerald</button>
+    </header>
 
-    <div class="error-banner" id="errorBanner"></div>
+    <p class="page-intro">
+      Singapore Overnight Rate Average (SORA) benchmark monitor covering Overnight, 1M, 3M, and 6M Compounded rates, moving-average inflection overlays (MA21 / MA50 / MA200), compounded reset spreads, and overnight funding volatility.
+    </p>
 
-    <section class="cards-grid" aria-label="Latest SORA Tenor Rates">
-      <div class="stat-card">
-        <div class="stat-label" id="lbl-on">SORA Overnight (ON)</div>
-        <div class="stat-main">
-          <div class="stat-value" id="val-on">--</div>
-          <div class="stat-delta" id="chg-on">--</div>
-        </div>
-        <div class="stat-sub" id="prev-on">Latest: -- · vs prev: --</div>
+    <nav class="jump-nav" aria-label="Page sections">
+      <span class="jump-label">Jump to:</span>
+      <a class="jump-link" href="#sec-kpis">1. Latest Tenor Rates</a>
+      <a class="jump-link" href="#sec-trend">2. Historical Trend &amp; MAs</a>
+      <a class="jump-link" href="#sec-derived">3. Spreads &amp; Liquidity Stress</a>
+      <a class="jump-link" href="#sec-matrix">4. Multi-Horizon &amp; MA Matrix</a>
+      <a class="jump-link" href="#sec-insights">5. Cycle Readout &amp; Watchpoints</a>
+    </nav>
+
+    <div class="error-banner" id="errorBanner" role="alert"></div>
+
+    <!-- SECTION 1: LATEST SORA TENOR RATES -->
+    <section id="sec-kpis" aria-label="Latest SORA Tenor Rates">
+      <div class="section-head">
+        <h2>1. Latest SORA Tenor Rates</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
+          Back to Top
+        </a>
       </div>
 
-      <div class="stat-card">
-        <div class="stat-label" id="lbl-1m">SORA 1M Compounded</div>
-        <div class="stat-main">
-          <div class="stat-value" id="val-1m">--</div>
-          <div class="stat-delta" id="chg-1m">--</div>
+      <div class="cards-grid">
+        <div class="stat-card tenor-on">
+          <div class="stat-label" id="lbl-on">SORA (Overnight)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-on">--</div>
+            <div class="stat-delta" id="chg-on">--</div>
+          </div>
+          <div class="stat-sub" id="prev-on">Latest: -- · vs prev: --</div>
+          <div class="stat-badge-row" id="badge-on"></div>
         </div>
-        <div class="stat-sub" id="prev-1m">Latest: -- · vs prev: --</div>
-      </div>
 
-      <div class="stat-card">
-        <div class="stat-label" id="lbl-3m">SORA 3M Compounded</div>
-        <div class="stat-main">
-          <div class="stat-value" id="val-3m">--</div>
-          <div class="stat-delta" id="chg-3m">--</div>
+        <div class="stat-card tenor-1m">
+          <div class="stat-label" id="lbl-1m">SORA (1M Compounded)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-1m">--</div>
+            <div class="stat-delta" id="chg-1m">--</div>
+          </div>
+          <div class="stat-sub" id="prev-1m">Latest: -- · vs prev: --</div>
+          <div class="stat-badge-row" id="badge-1m"></div>
         </div>
-        <div class="stat-sub" id="prev-3m">Latest: -- · vs prev: --</div>
-      </div>
 
-      <div class="stat-card">
-        <div class="stat-label" id="lbl-6m">SORA 6M Compounded</div>
-        <div class="stat-main">
-          <div class="stat-value" id="val-6m">--</div>
-          <div class="stat-delta" id="chg-6m">--</div>
+        <div class="stat-card tenor-3m">
+          <div class="stat-label" id="lbl-3m">SORA (3M Compounded)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-3m">--</div>
+            <div class="stat-delta" id="chg-3m">--</div>
+          </div>
+          <div class="stat-sub" id="prev-3m">Latest: -- · vs prev: --</div>
+          <div class="stat-badge-row" id="badge-3m"></div>
         </div>
-        <div class="stat-sub" id="prev-6m">Latest: -- · vs prev: --</div>
+
+        <div class="stat-card tenor-6m">
+          <div class="stat-label" id="lbl-6m">SORA (6M Compounded)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="val-6m">--</div>
+            <div class="stat-delta" id="chg-6m">--</div>
+          </div>
+          <div class="stat-sub" id="prev-6m">Latest: -- · vs prev: --</div>
+          <div class="stat-badge-row" id="badge-6m"></div>
+        </div>
       </div>
     </section>
 
-    <div class="controls-row">
-      <div class="range-group" role="group" aria-label="Timeframe selector">
-        <button class="range-btn" data-range="1M">1M</button>
-        <button class="range-btn" data-range="3M">3M</button>
-        <button class="range-btn" data-range="6M">6M</button>
-        <button class="range-btn active" data-range="1Y">1Y</button>
-        <button class="range-btn" data-range="2Y">2Y</button>
-        <button class="range-btn" data-range="5Y">5Y</button>
-        <button class="range-btn" data-range="10Y">10Y</button>
-        <button class="range-btn" data-range="15Y">15Y</button>
-        <button class="range-btn" data-range="ALL">All</button>
-      </div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
     </div>
 
-    <section class="chart-panel">
-      <div class="chart-wrap">
-        <canvas id="soraChart"></canvas>
+    <!-- SECTION 2: HISTORICAL TREND & MOVING AVERAGES -->
+    <section id="sec-trend" aria-label="SORA Historical Trend and Moving Averages">
+      <div class="section-head">
+        <h2>2. SORA Historical Trend &amp; Moving Averages</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
+          Back to Top
+        </a>
+        <p class="section-sub">
+          All four SORA durations are displayed by default with moving averages hidden. Toggle any tenor or its individual MA21 (early-warning), MA50 (medium-term), and MA200 (long-term) lines below.
+        </p>
+      </div>
+
+      <div class="controls-row">
+        <div class="range-group" role="group" aria-label="Timeframe selector">
+          <button type="button" class="range-btn" data-range="1M">1M</button>
+          <button type="button" class="range-btn" data-range="3M">3M</button>
+          <button type="button" class="range-btn" data-range="6M">6M</button>
+          <button type="button" class="range-btn active" data-range="1Y">1Y</button>
+          <button type="button" class="range-btn" data-range="2Y">2Y</button>
+          <button type="button" class="range-btn" data-range="5Y">5Y</button>
+          <button type="button" class="range-btn" data-range="10Y">10Y</button>
+          <button type="button" class="range-btn" data-range="15Y">15Y</button>
+          <button type="button" class="range-btn" data-range="ALL">All</button>
+        </div>
+        <div class="action-group">
+          <button type="button" class="util-btn" id="btnAllMaOff">All MAs Off</button>
+          <button type="button" class="util-btn" id="btnResetSeries">Reset Default View</button>
+        </div>
+      </div>
+
+      <div class="tenor-controls-grid" id="tenorControlsGrid" aria-label="SORA duration and moving average toggles">
+        <!-- Populated dynamically for the 4 SORA duration categories -->
+      </div>
+
+      <div class="chart-panel">
+        <div class="chart-wrap">
+          <canvas id="soraChart"></canvas>
+        </div>
+        <p class="chart-footnote">
+          Moving averages (MA21, MA50, MA200) are calculated across the full business-day history prior to timeframe slicing so values remain accurate across shorter windows. MA21/MA50 crossovers serve as contextual early-warning inflection indicators.
+        </p>
       </div>
     </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- SECTION 3: DERIVED SPREADS & OVERNIGHT LIQUIDITY STRESS -->
+    <section id="sec-derived" aria-label="Derived SORA Spreads and Liquidity Stress">
+      <div class="section-head">
+        <h2>3. Derived SORA Reset Spreads &amp; Liquidity Stress</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
+          Back to Top
+        </a>
+        <p class="section-sub">
+          Because 1M, 3M, and 6M Compounded SORA are backward-looking averages of daily Overnight SORA, positive spreads (Overnight &gt; Compounded) signal upward reset drift ahead, while negative spreads signal downward drift.
+        </p>
+      </div>
+
+      <div class="cards-grid" style="margin-bottom: 16px;">
+        <div class="stat-card">
+          <div class="stat-label">Reset Pressure (ON &minus; 3M)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="drv-on3m">--</div>
+            <div class="stat-delta" id="drv-on3m-tag">--</div>
+          </div>
+          <div class="stat-sub" id="drv-on3m-sub">1Y range: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">Cycle Slope (3M &minus; 6M)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="drv-3m6m">--</div>
+            <div class="stat-delta" id="drv-3m6m-tag">--</div>
+          </div>
+          <div class="stat-sub" id="drv-3m6m-sub">ON &minus; 6M: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">Overnight Volatility (21D Std Dev)</div>
+          <div class="stat-main">
+            <div class="stat-value" id="drv-vol">--</div>
+            <div class="stat-delta" id="drv-vol-tag">--</div>
+          </div>
+          <div class="stat-sub" id="drv-vol-sub">Historical median: --</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">3M SORA 52-Week Standing</div>
+          <div class="stat-main">
+            <div class="stat-value" id="drv-pct">--</div>
+            <div class="stat-delta" id="drv-pct-tag">--</div>
+          </div>
+          <div class="range-bar-wrap">
+            <div class="range-bar-track">
+              <div class="range-bar-fill" id="drv-52w-bar" style="width: 0%;"></div>
+            </div>
+            <div class="range-bar-labels">
+              <span id="drv-52w-low">Low: --</span>
+              <span id="drv-52w-high">High: --</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="action-group" role="group" aria-label="Derived chart view selector">
+          <button type="button" class="mode-btn active" data-drv-mode="spreads">Reset &amp; Cycle Spreads (bp)</button>
+          <button type="button" class="mode-btn" data-drv-mode="volatility">Overnight Funding Volatility (21D, bp)</button>
+        </div>
+        <div class="stat-sub" style="margin: 0;" id="drvSyncNote">Synced with active timeframe: 1Y</div>
+      </div>
+
+      <div class="chart-panel">
+        <div class="chart-wrap-sm">
+          <canvas id="derivedChart"></canvas>
+        </div>
+        <p class="chart-footnote" id="derivedFootnote">
+          Zero line (0 bp) marks equilibrium where daily Overnight SORA matches compounded benchmarks. Sustained readings above 0 bp pull 3M and 6M Compounded SORA higher over subsequent weeks.
+        </p>
+      </div>
+    </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- SECTION 4: MULTI-HORIZON & MOVING-AVERAGE MATRIX -->
+    <section id="sec-matrix" aria-label="Multi-Horizon Rate Changes and Moving Average Matrix">
+      <div class="section-head">
+        <h2>4. Multi-Horizon Changes &amp; Moving-Average Matrix</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
+          Back to Top
+        </a>
+        <p class="section-sub">
+          Basis-point rate shifts across standard lookback windows alongside historical percentile standings and daily MA21 / MA50 / MA200 trend alignment.
+        </p>
+      </div>
+
+      <div class="tables-stack">
+        <div class="table-card">
+          <h3 class="table-card-title">Table A &mdash; Multi-Horizon Rate Change &amp; Percentile Matrix</h3>
+          <p class="table-card-sub" id="matrixAsOf">Changes in basis points (100 bp = 1.00 percentage point) relative to the latest observation.</p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>SORA Tenor</th>
+                  <th>Latest (%)</th>
+                  <th>1D (bp)</th>
+                  <th>1W (bp)</th>
+                  <th>1M (bp)</th>
+                  <th>3M (bp)</th>
+                  <th>6M (bp)</th>
+                  <th>YTD (bp)</th>
+                  <th>1Y (bp)</th>
+                  <th>52W Range</th>
+                  <th>5Y Pct</th>
+                  <th>All Pct</th>
+                </tr>
+              </thead>
+              <tbody id="horizonTableBody">
+                <tr><td colspan="12" style="text-align:center;color:var(--muted);">Loading SORA rate matrix...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <h3 class="table-card-title">Table B &mdash; Moving-Average Alignment &amp; Early-Warning Regime</h3>
+          <p class="table-card-sub">Contextual trend position versus MA21, MA50, and MA200 (MA21 vs. MA50 tracks early inflection shifts).</p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>SORA Tenor</th>
+                  <th>Latest (%)</th>
+                  <th>MA21 (Diff)</th>
+                  <th>MA50 (Diff)</th>
+                  <th>MA200 (Diff)</th>
+                  <th>MA21 vs MA50</th>
+                  <th>Trend Regime</th>
+                </tr>
+              </thead>
+              <tbody id="maTableBody">
+                <tr><td colspan="7" style="text-align:center;color:var(--muted);">Loading moving-average alignment...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- SECTION 5: AUTO-GENERATED CYCLE READOUT & WATCHPOINTS -->
+    <section id="sec-insights" aria-label="SORA Cycle Readout and Practical Watchpoints">
+      <div class="section-head">
+        <h2>5. Automated SORA Cycle Readout &amp; Watchpoints</h2>
+        <a class="back-to-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
+          Back to Top
+        </a>
+        <p class="section-sub">
+          Live rule-based synthesis computed directly from the latest SORA observations for public-market rate context.
+        </p>
+      </div>
+
+      <div class="insights-grid" id="insightsGrid">
+        <article class="insight-card">
+          <span class="insight-tag">Loading</span>
+          <h3>Analyzing SORA Cycle...</h3>
+          <p>Waiting for SORA historical series to load.</p>
+        </article>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <div id="footerRendered">Date Rendered (SGT): --</div>
+      <div id="footerLatest">Latest Observation: --</div>
+      <div id="footerCoverage">SORA Historical Series: Loading...</div>
+    </footer>
   </main>
 
   <script>
-    const CSV_URL = "../data/history/sora_history.csv";
+    const DATA_URL = "../data/history/sora_history.csv";
+    const THEME_KEY = "pf_theme_v1";
+
+    const TENOR_DEFS = [
+      { key: "on", prefix: "on", label: "SORA (Overnight)", short: "ON", cssVar: "--on-color", swatchClass: "swatch-on" },
+      { key: "m1", prefix: "1m", label: "SORA (1M Compounded)", short: "1M", cssVar: "--m1-color", swatchClass: "swatch-m1" },
+      { key: "m3", prefix: "3m", label: "SORA (3M Compounded)", short: "3M", cssVar: "--m3-color", swatchClass: "swatch-m3" },
+      { key: "m6", prefix: "6m", label: "SORA (6M Compounded)", short: "6M", cssVar: "--m6-color", swatchClass: "swatch-m6" },
+    ];
+
+    const MA_WINDOWS = [
+      { period: 21, label: "MA21", dash: [3, 3], width: 1.5, opacity: 0.92, dashClass: "d21" },
+      { period: 50, label: "MA50", dash: [7, 4], width: 1.7, opacity: 0.85, dashClass: "d50" },
+      { period: 200, label: "MA200", dash: [11, 4, 2, 4], width: 1.9, opacity: 0.78, dashClass: "d200" },
+    ];
+
     let allRows = [];
+    let derivedMeta = { medianVol21: null, p90Vol21: null };
     let activeRange = "1Y";
+    let derivedMode = "spreads";
     let soraChart = null;
-    let seriesLabels = {
-      on: "SORA Overnight (ON)",
-      m1: "1M Compounded",
-      m3: "3M Compounded",
-      m6: "6M Compounded",
+    let derivedChart = null;
+
+    // Default state: all 4 SORA durations ON, all MA21/MA50/MA200 OFF
+    const visibilityState = {
+      on: { base: true, ma21: false, ma50: false, ma200: false },
+      m1: { base: true, ma21: false, ma50: false, ma200: false },
+      m3: { base: true, ma21: false, ma50: false, ma200: false },
+      m6: { base: true, ma21: false, ma50: false, ma200: false },
     };
 
-    function formatRenderedStamp() {
+    /* ================= THEME MANAGEMENT ================= */
+    function normalizeTheme(val) {
+      if (val === "spring") return "spring";
+      if (val === "dark-emerald" || val === "night-emerald") return "night-emerald";
+      return "night-emerald";
+    }
+
+    function applyTheme(theme, persist = true) {
+      const canonical = normalizeTheme(theme);
+      document.documentElement.setAttribute("data-theme", canonical);
+      if (persist) {
+        try {
+          localStorage.setItem(THEME_KEY, canonical);
+        } catch (_) {}
+      }
+      updateThemeButton();
+      if (allRows.length) {
+        refreshCharts();
+      }
+    }
+
+    function updateThemeButton() {
+      const btn = document.getElementById("themeToggle");
+      if (!btn) return;
+      const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
+      if (isSpring) {
+        btn.textContent = "☀️ Spring Pastel";
+        btn.setAttribute("aria-pressed", "true");
+        btn.setAttribute("aria-label", "Switch to Night Emerald theme");
+      } else {
+        btn.textContent = "🌙 Night Emerald";
+        btn.setAttribute("aria-pressed", "false");
+        btn.setAttribute("aria-label", "Switch to Spring Pastel theme");
+      }
+    }
+
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function hexToRgba(color, alpha) {
+      const c = color.trim();
+      if (c.startsWith("#")) {
+        let hex = c.slice(1);
+        if (hex.length === 3) hex = hex.split("").map((ch) => ch + ch).join("");
+        const num = parseInt(hex, 16);
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+      return c;
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme");
+      applyTheme(current === "spring" ? "night-emerald" : "spring", true);
+    });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === THEME_KEY) {
+        const normalized = normalizeTheme(e.newValue);
+        if (e.newValue === "dark-emerald") {
+          try {
+            localStorage.setItem(THEME_KEY, "night-emerald");
+          } catch (_) {}
+        }
+        applyTheme(normalized, false);
+      }
+    });
+
+    updateThemeButton();
+
+    /* ================= UTILITIES & PARSING ================= */
+    function formatSGTStamp() {
       const now = new Date();
       return now.toLocaleString("en-SG", {
+        timeZone: "Asia/Singapore",
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
@@ -328,10 +1377,10 @@
         minute: "2-digit",
         second: "2-digit",
         hour12: false,
-      });
+      }) + " SGT";
     }
 
-    function showDebug(msg) {
+    function showError(msg) {
       const errEl = document.getElementById("errorBanner");
       errEl.style.display = "block";
       errEl.textContent = msg;
@@ -374,12 +1423,12 @@
       return Number.isFinite(n) ? n : null;
     }
 
-    function parseCSV(text) {
+    function parseDataset(text) {
       const lines = text
         .split(/\r?\n/)
         .map((line) => line.trim())
         .filter((line) => line.length > 0);
-      if (lines.length < 2) return { rows: [], headers: [], sampleRow: [] };
+      if (lines.length < 2) return [];
 
       const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^"|"$/g, "").trim());
       const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -387,9 +1436,7 @@
       const findIdx = (predicates) => {
         for (let i = 0; i < headers.length; i++) {
           const nh = norm(headers[i]);
-          if (predicates.some((fn) => fn(nh, headers[i].toLowerCase()))) {
-            return i;
-          }
+          if (predicates.some((fn) => fn(nh, headers[i].toLowerCase()))) return i;
         }
         return -1;
       };
@@ -397,7 +1444,6 @@
       const dateIdx = findIdx([
         (nh) => ["date", "observationdate", "endofday", "tradedate", "period"].includes(nh),
       ]);
-
       let onIdx = findIdx([
         (nh) => ["on", "sora", "overnight", "soraovernight", "soraon"].includes(nh),
       ]);
@@ -425,8 +1471,7 @@
       const numericCols = [];
       for (let c = 0; c < headers.length; c++) {
         if (c === (dateIdx !== -1 ? dateIdx : 0)) continue;
-        const hasNumber = rawData.some((r) => toNum(r.cols[c]) !== null);
-        if (hasNumber) numericCols.push(c);
+        if (rawData.some((r) => toNum(r.cols[c]) !== null)) numericCols.push(c);
       }
 
       const used = new Set([onIdx, m1Idx, m3Idx, m6Idx].filter((i) => i !== -1));
@@ -437,23 +1482,104 @@
       if (m3Idx === -1 && remaining.length) m3Idx = remaining.shift();
       if (m6Idx === -1 && remaining.length) m6Idx = remaining.shift();
 
-      seriesLabels = {
-        on: onIdx !== -1 ? headers[onIdx] : "SORA Overnight (ON)",
-        m1: m1Idx !== -1 ? headers[m1Idx] : "1M Compounded",
-        m3: m3Idx !== -1 ? headers[m3Idx] : "3M Compounded",
-        m6: m6Idx !== -1 ? headers[m6Idx] : "6M Compounded",
-      };
-
-      const rows = rawData.map(({ dateStr, cols }) => ({
+      return rawData.map(({ dateStr, cols }) => ({
         date: dateStr,
         on: onIdx !== -1 ? toNum(cols[onIdx]) : null,
         m1: m1Idx !== -1 ? toNum(cols[m1Idx]) : null,
         m3: m3Idx !== -1 ? toNum(cols[m3Idx]) : null,
         m6: m6Idx !== -1 ? toNum(cols[m6Idx]) : null,
       }));
+    }
 
-      const sampleRow = rawData.length ? rawData[rawData.length - 1].cols : [];
-      return { rows, headers, sampleRow, indices: { onIdx, m1Idx, m3Idx, m6Idx } };
+    /* ================= DERIVED METRICS & ROLLING CALCS ================= */
+    function computeRollingMA(rows, key, windowSize) {
+      const out = new Array(rows.length).fill(null);
+      const buffer = [];
+      let sum = 0;
+
+      for (let i = 0; i < rows.length; i++) {
+        const val = rows[i][key];
+        if (typeof val === "number" && Number.isFinite(val)) {
+          buffer.push(val);
+          sum += val;
+          if (buffer.length > windowSize) {
+            sum -= buffer.shift();
+          }
+          if (buffer.length === windowSize) {
+            out[i] = sum / windowSize;
+          }
+        }
+      }
+      return out;
+    }
+
+    function computeRollingStd(values, windowSize) {
+      const out = new Array(values.length).fill(null);
+      const buf = [];
+      for (let i = 0; i < values.length; i++) {
+        const v = values[i];
+        if (typeof v === "number" && Number.isFinite(v)) {
+          buf.push(v);
+          if (buf.length > windowSize) buf.shift();
+          if (buf.length === windowSize) {
+            const mean = buf.reduce((a, b) => a + b, 0) / windowSize;
+            const variance = buf.reduce((acc, x) => acc + (x - mean) * (x - mean), 0) / (windowSize - 1);
+            out[i] = Math.sqrt(variance);
+          }
+        }
+      }
+      return out;
+    }
+
+    function quantile(sortedArr, q) {
+      if (!sortedArr.length) return null;
+      const pos = (sortedArr.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      if (sortedArr[base + 1] !== undefined) {
+        return sortedArr[base] + rest * (sortedArr[base + 1] - sortedArr[base]);
+      }
+      return sortedArr[base];
+    }
+
+    function enrichRows(rows) {
+      for (const t of TENOR_DEFS) {
+        const ma21 = computeRollingMA(rows, t.key, 21);
+        const ma50 = computeRollingMA(rows, t.key, 50);
+        const ma200 = computeRollingMA(rows, t.key, 200);
+        for (let i = 0; i < rows.length; i++) {
+          rows[i][`${t.key}_ma21`] = ma21[i];
+          rows[i][`${t.key}_ma50`] = ma50[i];
+          rows[i][`${t.key}_ma200`] = ma200[i];
+        }
+      }
+
+      // Overnight level & daily-change volatility (21 business days, in bp)
+      const onLevelsBp = rows.map((r) => (r.on !== null ? r.on * 100 : null));
+      const onDiffBp = rows.map((r, i) => {
+        if (i === 0 || r.on === null || rows[i - 1].on === null) return null;
+        return (r.on - rows[i - 1].on) * 100;
+      });
+      const volLvl21 = computeRollingStd(onLevelsBp, 21);
+      const volChg21 = computeRollingStd(onDiffBp, 21);
+
+      const validVols = [];
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        r.sp_on3m = r.on !== null && r.m3 !== null ? (r.on - r.m3) * 100 : null;
+        r.sp_on6m = r.on !== null && r.m6 !== null ? (r.on - r.m6) * 100 : null;
+        r.sp_3m6m = r.m3 !== null && r.m6 !== null ? (r.m3 - r.m6) * 100 : null;
+        r.vol_lvl21 = volLvl21[i];
+        r.vol_chg21 = volChg21[i];
+        if (volLvl21[i] !== null) validVols.push(volLvl21[i]);
+      }
+
+      validVols.sort((a, b) => a - b);
+      derivedMeta = {
+        medianVol21: quantile(validVols, 0.5),
+        p90Vol21: quantile(validVols, 0.9),
+      };
+      return rows;
     }
 
     function getLatestAndPrevious(rows, key) {
@@ -463,9 +1589,9 @@
         const val = rows[i][key];
         if (typeof val === "number" && Number.isFinite(val)) {
           if (!latest) {
-            latest = { value: val, date: rows[i].date };
+            latest = { value: val, date: rows[i].date, row: rows[i], index: i };
           } else if (!prev) {
-            prev = { value: val, date: rows[i].date };
+            prev = { value: val, date: rows[i].date, row: rows[i], index: i };
             break;
           }
         }
@@ -473,21 +1599,68 @@
       return { latest, prev };
     }
 
+    function shiftDateUTC(isoDate, { days = 0, months = 0, years = 0 } = {}) {
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      if (years) dt.setUTCFullYear(dt.getUTCFullYear() + years);
+      if (months) dt.setUTCMonth(dt.getUTCMonth() + months);
+      if (days) dt.setUTCDate(dt.getUTCDate() + days);
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function getValueOnOrBefore(rows, key, targetDate) {
+      for (let i = rows.length - 1; i >= 0; i--) {
+        if (rows[i].date <= targetDate) {
+          const val = rows[i][key];
+          if (typeof val === "number" && Number.isFinite(val)) {
+            return { value: val, date: rows[i].date };
+          }
+        }
+      }
+      return null;
+    }
+
+    function classifyTrendRegime(val, ma21, ma50, ma200) {
+      if (val === null || ma21 === null || ma50 === null || ma200 === null) {
+        return { label: "Insufficient History", tone: "flat" };
+      }
+      if (val > ma21 && val > ma50 && val > ma200) {
+        return { label: "Broad Uptrend", tone: "pos" };
+      }
+      if (val < ma21 && val < ma50 && val < ma200) {
+        return { label: "Broad Downtrend", tone: "neg" };
+      }
+      if (val > ma21 && val < ma50 && val < ma200) {
+        return { label: "Short-Term Rebound", tone: "warn" };
+      }
+      if (val < ma21 && val > ma50 && val > ma200) {
+        return { label: "Short-Term Pullback", tone: "warn" };
+      }
+      return { label: "Mixed / Transition", tone: "flat" };
+    }
+
+    function fmtBp(val, dp = 1) {
+      if (val === null || val === undefined || !Number.isFinite(val)) return "--";
+      const sign = val > 0 ? "+" : "";
+      return `${sign}${val.toFixed(dp)} bp`;
+    }
+
+    function bpClass(val) {
+      if (val === null || !Number.isFinite(val) || Math.abs(val) < 0.05) return "val-flat";
+      return val > 0 ? "val-pos" : "val-neg";
+    }
+
+    /* ================= SECTION 1: KPI CARDS ================= */
     function updateCards(rows) {
-      const tenors = [
-        { key: "on", prefix: "on" },
-        { key: "m1", prefix: "1m" },
-        { key: "m3", prefix: "3m" },
-        { key: "m6", prefix: "6m" },
-      ];
+      for (const t of TENOR_DEFS) {
+        const valEl = document.getElementById(`val-${t.prefix}`);
+        const chgEl = document.getElementById(`chg-${t.prefix}`);
+        const prevEl = document.getElementById(`prev-${t.prefix}`);
+        const badgeEl = document.getElementById(`badge-${t.prefix}`);
 
-      for (const { key, prefix } of tenors) {
-        const valEl = document.getElementById(`val-${prefix}`);
-        const chgEl = document.getElementById(`chg-${prefix}`);
-        const prevEl = document.getElementById(`prev-${prefix}`);
-
-        const { latest, prev } = getLatestAndPrevious(rows, key);
-        chgEl.classList.remove("pos", "neg");
+        const { latest, prev } = getLatestAndPrevious(rows, t.key);
+        chgEl.classList.remove("pos", "neg", "warn");
+        badgeEl.innerHTML = "";
 
         if (!latest) {
           valEl.textContent = "--";
@@ -501,104 +1674,226 @@
         if (!prev || prev.value === 0) {
           chgEl.textContent = "N/A";
           prevEl.textContent = `Latest: ${latest.date} · vs prev: --`;
-          continue;
+        } else {
+          const diffBp = (latest.value - prev.value) * 100;
+          const pctChange = ((latest.value - prev.value) / Math.abs(prev.value)) * 100;
+          const bpSign = diffBp > 0 ? "+" : "";
+          const pctSign = pctChange > 0 ? "+" : "";
+          chgEl.textContent = `${bpSign}${diffBp.toFixed(2)} bp (${pctSign}${pctChange.toFixed(2)}%)`;
+          if (diffBp > 0) chgEl.classList.add("pos");
+          else if (diffBp < 0) chgEl.classList.add("neg");
+          prevEl.textContent = `Latest: ${latest.date} · vs ${prev.date}: ${prev.value.toFixed(4)}%`;
         }
 
-        const pctChange = ((latest.value - prev.value) / Math.abs(prev.value)) * 100;
-        const sign = pctChange > 0 ? "+" : "";
-        chgEl.textContent = `${sign}${pctChange.toFixed(2)}%`;
+        const r = latest.row;
+        const regime = classifyTrendRegime(latest.value, r[`${t.key}_ma21`], r[`${t.key}_ma50`], r[`${t.key}_ma200`]);
+        const ma21 = r[`${t.key}_ma21`];
+        const ma50 = r[`${t.key}_ma50`];
+        const crossTxt =
+          ma21 !== null && ma50 !== null
+            ? ma21 >= ma50
+              ? "MA21 ≥ MA50"
+              : "MA21 < MA50"
+            : "";
 
-        if (pctChange > 0) {
-          chgEl.classList.add("pos");
-        } else if (pctChange < 0) {
-          chgEl.classList.add("neg");
-        }
-
-        prevEl.textContent = `Latest: ${latest.date} · vs ${prev.date}: ${prev.value.toFixed(4)}%`;
+        badgeEl.innerHTML = `
+          <span class="mini-pill ${regime.tone}">${regime.label}</span>
+          ${crossTxt ? `<span class="mini-pill">${crossTxt}</span>` : ""}
+        `;
       }
     }
 
+    /* ================= SECTION 2: 4 DURATION CATEGORIES CONTROLS ================= */
+    function buildTenorControls() {
+      const grid = document.getElementById("tenorControlsGrid");
+      grid.innerHTML = "";
+
+      for (const t of TENOR_DEFS) {
+        const card = document.createElement("div");
+        card.className = "tenor-cat";
+        card.dataset.tenor = t.key;
+
+        const baseOn = visibilityState[t.key].base;
+        card.innerHTML = `
+          <div class="tenor-cat-head">
+            <button type="button" class="series-toggle-btn ${baseOn ? "" : "off"}" data-action="toggle-base" data-tenor="${t.key}" aria-pressed="${baseOn}">
+              <span class="swatch ${t.swatchClass}"></span>
+              <span>${t.label}</span>
+            </button>
+            <span class="cat-state-tag ${baseOn ? "" : "off"}" id="state-tag-${t.key}">${baseOn ? "Visible" : "Hidden"}</span>
+          </div>
+          <div class="ma-pill-row" role="group" aria-label="${t.label} moving averages">
+            ${MA_WINDOWS.map((m) => {
+              const maKey = `ma${m.period}`;
+              const isOn = visibilityState[t.key][maKey];
+              return `
+                <button
+                  type="button"
+                  class="ma-pill ${isOn ? "active" : ""}"
+                  data-action="toggle-ma"
+                  data-tenor="${t.key}"
+                  data-ma="${maKey}"
+                  aria-pressed="${isOn}"
+                  style="--pill-active-bd: var(${t.cssVar}); --pill-active-fg: var(${t.cssVar}); --pill-active-bg: color-mix(in srgb, var(${t.cssVar}) 14%, transparent);"
+                >
+                  <span class="ma-dash ${m.dashClass}"></span>
+                  ${m.label}
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+
+      grid.querySelectorAll("[data-action='toggle-base']").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tenor = btn.dataset.tenor;
+          visibilityState[tenor].base = !visibilityState[tenor].base;
+          syncTenorControlUI();
+          renderMainChart(filterByRange(allRows, activeRange));
+        });
+      });
+
+      grid.querySelectorAll("[data-action='toggle-ma']").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tenor = btn.dataset.tenor;
+          const ma = btn.dataset.ma;
+          visibilityState[tenor][ma] = !visibilityState[tenor][ma];
+          syncTenorControlUI();
+          renderMainChart(filterByRange(allRows, activeRange));
+        });
+      });
+    }
+
+    function syncTenorControlUI() {
+      const grid = document.getElementById("tenorControlsGrid");
+      for (const t of TENOR_DEFS) {
+        const baseOn = visibilityState[t.key].base;
+        const baseBtn = grid.querySelector(`[data-action='toggle-base'][data-tenor='${t.key}']`);
+        const tag = document.getElementById(`state-tag-${t.key}`);
+        if (baseBtn) {
+          baseBtn.classList.toggle("off", !baseOn);
+          baseBtn.setAttribute("aria-pressed", String(baseOn));
+        }
+        if (tag) {
+          tag.classList.toggle("off", !baseOn);
+          tag.textContent = baseOn ? "Visible" : "Hidden";
+        }
+        for (const m of MA_WINDOWS) {
+          const maKey = `ma${m.period}`;
+          const isOn = visibilityState[t.key][maKey];
+          const maBtn = grid.querySelector(`[data-action='toggle-ma'][data-tenor='${t.key}'][data-ma='${maKey}']`);
+          if (maBtn) {
+            maBtn.classList.toggle("active", isOn);
+            maBtn.setAttribute("aria-pressed", String(isOn));
+          }
+        }
+      }
+    }
+
+    document.getElementById("btnAllMaOff").addEventListener("click", () => {
+      for (const t of TENOR_DEFS) {
+        visibilityState[t.key].ma21 = false;
+        visibilityState[t.key].ma50 = false;
+        visibilityState[t.key].ma200 = false;
+      }
+      syncTenorControlUI();
+      if (allRows.length) renderMainChart(filterByRange(allRows, activeRange));
+    });
+
+    document.getElementById("btnResetSeries").addEventListener("click", () => {
+      for (const t of TENOR_DEFS) {
+        visibilityState[t.key] = { base: true, ma21: false, ma50: false, ma200: false };
+      }
+      syncTenorControlUI();
+      if (allRows.length) renderMainChart(filterByRange(allRows, activeRange));
+    });
+
+    /* ================= RANGE FILTERING ================= */
     function filterByRange(rows, range) {
       if (!rows.length || range === "ALL") return rows;
 
       const latestDateStr = rows[rows.length - 1].date;
-      const parts = latestDateStr.split("-").map(Number);
-      if (parts.length !== 3 || parts.some(Number.isNaN)) return rows;
+      let cutoffStr = latestDateStr;
+      if (range === "1M") cutoffStr = shiftDateUTC(latestDateStr, { months: -1 });
+      else if (range === "3M") cutoffStr = shiftDateUTC(latestDateStr, { months: -3 });
+      else if (range === "6M") cutoffStr = shiftDateUTC(latestDateStr, { months: -6 });
+      else if (range === "1Y") cutoffStr = shiftDateUTC(latestDateStr, { years: -1 });
+      else if (range === "2Y") cutoffStr = shiftDateUTC(latestDateStr, { years: -2 });
+      else if (range === "5Y") cutoffStr = shiftDateUTC(latestDateStr, { years: -5 });
+      else if (range === "10Y") cutoffStr = shiftDateUTC(latestDateStr, { years: -10 });
+      else if (range === "15Y") cutoffStr = shiftDateUTC(latestDateStr, { years: -15 });
 
-      const cutoff = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
-      if (range === "1M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 1);
-      else if (range === "3M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 3);
-      else if (range === "6M") cutoff.setUTCMonth(cutoff.getUTCMonth() - 6);
-      else if (range === "1Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
-      else if (range === "2Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
-      else if (range === "5Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
-      else if (range === "10Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
-      else if (range === "15Y") cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 15);
-
-      const cutoffStr = cutoff.toISOString().slice(0, 10);
       const filtered = rows.filter((r) => r.date >= cutoffStr);
       return filtered.length ? filtered : rows;
     }
 
-    function renderChart(rows) {
+    /* ================= MAIN SORA CHART ================= */
+    function buildMainDatasets(rows) {
+      const datasets = [];
+      for (const t of TENOR_DEFS) {
+        const baseColor = getCssVar(t.cssVar);
+        const st = visibilityState[t.key];
+
+        // Base SORA duration line (always registered; hidden if toggled off)
+        datasets.push({
+          label: t.label,
+          data: rows.map((r) => r[t.key]),
+          borderColor: baseColor,
+          backgroundColor: baseColor,
+          borderWidth: 2.1,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.14,
+          spanGaps: false,
+          hidden: !st.base,
+          metaTenor: t.key,
+          metaKind: "base",
+        });
+
+        // Individual MA21 / MA50 / MA200 overlays for this tenor (added only when enabled)
+        for (const m of MA_WINDOWS) {
+          const maKey = `ma${m.period}`;
+          if (!st[maKey]) continue;
+          const maColor = hexToRgba(baseColor, m.opacity);
+          datasets.push({
+            label: `${t.label} ${m.label}`,
+            data: rows.map((r) => r[`${t.key}_${maKey}`]),
+            borderColor: maColor,
+            backgroundColor: maColor,
+            borderWidth: m.width,
+            borderDash: m.dash,
+            pointRadius: 0,
+            pointHoverRadius: 3,
+            tension: 0.14,
+            spanGaps: false,
+            hidden: false,
+            metaTenor: t.key,
+            metaKind: maKey,
+          });
+        }
+      }
+      return datasets;
+    }
+
+    function renderMainChart(rows) {
       if (typeof Chart === "undefined") {
-        showDebug("Chart.js failed to load (Chart is undefined). Check network/script blocker.");
+        showError("Charting library failed to load. Check network connectivity or script blockers.");
         return;
       }
 
       const labels = rows.map((r) => r.date);
-      const datasets = [
-        {
-          label: seriesLabels.on,
-          data: rows.map((r) => r.on),
-          borderColor: "#0ea5e9",
-          backgroundColor: "#0ea5e9",
-          borderWidth: 2,
-          pointRadius: 0,
-          pointHoverRadius: 4,
-          tension: 0.15,
-          spanGaps: false,
-        },
-        {
-          label: seriesLabels.m1,
-          data: rows.map((r) => r.m1),
-          borderColor: "#10b981",
-          backgroundColor: "#10b981",
-          borderWidth: 2,
-          pointRadius: 0,
-          pointHoverRadius: 4,
-          tension: 0.15,
-          spanGaps: false,
-        },
-        {
-          label: seriesLabels.m3,
-          data: rows.map((r) => r.m3),
-          borderColor: "#f59e0b",
-          backgroundColor: "#f59e0b",
-          borderWidth: 2,
-          pointRadius: 0,
-          pointHoverRadius: 4,
-          tension: 0.15,
-          spanGaps: false,
-        },
-        {
-          label: seriesLabels.m6,
-          data: rows.map((r) => r.m6),
-          borderColor: "#ec4899",
-          backgroundColor: "#ec4899",
-          borderWidth: 2,
-          pointRadius: 0,
-          pointHoverRadius: 4,
-          tension: 0.15,
-          spanGaps: false,
-        },
-      ];
+      const datasets = buildMainDatasets(rows);
+      const legendText = getCssVar("--legend-text");
+      const tickText = getCssVar("--tick-text");
+      const gridLine = getCssVar("--grid-line");
+      const tooltipBg = getCssVar("--tooltip-bg");
+      const tooltipBorder = getCssVar("--tooltip-border");
+      const tooltipText = getCssVar("--tooltip-text");
 
       if (soraChart) {
-        soraChart.data.labels = labels;
-        soraChart.data.datasets = datasets;
-        soraChart.update();
-        return;
+        soraChart.destroy();
       }
 
       const ctx = document.getElementById("soraChart").getContext("2d");
@@ -608,19 +1903,40 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: { duration: 180 },
           interaction: {
             mode: "index",
             intersect: false,
           },
           plugins: {
             legend: {
+              position: "top",
+              onClick: (e, legendItem, legend) => {
+                const ds = legend.chart.data.datasets[legendItem.datasetIndex];
+                if (!ds) return;
+                if (ds.metaKind === "base") {
+                  visibilityState[ds.metaTenor].base = !visibilityState[ds.metaTenor].base;
+                } else {
+                  visibilityState[ds.metaTenor][ds.metaKind] = false;
+                }
+                syncTenorControlUI();
+                renderMainChart(filterByRange(allRows, activeRange));
+              },
               labels: {
-                color: "#e2e8f0",
+                color: legendText,
                 usePointStyle: true,
                 boxWidth: 10,
+                padding: 14,
+                font: { size: 12, weight: "600" },
               },
             },
             tooltip: {
+              backgroundColor: tooltipBg,
+              borderColor: tooltipBorder,
+              borderWidth: 1,
+              titleColor: tooltipText,
+              bodyColor: tooltipText,
+              padding: 10,
               callbacks: {
                 label: (item) => {
                   const v = item.parsed.y;
@@ -634,20 +1950,20 @@
           scales: {
             x: {
               ticks: {
-                color: "#94a3b8",
+                color: tickText,
                 maxTicksLimit: 10,
               },
               grid: {
-                color: "rgba(148, 163, 184, 0.1)",
+                color: gridLine,
               },
             },
             y: {
               ticks: {
-                color: "#94a3b8",
+                color: tickText,
                 callback: (value) => `${Number(value).toFixed(2)}%`,
               },
               grid: {
-                color: "rgba(148, 163, 184, 0.1)",
+                color: gridLine,
               },
             },
           },
@@ -655,9 +1971,505 @@
       });
     }
 
-    function refreshView() {
+    /* ================= SECTION 3: DERIVED SPREADS & VOLATILITY ================= */
+    const horizontalRefPlugin = {
+      id: "horizontalRefLine",
+      afterDatasetsDraw(chart, args, pluginOptions) {
+        if (!pluginOptions || typeof pluginOptions.value !== "number") return;
+        const { ctx, chartArea: { left, right, top, bottom }, scales: { y } } = chart;
+        if (!y) return;
+        const yPx = y.getPixelForValue(pluginOptions.value);
+        if (yPx < top || yPx > bottom) return;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = pluginOptions.color || "rgba(148,163,184,0.5)";
+        ctx.moveTo(left, yPx);
+        ctx.lineTo(right, yPx);
+        ctx.stroke();
+
+        if (pluginOptions.label) {
+          ctx.fillStyle = pluginOptions.labelColor || pluginOptions.color;
+          ctx.font = "600 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText(pluginOptions.label, right - 6, yPx - 6);
+        }
+        ctx.restore();
+      },
+    };
+
+    function updateDerivedCards(rows) {
+      const latest = rows[rows.length - 1];
+      if (!latest) return;
+
+      const lastDate = latest.date;
+      const cut1Y = shiftDateUTC(lastDate, { years: -1 });
+      const rows1Y = rows.filter((r) => r.date >= cut1Y);
+
+      // Card 1: ON - 3M
+      const on3m = latest.sp_on3m;
+      const on3mEl = document.getElementById("drv-on3m");
+      const on3mTag = document.getElementById("drv-on3m-tag");
+      const on3mSub = document.getElementById("drv-on3m-sub");
+      on3mTag.classList.remove("pos", "neg", "warn");
+
+      const sp1YVals = rows1Y.map((r) => r.sp_on3m).filter((v) => v !== null);
+      if (on3m !== null) {
+        on3mEl.textContent = fmtBp(on3m, 1);
+        if (on3m > 10) {
+          on3mTag.textContent = "Upward Reset Drift";
+          on3mTag.classList.add("pos");
+        } else if (on3m < -10) {
+          on3mTag.textContent = "Downward Reset Drift";
+          on3mTag.classList.add("neg");
+        } else {
+          on3mTag.textContent = "Near Equilibrium";
+        }
+        if (sp1YVals.length) {
+          on3mSub.textContent = `1Y range: ${fmtBp(Math.min(...sp1YVals), 1)} to ${fmtBp(Math.max(...sp1YVals), 1)}`;
+        }
+      }
+
+      // Card 2: 3M - 6M
+      const s3m6m = latest.sp_3m6m;
+      const on6m = latest.sp_on6m;
+      const s3m6mEl = document.getElementById("drv-3m6m");
+      const s3m6mTag = document.getElementById("drv-3m6m-tag");
+      const s3m6mSub = document.getElementById("drv-3m6m-sub");
+      s3m6mTag.classList.remove("pos", "neg", "warn");
+      if (s3m6m !== null) {
+        s3m6mEl.textContent = fmtBp(s3m6m, 1);
+        if (s3m6m > 5) {
+          s3m6mTag.textContent = "Rising Cycle Slope";
+          s3m6mTag.classList.add("pos");
+        } else if (s3m6m < -5) {
+          s3m6mTag.textContent = "Easing Cycle Slope";
+          s3m6mTag.classList.add("neg");
+        } else {
+          s3m6mTag.textContent = "Flat Compounded Curve";
+        }
+        s3m6mSub.textContent = `ON − 6M spread: ${fmtBp(on6m, 1)}`;
+      }
+
+      // Card 3: 21D Overnight Volatility
+      const vol = latest.vol_lvl21;
+      const volChg = latest.vol_chg21;
+      const volEl = document.getElementById("drv-vol");
+      const volTag = document.getElementById("drv-vol-tag");
+      const volSub = document.getElementById("drv-vol-sub");
+      volTag.classList.remove("pos", "neg", "warn");
+      if (vol !== null) {
+        volEl.textContent = `${vol.toFixed(1)} bp`;
+        if (derivedMeta.p90Vol21 !== null && vol >= derivedMeta.p90Vol21) {
+          volTag.textContent = "Tight / Elevated";
+          volTag.classList.add("neg");
+        } else if (derivedMeta.medianVol21 !== null && vol > derivedMeta.medianVol21 * 1.15) {
+          volTag.textContent = "Moderately Active";
+          volTag.classList.add("warn");
+        } else {
+          volTag.textContent = "Calm Liquidity";
+          volTag.classList.add("pos");
+        }
+        const medTxt = derivedMeta.medianVol21 !== null ? `${derivedMeta.medianVol21.toFixed(1)} bp` : "--";
+        const chgTxt = volChg !== null ? `${volChg.toFixed(1)} bp` : "--";
+        volSub.textContent = `All-time median: ${medTxt} · Daily swing σ: ${chgTxt}`;
+      }
+
+      // Card 4: 3M SORA 52W Standing & 5Y/All Percentile
+      const cur3m = latest.m3;
+      const vals1Y = rows1Y.map((r) => r.m3).filter((v) => v !== null);
+      const cut5Y = shiftDateUTC(lastDate, { years: -5 });
+      const vals5Y = rows.filter((r) => r.date >= cut5Y && r.m3 !== null).map((r) => r.m3);
+      const valsAll = rows.map((r) => r.m3).filter((v) => v !== null);
+
+      const pctEl = document.getElementById("drv-pct");
+      const pctTag = document.getElementById("drv-pct-tag");
+      const barEl = document.getElementById("drv-52w-bar");
+      const lowEl = document.getElementById("drv-52w-low");
+      const highEl = document.getElementById("drv-52w-high");
+
+      if (cur3m !== null && vals1Y.length) {
+        const lo = Math.min(...vals1Y);
+        const hi = Math.max(...vals1Y);
+        const posPct = hi > lo ? ((cur3m - lo) / (hi - lo)) * 100 : 50;
+        const pct5Y = vals5Y.length ? (vals5Y.filter((v) => v <= cur3m).length / vals5Y.length) * 100 : null;
+        const pctAll = valsAll.length ? (valsAll.filter((v) => v <= cur3m).length / valsAll.length) * 100 : null;
+
+        pctEl.textContent = `${posPct.toFixed(0)}% of 52W`;
+        pctTag.textContent = `5Y: ${pct5Y !== null ? pct5Y.toFixed(0) + "th" : "--"} · All: ${pctAll !== null ? pctAll.toFixed(0) + "th" : "--"}`;
+        barEl.style.width = `${Math.max(2, Math.min(100, posPct)).toFixed(1)}%`;
+        lowEl.textContent = `52W Low: ${lo.toFixed(4)}%`;
+        highEl.textContent = `52W High: ${hi.toFixed(4)}%`;
+      }
+    }
+
+    function renderDerivedChart(rows) {
+      if (typeof Chart === "undefined") return;
+
+      const labels = rows.map((r) => r.date);
+      const legendText = getCssVar("--legend-text");
+      const tickText = getCssVar("--tick-text");
+      const gridLine = getCssVar("--grid-line");
+      const zeroLine = getCssVar("--zero-line");
+      const tooltipBg = getCssVar("--tooltip-bg");
+      const tooltipBorder = getCssVar("--tooltip-border");
+      const tooltipText = getCssVar("--tooltip-text");
+
+      const noteEl = document.getElementById("drvSyncNote");
+      noteEl.textContent = `Synced with active timeframe: ${activeRange === "ALL" ? "All" : activeRange}`;
+
+      const footEl = document.getElementById("derivedFootnote");
+      let datasets = [];
+      let refOpts = {};
+
+      if (derivedMode === "spreads") {
+        const c1 = getCssVar("--sp-on3m");
+        const c2 = getCssVar("--sp-on6m");
+        const c3 = getCssVar("--sp-3m6m");
+        datasets = [
+          {
+            label: "ON − 3M Spread (bp)",
+            data: rows.map((r) => r.sp_on3m),
+            borderColor: c1,
+            backgroundColor: c1,
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.14,
+            spanGaps: false,
+          },
+          {
+            label: "ON − 6M Spread (bp)",
+            data: rows.map((r) => r.sp_on6m),
+            borderColor: c2,
+            backgroundColor: c2,
+            borderWidth: 1.8,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.14,
+            spanGaps: false,
+          },
+          {
+            label: "3M − 6M Spread (bp)",
+            data: rows.map((r) => r.sp_3m6m),
+            borderColor: c3,
+            backgroundColor: c3,
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.14,
+            spanGaps: false,
+          },
+        ];
+        refOpts = { value: 0, color: zeroLine, label: "Equilibrium (0 bp)", labelColor: tickText };
+        footEl.textContent =
+          "Zero line (0 bp) marks equilibrium where daily Overnight SORA matches compounded benchmarks. Sustained readings above 0 bp pull 3M and 6M Compounded SORA higher over subsequent weeks; readings below 0 bp pull them lower.";
+      } else {
+        const v1 = getCssVar("--vol-lvl");
+        const v2 = getCssVar("--vol-chg");
+        datasets = [
+          {
+            label: "Overnight Level 21D Volatility (bp)",
+            data: rows.map((r) => r.vol_lvl21),
+            borderColor: v1,
+            backgroundColor: hexToRgba(v1, 0.14),
+            fill: true,
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.16,
+            spanGaps: false,
+          },
+          {
+            label: "Overnight Daily-Change 21D Volatility (bp)",
+            data: rows.map((r) => r.vol_chg21),
+            borderColor: v2,
+            backgroundColor: v2,
+            borderWidth: 1.8,
+            borderDash: [5, 4],
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.16,
+            spanGaps: false,
+          },
+        ];
+        refOpts = {
+          value: derivedMeta.medianVol21,
+          color: zeroLine,
+          label: derivedMeta.medianVol21 !== null ? `Historical Median (${derivedMeta.medianVol21.toFixed(1)} bp)` : "",
+          labelColor: tickText,
+        };
+        footEl.textContent =
+          "Rolling 21-business-day standard deviation of Overnight SORA (level and day-to-day fix changes). Spikes above the historical median typically reflect seasonal quarter-end/year-end funding tightness or rapid monetary policy shifts.";
+      }
+
+      if (derivedChart) {
+        derivedChart.destroy();
+      }
+
+      const ctx = document.getElementById("derivedChart").getContext("2d");
+      derivedChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        plugins: [horizontalRefPlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 180 },
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            horizontalRefLine: refOpts,
+            legend: {
+              position: "top",
+              labels: {
+                color: legendText,
+                usePointStyle: true,
+                boxWidth: 10,
+                padding: 14,
+                font: { size: 12, weight: "600" },
+              },
+            },
+            tooltip: {
+              backgroundColor: tooltipBg,
+              borderColor: tooltipBorder,
+              borderWidth: 1,
+              titleColor: tooltipText,
+              bodyColor: tooltipText,
+              padding: 10,
+              callbacks: {
+                label: (item) => {
+                  const v = item.parsed.y;
+                  if (v === null || v === undefined) return `${item.dataset.label}: --`;
+                  const sign = derivedMode === "spreads" && v > 0 ? "+" : "";
+                  return `${item.dataset.label}: ${sign}${v.toFixed(2)} bp`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: { color: tickText, maxTicksLimit: 10 },
+              grid: { color: gridLine },
+            },
+            y: {
+              ticks: {
+                color: tickText,
+                callback: (val) => {
+                  const n = Number(val);
+                  const sign = derivedMode === "spreads" && n > 0 ? "+" : "";
+                  return `${sign}${n.toFixed(0)} bp`;
+                },
+              },
+              grid: { color: gridLine },
+            },
+          },
+        },
+      });
+    }
+
+    /* ================= SECTION 4: MULTI-HORIZON & MA TABLES ================= */
+    function renderTables(rows) {
+      const latestDate = rows[rows.length - 1].date;
+      const yearNum = Number(latestDate.slice(0, 4));
+      document.getElementById("matrixAsOf").textContent =
+        `As of ${latestDate}. Changes in basis points (100 bp = 1.00 percentage point); percentiles rank the latest fixing within trailing 5-year and full historical distributions.`;
+
+      const targets = {
+        w1: shiftDateUTC(latestDate, { days: -7 }),
+        m1: shiftDateUTC(latestDate, { months: -1 }),
+        m3: shiftDateUTC(latestDate, { months: -3 }),
+        m6: shiftDateUTC(latestDate, { months: -6 }),
+        ytd: `${yearNum - 1}-12-31`,
+        y1: shiftDateUTC(latestDate, { years: -1 }),
+      };
+      const cut5Y = shiftDateUTC(latestDate, { years: -5 });
+
+      const horizonBody = document.getElementById("horizonTableBody");
+      const maBody = document.getElementById("maTableBody");
+      horizonBody.innerHTML = "";
+      maBody.innerHTML = "";
+
+      for (const t of TENOR_DEFS) {
+        const { latest, prev } = getLatestAndPrevious(rows, t.key);
+        if (!latest) continue;
+
+        const cur = latest.value;
+        const d1 = prev ? (cur - prev.value) * 100 : null;
+        const calcDelta = (targetDt) => {
+          const ref = getValueOnOrBefore(rows, t.key, targetDt);
+          return ref ? (cur - ref.value) * 100 : null;
+        };
+
+        const dW1 = calcDelta(targets.w1);
+        const dM1 = calcDelta(targets.m1);
+        const dM3 = calcDelta(targets.m3);
+        const dM6 = calcDelta(targets.m6);
+        const dYtd = calcDelta(targets.ytd);
+        const dY1 = calcDelta(targets.y1);
+
+        const vals1Y = rows.filter((r) => r.date >= targets.y1 && r[t.key] !== null).map((r) => r[t.key]);
+        const vals5Y = rows.filter((r) => r.date >= cut5Y && r[t.key] !== null).map((r) => r[t.key]);
+        const valsAll = rows.filter((r) => r[t.key] !== null).map((r) => r[t.key]);
+
+        const range52W = vals1Y.length
+          ? `${Math.min(...vals1Y).toFixed(2)}% – ${Math.max(...vals1Y).toFixed(2)}%`
+          : "--";
+        const pct5Y = vals5Y.length
+          ? `${((vals5Y.filter((v) => v <= cur).length / vals5Y.length) * 100).toFixed(1)}%`
+          : "--";
+        const pctAll = valsAll.length
+          ? `${((valsAll.filter((v) => v <= cur).length / valsAll.length) * 100).toFixed(1)}%`
+          : "--";
+
+        const tr1 = document.createElement("tr");
+        tr1.innerHTML = `
+          <td><span class="tenor-cell"><span class="swatch ${t.swatchClass}"></span>${t.label}</span></td>
+          <td style="font-weight:700;">${cur.toFixed(4)}%</td>
+          <td class="${bpClass(d1)}">${fmtBp(d1, 1)}</td>
+          <td class="${bpClass(dW1)}">${fmtBp(dW1, 1)}</td>
+          <td class="${bpClass(dM1)}">${fmtBp(dM1, 1)}</td>
+          <td class="${bpClass(dM3)}">${fmtBp(dM3, 1)}</td>
+          <td class="${bpClass(dM6)}">${fmtBp(dM6, 1)}</td>
+          <td class="${bpClass(dYtd)}">${fmtBp(dYtd, 1)}</td>
+          <td class="${bpClass(dY1)}">${fmtBp(dY1, 1)}</td>
+          <td>${range52W}</td>
+          <td>${pct5Y}</td>
+          <td>${pctAll}</td>
+        `;
+        horizonBody.appendChild(tr1);
+
+        // Table B: MA alignment
+        const r = latest.row;
+        const ma21 = r[`${t.key}_ma21`];
+        const ma50 = r[`${t.key}_ma50`];
+        const ma200 = r[`${t.key}_ma200`];
+
+        const fmtMaCell = (ma) => {
+          if (ma === null) return "--";
+          const diff = (cur - ma) * 100;
+          return `${ma.toFixed(4)}% <span class="${bpClass(diff)}">(${fmtBp(diff, 1)})</span>`;
+        };
+
+        let crossHtml = `<span class="regime-pill">--</span>`;
+        if (ma21 !== null && ma50 !== null) {
+          const crossBp = (ma21 - ma50) * 100;
+          if (crossBp >= 0) {
+            crossHtml = `<span class="regime-pill pos">Bullish (${fmtBp(crossBp, 1)})</span>`;
+          } else {
+            crossHtml = `<span class="regime-pill neg">Bearish (${fmtBp(crossBp, 1)})</span>`;
+          }
+        }
+
+        const regime = classifyTrendRegime(cur, ma21, ma50, ma200);
+        const tr2 = document.createElement("tr");
+        tr2.innerHTML = `
+          <td><span class="tenor-cell"><span class="swatch ${t.swatchClass}"></span>${t.label}</span></td>
+          <td style="font-weight:700;">${cur.toFixed(4)}%</td>
+          <td>${fmtMaCell(ma21)}</td>
+          <td>${fmtMaCell(ma50)}</td>
+          <td>${fmtMaCell(ma200)}</td>
+          <td>${crossHtml}</td>
+          <td><span class="regime-pill ${regime.tone}">${regime.label}</span></td>
+        `;
+        maBody.appendChild(tr2);
+      }
+    }
+
+    /* ================= SECTION 5: AUTOMATED CYCLE READOUT ================= */
+    function renderInsights(rows) {
+      const latest = rows[rows.length - 1];
+      if (!latest) return;
+
+      const on3m = latest.sp_on3m;
+      const s3m6m = latest.sp_3m6m;
+      const vol21 = latest.vol_lvl21;
+      const medVol = derivedMeta.medianVol21;
+
+      const regimes = TENOR_DEFS.map((t) => ({
+        label: t.label,
+        regime: classifyTrendRegime(
+          latest[t.key],
+          latest[`${t.key}_ma21`],
+          latest[`${t.key}_ma50`],
+          latest[`${t.key}_ma200`]
+        ),
+        ma21Above50:
+          latest[`${t.key}_ma21`] !== null && latest[`${t.key}_ma50`] !== null
+            ? latest[`${t.key}_ma21`] >= latest[`${t.key}_ma50`]
+            : null,
+      }));
+
+      const upCount = regimes.filter((x) => x.regime.label === "Broad Uptrend").length;
+      const downCount = regimes.filter((x) => x.regime.label === "Broad Downtrend").length;
+      const bullCrossCount = regimes.filter((x) => x.ma21Above50 === true).length;
+
+      let driftTitle = "Compounded Benchmarks Near Equilibrium";
+      let driftText = `Overnight SORA (${latest.on?.toFixed(4)}%) is tracking closely to 3M Compounded SORA (${latest.m3?.toFixed(4)}%), leaving an ON − 3M spread of ${fmtBp(on3m, 1)}. Compounded benchmarks have minimal mechanical reset bias unless overnight fixings break out of their recent range.`;
+      if (on3m !== null && on3m > 10) {
+        driftTitle = "Upward Reset Drift Ahead for Compounded SORA";
+        driftText = `Overnight SORA (${latest.on?.toFixed(4)}%) sits ${fmtBp(on3m, 1)} above 3M Compounded SORA (${latest.m3?.toFixed(4)}%), while 3M leads 6M by ${fmtBp(s3m6m, 1)}. Because compounded tenors average trailing daily fixings, 3M and 6M SORA will continue grinding higher as older lower-rate observations roll off.`;
+      } else if (on3m !== null && on3m < -10) {
+        driftTitle = "Downward Reset Drift Ahead for Compounded SORA";
+        driftText = `Overnight SORA (${latest.on?.toFixed(4)}%) sits ${fmtBp(on3m, 1)} below 3M Compounded SORA (${latest.m3?.toFixed(4)}%), with 3M − 6M at ${fmtBp(s3m6m, 1)}. Compounded 3M and 6M benchmarks still have mechanical room to drift lower as older higher-rate fixings drop out of the trailing window.`;
+      }
+
+      let maTitle = "Mixed Moving-Average Inflection Signals";
+      let maText = `${bullCrossCount} of 4 SORA tenors currently hold MA21 above MA50. Toggle individual MA21/MA50 overlays in Section 2 to inspect where short-term momentum is diverging from longer-term MA200 levels.`;
+      if (upCount === 4) {
+        maTitle = "Broad Uptrend Across All Four SORA Tenors";
+        maText = `All 4 SORA durations are trading above their MA21, MA50, and MA200 levels (${bullCrossCount}/4 bullish MA21/MA50 alignment), confirming sustained upward momentum across both spot overnight funding and compounded term benchmarks.`;
+      } else if (downCount === 4) {
+        maTitle = "Broad Downtrend Across All Four SORA Tenors";
+        maText = `All 4 SORA durations are trading below their MA21, MA50, and MA200 levels (${bullCrossCount}/4 bullish MA21/MA50 alignment), confirming an entrenched easing trend across the SGD short-rate curve.`;
+      }
+
+      let liqTitle = "Orderly Overnight Funding Conditions";
+      let liqText = `Overnight SORA 21-business-day volatility stands at ${vol21 !== null ? vol21.toFixed(1) : "--"} bp versus the full-history median of ${medVol !== null ? medVol.toFixed(1) : "--"} bp, indicating stable SGD interbank liquidity without acute funding stress.`;
+      if (vol21 !== null && medVol !== null && vol21 > medVol * 1.15) {
+        liqTitle = "Elevated Overnight Funding Volatility";
+        liqText = `Overnight SORA 21-business-day volatility (${vol21.toFixed(1)} bp) is running above its historical median (${medVol.toFixed(1)} bp). Watch whether daily overnight spikes fade after seasonal liquidity periods or persist long enough to reprice 1M and 3M compounded benchmarks.`;
+      }
+
+      let watchTitle = "Practical Public-Market Watchpoints";
+      let watchText =
+        on3m !== null && on3m > 10
+          ? "Floating-rate borrowers pegged to 3M Compounded SORA face lagging upward resets while Overnight stays elevated above 3M. For SGD cash savers, rising short-term SORA improves floating/short-bill roll-over yields relative to locking in stale fixed rates; monitor whether ON − 3M compresses back toward 0 bp."
+          : on3m !== null && on3m < -10
+          ? "Floating-rate borrowers pegged to 3M Compounded SORA stand to benefit from lagging downward resets as higher-rate days roll off. For SGD cash savers, easing SORA momentum favors comparing fixed-rate T-Bills or longer tenors before compounded benchmarks fully reprice lower."
+          : "With Overnight SORA close to 3M Compounded SORA, near-term reset surprises are muted. Watch MA21 vs. MA50 on SORA (Overnight) and SORA (1M Compounded) as the earliest public-market signal of the next directional rate leg.";
+
+      const grid = document.getElementById("insightsGrid");
+      grid.innerHTML = `
+        <article class="insight-card">
+          <span class="insight-tag">Reset Mechanics</span>
+          <h3>${driftTitle}</h3>
+          <p>${driftText}</p>
+        </article>
+        <article class="insight-card">
+          <span class="insight-tag">Trend &amp; MA Alignment</span>
+          <h3>${maTitle}</h3>
+          <p>${maText}</p>
+        </article>
+        <article class="insight-card">
+          <span class="insight-tag">Interbank Liquidity</span>
+          <h3>${liqTitle}</h3>
+          <p>${liqText}</p>
+        </article>
+        <article class="insight-card">
+          <span class="insight-tag">Watchpoints</span>
+          <h3>${watchTitle}</h3>
+          <p>${watchText}</p>
+        </article>
+      `;
+    }
+
+    /* ================= ORCHESTRATION & EVENT BINDINGS ================= */
+    function refreshCharts() {
       const visibleRows = filterByRange(allRows, activeRange);
-      renderChart(visibleRows);
+      renderMainChart(visibleRows);
+      renderDerivedChart(visibleRows);
     }
 
     document.querySelectorAll(".range-btn").forEach((btn) => {
@@ -665,45 +2477,65 @@
         document.querySelectorAll(".range-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         activeRange = btn.dataset.range;
-        refreshView();
+        if (allRows.length) refreshCharts();
+      });
+    });
+
+    document.querySelectorAll("[data-drv-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-drv-mode]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        derivedMode = btn.dataset.drvMode;
+        if (allRows.length) renderDerivedChart(filterByRange(allRows, activeRange));
       });
     });
 
     async function init() {
-      const metaEl = document.getElementById("metaInfo");
-      const stamp = formatRenderedStamp();
-      metaEl.textContent = `Rendered: ${stamp} | Loading SORA history...`;
+      const renderedEl = document.getElementById("footerRendered");
+      const latestEl = document.getElementById("footerLatest");
+      const coverageEl = document.getElementById("footerCoverage");
+
+      const stamp = formatSGTStamp();
+      renderedEl.textContent = `Date Rendered (SGT): ${stamp}`;
+      coverageEl.textContent = "SORA Historical Series: Loading...";
+
+      buildTenorControls();
 
       try {
-        const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${CSV_URL}`);
+        const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} while loading the SORA historical dataset.`);
+        }
         const text = await res.text();
-        const parsed = parseCSV(text);
-        allRows = parsed.rows;
+        const parsedRows = parseDataset(text);
 
-        if (!allRows.length) {
-          throw new Error("No valid rows found in SORA CSV.");
+        if (!parsedRows.length) {
+          throw new Error("No valid observations found in the SORA historical dataset.");
         }
 
-        const firstDate = allRows[0].date;
-        const lastDate = allRows[allRows.length - 1].date;
-        metaEl.textContent = `Rendered: ${stamp} | Latest row: ${lastDate} | ${allRows.length} business-day observations (${firstDate} to ${lastDate})`;
-
-        const hasAnyTenor = allRows.some(
+        const hasAnyTenor = parsedRows.some(
           (r) => r.on !== null || r.m1 !== null || r.m3 !== null || r.m6 !== null
         );
         if (!hasAnyTenor) {
-          showDebug(
-            `Parsed ${allRows.length} rows, but no numeric tenor values matched. Headers: [${parsed.headers.join(", ")}] | Last row cols: [${parsed.sampleRow.join(", ")}]`
-          );
-          return;
+          throw new Error("SORA historical dataset loaded, but no numeric rate values were recognized.");
         }
 
+        allRows = enrichRows(parsedRows);
+        const firstDate = allRows[0].date;
+        const lastDate = allRows[allRows.length - 1].date;
+
+        latestEl.textContent = `Latest Observation: ${lastDate}`;
+        coverageEl.textContent = `SORA Historical Series: ${allRows.length.toLocaleString("en-SG")} business-day observations (${firstDate} to ${lastDate})`;
+
         updateCards(allRows);
-        refreshView();
+        updateDerivedCards(allRows);
+        renderTables(allRows);
+        renderInsights(allRows);
+        refreshCharts();
       } catch (err) {
-        showDebug(`Unable to load SORA data: ${err.message}`);
-        metaEl.textContent = `Rendered: ${stamp} | Failed to load SORA history`;
+        showError(`Unable to load SORA historical series: ${err.message}`);
+        latestEl.textContent = "Latest Observation: Unavailable";
+        coverageEl.textContent = "SORA Historical Series: Failed to load";
       }
     }
 
