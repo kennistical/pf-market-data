@@ -4,22 +4,190 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Singapore CPI &amp; Inflation Monitor</title>
-  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
+  <script>
+    (function () {
+      const THEME_KEY = "pf_theme_v1";
+
+      function resolveQuarterSuffix() {
+        const month = new Date().getMonth(); // 0 = Jan .. 11 = Dec
+        if (month <= 2) return "spring.jpeg";
+        if (month <= 5) return "summer.jpeg";
+        if (month <= 8) return "autumn.jpeg";
+        return "winter.jpeg";
+      }
+
+      function syncFavicon() {
+        const link = document.getElementById("favicon");
+        if (!link) return;
+        const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
+        const prefix = isSpring ? "./pix/icon-pastel-" : "./pix/icon-";
+        link.href = `${prefix}${resolveQuarterSuffix()}`;
+      }
+
+      let savedTheme = "night-emerald";
+      try {
+        const stored = localStorage.getItem(THEME_KEY);
+        if (stored === "dark-emerald") {
+          savedTheme = "night-emerald";
+          localStorage.setItem(THEME_KEY, "night-emerald");
+        } else if (stored === "spring" || stored === "night-emerald") {
+          savedTheme = stored;
+        }
+      } catch (_) {
+        savedTheme = "night-emerald";
+      }
+
+      document.documentElement.setAttribute("data-theme", savedTheme);
+      syncFavicon();
+
+      window.addEventListener("DOMContentLoaded", syncFavicon);
+      new MutationObserver((mutations) => {
+        if (mutations.some((m) => m.attributeName === "data-theme")) {
+          syncFavicon();
+        }
+      }).observe(document.documentElement, { attributes: true });
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root {
+    :root,
+    html[data-theme="night-emerald"] {
+      color-scheme: dark;
       --bg: #0b111e;
       --surface: #131c2e;
       --surface-2: #19243b;
+      --surface-inset: rgba(11, 17, 30, 0.72);
       --border: #25334d;
+      --border-subtle: rgba(37, 51, 77, 0.85);
+      --divider-line: #2b4a6f;
+
       --text: #f8fafc;
+      --text-secondary: #e2e8f0;
+      --text-body: #cbd5e1;
       --muted: #94a3b8;
+      --muted-subtle: #7c8da6;
+
       --accent: #38bdf8;
+      --accent-ink: #06101d;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.35);
+      --accent-glow: rgba(56, 189, 248, 0.22);
+
       --pos: #34d399;
+      --pos-bg: rgba(52, 211, 153, 0.15);
+      --pos-border: rgba(52, 211, 153, 0.35);
+
       --neg: #fb7185;
+      --neg-bg: rgba(251, 113, 133, 0.15);
+      --neg-border: rgba(251, 113, 133, 0.35);
+
       --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --warn-border: rgba(245, 158, 11, 0.35);
+
       --purple: #a78bfa;
+      --purple-bg: rgba(167, 139, 250, 0.16);
+      --purple-border: rgba(167, 139, 250, 0.35);
+
       --flat: #94a3b8;
+      --flat-bg: rgba(148, 163, 184, 0.13);
+      --flat-border: rgba(148, 163, 184, 0.30);
+
+      --error-bg: rgba(251, 113, 133, 0.14);
+      --error-border: rgba(251, 113, 133, 0.35);
+      --error-text: #fecdd3;
+
+      --table-head-bg: rgba(25, 36, 59, 0.65);
+      --row-highlight-bg: rgba(56, 189, 248, 0.09);
+      --btn-hover-border: #3b527a;
+      --bar-track: rgba(11, 17, 30, 0.85);
+      --decade-bar-muted: rgba(56, 189, 248, 0.38);
+      --decade-border-muted: rgba(56, 189, 248, 0.72);
+      --decade-border-active: #7dd3fc;
+
+      --grid-color: rgba(148, 163, 184, 0.11);
+      --chart-tick: #94a3b8;
+      --chart-legend: #e2e8f0;
+      --baseline-color: rgba(148, 163, 184, 0.35);
+      --peer-line: #94a3b8;
+      --series-sneer: #34d399;
+      --series-fx: #f59e0b;
+      --series-tbill: #34d399;
+      --series-sgs2: #a78bfa;
+      --series-sgs10: #fb7185;
+      --series-cpf: rgba(245, 158, 11, 0.78);
+      --series-median: rgba(167, 139, 250, 0.70);
+      --series-fill: rgba(56, 189, 248, 0.10);
+    }
+
+    html[data-theme="spring"] {
+      color-scheme: light;
+      --bg: #f4f9f6;
+      --surface: #ffffff;
+      --surface-2: #eaf4ef;
+      --surface-inset: #f0f7f3;
+      --border: #cbe0d6;
+      --border-subtle: #d6e7df;
+      --divider-line: var(--border);
+
+      --text: #1c312b;
+      --text-secondary: #26423a;
+      --text-body: #335249;
+      --muted: #557068;
+      --muted-subtle: #658078;
+
+      --accent: #4ea89d;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(78, 168, 157, 0.14);
+      --accent-border: rgba(78, 168, 157, 0.42);
+      --accent-glow: rgba(78, 168, 157, 0.22);
+
+      --pos: #1f8360;
+      --pos-bg: rgba(46, 158, 119, 0.13);
+      --pos-border: rgba(46, 158, 119, 0.36);
+
+      --neg: #b94e67;
+      --neg-bg: rgba(217, 114, 134, 0.14);
+      --neg-border: rgba(217, 114, 134, 0.38);
+
+      --warn: #a66914;
+      --warn-bg: rgba(217, 155, 56, 0.15);
+      --warn-border: rgba(217, 155, 56, 0.42);
+
+      --purple: #6b5aa6;
+      --purple-bg: rgba(132, 115, 194, 0.14);
+      --purple-border: rgba(132, 115, 194, 0.36);
+
+      --flat: #58726a;
+      --flat-bg: rgba(88, 114, 106, 0.11);
+      --flat-border: rgba(88, 114, 106, 0.28);
+
+      --error-bg: rgba(217, 114, 134, 0.14);
+      --error-border: rgba(217, 114, 134, 0.40);
+      --error-text: #8c2d45;
+
+      --table-head-bg: #e4f1ea;
+      --row-highlight-bg: rgba(78, 168, 157, 0.12);
+      --btn-hover-border: #8fbcae;
+      --bar-track: #dfece6;
+      --decade-bar-muted: rgba(78, 168, 157, 0.42);
+      --decade-border-muted: rgba(78, 168, 157, 0.78);
+      --decade-border-active: #2e847a;
+
+      --grid-color: rgba(85, 112, 104, 0.16);
+      --chart-tick: #4e6961;
+      --chart-legend: #1f352f;
+      --baseline-color: rgba(85, 112, 104, 0.38);
+      --peer-line: #6b807a;
+      --series-sneer: #268967;
+      --series-fx: #c47e1c;
+      --series-tbill: #268967;
+      --series-sgs2: #6b5aa6;
+      --series-sgs10: #c04e68;
+      --series-cpf: rgba(196, 126, 28, 0.80);
+      --series-median: rgba(107, 90, 166, 0.72);
+      --series-fill: rgba(78, 168, 157, 0.13);
     }
 
     html {
@@ -38,11 +206,55 @@
       color: var(--text);
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
+      transition: background-color 0.18s ease, color 0.18s ease;
     }
 
     .container {
       max-width: 1240px;
       margin: 0 auto;
+    }
+
+    /* Sole Canonical Section Divider (.seg-divider) */
+    .seg-divider {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      margin: 28px 0 24px;
+      user-select: none;
+    }
+
+    .seg-divider-line {
+      flex: 1 1 auto;
+      height: 1px;
+      opacity: 0.9;
+    }
+
+    .seg-divider-line.left {
+      background: linear-gradient(90deg, transparent 0%, var(--divider-line, #2b4a6f) 100%);
+    }
+
+    .seg-divider-line.right {
+      background: linear-gradient(90deg, var(--divider-line, #2b4a6f) 0%, transparent 100%);
+    }
+
+    .seg-divider-diamond {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
+      margin: 0 2px;
+      border: 1px solid var(--divider-line, #2b4a6f);
+      background: var(--bg, #0b111e);
+      transform: rotate(45deg);
+      flex: 0 0 12px;
+    }
+
+    .seg-divider-core {
+      width: 6px;
+      height: 6px;
+      background: var(--accent, #38bdf8);
     }
 
     .top-bar {
@@ -59,6 +271,14 @@
       align-items: center;
       gap: 12px;
       min-width: 0;
+    }
+
+    .top-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
     }
 
     .home-link {
@@ -88,6 +308,25 @@
       fill: currentColor;
     }
 
+    .theme-toggle {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .theme-toggle:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+    }
+
     h1 {
       margin: 0;
       font-size: clamp(1.35rem, 2.5vw, 1.95rem);
@@ -95,22 +334,32 @@
       letter-spacing: -0.02em;
     }
 
-    .meta-info {
-      font-size: 0.83rem;
-      color: var(--muted);
-      text-align: right;
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 14px;
     }
 
     .intro-note {
-      margin: 0 0 14px;
-      font-size: 0.88rem;
+      margin: 0;
+      font-size: 0.87rem;
       line-height: 1.55;
       color: var(--muted);
-      max-width: 960px;
+      max-width: 820px;
     }
 
     .intro-note strong {
-      color: #e2e8f0;
+      color: var(--text-secondary);
+    }
+
+    .meta-info {
+      font-size: 0.81rem;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
     }
 
     .section-nav {
@@ -151,11 +400,11 @@
     .jump-link:hover {
       border-color: var(--accent);
       color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
+      background: var(--accent-soft);
     }
 
     .page-subsection {
-      margin-bottom: 20px;
+      margin-bottom: 6px;
       scroll-margin-top: 18px;
     }
 
@@ -172,7 +421,7 @@
 
     .section-title {
       margin: 0;
-      font-size: 1.04rem;
+      font-size: 1.05rem;
       font-weight: 700;
       letter-spacing: -0.01em;
     }
@@ -198,7 +447,7 @@
 
     .return-top-link:hover {
       color: var(--accent);
-      background: rgba(56, 189, 248, 0.08);
+      background: var(--accent-soft);
     }
 
     .return-top-link svg {
@@ -209,7 +458,7 @@
 
     .signals-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
       gap: 14px;
     }
 
@@ -221,8 +470,8 @@
     }
 
     .signal-title {
-      font-size: 0.78rem;
-      font-weight: 600;
+      font-size: 0.76rem;
+      font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -230,65 +479,68 @@
     }
 
     .signal-headline {
-      font-size: 1.2rem;
+      font-size: 1.13rem;
       font-weight: 700;
       margin-bottom: 8px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
+      line-height: 1.3;
     }
 
     .badge {
       display: inline-block;
       padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 700;
       vertical-align: middle;
       white-space: nowrap;
+      letter-spacing: 0.02em;
     }
 
     .badge.deflation {
-      background: rgba(56, 189, 248, 0.16);
+      background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      border: 1px solid var(--accent-border);
     }
 
     .badge.low {
-      background: rgba(52, 211, 153, 0.15);
+      background: var(--pos-bg);
       color: var(--pos);
-      border: 1px solid rgba(52, 211, 153, 0.35);
+      border: 1px solid var(--pos-border);
     }
 
     .badge.moderate {
-      background: rgba(167, 139, 250, 0.16);
+      background: var(--purple-bg);
       color: var(--purple);
-      border: 1px solid rgba(167, 139, 250, 0.35);
+      border: 1px solid var(--purple-border);
     }
 
     .badge.elevated {
-      background: rgba(245, 158, 11, 0.16);
+      background: var(--warn-bg);
       color: var(--warn);
-      border: 1px solid rgba(245, 158, 11, 0.35);
+      border: 1px solid var(--warn-border);
     }
 
     .badge.high {
-      background: rgba(251, 113, 133, 0.16);
+      background: var(--neg-bg);
       color: var(--neg);
-      border: 1px solid rgba(251, 113, 133, 0.35);
+      border: 1px solid var(--neg-border);
     }
 
     .badge.neutral {
-      background: rgba(148, 163, 184, 0.14);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: var(--flat-bg);
+      color: var(--text-secondary);
+      border: 1px solid var(--flat-border);
     }
 
     .signal-detail {
       font-size: 0.82rem;
       color: var(--muted);
       line-height: 1.55;
+      font-variant-numeric: tabular-nums;
     }
 
     .cards-grid {
@@ -321,8 +573,8 @@
       font-weight: 700;
       letter-spacing: 0.04em;
       color: var(--warn);
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.3);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
       padding: 1px 6px;
       border-radius: 999px;
       white-space: nowrap;
@@ -348,31 +600,31 @@
       font-weight: 600;
       padding: 2px 7px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.12);
+      background: var(--flat-bg);
       color: var(--flat);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
 
     .stat-delta.pos {
-      background: rgba(52, 211, 153, 0.14);
+      background: var(--pos-bg);
       color: var(--pos);
     }
 
     .stat-delta.neg {
-      background: rgba(251, 113, 133, 0.14);
+      background: var(--neg-bg);
       color: var(--neg);
     }
 
     .stat-delta.warn {
-      background: rgba(245, 158, 11, 0.14);
+      background: var(--warn-bg);
       color: var(--warn);
     }
 
     .stat-sub {
       margin-top: 6px;
       font-size: 0.73rem;
-      color: #7c8da6;
+      color: var(--muted-subtle);
       line-height: 1.4;
       font-variant-numeric: tabular-nums;
     }
@@ -395,29 +647,36 @@
     }
 
     .range-btn,
-    .mode-btn {
+    .mode-btn,
+    .policy-range-btn,
+    .policy-mode-btn {
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 6px 12px;
-      font-size: 0.81rem;
+      font-size: 0.80rem;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
 
     .range-btn:hover,
-    .mode-btn:hover:not(:disabled) {
+    .mode-btn:hover:not(:disabled),
+    .policy-range-btn:hover,
+    .policy-mode-btn:hover {
       background: var(--surface-2);
-      border-color: #3b527a;
+      border-color: var(--btn-hover-border);
     }
 
     .range-btn.active,
-    .mode-btn.active {
+    .mode-btn.active,
+    .policy-range-btn.active,
+    .policy-mode-btn.active {
       background: var(--accent);
       border-color: var(--accent);
-      color: #06101d;
+      color: var(--accent-ink);
     }
 
     .tool-btn {
@@ -428,6 +687,7 @@
       padding: 6px 10px;
       font-size: 0.8rem;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
       white-space: nowrap;
@@ -445,7 +705,7 @@
     }
 
     .tool-btn.active {
-      background: rgba(56, 189, 248, 0.16);
+      background: var(--accent-soft);
       border-color: var(--accent);
       color: var(--accent);
     }
@@ -484,6 +744,12 @@
       width: 100%;
     }
 
+    .policy-chart-wrap {
+      position: relative;
+      height: 340px;
+      width: 100%;
+    }
+
     .snapshot-chart-wrap {
       position: relative;
       height: 310px;
@@ -504,7 +770,7 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       font-size: 0.79rem;
-      color: #cbd5e1;
+      color: var(--text-body);
       line-height: 1.45;
       font-variant-numeric: tabular-nums;
     }
@@ -513,12 +779,12 @@
       display: block;
     }
 
+    /* Fixed 2-Row Era Slider Toolbar (prevents playback jumping) */
     .curve-toolbar {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -532,6 +798,9 @@
       align-items: center;
       gap: 10px;
       min-width: 0;
+      min-height: 28px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
     }
 
     .curve-selected-date {
@@ -539,6 +808,7 @@
       font-weight: 700;
       color: var(--text);
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .curve-meta {
@@ -558,6 +828,7 @@
       font-size: 0.8rem;
       font-weight: 600;
       color: var(--muted);
+      white-space: nowrap;
     }
 
     input[type="month"].curve-month-input,
@@ -571,7 +842,6 @@
       font-size: 0.82rem;
       font-family: inherit;
       font-variant-numeric: tabular-nums;
-      color-scheme: dark;
       outline: none;
     }
 
@@ -604,9 +874,9 @@
       height: 18px;
       border-radius: 50%;
       background: var(--accent);
-      border: 2px solid #06101d;
+      border: 2px solid var(--bg);
       cursor: pointer;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+      box-shadow: 0 0 0 3px var(--accent-glow);
       transition: transform 0.12s ease;
     }
 
@@ -619,9 +889,9 @@
       height: 18px;
       border-radius: 50%;
       background: var(--accent);
-      border: 2px solid #06101d;
+      border: 2px solid var(--bg);
       cursor: pointer;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+      box-shadow: 0 0 0 3px var(--accent-glow);
     }
 
     .slider-ticks {
@@ -681,8 +951,8 @@
     .metric-chip {
       font-size: 0.74rem;
       font-weight: 600;
-      color: #cbd5e1;
-      background: rgba(11, 17, 30, 0.75);
+      color: var(--text-body);
+      background: var(--surface-inset);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 3px 9px;
@@ -717,7 +987,7 @@
       height: 10px;
       border-radius: 999px;
       overflow: hidden;
-      background: rgba(11, 17, 30, 0.8);
+      background: var(--bar-track);
       border: 1px solid var(--border);
     }
 
@@ -727,7 +997,7 @@
     }
 
     .regime-seg.dim {
-      opacity: 0.34;
+      opacity: 0.30;
     }
 
     .regime-legend {
@@ -753,7 +1023,7 @@
       color: var(--text);
       font-weight: 700;
       border-color: var(--border);
-      background: rgba(11, 17, 30, 0.7);
+      background: var(--surface-inset);
     }
 
     .regime-dot {
@@ -763,47 +1033,103 @@
       display: inline-block;
     }
 
-    .textbook-grid {
+    .analysis-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
       gap: 12px;
     }
 
-    .textbook-card {
-      background: rgba(11, 17, 30, 0.65);
-      border: 1px solid rgba(37, 51, 77, 0.95);
+    .analysis-card {
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 14px;
+      padding: 13px 14px;
     }
 
-    .textbook-card-title {
-      font-size: 0.78rem;
+    .analysis-card-title {
+      font-size: 0.76rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #e2e8f0;
-      margin-bottom: 6px;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
-    .textbook-tag {
-      font-size: 0.68rem;
-      font-weight: 600;
+    .lens-tag {
+      font-size: 0.67rem;
+      font-weight: 700;
       text-transform: none;
-      letter-spacing: 0;
-      color: var(--muted);
-      background: rgba(148, 163, 184, 0.12);
-      padding: 2px 7px;
+      letter-spacing: 0.01em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 8px;
       border-radius: 999px;
+      white-space: nowrap;
     }
 
-    .textbook-card-body {
+    .analysis-card-body {
       font-size: 0.81rem;
-      color: #cbd5e1;
-      line-height: 1.55;
+      color: var(--text-body);
+      line-height: 1.56;
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .matrix-card {
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      opacity: 0.72;
+      transition: opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .matrix-card.active {
+      opacity: 1;
+      border-color: var(--accent);
+      border-width: 1.5px;
+      background: var(--row-highlight-bg);
+    }
+
+    .matrix-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .matrix-card-body {
+      font-size: 0.78rem;
+      color: var(--text-body);
+      line-height: 1.48;
+    }
+
+    .stale-tag {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--warn);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      vertical-align: middle;
     }
 
     .tables-grid {
@@ -832,13 +1158,13 @@
       border-collapse: collapse;
       font-size: 0.82rem;
       font-variant-numeric: tabular-nums;
-      min-width: 420px;
+      min-width: 440px;
     }
 
     th,
     td {
       padding: 9px 10px;
-      border-bottom: 1px solid rgba(37, 51, 77, 0.8);
+      border-bottom: 1px solid var(--border-subtle);
       text-align: right;
       white-space: nowrap;
     }
@@ -854,7 +1180,7 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
-      background: rgba(25, 36, 59, 0.55);
+      background: var(--table-head-bg);
     }
 
     tr:last-child td {
@@ -862,7 +1188,7 @@
     }
 
     tr.highlight-row td {
-      background: rgba(56, 189, 248, 0.09);
+      background: var(--row-highlight-bg);
       font-weight: 600;
     }
 
@@ -880,6 +1206,13 @@
 
     .val-accent {
       color: var(--accent);
+    }
+
+    .policy-note {
+      margin-top: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.5;
     }
 
     .seasonality-note {
@@ -929,7 +1262,7 @@
     }
 
     .calc-card {
-      background: rgba(11, 17, 30, 0.7);
+      background: var(--surface-inset);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px 14px;
@@ -951,7 +1284,7 @@
     .calc-card-sub {
       margin-top: 4px;
       font-size: 0.73rem;
-      color: #7c8da6;
+      color: var(--muted-subtle);
       line-height: 1.4;
     }
 
@@ -960,26 +1293,41 @@
       margin-bottom: 16px;
       padding: 12px 16px;
       border-radius: 10px;
-      background: rgba(251, 113, 133, 0.14);
-      border: 1px solid rgba(251, 113, 133, 0.35);
-      color: #fecdd3;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
       font-size: 0.88rem;
       word-break: break-word;
     }
 
     .footer-note {
-      margin-top: 8px;
+      margin-top: 6px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
       font-size: 0.78rem;
       color: var(--muted);
-      line-height: 1.55;
+      line-height: 1.6;
+    }
+
+    .footer-meta {
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: var(--muted-subtle);
+      font-variant-numeric: tabular-nums;
     }
 
     @media (max-width: 600px) {
       body {
         padding: 16px 12px 36px;
       }
+      .seg-divider {
+        margin: 22px 0 18px;
+      }
       .chart-wrap {
         height: 300px;
+      }
+      .policy-chart-wrap {
+        height: 270px;
       }
       .snapshot-chart-wrap {
         height: 250px;
@@ -989,6 +1337,9 @@
       }
       .meta-info {
         text-align: left;
+      }
+      .top-right {
+        justify-content: flex-start;
       }
       .section-nav {
         padding: 8px 10px;
@@ -1016,19 +1367,25 @@
         </a>
         <h1>Singapore CPI &amp; Inflation Monitor</h1>
       </div>
-      <div class="meta-info" id="metaInfo">Rendered: -- | Loading Singapore CPI data...</div>
+      <div class="top-right">
+        <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="Switch to Spring Pastel theme">🌙 Night Emerald</button>
+      </div>
     </div>
 
-    <p class="intro-note">
-      Tracks the official Singapore <strong>All-Items Consumer Price Index</strong> (base <strong>2024 = 100</strong>, monthly, <strong>non-seasonally adjusted</strong>). Headline <strong>YoY %</strong> is the primary inflation gauge; MoM, 3M, and 6M annualized rates carry calendar-month seasonality. Exact calendar-month matching is enforced with zero interpolation.
-    </p>
+    <div class="meta-row">
+      <p class="intro-note">
+        Tracks the official Singapore <strong>All-Items Consumer Price Index</strong> (base <strong>2024 = 100</strong>, monthly, <strong>non-seasonally adjusted</strong>). Headline <strong>YoY %</strong> is the primary inflation gauge; MoM, 3M, and 6M annualized rates carry calendar-month seasonality. Exact calendar-month matching is enforced with zero interpolation.
+      </p>
+      <div class="meta-info" id="metaInfo">Loading Singapore CPI data...</div>
+    </div>
 
     <nav class="section-nav" aria-label="Page sub-sections">
       <span class="section-nav-label">Jump to:</span>
       <a class="jump-link" href="#sec-signals">Signals &amp; Benchmarks</a>
       <a class="jump-link" href="#sec-metrics">Latest Key Metrics</a>
-      <a class="jump-link" href="#sec-history">Inflation History Chart</a>
-      <a class="jump-link" href="#sec-snapshot">Era Slider &amp; Diagnosis</a>
+      <a class="jump-link" href="#sec-history">Inflation History</a>
+      <a class="jump-link" href="#sec-policy">MAS / FX &amp; SGS (MD)</a>
+      <a class="jump-link" href="#sec-snapshot">Cycle Explorer</a>
       <a class="jump-link" href="#sec-summary">Decades, Annual &amp; Calculator</a>
     </nav>
 
@@ -1037,7 +1394,7 @@
     <section class="page-subsection" id="sec-signals" aria-label="Inflation Regime and Benchmark Signals">
       <div class="signals-grid">
         <div class="signal-card">
-          <div class="signal-title">Inflation Trend &amp; Momentum (YoY vs 3M Ann. NSA)</div>
+          <div class="signal-title">Inflation Momentum (NSA-Safe: 3M Δ in YoY %)</div>
           <div class="signal-headline" id="trendHeadline">--</div>
           <div class="signal-detail" id="trendDetail">Calculating inflation momentum from latest observations...</div>
         </div>
@@ -1059,6 +1416,12 @@
       </div>
     </section>
 
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
     <section class="page-subsection" id="sec-metrics" aria-label="Latest Singapore CPI Key Metrics">
       <div class="cards-grid" id="metricsCards"></div>
       <div class="return-top-wrap">
@@ -1071,6 +1434,12 @@
         </a>
       </div>
     </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <section class="page-subsection" id="sec-history" aria-label="Interactive Inflation History Chart">
       <div class="controls-row">
@@ -1113,11 +1482,112 @@
       </div>
     </section>
 
-    <section class="page-subsection" id="sec-snapshot" aria-label="Historical Inflation Era Slider and Textbook Diagnosis">
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <section class="page-subsection" id="sec-policy" aria-label="MAS Policy, S$NEER FX and SGS MD Bond Direction">
+      <div class="section-heading-row">
+        <h2 class="section-title">MAS Policy, S$NEER / FX &amp; T-Bill / SGS (MD) Context</h2>
+        <div class="chart-note">As-of monthly alignment using public policy, FX, SORA &amp; auction series</div>
+      </div>
+
+      <div class="signals-grid" style="margin-bottom: 14px;">
+        <div class="signal-card">
+          <div class="signal-title">MAS S$NEER &amp; FX Policy Posture</div>
+          <div class="signal-headline" id="masPolicyHeadline">--</div>
+          <div class="signal-detail" id="masPolicyDetail">Loading S$NEER and USD/SGD context...</div>
+        </div>
+
+        <div class="signal-card">
+          <div class="signal-title">Front-End T-Bill &amp; SORA Direction</div>
+          <div class="signal-headline" id="tbillDirHeadline">--</div>
+          <div class="signal-detail" id="tbillDirDetail">Loading 6M T-Bill auction and SORA benchmarks...</div>
+        </div>
+
+        <div class="signal-card">
+          <div class="signal-title">SGS (MD) Curve &amp; Duration Bias</div>
+          <div class="signal-headline" id="sgsDirHeadline">--</div>
+          <div class="signal-detail" id="sgsDirDetail">Loading SGS (MD) 2Y and 10Y benchmark yields...</div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="range-group" role="group" aria-label="Cross-market timeframe">
+          <button type="button" class="policy-range-btn" data-prange="5Y">5Y</button>
+          <button type="button" class="policy-range-btn active" data-prange="10Y">10Y</button>
+          <button type="button" class="policy-range-btn" data-prange="20Y">20Y</button>
+          <button type="button" class="policy-range-btn" data-prange="ALL">All</button>
+        </div>
+
+        <div class="mode-group" role="group" aria-label="Cross-market overlay view">
+          <button type="button" class="policy-mode-btn active" data-pmode="fx">CPI vs. S$NEER &amp; FX (%)</button>
+          <button type="button" class="policy-mode-btn" data-pmode="yields">CPI vs. T-Bill &amp; SGS (%)</button>
+          <button type="button" class="policy-mode-btn" data-pmode="real">Real SG Yields (%)</button>
+        </div>
+      </div>
+
       <div class="chart-panel">
         <div class="chart-header">
-          <h2 class="chart-title">Historical Inflation Era Slider &amp; Textbook Interpreter</h2>
-          <div class="chart-note">Drag the slider or pick a month to inspect the trailing 36-month YoY trajectory and macro regime</div>
+          <h3 class="chart-title" id="policyChartTitle">SG CPI YoY vs. S$NEER &amp; USD/SGD 12M Change (%)</h3>
+          <div class="chart-note" id="policyChartNote">Month-end as-of readings only · Missing intervals remain breaks</div>
+        </div>
+        <div class="policy-chart-wrap">
+          <canvas id="policyOverlayChart"></canvas>
+        </div>
+        <div class="policy-note" id="policyCaveat">
+          Policy lens caveat: MAS calibrates the S$NEER policy band (slope, width, and centre) primarily around <strong>MAS Core Inflation</strong> and medium-term growth/output-gap dynamics rather than headline All-Items CPI alone. Indicators below provide structural context, not policy forecasts.
+        </div>
+      </div>
+
+      <div class="table-panel">
+        <div class="chart-header">
+          <h3 class="chart-title">Singapore Rates, Real Carry &amp; FX Context Snapshot</h3>
+          <div class="chart-note">Real yield = Nominal − latest SG CPI YoY · Stale tags mark auctions &gt;365 days old</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Benchmark / Series</th>
+                <th>As-Of Date</th>
+                <th>Nominal / Pace</th>
+                <th>Real vs. SG YoY</th>
+                <th>vs. CPF-OA (2.50%)</th>
+                <th>12M Δ / Note</th>
+              </tr>
+            </thead>
+            <tbody id="policyTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="matrix-grid" id="transmissionMatrix" aria-label="CPI and S$NEER Transmission Matrix"></div>
+      </div>
+
+      <div class="return-top-wrap">
+        <a class="return-top-link" href="#top" aria-label="Return to top of page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+            <path d="M13 9l4-4 4 4" />
+          </svg>
+          Return to Top
+        </a>
+      </div>
+    </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <section class="page-subsection" id="sec-snapshot" aria-label="Historical Inflation Cycle Explorer and Macro Regime Assessment">
+      <div class="chart-panel">
+        <div class="chart-header">
+          <h2 class="chart-title">Historical Inflation Cycle Explorer &amp; Macro Regime Assessment</h2>
+          <div class="chart-note">Drag the slider or select a month to inspect the trailing 36-month YoY trajectory and policy regime</div>
         </div>
 
         <div class="curve-toolbar">
@@ -1132,13 +1602,13 @@
             <input type="month" id="snapMonthInput" class="curve-month-input" />
             <button type="button" class="tool-btn" id="prevSnapBtn" title="Previous month">◀ Prev</button>
             <button type="button" class="tool-btn" id="nextSnapBtn" title="Next month">Next ▶</button>
-            <button type="button" class="tool-btn" id="playSnapBtn" title="Animate across historical inflation eras">▶ Play</button>
+            <button type="button" class="tool-btn" id="playSnapBtn" title="Animate across historical inflation cycles (half-speed)">▶ Play</button>
             <button type="button" class="tool-btn" id="lockYAxisBtn" title="Lock vertical axis across full history (including 1974 peak)">Lock Y-Axis: Off</button>
           </div>
         </div>
 
         <div class="slider-box">
-          <input type="range" id="snapSlider" class="curve-slider" min="0" max="0" step="1" value="0" aria-label="Inflation era timeline slider" />
+          <input type="range" id="snapSlider" class="curve-slider" min="0" max="0" step="1" value="0" aria-label="Inflation cycle timeline slider" />
           <div class="slider-ticks">
             <span id="sliderMinLabel">--</span>
             <span id="sliderMidLabel">--</span>
@@ -1150,16 +1620,16 @@
           <canvas id="eraSnapshotChart"></canvas>
         </div>
 
-        <div class="interp-box" aria-label="Automated Inflation Regime Textbook Interpretation">
+        <div class="interp-box" aria-label="Automated Macro Regime Assessment">
           <div class="interp-header">
             <div class="interp-title-group">
-              <span class="interp-kicker">Inflation Regime Diagnosis</span>
+              <span class="interp-kicker">Historical Regime Assessment</span>
               <span class="interp-pattern-name" id="interpName">--</span>
               <span id="interpBadge"></span>
             </div>
             <div class="interp-metrics" id="interpChips"></div>
           </div>
-          <div class="interp-summary" id="interpSummary">Select a month on the timeline to inspect its inflation band and textbook asset implications.</div>
+          <div class="interp-summary" id="interpSummary">Select a month on the timeline to review its inflation regime, momentum drift, and cross-asset implications.</div>
 
           <div class="regime-bar-wrap">
             <div class="regime-bar-label">
@@ -1170,27 +1640,27 @@
             <div class="regime-legend" id="regimeLegend"></div>
           </div>
 
-          <div class="textbook-grid">
-            <div class="textbook-card">
-              <div class="textbook-card-title">
-                <span>1) Macro &amp; MAS Policy Context</span>
-                <span class="textbook-tag">Textbook View</span>
+          <div class="analysis-grid">
+            <div class="analysis-card">
+              <div class="analysis-card-title">
+                <span>1) Macro &amp; MAS Policy Transmission</span>
+                <span class="lens-tag">Policy Lens</span>
               </div>
-              <div class="textbook-card-body" id="tbMacro">--</div>
+              <div class="analysis-card-body" id="anMacro">--</div>
             </div>
-            <div class="textbook-card">
-              <div class="textbook-card-title">
-                <span>2) Cash, CPF &amp; Bonds</span>
-                <span class="textbook-tag">Textbook View</span>
+            <div class="analysis-card">
+              <div class="analysis-card-title">
+                <span>2) Cash, CPF &amp; Sovereign Fixed Income</span>
+                <span class="lens-tag">Rates &amp; Duration</span>
               </div>
-              <div class="textbook-card-body" id="tbBonds">--</div>
+              <div class="analysis-card-body" id="anBonds">--</div>
             </div>
-            <div class="textbook-card">
-              <div class="textbook-card-title">
-                <span>3) Equities &amp; Real Assets</span>
-                <span class="textbook-tag">Textbook View</span>
+            <div class="analysis-card">
+              <div class="analysis-card-title">
+                <span>3) Equities, S-REITs &amp; Real Assets</span>
+                <span class="lens-tag">Asset Allocation</span>
               </div>
-              <div class="textbook-card-body" id="tbEquities">--</div>
+              <div class="analysis-card-body" id="anEquities">--</div>
             </div>
           </div>
         </div>
@@ -1205,6 +1675,12 @@
         </a>
       </div>
     </section>
+
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <section class="page-subsection" id="sec-summary" aria-label="Decade Summary, Annual Table and Purchasing-Power Calculator">
       <div class="section-heading-row">
@@ -1331,14 +1807,23 @@
       </div>
     </section>
 
-    <div class="footer-note">
-      Source: Singapore Consumer Price Index — All Items (2024 = 100, read-only), with optional US CPI YoY peer overlay (seasonally adjusted, 1982–84 = 100). All lagged changes (MoM, 3M Ann., 6M Ann., YoY) use exact calendar-month matching without interpolation or forward-filling; true gaps remain blank. Note: Singapore CPI publishes non-seasonally adjusted readings and typically trails US CPI releases by about one month.
-    </div>
+    <footer class="footer-note">
+      <div>
+        Source: Singapore Consumer Price Index — All Items (2024 = 100, read-only), paired optionally with public US CPI (seasonally adjusted, 1982–84 = 100), MAS S$NEER index, USD/SGD exchange rate, MAS T-Bill / SGS (MD) auction yields, and compounded SORA benchmarks. All lagged rates use exact calendar-month matching without interpolation or forward-filling; genuine missing intervals remain blank. Singapore CPI publishes non-seasonally adjusted readings and typically trails US CPI releases by roughly one month.
+      </div>
+      <div class="footer-meta" id="footerRendered">Date Rendered: -- | Coverage: Loading...</div>
+    </footer>
   </main>
 
   <script>
+    const THEME_KEY = "pf_theme_v1";
     const SG_CPI_URL = "../data/history/sg_cpi.csv";
     const US_CPI_URL = "../data/history/us_cpi.csv";
+    const SNEER_URL = "../data/history/sneer.csv";
+    const FX_SGD_URL = "../data/history/fx_sgd_history.csv";
+    const SG_AUCTIONS_URL = "../data/history/sg_auction_yields.csv";
+    const SORA_URL = "../data/history/sora_history.csv";
+
     const CPF_OA_FLOOR = 2.50;
     const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -1348,104 +1833,201 @@
         label: "Deflation (<0%)",
         shortName: "DEFLATION",
         badgeClass: "deflation",
-        color: "#38bdf8",
+        colorToken: "--accent",
         test: (v) => v < 0,
-        title: "Deflationary / Falling Price Level",
+        title: "Disinflationary / Deflationary Contraction",
         macro:
-          "Headline consumer prices are below their year-ago level. In Singapore this often stems from sharp drops in energy/utilities, COE/accommodation adjustments, government rebates, or external demand slumps—creating risk of delayed consumption if sustained.",
+          "Headline prices are contracting year-on-year. In Singapore this typically reflects energy/utility resets, COE or accommodation base effects, targeted fiscal rebates, or external demand weakness—placing a lower floor under MAS's medium-term inflation outlook and opening room to flatten or reduce the S$NEER appreciation slope if Core CPI follows.",
         bonds:
-          "Real purchasing power of cash and fixed nominal yields improves meaningfully; CPF-OA (2.50%) and high-grade SGD bonds earn wide positive real spreads while short-end money-market rates typically trend lower during easing.",
+          "Real yields on SGD cash, T-Bills, and CPF-OA (2.50%) widen sharply as price levels fall. Sovereign duration (5Y–10Y SGS MD) historically performs well during demand-led disinflation, whereas front-end T-Bill and SORA reinvestment yields drift lower during easing cycles.",
         equities:
-          "Margins face top-line pricing pressure during demand-led deflation, though cost-relief disinflation can support consumer staples, REITs, and long-duration assets if monetary policy stays accommodative.",
+          "Aggregate revenue pricing power softens during demand-driven contractions. Defensives, regulated utilities, high-grade S-REITs, and long-duration cash-flow franchises generally outperform cyclicals as discount rates ease, provided credit spreads remain contained.",
       },
       {
         key: "low",
         label: "Low (0–2%)",
-        shortName: "LOW / SUBDUED",
+        shortName: "LOW / ANCHORED",
         badgeClass: "low",
-        color: "#34d399",
+        colorToken: "--pos",
         test: (v) => v >= 0 && v < 2,
-        title: "Low & Anchored Inflation Regime",
+        title: "Anchored Low-Inflation Equilibrium",
         macro:
-          "Price pressures sit comfortably below Singapore's 20-year average and CPF-OA floor. MAS typically favors a neutral or gentle appreciation bias on the S$NEER band to keep imported inflation contained without choking growth.",
+          "Price pressure is contained below Singapore's 20-year average and the CPF-OA floor. Absent sharp imported commodity spikes or tight domestic labor bottlenecks, MAS typically maintains a neutral-to-modest S$NEER appreciation stance to anchor expectations without over-tightening financial conditions.",
         bonds:
-          "Fixed-rate SGD deposits, T-Bills, and CPF-OA retain positive or near-positive real purchasing power with manageable inflation erosion, giving investors breathing room to balance duration and liquidity.",
+          "Idle SGD cash faces minimal erosion while CPF-OA (2.50%), T-Bills, and investment-grade SGS bonds retain solid positive real carry. When curve slope is positive, selective duration extension locks in real yield cushion against future front-end rate normalization.",
         equities:
-          "Historically constructive for equity valuations and S-REITs: predictable discount rates and stable input costs support steady earnings compounding and healthy real dividend yields.",
+          "Stable discount rates and contained input costs support steady earnings compounding and resilient real dividend spreads—historically a constructive backdrop for quality equities, income-oriented S-REITs, and sustainable dividend growers.",
       },
       {
         key: "moderate",
         label: "Moderate (2–3%)",
         shortName: "MODERATE",
         badgeClass: "moderate",
-        color: "#a78bfa",
+        colorToken: "--purple",
         test: (v) => v >= 2 && v < 3,
-        title: "Moderate Inflation Regime",
+        title: "Trend-Level Inflation Regime",
         macro:
-          "Headline inflation sits near historical full-cycle norms, reflecting steady domestic expansion, wage pass-through, or firmer housing/services components. Policy monitoring stays attentive to whether momentum is drifting higher or cooling.",
+          "Headline CPI sits near Singapore's multi-decade mean, usually driven by steady services/wage pass-through, firm accommodation components, or selective imported costs. MAS monitors sequential Core CPI momentum closely to judge whether the existing S$NEER slope suffices or warrants marginal adjustment.",
         bonds:
-          "Real returns on idle bank cash turn negative, while CPF-OA (2.50%) hovers around breakeven. Laddered T-Bills, SGS bonds, and higher-yielding cash funds help preserve real value over cash deposits.",
+          "Unremunerated bank deposits lose real value, while CPF-OA (2.50%) tracks near real breakeven. Laddering T-Bills, SORA-linked cash vehicles, and core 2Y–10Y SGS (MD) issues preserves purchasing power far more effectively than static deposits.",
         equities:
-          "Balanced nominal growth environment: companies with modest pricing power, banks with healthy net interest margins, and selective dividend payers generally outpace inflation over multi-year horizons.",
+          "Constructive nominal growth supports top-line expansion. Banks with disciplined deposit betas, fee-generating financials, and businesses possessing moderate pricing power typically absorb wage inflation better than capital-intensive, price-taking sectors.",
       },
       {
         key: "elevated",
         label: "Elevated (3–5%)",
         shortName: "ELEVATED",
         badgeClass: "elevated",
-        color: "#f59e0b",
+        colorToken: "--warn",
         test: (v) => v >= 3 && v < 5,
-        title: "Elevated Inflation Regime",
+        title: "Above-Trend / Sticky Inflation Regime",
         macro:
-          "Inflation is running meaningfully above typical Singapore comfort zones, often reflecting broad services/shelter stickiness or imported commodity shocks. MAS historically leans toward a steeper S$NEER appreciation slope to dampen imported costs.",
+          "Inflation is materially above Singapore's comfort band, signaling persistent domestic cost pass-through, tight labor capacity, or sustained imported price pressure. Historically this regime aligns with a steeper S$NEER appreciation slope—or upward re-centring—to dampen imported inflation through FX.",
         bonds:
-          "Negative real returns weigh on idle SGD cash and the 2.50% CPF-OA benchmark. Fixed-income investors face rising reinvestment or duration risk while nominal yields adjust higher to demand greater inflation compensation.",
+          "Negative real returns erode idle SGD liquidity and the 2.50% CPF-OA floor. Nominal front-end T-Bills and intermediate SGS yields typically reset higher to rebuild term/inflation premia, penalizing unhedged long-duration holdings until momentum decisively inflects lower.",
         equities:
-          "Valuation multiples on long-duration growth stocks face discount-rate headwinds; quality businesses with strong pricing power, financials, and inflation-linked cash flows tend to prove more resilient.",
+          "Higher discount rates compress valuation multiples on long-duration growth equities and leveraged real-estate trusts facing refinancing resets. Cash-generative value factors, financials, and companies with demonstrable contractual pricing power tend to defend margins better.",
       },
       {
         key: "high",
         label: "High (≥5%)",
         shortName: "HIGH INFLATION",
         badgeClass: "high",
-        color: "#fb7185",
+        colorToken: "--neg",
         test: (v) => v >= 5,
-        title: "High Inflation / Price-Shock Regime",
+        title: "Acute Price-Shock / High-Inflation Regime",
         macro:
-          "Severe price pressures comparable to major commodity shocks (1970s oil crises, 2008, or post-COVID 2022–2023). Tightening via stronger S$NEER policy and global central bank rate hikes typically dominates the macro backdrop.",
+          "Severe inflationary pressure comparable to the 1970s oil shocks, 2008 commodity surge, or 2022–2023 post-pandemic supply squeeze. Aggressive FX tightening via steeper S$NEER appreciation and synchronized global central bank rate hikes typically dominate policy actions.",
         bonds:
-          "Cash and CPF-OA suffer steep real purchasing-power erosion while long-duration fixed-rate bonds absorb capital losses during rate-hiking waves. Short-maturity floating/resetting instruments reduce duration drawdowns.",
+          "Cash and CPF-OA sustain rapid real purchasing-power erosion while fixed-rate long-duration SGS bonds absorb mark-to-market drawdowns during tightening waves. Short-tenor rolling instruments and floating-rate resets mitigate duration losses until disinflation confirms.",
         equities:
-          "Sharp macro volatility pressures leveraged entities and high-multiple equities. Historically, energy/commodities, defensive cash-flow generators, and disciplined pricing-power leaders hold up better until inflation peaks.",
+          "Elevated macro volatility weighs on high-multiple equities and interest-sensitive balance sheets. Energy/commodity producers, resilient consumer staples, pricing-power leaders, and net-cash balance sheets historically cushion drawdowns better than leveraged cyclicals.",
       },
     ];
 
+    // Primary CPI state
     let sgRows = [];
     let sgByDate = new Map();
+    let sgRowByDate = new Map();
     let yoyValidIndices = [];
+    let sgStats = {};
+    let decadeRecords = [];
+
+    // Optional cross-dataset state (strictly read-only, fail-soft)
     let usYoyByDate = new Map();
     let usLatestDate = null;
     let usLatestYoy = null;
     let peerAvailable = false;
     let showPeer = false;
 
+    let sneerData = { available: false, latestRaw: null, monthly: new Map() };
+    let fxData = { available: false, latestRaw: null, monthly: new Map() };
+    let auctionData = { available: false, rawRows: [], latestFileDate: null, latestByTenor: {}, monthlyAsOf: new Map() };
+    let soraData = { available: false, latestRaw: null, monthly: new Map() };
+
+    // UI state
     let activeRange = "10Y";
     let activeMode = "pace";
     let indexScale = "linear";
+    let activePolicyRange = "10Y";
+    let activePolicyMode = "fx";
     let selectedSnapPos = 0;
     let lockYAxis = false;
     let globalYoYMin = -5;
     let globalYoYMax = 36;
     let playTimer = null;
 
-    let sgStats = {};
-    let decadeRecords = [];
     let historyChart = null;
+    let policyChart = null;
     let snapshotChart = null;
     let decadeChart = null;
 
-    function formatStamp() {
-      return new Date().toLocaleString("en-SG", {
+    function getThemeTokens() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (name, fallback) => (s.getPropertyValue(name) || "").trim() || fallback;
+      return {
+        bg: get("--bg", "#0b111e"),
+        accent: get("--accent", "#38bdf8"),
+        pos: get("--pos", "#34d399"),
+        neg: get("--neg", "#fb7185"),
+        warn: get("--warn", "#f59e0b"),
+        purple: get("--purple", "#a78bfa"),
+        grid: get("--grid-color", "rgba(148, 163, 184, 0.11)"),
+        tick: get("--chart-tick", "#94a3b8"),
+        legend: get("--chart-legend", "#e2e8f0"),
+        baseline: get("--baseline-color", "rgba(148, 163, 184, 0.35)"),
+        peer: get("--peer-line", "#94a3b8"),
+        sneer: get("--series-sneer", "#34d399"),
+        fx: get("--series-fx", "#f59e0b"),
+        tbill: get("--series-tbill", "#34d399"),
+        sgs2: get("--series-sgs2", "#a78bfa"),
+        sgs10: get("--series-sgs10", "#fb7185"),
+        cpf: get("--series-cpf", "rgba(245, 158, 11, 0.78)"),
+        median: get("--series-median", "rgba(167, 139, 250, 0.70)"),
+        fill: get("--series-fill", "rgba(56, 189, 248, 0.10)"),
+        decadeMuted: get("--decade-bar-muted", "rgba(56, 189, 248, 0.38)"),
+        decadeBorderMuted: get("--decade-border-muted", "rgba(56, 189, 248, 0.72)"),
+        decadeBorderActive: get("--decade-border-active", "#7dd3fc"),
+      };
+    }
+
+    function normalizeThemeValue(raw) {
+      if (raw === "dark-emerald") return "night-emerald";
+      if (raw === "spring" || raw === "night-emerald") return raw;
+      return "night-emerald";
+    }
+
+    function updateThemeButton(theme) {
+      const btn = document.getElementById("themeToggle");
+      if (!btn) return;
+      const isSpring = theme === "spring";
+      btn.textContent = isSpring ? "☀️ Spring Pastel" : "🌙 Night Emerald";
+      btn.setAttribute("aria-pressed", isSpring ? "true" : "false");
+      btn.setAttribute("aria-label", isSpring ? "Switch to Night Emerald theme" : "Switch to Spring Pastel theme");
+    }
+
+    function applyTheme(theme, persist = true) {
+      const clean = normalizeThemeValue(theme);
+      document.documentElement.setAttribute("data-theme", clean);
+      updateThemeButton(clean);
+      if (persist) {
+        try {
+          localStorage.setItem(THEME_KEY, clean);
+        } catch (_) {}
+      }
+      if (sgRows.length && yoyValidIndices.length) {
+        renderHistoryChart();
+        renderPolicyChart();
+        renderSnapshot(selectedSnapPos);
+        const curYear = sgRows[yoyValidIndices[selectedSnapPos]].year;
+        renderDecadeSection(Math.floor(curYear / 10) * 10);
+      }
+    }
+
+    function initThemeControls() {
+      const current = normalizeThemeValue(document.documentElement.getAttribute("data-theme"));
+      updateThemeButton(current);
+
+      document.getElementById("themeToggle").addEventListener("click", () => {
+        const now = normalizeThemeValue(document.documentElement.getAttribute("data-theme"));
+        applyTheme(now === "spring" ? "night-emerald" : "spring", true);
+      });
+
+      window.addEventListener("storage", (e) => {
+        if (e.key !== THEME_KEY) return;
+        const normalized = normalizeThemeValue(e.newValue);
+        if (e.newValue === "dark-emerald") {
+          try {
+            localStorage.setItem(THEME_KEY, "night-emerald");
+          } catch (_) {}
+        }
+        applyTheme(normalized, false);
+      });
+    }
+
+    function formatSGTStamp() {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Singapore",
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
@@ -1453,7 +2035,11 @@
         minute: "2-digit",
         second: "2-digit",
         hour12: false,
-      });
+      }).formatToParts(new Date());
+      const map = {};
+      for (const p of parts) map[p.type] = p.value;
+      const hh = map.hour === "24" ? "00" : map.hour;
+      return `${map.year}-${map.month}-${map.day} ${hh}:${map.minute}:${map.second} SGT`;
     }
 
     function formatMonthLabel(dateStr) {
@@ -1501,6 +2087,19 @@
       return `${y}-${String(m).padStart(2, "0")}-01`;
     }
 
+    function lastDayOfMonth(dateKey) {
+      const [y, m] = dateKey.slice(0, 7).split("-").map(Number);
+      const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      return `${y}-${String(m).padStart(2, "0")}-${String(last).padStart(2, "0")}`;
+    }
+
+    function daysBetween(d1, d2) {
+      const t1 = Date.parse(`${d1}T00:00:00Z`);
+      const t2 = Date.parse(`${d2}T00:00:00Z`);
+      if (!Number.isFinite(t1) || !Number.isFinite(t2)) return NaN;
+      return Math.round((t2 - t1) / 86400000);
+    }
+
     function showError(msg) {
       const el = document.getElementById("errorBanner");
       el.style.display = "block";
@@ -1543,7 +2142,7 @@
 
     function normalizeDateKey(raw) {
       if (!raw) return null;
-      let s = String(raw).replace(/^"|"$/g, "").replace(/\bSept\b/i, "Sep").trim();
+      const s = String(raw).replace(/^"|"$/g, "").replace(/\bSept\b/i, "Sep").trim();
       const iso = s.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/);
       if (iso) {
         const y = Number(iso[1]);
@@ -1559,27 +2158,51 @@
       return null;
     }
 
-    function parseCPISeries(text, valueCandidates) {
+    function normalizeFullDate(raw) {
+      if (!raw) return null;
+      const s = String(raw).replace(/^"|"$/g, "").replace(/\bSept\b/i, "Sep").trim();
+      const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (iso) {
+        return `${iso[1]}-${String(Number(iso[2])).padStart(2, "0")}-${String(Number(iso[3])).padStart(2, "0")}`;
+      }
+      const parsed = new Date(s);
+      if (!Number.isNaN(parsed.getTime())) {
+        return `${parsed.getUTCFullYear()}-${String(parsed.getUTCMonth() + 1).padStart(2, "0")}-${String(parsed.getUTCDate()).padStart(2, "0")}`;
+      }
+      return null;
+    }
+
+    function parseTableCSV(text) {
       const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      if (lines.length < 2) return [];
+      if (lines.length < 2) return { headers: [], rows: [] };
       const headers = splitCSVLine(lines[0]).map((h) => h.replace(/^"|"$/g, "").trim());
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        rows.push(splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim()));
+      }
+      return { headers, rows };
+    }
+
+    function findHeaderIdx(headers, candidates) {
       const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const normed = headers.map(norm);
+      for (const cand of candidates) {
+        const idx = normed.indexOf(cand);
+        if (idx !== -1) return idx;
+      }
+      return -1;
+    }
 
-      const findCol = (cands) => {
-        for (let i = 0; i < headers.length; i++) {
-          if (cands.includes(norm(headers[i]))) return i;
-        }
-        return -1;
-      };
-
-      let dateIdx = findCol(["date", "observationdate", "month", "period"]);
+    function parseCPISeries(text, valueCandidates) {
+      const { headers, rows } = parseTableCSV(text);
+      if (!headers.length) return [];
+      let dateIdx = findHeaderIdx(headers, ["date", "observationdate", "month", "period"]);
       if (dateIdx === -1) dateIdx = 0;
-      let valIdx = findCol(valueCandidates);
+      let valIdx = findHeaderIdx(headers, valueCandidates);
       if (valIdx === -1 && headers.length >= 2) valIdx = dateIdx === 0 ? 1 : 0;
 
       const byKey = new Map();
-      for (let i = 1; i < lines.length; i++) {
-        const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, "").trim());
+      for (const cols of rows) {
         if (!cols.length || cols.every((c) => c === "")) continue;
         const dtKey = normalizeDateKey(cols[dateIdx]);
         if (!dtKey) continue;
@@ -1588,18 +2211,170 @@
           byKey.set(dtKey, val);
         }
       }
-
-      const rows = Array.from(byKey.entries())
+      return Array.from(byKey.entries())
         .map(([date, value]) => ({ date, value }))
         .sort((a, b) => a.date.localeCompare(b.date));
-      return rows;
+    }
+
+    function parseMonthlyLatestSeries(text, dateCandidates, valCandidates) {
+      const { headers, rows } = parseTableCSV(text);
+      if (!headers.length) return { available: false, latestRaw: null, monthly: new Map() };
+      const dateIdx = findHeaderIdx(headers, dateCandidates);
+      const valIdx = findHeaderIdx(headers, valCandidates);
+      if (dateIdx === -1 || valIdx === -1) {
+        return { available: false, latestRaw: null, monthly: new Map() };
+      }
+
+      const raw = [];
+      for (const cols of rows) {
+        const d = normalizeFullDate(cols[dateIdx]);
+        const v = toNum(cols[valIdx]);
+        if (d && v !== null && v > 0) raw.push({ date: d, value: v });
+      }
+      raw.sort((a, b) => a.date.localeCompare(b.date));
+      if (!raw.length) return { available: false, latestRaw: null, monthly: new Map() };
+
+      const monthly = new Map();
+      for (const r of raw) {
+        const mk = `${r.date.slice(0, 7)}-01`;
+        const prev = monthly.get(mk);
+        if (!prev || r.date >= prev.obsDate) {
+          monthly.set(mk, { obsDate: r.date, value: r.value, yoy: null, ann6m: null });
+        }
+      }
+
+      // Exact calendar-month YoY and 6M annualized slope
+      for (const [mk, rec] of monthly.entries()) {
+        const p12 = monthly.get(shiftMonthKey(mk, -12));
+        const p6 = monthly.get(shiftMonthKey(mk, -6));
+        if (p12 && p12.value > 0) rec.yoy = (rec.value / p12.value - 1) * 100;
+        if (p6 && p6.value > 0) rec.ann6m = (Math.pow(rec.value / p6.value, 2) - 1) * 100;
+      }
+
+      const latest = raw[raw.length - 1];
+      const latestMk = `${latest.date.slice(0, 7)}-01`;
+      const latestMonthRec = monthly.get(latestMk);
+      const latestPrev12 = monthly.get(shiftMonthKey(latestMk, -12));
+      const latestPrev6 = monthly.get(shiftMonthKey(latestMk, -6));
+      return {
+        available: true,
+        latestRaw: {
+          date: latest.date,
+          value: latest.value,
+          yoy: latestMonthRec ? latestMonthRec.yoy : null,
+          ann6m: latestMonthRec ? latestMonthRec.ann6m : null,
+          yoyDate: latestPrev12 ? latestPrev12.obsDate : null,
+          ann6Date: latestPrev6 ? latestPrev6.obsDate : null,
+        },
+        monthly,
+      };
+    }
+
+    function parseAuctionYields(text) {
+      const { headers, rows } = parseTableCSV(text);
+      if (!headers.length) {
+        return { available: false, rawRows: [], latestFileDate: null, latestByTenor: {}, monthlyAsOf: new Map() };
+      }
+      const dateIdx = findHeaderIdx(headers, ["date", "auctiondate"]);
+      const tenors = ["TBILL_6M", "TBILL_1Y", "SGS_2Y", "SGS_5Y", "SGS_7Y", "SGS_10Y", "SGS_15Y", "SGS_20Y", "SGS_30Y"];
+      const tIdx = {};
+      for (const t of tenors) {
+        tIdx[t] = findHeaderIdx(headers, [t.toLowerCase().replace(/_/g, "")]);
+      }
+      if (dateIdx === -1) {
+        return { available: false, rawRows: [], latestFileDate: null, latestByTenor: {}, monthlyAsOf: new Map() };
+      }
+
+      const rawRows = [];
+      for (const cols of rows) {
+        const d = normalizeFullDate(cols[dateIdx]);
+        if (!d) continue;
+        const obj = { date: d };
+        let hasAny = false;
+        for (const t of tenors) {
+          const v = tIdx[t] >= 0 ? toNum(cols[tIdx[t]]) : null;
+          obj[t] = v;
+          if (v !== null) hasAny = true;
+        }
+        if (hasAny) rawRows.push(obj);
+      }
+      rawRows.sort((a, b) => a.date.localeCompare(b.date));
+      if (!rawRows.length) {
+        return { available: false, rawRows: [], latestFileDate: null, latestByTenor: {}, monthlyAsOf: new Map() };
+      }
+
+      const latestFileDate = rawRows[rawRows.length - 1].date;
+      const latestByTenor = {};
+      for (const t of tenors) {
+        let cur = null;
+        let prev = null;
+        let prev12 = null;
+        for (let i = rawRows.length - 1; i >= 0; i--) {
+          if (Number.isFinite(rawRows[i][t])) {
+            if (!cur) cur = { date: rawRows[i].date, value: rawRows[i][t] };
+            else if (!prev) prev = { date: rawRows[i].date, value: rawRows[i][t] };
+            if (!prev12 && cur && daysBetween(rawRows[i].date, cur.date) >= 300) {
+              prev12 = { date: rawRows[i].date, value: rawRows[i][t] };
+            }
+          }
+        }
+        if (cur) {
+          latestByTenor[t] = {
+            date: cur.date,
+            value: cur.value,
+            prevDate: prev ? prev.date : null,
+            prevValue: prev ? prev.value : null,
+            prev12Value: prev12 ? prev12.value : null,
+            prev12Date: prev12 ? prev12.date : null,
+            ageDays: daysBetween(cur.date, latestFileDate),
+          };
+        }
+      }
+
+      return { available: true, rawRows, latestFileDate, latestByTenor, monthlyAsOf: new Map() };
+    }
+
+    function buildAuctionMonthlyAsOf() {
+      if (!auctionData.available || !sgRows.length) return;
+      const tracked = [
+        { key: "TBILL_6M", maxAge: 180 },
+        { key: "SGS_2Y", maxAge: 420 },
+        { key: "SGS_10Y", maxAge: 420 },
+      ];
+      const latestKnown = {};
+      let ptr = 0;
+      const raw = auctionData.rawRows;
+      const monthlyAsOf = new Map();
+
+      for (const sg of sgRows) {
+        const me = lastDayOfMonth(sg.date);
+        while (ptr < raw.length && raw[ptr].date <= me) {
+          for (const tk of tracked) {
+            if (Number.isFinite(raw[ptr][tk.key])) {
+              latestKnown[tk.key] = { date: raw[ptr].date, value: raw[ptr][tk.key] };
+            }
+          }
+          ptr++;
+        }
+        const snap = {};
+        for (const tk of tracked) {
+          const k = latestKnown[tk.key];
+          if (k && daysBetween(k.date, me) <= tk.maxAge) {
+            snap[tk.key] = k.value;
+          } else {
+            snap[tk.key] = null;
+          }
+        }
+        monthlyAsOf.set(sg.date, snap);
+      }
+      auctionData.monthlyAsOf = monthlyAsOf;
     }
 
     function enrichWithExactLags(rows) {
       const lookup = new Map();
       for (const r of rows) lookup.set(r.date, r.value);
 
-      return rows.map((r) => {
+      const enriched = rows.map((r) => {
         const v1 = lookup.get(shiftMonthKey(r.date, -1));
         const v3 = lookup.get(shiftMonthKey(r.date, -3));
         const v6 = lookup.get(shiftMonthKey(r.date, -6));
@@ -1619,8 +2394,21 @@
           ann3m,
           ann6m,
           yoy,
+          yoyDelta3m: null,
         };
       });
+
+      const yoyMap = new Map();
+      for (const r of enriched) {
+        if (Number.isFinite(r.yoy)) yoyMap.set(r.date, r.yoy);
+      }
+      for (const r of enriched) {
+        const p3 = yoyMap.get(shiftMonthKey(r.date, -3));
+        if (Number.isFinite(r.yoy) && Number.isFinite(p3)) {
+          r.yoyDelta3m = r.yoy - p3;
+        }
+      }
+      return enriched;
     }
 
     function meanOf(arr) {
@@ -1686,7 +2474,6 @@
         if (Number.isFinite(sgRows[i].yoy)) yoyValidIndices.push(i);
       }
 
-      // Compute decade records
       const decadeMap = new Map();
       for (const r of yoyRows) {
         const dStart = Math.floor(r.year / 10) * 10;
@@ -1754,8 +2541,6 @@
       const mult = last.value / startRow.value;
       const cumPct = (mult - 1) * 100;
       const cagrPct = (Math.pow(mult, 1 / yrsElapsed) - 1) * 100;
-      const equivCost = amount * mult;
-      const retained = amount / mult;
       return {
         startDate: startRow.date,
         endDate: last.date,
@@ -1764,8 +2549,8 @@
         mult,
         cumPct,
         cagrPct,
-        equivCost,
-        retained,
+        equivCost: amount * mult,
+        retained: amount / mult,
         yrsElapsed,
       };
     }
@@ -1781,8 +2566,10 @@
         trendDet.textContent = "Insufficient observations to compute YoY inflation.";
       } else {
         const yoy = yoyM.latest.value;
+        const d3 = yoyM.latest.row.yoyDelta3m;
         const ann3 = ann3M.latest ? ann3M.latest.value : null;
         const yoyDiffBp = yoyM.prev ? (yoy - yoyM.prev.value) * 100 : null;
+
         let label = "Stable / Range-Bound";
         let badgeCls = "neutral";
         let badgeTxt = "STABLE";
@@ -1791,24 +2578,27 @@
           label = "Deflationary Reading";
           badgeCls = "deflation";
           badgeTxt = "DEFLATION";
-        } else if (Number.isFinite(ann3) && ann3 - yoy >= 0.4) {
-          label = "Short-Term Re-acceleration";
+        } else if (Number.isFinite(d3) && d3 >= 0.30) {
+          label = "Upside Momentum Building";
           badgeCls = "elevated";
-          badgeTxt = "HEATING";
-        } else if (Number.isFinite(ann3) && yoy - ann3 >= 0.4) {
-          label = "Moderating / Cooling Pace";
+          badgeTxt = "RE-ACCELERATING";
+        } else if (Number.isFinite(d3) && d3 <= -0.30) {
+          label = "Disinflationary Trend";
           badgeCls = "low";
           badgeTxt = "COOLING";
         }
 
         trendHead.innerHTML = `${label} <span class="badge ${badgeCls}">${badgeTxt}</span>`;
         const bpStr = Number.isFinite(yoyDiffBp)
-          ? `${formatSigned(yoyDiffBp, 0, " bp")} vs ${formatMonthLabel(yoyM.prev.row.date)}`
+          ? `${formatSigned(yoyDiffBp, 0, " bp")} MoM vs ${formatMonthLabel(yoyM.prev.row.date)}`
           : "prior month unavailable";
+        const d3Str = Number.isFinite(d3)
+          ? `${formatSigned(d3, 2, " pp")} vs 3M ago`
+          : "--";
         const a3Str = Number.isFinite(ann3) ? `${formatSigned(ann3, 2, "%")} (NSA)` : "--";
         trendDet.textContent =
           `Latest YoY (${formatMonthLabel(yoyM.latest.row.date)}): ${formatSigned(yoy, 2, "%")} (${bpStr}) · ` +
-          `3M Annualized: ${a3Str}. Note: Singapore 3M annualized figures are non-seasonally adjusted; confirm trend with YoY %.`;
+          `3M Δ YoY: ${d3Str} (primary NSA-safe gauge). Secondary 3M Ann.: ${a3Str}.`;
       }
 
       const bandHead = document.getElementById("bandHeadline");
@@ -1825,8 +2615,8 @@
       const realCpf = CPF_OA_FLOOR - yoy;
       bandHead.innerHTML = `${reg ? reg.title : "--"} <span class="badge ${reg ? reg.badgeClass : "neutral"}">${reg ? reg.shortName : "--"}</span>`;
       const cpfText = `CPF-OA (2.50%) real spread: ${formatSigned(realCpf, 2, " pp")}`;
-      const avg10Text = Number.isFinite(sgStats.mean10Y) ? `10Y avg: ${sgStats.mean10Y.toFixed(2)}%` : "10Y avg: --";
-      const avg20Text = Number.isFinite(sgStats.mean20Y) ? `20Y avg: ${sgStats.mean20Y.toFixed(2)}%` : "20Y avg: --";
+      const avg10Text = Number.isFinite(sgStats.mean10Y) ? `10Y mean: ${sgStats.mean10Y.toFixed(2)}%` : "10Y mean: --";
+      const avg20Text = Number.isFinite(sgStats.mean20Y) ? `20Y mean: ${sgStats.mean20Y.toFixed(2)}%` : "20Y mean: --";
       const medText = Number.isFinite(sgStats.median) ? `All-time median: ${sgStats.median.toFixed(2)}%` : "Median: --";
       bandDet.textContent = `${cpfText} · ${avg10Text} · ${avg20Text} · ${medText}.`;
     }
@@ -1842,8 +2632,6 @@
       const pp5 = computePurchasingPower(100, 5);
 
       const cards = [];
-
-      // 1. Index Level
       const idxDiff = prevRow ? last.value - prevRow.value : null;
       cards.push(`
         <div class="stat-card">
@@ -1851,14 +2639,13 @@
           <div class="stat-main">
             <div class="stat-value">${last.value.toFixed(3)}</div>
             <div class="stat-delta ${Number.isFinite(idxDiff) ? (idxDiff > 0 ? "warn" : idxDiff < 0 ? "pos" : "") : ""}">
-              ${Number.isFinite(idxDiff) ? `${formatSigned(idxDiff, 3, " pts")}` : "--"}
+              ${Number.isFinite(idxDiff) ? formatSigned(idxDiff, 3, " pts") : "--"}
             </div>
           </div>
           <div class="stat-sub">${formatMonthLabel(last.date)}${prevRow ? ` vs ${formatMonthLabel(prevRow.date)} (${prevRow.value.toFixed(3)})` : ""}</div>
         </div>
       `);
 
-      // 2. Headline YoY %
       const yoyBp = yoyM.latest && yoyM.prev ? (yoyM.latest.value - yoyM.prev.value) * 100 : null;
       cards.push(`
         <div class="stat-card">
@@ -1866,14 +2653,27 @@
           <div class="stat-main">
             <div class="stat-value">${yoyM.latest ? formatSigned(yoyM.latest.value, 2, "%") : "--"}</div>
             <div class="stat-delta ${Number.isFinite(yoyBp) ? (yoyBp > 0 ? "neg" : yoyBp < 0 ? "pos" : "") : ""}">
-              ${Number.isFinite(yoyBp) ? `${formatSigned(yoyBp, 0, " bp")}` : "--"}
+              ${Number.isFinite(yoyBp) ? formatSigned(yoyBp, 0, " bp") : "--"}
             </div>
           </div>
           <div class="stat-sub">${yoyM.latest && yoyM.prev ? `${formatMonthLabel(yoyM.latest.row.date)} vs ${formatMonthLabel(yoyM.prev.row.date)} (${yoyM.prev.value.toFixed(2)}%)` : "Primary gauge"}</div>
         </div>
       `);
 
-      // 3. MoM % (NSA)
+      const d3Val = yoyM.latest ? yoyM.latest.row.yoyDelta3m : null;
+      cards.push(`
+        <div class="stat-card">
+          <div class="stat-label"><span>3M Δ in YoY %</span></div>
+          <div class="stat-main">
+            <div class="stat-value">${Number.isFinite(d3Val) ? formatSigned(d3Val, 2, " pp") : "--"}</div>
+            <div class="stat-delta ${Number.isFinite(d3Val) ? (d3Val >= 0.3 ? "neg" : d3Val <= -0.3 ? "pos" : "") : ""}">
+              ${Number.isFinite(d3Val) ? (d3Val >= 0.3 ? "Firming" : d3Val <= -0.3 ? "Cooling" : "Steady") : "--"}
+            </div>
+          </div>
+          <div class="stat-sub">${yoyM.latest ? `NSA-safe momentum (${formatMonthLabel(shiftMonthKey(yoyM.latest.row.date, -3))} → ${formatMonthLabel(yoyM.latest.row.date)})` : "--"}</div>
+        </div>
+      `);
+
       const momBp = momM.latest && momM.prev ? (momM.latest.value - momM.prev.value) * 100 : null;
       cards.push(`
         <div class="stat-card">
@@ -1881,29 +2681,13 @@
           <div class="stat-main">
             <div class="stat-value">${momM.latest ? formatSigned(momM.latest.value, 2, "%") : "--"}</div>
             <div class="stat-delta ${Number.isFinite(momBp) ? (momBp > 0 ? "neg" : momBp < 0 ? "pos" : "") : ""}">
-              ${Number.isFinite(momBp) ? `${formatSigned(momBp, 0, " bp")}` : "--"}
+              ${Number.isFinite(momBp) ? formatSigned(momBp, 0, " bp") : "--"}
             </div>
           </div>
           <div class="stat-sub">${momM.latest && momM.prev ? `Prior (${formatMonthLabel(momM.prev.row.date)}): ${formatSigned(momM.prev.value, 2, "%")}` : "Non-seasonally adjusted"}</div>
         </div>
       `);
 
-      // 4. 3M Annualized (NSA)
-      const a3Bp = a3M.latest && a3M.prev ? (a3M.latest.value - a3M.prev.value) * 100 : null;
-      cards.push(`
-        <div class="stat-card">
-          <div class="stat-label"><span>3M Annualized</span><span class="nsa-tag">NSA</span></div>
-          <div class="stat-main">
-            <div class="stat-value">${a3M.latest ? formatSigned(a3M.latest.value, 2, "%") : "--"}</div>
-            <div class="stat-delta ${Number.isFinite(a3Bp) ? (a3Bp > 0 ? "neg" : a3Bp < 0 ? "pos" : "") : ""}">
-              ${Number.isFinite(a3Bp) ? `${formatSigned(a3Bp, 0, " bp")}` : "--"}
-            </div>
-          </div>
-          <div class="stat-sub">${a3M.latest && a3M.prev ? `Prior (${formatMonthLabel(a3M.prev.row.date)}): ${formatSigned(a3M.prev.value, 2, "%")}` : "Seasonal effects apply"}</div>
-        </div>
-      `);
-
-      // 5. 6M Annualized (NSA)
       const a6Bp = a6M.latest && a6M.prev ? (a6M.latest.value - a6M.prev.value) * 100 : null;
       cards.push(`
         <div class="stat-card">
@@ -1911,14 +2695,13 @@
           <div class="stat-main">
             <div class="stat-value">${a6M.latest ? formatSigned(a6M.latest.value, 2, "%") : "--"}</div>
             <div class="stat-delta ${Number.isFinite(a6Bp) ? (a6Bp > 0 ? "neg" : a6Bp < 0 ? "pos" : "") : ""}">
-              ${Number.isFinite(a6Bp) ? `${formatSigned(a6Bp, 0, " bp")}` : "--"}
+              ${Number.isFinite(a6Bp) ? formatSigned(a6Bp, 0, " bp") : "--"}
             </div>
           </div>
-          <div class="stat-sub">${a6M.latest && a6M.prev ? `Prior (${formatMonthLabel(a6M.prev.row.date)}): ${formatSigned(a6M.prev.value, 2, "%")}` : "Seasonal effects apply"}</div>
+          <div class="stat-sub">${a3M.latest ? `3M Ann. (NSA): ${formatSigned(a3M.latest.value, 2, "%")}` : "Seasonal effects apply"}</div>
         </div>
       `);
 
-      // 6. 10Y Purchasing Power Retained
       cards.push(`
         <div class="stat-card">
           <div class="stat-label"><span>10Y Power of S$100</span></div>
@@ -1949,7 +2732,7 @@
       const out = [];
       for (let ser = startSerial; ser <= endSerial; ser++) {
         const dt = serialToDateKey(ser);
-        const found = sgRows.find((r) => r.date === dt) || null;
+        const found = sgRowByDate.get(dt) || null;
         out.push({
           date: dt,
           value: found ? found.value : null,
@@ -1971,7 +2754,6 @@
         return;
       }
 
-      // Latest overlapping month where both SG and US YoY are valid
       let jointDate = null;
       for (let i = sgRows.length - 1; i >= 0; i--) {
         const r = sgRows[i];
@@ -1988,7 +2770,7 @@
         return;
       }
 
-      const sgJointRow = sgRows.find((r) => r.date === jointDate);
+      const sgJointRow = sgRowByDate.get(jointDate);
       const usJoint = usYoyByDate.get(jointDate);
       const diff = sgJointRow.yoy - usJoint;
       const lagNote = usLatestDate && usLatestDate > sgLatest.row.date
@@ -1998,7 +2780,7 @@
       strip.classList.add("visible");
       strip.textContent =
         `Peer Overlay (Exact-Calendar Match) — Last joint month ${formatMonthLabel(jointDate)}: SG YoY ${formatSigned(sgJointRow.yoy, 2, "%")} vs US YoY ${formatSigned(usJoint, 2, "%")} ` +
-        `(SG − US spread: ${formatSigned(diff, 2, " pp")}). ${lagNote} Note: Missing US calendar months remain visible breaks.`;
+        `(SG − US spread: ${formatSigned(diff, 2, " pp")}). ${lagNote} True missing calendar months remain visible breaks.`;
     }
 
     function renderHistoryChart() {
@@ -2006,7 +2788,7 @@
         showError("Charting library failed to load.");
         return;
       }
-
+      const tk = getThemeTokens();
       const rows = buildContinuousSeriesForRange(activeRange);
       const labels = rows.map((r) => formatShortYM(r.date));
       const titleEl = document.getElementById("mainChartTitle");
@@ -2017,14 +2799,14 @@
 
       if (activeMode === "pace") {
         titleEl.textContent = "Singapore Inflation Pace — YoY & Annualized Momentum (%)";
-        noteEl.textContent = "Click legend items to toggle series (incl. 3M Ann. NSA) · True missing values remain gaps";
+        noteEl.textContent = "Click legend items to toggle series (3M Ann. NSA hidden by default) · True gaps stay blank";
 
         datasets = [
           {
             label: "SG YoY %",
             data: rows.map((r) => r.yoy),
-            borderColor: "#38bdf8",
-            backgroundColor: "rgba(56, 189, 248, 0.08)",
+            borderColor: tk.accent,
+            backgroundColor: tk.fill,
             borderWidth: 2.5,
             pointRadius: activeRange === "1Y" || activeRange === "2Y" ? 3 : 0,
             pointHoverRadius: 5,
@@ -2035,8 +2817,8 @@
           {
             label: "SG 6M Ann. % (NSA)",
             data: rows.map((r) => r.ann6m),
-            borderColor: "#34d399",
-            backgroundColor: "#34d399",
+            borderColor: tk.pos,
+            backgroundColor: tk.pos,
             borderWidth: 1.5,
             pointRadius: 0,
             pointHoverRadius: 4,
@@ -2047,15 +2829,15 @@
           {
             label: "SG 3M Ann. % (NSA)",
             data: rows.map((r) => r.ann3m),
-            borderColor: "#a78bfa",
-            backgroundColor: "#a78bfa",
+            borderColor: tk.purple,
+            backgroundColor: tk.purple,
             borderWidth: 1.35,
             pointRadius: 0,
             pointHoverRadius: 4,
             tension: 0.15,
             fill: false,
             spanGaps: false,
-            hidden: activeRange !== "1Y" && activeRange !== "2Y",
+            hidden: true,
           },
         ];
 
@@ -2063,8 +2845,8 @@
           datasets.push({
             label: "US CPI YoY % (Peer, SA)",
             data: rows.map((r) => r.usYoy),
-            borderColor: "#94a3b8",
-            backgroundColor: "#94a3b8",
+            borderColor: tk.peer,
+            backgroundColor: tk.peer,
             borderDash: [5, 5],
             borderWidth: 1.8,
             pointRadius: 0,
@@ -2075,36 +2857,37 @@
           });
         }
 
-        datasets.push({
-          label: "CPF-OA Floor (2.50%)",
-          data: rows.map(() => CPF_OA_FLOOR),
-          borderColor: "rgba(245, 158, 11, 0.72)",
-          backgroundColor: "transparent",
-          borderDash: [4, 4],
-          borderWidth: 1.3,
-          pointRadius: 0,
-          pointHoverRadius: 0,
-          fill: false,
-        });
-
-        datasets.push({
-          label: "0% Baseline",
-          data: rows.map(() => 0),
-          borderColor: "rgba(148, 163, 184, 0.35)",
-          backgroundColor: "transparent",
-          borderWidth: 1,
-          pointRadius: 0,
-          pointHoverRadius: 0,
-          fill: false,
-        });
+        datasets.push(
+          {
+            label: "CPF-OA Floor (2.50%)",
+            data: rows.map(() => CPF_OA_FLOOR),
+            borderColor: tk.cpf,
+            backgroundColor: "transparent",
+            borderDash: [4, 4],
+            borderWidth: 1.3,
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            fill: false,
+          },
+          {
+            label: "0% Baseline",
+            data: rows.map(() => 0),
+            borderColor: tk.baseline,
+            backgroundColor: "transparent",
+            borderWidth: 1,
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            fill: false,
+          }
+        );
 
         yConfig = {
           type: "linear",
           ticks: {
-            color: "#94a3b8",
+            color: tk.tick,
             callback: (v) => `${Number(v).toFixed(1)}%`,
           },
-          grid: { color: "rgba(148, 163, 184, 0.1)" },
+          grid: { color: tk.grid },
         };
       } else {
         titleEl.textContent = `Singapore All-Items CPI Index Level (2024 = 100, ${indexScale === "logarithmic" ? "Log Scale" : "Linear Scale"})`;
@@ -2114,8 +2897,8 @@
           {
             label: "SG CPI Index (2024=100)",
             data: rows.map((r) => r.value),
-            borderColor: "#38bdf8",
-            backgroundColor: "rgba(56, 189, 248, 0.12)",
+            borderColor: tk.accent,
+            backgroundColor: tk.fill,
             borderWidth: 2.3,
             pointRadius: activeRange === "1Y" ? 3 : 0,
             pointHoverRadius: 5,
@@ -2128,10 +2911,10 @@
         yConfig = {
           type: indexScale,
           ticks: {
-            color: "#94a3b8",
+            color: tk.tick,
             callback: (v) => Number(v).toFixed(1),
           },
-          grid: { color: "rgba(148, 163, 184, 0.1)" },
+          grid: { color: tk.grid },
         };
       }
 
@@ -2150,7 +2933,7 @@
           interaction: { mode: "index", intersect: false },
           plugins: {
             legend: {
-              labels: { color: "#e2e8f0", usePointStyle: true, boxWidth: 10 },
+              labels: { color: tk.legend, usePointStyle: true, boxWidth: 10 },
             },
             tooltip: {
               callbacks: {
@@ -2172,8 +2955,8 @@
           },
           scales: {
             x: {
-              ticks: { color: "#94a3b8", maxTicksLimit: 11 },
-              grid: { color: "rgba(148, 163, 184, 0.1)" },
+              ticks: { color: tk.tick, maxTicksLimit: 11 },
+              grid: { color: tk.grid },
             },
             y: yConfig,
           },
@@ -2183,13 +2966,496 @@
       updatePeerStrip();
     }
 
+    function renderPolicySection() {
+      const yoyM = getLatestValidMetric("yoy");
+      const latestYoy = yoyM.latest ? yoyM.latest.value : null;
+      const latestD3 = yoyM.latest ? yoyM.latest.row.yoyDelta3m : null;
+
+      // 1) MAS S$NEER Policy Posture card
+      const masHead = document.getElementById("masPolicyHeadline");
+      const masDet = document.getElementById("masPolicyDetail");
+      const snLatest = sneerData.available ? sneerData.latestRaw : null;
+      const fxLatest = fxData.available ? fxData.latestRaw : null;
+
+      const cpiElevated = Number.isFinite(latestYoy) && (latestYoy >= 2.5 || (latestYoy >= 2.0 && Number.isFinite(latestD3) && latestD3 >= 0.30));
+      const sneerYoY = snLatest ? snLatest.yoy : null;
+      const sneerAnn6 = snLatest ? snLatest.ann6m : null;
+      const sneerFirm = Number.isFinite(sneerYoY) && (sneerYoY >= 1.5 || (Number.isFinite(sneerAnn6) && sneerAnn6 >= 1.5));
+      const sneerSoft = Number.isFinite(sneerYoY) && sneerYoY < 0.75 && (!Number.isFinite(sneerAnn6) || sneerAnn6 < 0.75);
+
+      let activeQuad = "Q3";
+      if (!snLatest) {
+        if (cpiElevated) {
+          masHead.innerHTML = `Tightening Bias Watch <span class="badge elevated">CPI PROXY</span>`;
+          activeQuad = "Q2";
+        } else {
+          masHead.innerHTML = `Neutral / Hold Bias <span class="badge low">CPI PROXY</span>`;
+          activeQuad = "Q3";
+        }
+        masDet.textContent =
+          `S$NEER series currently unavailable; assessment draws on Headline CPI YoY (${formatSigned(latestYoy, 2, "%")}) and 3M Δ (${formatSigned(latestD3, 2, " pp")}) only.`;
+      } else if (cpiElevated && sneerFirm) {
+        masHead.innerHTML = `Firm Appreciation Defense <span class="badge elevated">RESTRICTIVE</span>`;
+        activeQuad = "Q1";
+        masDet.textContent =
+          `S$NEER (${snLatest.date}): 12M ${formatSigned(sneerYoY, 2, "%")} · 6M Ann. ${formatSigned(sneerAnn6, 2, "%")}. ` +
+          `Stronger FX slope is actively leaning against elevated inflation; USD/SGD 12M: ${fxLatest ? formatSigned(fxLatest.yoy, 2, "%") : "--"}.`;
+      } else if (cpiElevated && !sneerFirm) {
+        masHead.innerHTML = `Slope-Steepening Watch <span class="badge high">HAWKISH RISK</span>`;
+        activeQuad = "Q2";
+        masDet.textContent =
+          `S$NEER (${snLatest.date}): 12M ${formatSigned(sneerYoY, 2, "%")} · 6M Ann. ${formatSigned(sneerAnn6, 2, "%")}. ` +
+          `Modest FX appreciation alongside firm CPI leaves room for a steeper slope if Core CPI persists; USD/SGD 12M: ${fxLatest ? formatSigned(fxLatest.yoy, 2, "%") : "--"}.`;
+      } else if (!cpiElevated && sneerSoft) {
+        masHead.innerHTML = `Flatter Slope / Easing Bias <span class="badge deflation">ACCOMMODATIVE</span>`;
+        activeQuad = "Q4";
+        masDet.textContent =
+          `S$NEER (${snLatest.date}): 12M ${formatSigned(sneerYoY, 2, "%")} · 6M Ann. ${formatSigned(sneerAnn6, 2, "%")}. ` +
+          `Anchored CPI and soft FX momentum align with a gentler appreciation band; watch USD/SGD (${fxLatest ? formatSigned(fxLatest.yoy, 2, "%") : "--"} YoY) for imported rebound.`;
+      } else {
+        masHead.innerHTML = `Neutral / Modest Appreciation <span class="badge low">HOLD / DISINFLATION</span>`;
+        activeQuad = "Q3";
+        masDet.textContent =
+          `S$NEER (${snLatest.date}): 12M ${formatSigned(sneerYoY, 2, "%")} · 6M Ann. ${formatSigned(sneerAnn6, 2, "%")}. ` +
+          `FX appreciation continues dampening imported prices alongside anchored CPI; USD/SGD 12M: ${fxLatest ? formatSigned(fxLatest.yoy, 2, "%") : "--"}.`;
+      }
+
+      // 2) Front-End T-Bill & SORA Direction card
+      const tbHead = document.getElementById("tbillDirHeadline");
+      const tbDet = document.getElementById("tbillDirDetail");
+      const tb6 = auctionData.latestByTenor.TBILL_6M || null;
+      const sora6 = soraData.available ? soraData.latestRaw : null;
+
+      if (!tb6 || !Number.isFinite(latestYoy)) {
+        tbHead.innerHTML = `Auction Data Pending <span class="badge neutral">UNAVAILABLE</span>`;
+        tbDet.textContent = "6M T-Bill auction history is unavailable for real-yield comparison.";
+      } else {
+        const realTb6 = tb6.value - latestYoy;
+        const cpfSpread = tb6.value - CPF_OA_FLOOR;
+        let lbl = "Two-Way / Range-Bound";
+        let cls = "neutral";
+        let tag = "NEUTRAL";
+        if (realTb6 < 0 && cpiElevated) {
+          lbl = "Upward Repricing Pressure";
+          cls = "elevated";
+          tag = "YIELD FLOOR UP";
+        } else if (realTb6 >= 0.5 && !cpiElevated && Number.isFinite(latestD3) && latestD3 <= 0.1) {
+          lbl = "Reinvestment Drift Lower";
+          cls = "low";
+          tag = "SOFT BIAS";
+        }
+        tbHead.innerHTML = `${lbl} <span class="badge ${cls}">${tag}</span>`;
+        tbDet.textContent =
+          `6M T-Bill (${tb6.date}): ${tb6.value.toFixed(2)}% (real: ${formatSigned(realTb6, 2, " pp")}, vs CPF-OA: ${formatSigned(cpfSpread, 2, " pp")}). ` +
+          (sora6 ? `6M SORA (${sora6.date}): ${sora6.value.toFixed(2)}% (real: ${formatSigned(sora6.value - latestYoy, 2, " pp")}).` : "6M SORA unavailable.");
+      }
+
+      // 3) SGS (MD) Curve & Duration Bias card
+      const sgsHead = document.getElementById("sgsDirHeadline");
+      const sgsDet = document.getElementById("sgsDirDetail");
+      const sgs2 = auctionData.latestByTenor.SGS_2Y || null;
+      const sgs10 = auctionData.latestByTenor.SGS_10Y || null;
+
+      if (!sgs2 && !sgs10) {
+        sgsHead.innerHTML = `SGS Data Pending <span class="badge neutral">UNAVAILABLE</span>`;
+        sgsDet.textContent = "SGS (MD) auction history is unavailable.";
+      } else {
+        const real10 = sgs10 && Number.isFinite(latestYoy) ? sgs10.value - latestYoy : null;
+        const slope10_2 = sgs10 && sgs2 ? (sgs10.value - sgs2.value) * 100 : null;
+        const slope10_6m = sgs10 && tb6 ? (sgs10.value - tb6.value) * 100 : null;
+
+        let lbl = "Balanced Belly Duration";
+        let cls = "moderate";
+        let tag = "SELECTIVE";
+        if (Number.isFinite(real10) && real10 >= 0.6 && !cpiElevated) {
+          lbl = "Constructive Duration Cushion";
+          cls = "low";
+          tag = "FAVOR LOCK-IN";
+        } else if (Number.isFinite(real10) && real10 < 0) {
+          lbl = "Negative Real Cushion";
+          cls = "high";
+          tag = "DURATION RISK";
+        } else if (Number.isFinite(slope10_2) && slope10_2 < 0) {
+          lbl = "Inverted / Flattened Curve";
+          cls = "elevated";
+          tag = "CAUTION";
+        }
+        sgsHead.innerHTML = `${lbl} <span class="badge ${cls}">${tag}</span>`;
+        sgsDet.textContent =
+          `2Y SGS: ${sgs2 ? `${sgs2.value.toFixed(2)}% (${sgs2.date})` : "--"} · ` +
+          `10Y SGS: ${sgs10 ? `${sgs10.value.toFixed(2)}% (real ${formatSigned(real10, 2, " pp")})` : "--"} · ` +
+          `Slopes — 10Y−2Y: ${Number.isFinite(slope10_2) ? formatSigned(slope10_2, 0, " bp") : "--"}, 10Y−6M: ${Number.isFinite(slope10_6m) ? formatSigned(slope10_6m, 0, " bp") : "--"}.`;
+      }
+
+      // Cross-market reference table
+      const tRows = [];
+      tRows.push({
+        name: "CPF-OA Statutory Floor",
+        date: "Active floor",
+        nom: `${CPF_OA_FLOOR.toFixed(2)}%`,
+        real: Number.isFinite(latestYoy) ? formatSigned(CPF_OA_FLOOR - latestYoy, 2, " pp") : "--",
+        realVal: Number.isFinite(latestYoy) ? CPF_OA_FLOOR - latestYoy : null,
+        vsCpf: "0.00 pp",
+        note: "Risk-free benchmark",
+      });
+
+      const auctionOrder = [
+        { key: "TBILL_6M", label: "6M T-Bill Cut-Off" },
+        { key: "TBILL_1Y", label: "1Y T-Bill Cut-Off" },
+        { key: "SGS_2Y", label: "2Y SGS (MD)" },
+        { key: "SGS_5Y", label: "5Y SGS (MD)" },
+        { key: "SGS_10Y", label: "10Y SGS (MD)" },
+        { key: "SGS_20Y", label: "20Y SGS (MD)" },
+      ];
+      for (const item of auctionOrder) {
+        const rec = auctionData.latestByTenor[item.key];
+        if (!rec) {
+          tRows.push({ name: item.label, date: "--", nom: "--", real: "--", realVal: null, vsCpf: "--", note: "Unavailable" });
+          continue;
+        }
+        const rv = Number.isFinite(latestYoy) ? rec.value - latestYoy : null;
+        const d12 = Number.isFinite(rec.prev12Value) ? (rec.value - rec.prev12Value) * 100 : null;
+        const staleBadge = rec.ageDays > 365 ? `<span class="stale-tag">Stale &gt;1Y</span>` : "";
+        tRows.push({
+          name: item.label,
+          date: `${rec.date}${staleBadge}`,
+          nom: `${rec.value.toFixed(2)}%`,
+          real: Number.isFinite(rv) ? formatSigned(rv, 2, " pp") : "--",
+          realVal: rv,
+          vsCpf: formatSigned(rec.value - CPF_OA_FLOOR, 2, " pp"),
+          note: Number.isFinite(d12) ? `${formatSigned(d12, 0, " bp")} (~12M)` : `Prior: ${Number.isFinite(rec.prevValue) ? rec.prevValue.toFixed(2) + "%" : "--"}`,
+        });
+      }
+
+      if (sora6) {
+        const rv = Number.isFinite(latestYoy) ? sora6.value - latestYoy : null;
+        tRows.push({
+          name: "6M Compounded SORA",
+          date: sora6.date,
+          nom: `${sora6.value.toFixed(2)}%`,
+          real: Number.isFinite(rv) ? formatSigned(rv, 2, " pp") : "--",
+          realVal: rv,
+          vsCpf: formatSigned(sora6.value - CPF_OA_FLOOR, 2, " pp"),
+          note: "Interbank funding anchor",
+        });
+      }
+
+      if (snLatest) {
+        tRows.push({
+          name: "MAS S$NEER Index (12M YoY)",
+          date: snLatest.date,
+          nom: Number.isFinite(snLatest.yoy) ? formatSigned(snLatest.yoy, 2, "%") : "--",
+          real: "--",
+          realVal: null,
+          vsCpf: "--",
+          note: `Idx ${snLatest.value.toFixed(2)} · 6M Ann ${formatSigned(snLatest.ann6m, 2, "%")}`,
+        });
+      }
+
+      if (fxLatest) {
+        tRows.push({
+          name: "USD/SGD Spot (12M YoY)",
+          date: fxLatest.date,
+          nom: Number.isFinite(fxLatest.yoy) ? formatSigned(fxLatest.yoy, 2, "%") : "--",
+          real: "--",
+          realVal: null,
+          vsCpf: "--",
+          note: `Spot ${fxLatest.value.toFixed(4)} (${fxLatest.yoy < 0 ? "SGD firmer" : "SGD softer"})`,
+        });
+      }
+
+      document.getElementById("policyTableBody").innerHTML = tRows.map((r) => {
+        const cls = Number.isFinite(r.realVal) ? (r.realVal >= 0 ? "val-pos" : "val-neg") : "";
+        return `
+          <tr>
+            <td>${r.name}</td>
+            <td>${r.date}</td>
+            <td>${r.nom}</td>
+            <td class="${cls}">${r.real}</td>
+            <td>${r.vsCpf}</td>
+            <td>${r.note}</td>
+          </tr>
+        `;
+      }).join("");
+
+      // 4-Quadrant Transmission Matrix
+      const quads = [
+        {
+          id: "Q1",
+          title: "Elevated CPI × Firm S$NEER",
+          body: "Tightening defense in progress: SGD stays supported vs. peers; front-end T-Bills stay anchored higher while long-duration SGS (MD) remain sensitive to sticky prints until peak YoY confirms.",
+        },
+        {
+          id: "Q2",
+          title: "Elevated CPI × Flat/Soft S$NEER",
+          body: "Slope-steepening watch: FX offset is limited if imported costs rise. Risk tilts toward hawkish MAS recalibration (if Core confirms) and upward repricing pressure across T-Bills and 2Y–10Y SGS.",
+        },
+        {
+          id: "Q3",
+          title: "Anchored CPI × Firm S$NEER",
+          body: "Disinflationary real-carry sweet spot: positive real yields favor locking selective 2Y–10Y SGS (MD) duration before front-end T-Bill and SORA reinvestment rates drift lower.",
+        },
+        {
+          id: "Q4",
+          title: "Anchored CPI × Flat/Soft S$NEER",
+          body: "Accommodative easing bias: flatter band softens short-end yields and steepens the curve; monitor USD/SGD weakness for any lagged rebound in imported goods prices.",
+        },
+      ];
+
+      document.getElementById("transmissionMatrix").innerHTML = quads.map((q) => `
+        <div class="matrix-card${q.id === activeQuad ? " active" : ""}">
+          <div class="matrix-card-head">
+            <span>${q.title}</span>
+            ${q.id === activeQuad ? '<span class="badge deflation">ACTIVE</span>' : ""}
+          </div>
+          <div class="matrix-card-body">${q.body}</div>
+        </div>
+      `).join("");
+
+      renderPolicyChart();
+    }
+
+    function renderPolicyChart() {
+      if (typeof Chart === "undefined" || !sgRows.length) return;
+      const tk = getThemeTokens();
+      const last = sgRows[sgRows.length - 1];
+      const endSer = monthSerial(last.date);
+      let startSer = Math.max(monthSerial(sgRows[0].date), endSer - 120);
+      if (activePolicyRange === "5Y") startSer = Math.max(monthSerial(sgRows[0].date), endSer - 60);
+      else if (activePolicyRange === "20Y") startSer = Math.max(monthSerial(sgRows[0].date), endSer - 240);
+      else if (activePolicyRange === "ALL") {
+        // Begin at 1987 (earliest SGS auctions) or 1999 (earliest S$NEER) when viewing FX mode
+        const floorDate = activePolicyMode === "fx" ? "1999-01-01" : "1987-05-01";
+        startSer = Math.max(monthSerial(sgRows[0].date), monthSerial(floorDate));
+      }
+
+      const labels = [];
+      const cpiYoy = [];
+      const sneerYoY = [];
+      const fxYoY = [];
+      const tb6 = [];
+      const sgs2 = [];
+      const sgs10 = [];
+      const rTb6 = [];
+      const rSgs2 = [];
+      const rSgs10 = [];
+
+      for (let ser = startSer; ser <= endSer; ser++) {
+        const dt = serialToDateKey(ser);
+        labels.push(formatShortYM(dt));
+        const sg = sgRowByDate.get(dt);
+        const y = sg && Number.isFinite(sg.yoy) ? sg.yoy : null;
+        cpiYoy.push(y);
+
+        const sn = sneerData.monthly.get(dt);
+        sneerYoY.push(sn && Number.isFinite(sn.yoy) ? sn.yoy : null);
+
+        const fx = fxData.monthly.get(dt);
+        fxYoY.push(fx && Number.isFinite(fx.yoy) ? fx.yoy : null);
+
+        const auc = auctionData.monthlyAsOf.get(dt) || {};
+        const vTb6 = Number.isFinite(auc.TBILL_6M) ? auc.TBILL_6M : null;
+        const v2 = Number.isFinite(auc.SGS_2Y) ? auc.SGS_2Y : null;
+        const v10 = Number.isFinite(auc.SGS_10Y) ? auc.SGS_10Y : null;
+        tb6.push(vTb6);
+        sgs2.push(v2);
+        sgs10.push(v10);
+        rTb6.push(vTb6 !== null && y !== null ? vTb6 - y : null);
+        rSgs2.push(v2 !== null && y !== null ? v2 - y : null);
+        rSgs10.push(v10 !== null && y !== null ? v10 - y : null);
+      }
+
+      const titleEl = document.getElementById("policyChartTitle");
+      const noteEl = document.getElementById("policyChartNote");
+      let datasets = [];
+
+      if (activePolicyMode === "fx") {
+        titleEl.textContent = "SG CPI YoY vs. S$NEER & USD/SGD 12M Change (%)";
+        noteEl.textContent = "Positive S$NEER YoY = stronger trade-weighted SGD · Positive USD/SGD YoY = weaker SGD vs. USD";
+        datasets = [
+          {
+            label: "SG CPI YoY %",
+            data: cpiYoy,
+            borderColor: tk.accent,
+            borderWidth: 2.4,
+            pointRadius: 0,
+            tension: 0.15,
+            spanGaps: false,
+          },
+          {
+            label: "S$NEER 12M YoY %",
+            data: sneerYoY,
+            borderColor: tk.sneer,
+            borderWidth: 2.0,
+            pointRadius: 0,
+            tension: 0.15,
+            spanGaps: false,
+          },
+          {
+            label: "USD/SGD 12M YoY %",
+            data: fxYoY,
+            borderColor: tk.fx,
+            borderDash: [4, 4],
+            borderWidth: 1.6,
+            pointRadius: 0,
+            tension: 0.15,
+            spanGaps: false,
+            hidden: activePolicyRange === "ALL",
+          },
+          {
+            label: "0% Baseline",
+            data: labels.map(() => 0),
+            borderColor: tk.baseline,
+            borderWidth: 1,
+            pointRadius: 0,
+            fill: false,
+          },
+        ];
+      } else if (activePolicyMode === "yields") {
+        titleEl.textContent = "SG CPI YoY vs. Nominal T-Bill & SGS (MD) Yields (%)";
+        noteEl.textContent = "Stepped as-of auction cut-offs (6M T-Bill ≤180d, 2Y/10Y SGS ≤420d carry-forward)";
+        datasets = [
+          {
+            label: "SG CPI YoY %",
+            data: cpiYoy,
+            borderColor: tk.accent,
+            borderWidth: 2.3,
+            pointRadius: 0,
+            tension: 0.15,
+            spanGaps: false,
+          },
+          {
+            label: "6M T-Bill (%)",
+            data: tb6,
+            borderColor: tk.tbill,
+            borderWidth: 1.8,
+            pointRadius: 0,
+            stepped: "after",
+            spanGaps: false,
+          },
+          {
+            label: "2Y SGS (MD, %)",
+            data: sgs2,
+            borderColor: tk.sgs2,
+            borderWidth: 1.7,
+            pointRadius: 0,
+            stepped: "after",
+            spanGaps: false,
+          },
+          {
+            label: "10Y SGS (MD, %)",
+            data: sgs10,
+            borderColor: tk.sgs10,
+            borderWidth: 2.0,
+            pointRadius: 0,
+            stepped: "after",
+            spanGaps: false,
+          },
+          {
+            label: "CPF-OA Floor (2.50%)",
+            data: labels.map(() => CPF_OA_FLOOR),
+            borderColor: tk.cpf,
+            borderDash: [4, 4],
+            borderWidth: 1.3,
+            pointRadius: 0,
+            fill: false,
+          },
+        ];
+      } else {
+        titleEl.textContent = "Ex-Post Real SG Yields (Nominal − SG CPI YoY, %)";
+        noteEl.textContent = "Positive values preserve purchasing power above trailing Headline CPI";
+        datasets = [
+          {
+            label: "Real 6M T-Bill (pp)",
+            data: rTb6,
+            borderColor: tk.tbill,
+            borderWidth: 2.0,
+            pointRadius: 0,
+            tension: 0.15,
+            spanGaps: false,
+          },
+          {
+            label: "Real 2Y SGS (pp)",
+            data: rSgs2,
+            borderColor: tk.sgs2,
+            borderWidth: 1.8,
+            pointRadius: 0,
+            tension: 0.15,
+            spanGaps: false,
+          },
+          {
+            label: "Real 10Y SGS (pp)",
+            data: rSgs10,
+            borderColor: tk.sgs10,
+            borderWidth: 2.1,
+            pointRadius: 0,
+            tension: 0.15,
+            spanGaps: false,
+          },
+          {
+            label: "0% Real Breakeven",
+            data: labels.map(() => 0),
+            borderColor: tk.baseline,
+            borderDash: [4, 4],
+            borderWidth: 1.2,
+            pointRadius: 0,
+            fill: false,
+          },
+        ];
+      }
+
+      if (policyChart) {
+        policyChart.destroy();
+        policyChart = null;
+      }
+
+      const ctx = document.getElementById("policyOverlayChart").getContext("2d");
+      policyChart = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { labels: { color: tk.legend, usePointStyle: true, boxWidth: 10 } },
+            tooltip: {
+              callbacks: {
+                label: (item) => {
+                  if (item.dataset.label === "0% Baseline") return null;
+                  const v = item.parsed.y;
+                  if (!Number.isFinite(v)) return `${item.dataset.label}: --`;
+                  return `${item.dataset.label}: ${formatSigned(v, 2, activePolicyMode === "real" ? " pp" : "%")}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: { color: tk.tick, maxTicksLimit: 11 },
+              grid: { color: tk.grid },
+            },
+            y: {
+              ticks: {
+                color: tk.tick,
+                callback: (v) => `${Number(v).toFixed(1)}${activePolicyMode === "real" ? "" : "%"}`,
+              },
+              grid: { color: tk.grid },
+            },
+          },
+        },
+      });
+    }
+
     function renderSnapshot(pos) {
       if (!yoyValidIndices.length) return;
+      const tk = getThemeTokens();
       const clampedPos = Math.max(0, Math.min(yoyValidIndices.length - 1, pos));
       selectedSnapPos = clampedPos;
       const rowIdx = yoyValidIndices[clampedPos];
       const row = sgRows[rowIdx];
       const reg = classifyRegime(row.yoy);
+      const regColor = reg ? tk[reg.colorToken.replace("--", "")] || tk.accent : tk.accent;
 
       document.getElementById("snapSlider").value = String(clampedPos);
       document.getElementById("snapMonthInput").value = row.date.slice(0, 7);
@@ -2203,13 +3469,12 @@
       document.getElementById("snapMeta").textContent =
         `YoY: ${formatSigned(row.yoy, 2, "%")} · Index: ${row.value.toFixed(3)} · Obs ${clampedPos + 1} of ${yoyValidIndices.length}`;
 
-      // Trailing 36M context window ending on row.date
       const endSer = monthSerial(row.date);
       const startSer = Math.max(monthSerial(sgRows[yoyValidIndices[0]].date), endSer - 35);
       const winRows = [];
       for (let ser = startSer; ser <= endSer; ser++) {
         const dt = serialToDateKey(ser);
-        const found = sgRows.find((r) => r.date === dt) || null;
+        const found = sgRowByDate.get(dt) || null;
         winRows.push({
           date: dt,
           yoy: found ? found.yoy : null,
@@ -2219,18 +3484,18 @@
 
       const labels = winRows.map((r) => formatShortYM(r.date));
       const pointRadii = winRows.map((_, i) => (i === winRows.length - 1 ? 6 : 0));
-      const pointBg = winRows.map((_, i) => (i === winRows.length - 1 ? (reg ? reg.color : "#38bdf8") : "#38bdf8"));
+      const pointBg = winRows.map((_, i) => (i === winRows.length - 1 ? regColor : tk.accent));
 
       const datasets = [
         {
           label: "SG YoY % (Trailing 36M)",
           data: winRows.map((r) => r.yoy),
-          borderColor: "#38bdf8",
-          backgroundColor: "rgba(56, 189, 248, 0.12)",
+          borderColor: tk.accent,
+          backgroundColor: tk.fill,
           borderWidth: 2.6,
           pointRadius: pointRadii,
           pointBackgroundColor: pointBg,
-          pointBorderColor: "#0b111e",
+          pointBorderColor: tk.bg,
           pointBorderWidth: 2,
           pointHoverRadius: 5.5,
           tension: 0.16,
@@ -2243,7 +3508,7 @@
         datasets.push({
           label: "US CPI YoY % (Peer, SA)",
           data: winRows.map((r) => r.usYoy),
-          borderColor: "#94a3b8",
+          borderColor: tk.peer,
           borderDash: [5, 5],
           borderWidth: 1.7,
           pointRadius: 0,
@@ -2258,7 +3523,7 @@
         {
           label: "CPF-OA Floor (2.50%)",
           data: winRows.map(() => CPF_OA_FLOOR),
-          borderColor: "rgba(245, 158, 11, 0.72)",
+          borderColor: tk.cpf,
           borderDash: [4, 4],
           borderWidth: 1.3,
           pointRadius: 0,
@@ -2268,7 +3533,7 @@
         {
           label: `SG Median (${Number.isFinite(sgStats.median) ? sgStats.median.toFixed(2) : "--"}%)`,
           data: winRows.map(() => sgStats.median),
-          borderColor: "rgba(167, 139, 250, 0.65)",
+          borderColor: tk.median,
           borderDash: [2, 4],
           borderWidth: 1.2,
           pointRadius: 0,
@@ -2280,6 +3545,11 @@
       if (snapshotChart) {
         snapshotChart.data.labels = labels;
         snapshotChart.data.datasets = datasets;
+        snapshotChart.options.plugins.legend.labels.color = tk.legend;
+        snapshotChart.options.scales.x.ticks.color = tk.tick;
+        snapshotChart.options.scales.x.grid.color = tk.grid;
+        snapshotChart.options.scales.y.ticks.color = tk.tick;
+        snapshotChart.options.scales.y.grid.color = tk.grid;
         snapshotChart.options.scales.y.min = lockYAxis ? globalYoYMin : undefined;
         snapshotChart.options.scales.y.max = lockYAxis ? globalYoYMax : undefined;
         snapshotChart.update("none");
@@ -2294,7 +3564,7 @@
             interaction: { mode: "index", intersect: false },
             plugins: {
               legend: {
-                labels: { color: "#e2e8f0", usePointStyle: true, boxWidth: 10 },
+                labels: { color: tk.legend, usePointStyle: true, boxWidth: 10 },
               },
               tooltip: {
                 callbacks: {
@@ -2310,24 +3580,24 @@
             },
             scales: {
               x: {
-                ticks: { color: "#94a3b8", maxTicksLimit: 9 },
-                grid: { color: "rgba(148, 163, 184, 0.1)" },
+                ticks: { color: tk.tick, maxTicksLimit: 9 },
+                grid: { color: tk.grid },
               },
               y: {
                 min: lockYAxis ? globalYoYMin : undefined,
                 max: lockYAxis ? globalYoYMax : undefined,
                 ticks: {
-                  color: "#94a3b8",
+                  color: tk.tick,
                   callback: (v) => `${Number(v).toFixed(1)}%`,
                 },
-                grid: { color: "rgba(148, 163, 184, 0.1)" },
+                grid: { color: tk.grid },
               },
             },
           },
         });
       }
 
-      // Diagnosis panel update
+      // Dynamic Institutional Regime Assessment
       document.getElementById("interpName").textContent = reg ? reg.title : "--";
       document.getElementById("interpBadge").innerHTML = reg
         ? `<span class="badge ${reg.badgeClass}">${reg.shortName}</span>`
@@ -2335,14 +3605,18 @@
 
       const chips = [
         `YoY: ${formatSigned(row.yoy, 2, "%")}`,
+        `3M Δ YoY: ${Number.isFinite(row.yoyDelta3m) ? formatSigned(row.yoyDelta3m, 2, " pp") : "--"}`,
         `MoM (NSA): ${Number.isFinite(row.mom) ? formatSigned(row.mom, 2, "%") : "--"}`,
-        `3M Ann (NSA): ${Number.isFinite(row.ann3m) ? formatSigned(row.ann3m, 2, "%") : "--"}`,
         `CPF-OA Real: ${formatSigned(CPF_OA_FLOOR - row.yoy, 2, " pp")}`,
       ];
       const usPeerAtDate = usYoyByDate.get(row.date);
       if (Number.isFinite(usPeerAtDate)) {
         chips.push(`US YoY: ${formatSigned(usPeerAtDate, 2, "%")}`);
         chips.push(`SG−US: ${formatSigned(row.yoy - usPeerAtDate, 2, " pp")}`);
+      }
+      const snAtDate = sneerData.monthly.get(row.date);
+      if (snAtDate && Number.isFinite(snAtDate.yoy)) {
+        chips.push(`S$NEER YoY: ${formatSigned(snAtDate.yoy, 2, "%")}`);
       }
       document.getElementById("interpChips").innerHTML = chips
         .map((c) => `<span class="metric-chip">${c}</span>`)
@@ -2351,36 +3625,64 @@
       const vsMean = Number.isFinite(sgStats.mean) ? row.yoy - sgStats.mean : null;
       const pctInReg = reg && sgStats.nYoy > 0 ? (sgStats.regimeCounts[reg.key] / sgStats.nYoy) * 100 : null;
       document.getElementById("interpSummary").textContent =
-        `${formatMonthLabel(row.date)} sat ${Number.isFinite(vsMean) ? `${Math.abs(vsMean).toFixed(2)} pp ${vsMean >= 0 ? "above" : "below"}` : "near"} the full-history mean (${Number.isFinite(sgStats.mean) ? sgStats.mean.toFixed(2) : "--"}%). ` +
+        `${formatMonthLabel(row.date)} printed ${Number.isFinite(vsMean) ? `${Math.abs(vsMean).toFixed(2)} pp ${vsMean >= 0 ? "above" : "below"}` : "near"} the full-cycle mean (${Number.isFinite(sgStats.mean) ? sgStats.mean.toFixed(2) : "--"}%). ` +
         (Number.isFinite(pctInReg)
-          ? `Singapore spent ${pctInReg.toFixed(1)}% of all historical YoY months inside the ${reg.label} band.`
+          ? `Singapore spent ${pctInReg.toFixed(1)}% of all exact-calendar YoY months inside the ${reg.label} band.`
           : "");
 
-      document.getElementById("tbMacro").textContent = reg ? reg.macro : "--";
-      document.getElementById("tbBonds").textContent = reg ? reg.bonds : "--";
-      document.getElementById("tbEquities").textContent = reg ? reg.equities : "--";
+      // Append tape-reading qualifiers computed for the selected month
+      let macroQual = "";
+      if (Number.isFinite(row.yoyDelta3m)) {
+        const driftTxt = row.yoyDelta3m >= 0.30
+          ? `3-month YoY momentum firmed (${formatSigned(row.yoyDelta3m, 2, " pp")}), increasing upside sensitivity around imported costs.`
+          : row.yoyDelta3m <= -0.30
+          ? `3-month YoY momentum cooled (${formatSigned(row.yoyDelta3m, 2, " pp")}), reducing incremental tightening urgency.`
+          : `3-month YoY momentum stayed balanced (${formatSigned(row.yoyDelta3m, 2, " pp")}), supporting policy continuity.`;
+        macroQual += ` At ${formatMonthLabel(row.date)}, ${driftTxt}`;
+      }
+      if (snAtDate && Number.isFinite(snAtDate.yoy)) {
+        macroQual += ` Concurrent S$NEER YoY stood at ${formatSigned(snAtDate.yoy, 2, "%")}.`;
+      }
+
+      const cpfReal = CPF_OA_FLOOR - row.yoy;
+      const bondsQual = ` Against CPF-OA (2.50%), trailing real spread stood at ${formatSigned(cpfReal, 2, " pp")}.` +
+        (Number.isFinite(usPeerAtDate)
+          ? ` SG inflation ran ${formatSigned(row.yoy - usPeerAtDate, 2, " pp")} vs. US (${formatSigned(usPeerAtDate, 2, "%")}).`
+          : "");
+
+      const aucAtDate = auctionData.monthlyAsOf.get(row.date);
+      const eqQual = aucAtDate && Number.isFinite(aucAtDate.SGS_10Y)
+        ? ` Concurrent 10Y SGS (MD) anchor sat near ${aucAtDate.SGS_10Y.toFixed(2)}% (real: ${formatSigned(aucAtDate.SGS_10Y - row.yoy, 2, " pp")}), framing equity/S-REIT hurdle rates.`
+        : "";
+
+      document.getElementById("anMacro").textContent = reg ? `${reg.macro}${macroQual}` : "--";
+      document.getElementById("anBonds").textContent = reg ? `${reg.bonds}${bondsQual}` : "--";
+      document.getElementById("anEquities").textContent = reg ? `${reg.equities}${eqQual}` : "--";
 
       renderRegimeDistributionBar(reg ? reg.key : null);
       highlightActiveDecade(Math.floor(row.year / 10) * 10);
     }
 
     function renderRegimeDistributionBar(activeKey) {
+      const tk = getThemeTokens();
       const total = sgStats.nYoy || 1;
       document.getElementById("regimeHistCount").textContent = `${sgStats.nYoy} exact-calendar YoY months`;
       document.getElementById("regimeBar").innerHTML = REGIMES.map((reg) => {
         const count = sgStats.regimeCounts[reg.key] || 0;
         const pct = (count / total) * 100;
         const dim = activeKey && activeKey !== reg.key ? " dim" : "";
-        return `<div class="regime-seg${dim}" style="width:${pct.toFixed(2)}%;background:${reg.color};" title="${reg.label}: ${count} months (${pct.toFixed(1)}%)"></div>`;
+        const col = tk[reg.colorToken.replace("--", "")] || tk.accent;
+        return `<div class="regime-seg${dim}" style="width:${pct.toFixed(2)}%;background:${col};" title="${reg.label}: ${count} months (${pct.toFixed(1)}%)"></div>`;
       }).join("");
 
       document.getElementById("regimeLegend").innerHTML = REGIMES.map((reg) => {
         const count = sgStats.regimeCounts[reg.key] || 0;
         const pct = (count / total) * 100;
         const activeCls = activeKey === reg.key ? " active" : "";
+        const col = tk[reg.colorToken.replace("--", "")] || tk.accent;
         return `
           <span class="regime-pill${activeCls}">
-            <span class="regime-dot" style="background:${reg.color};"></span>
+            <span class="regime-dot" style="background:${col};"></span>
             ${reg.label}: ${pct.toFixed(1)}%
           </span>
         `;
@@ -2388,6 +3690,7 @@
     }
 
     function renderDecadeSection(activeDecadeStart = null) {
+      const tk = getThemeTokens();
       const tbody = document.getElementById("decadeTableBody");
       tbody.innerHTML = decadeRecords.map((d) => {
         const hiCls = activeDecadeStart === d.start ? ' class="highlight-row"' : "";
@@ -2406,18 +3709,19 @@
       if (typeof Chart === "undefined") return;
       const labels = decadeRecords.map((d) => d.label);
       const dataVals = decadeRecords.map((d) => d.avg);
-      const barColors = decadeRecords.map((d) =>
-        activeDecadeStart === d.start ? "#38bdf8" : "rgba(56, 189, 248, 0.38)"
-      );
-      const barBorders = decadeRecords.map((d) =>
-        activeDecadeStart === d.start ? "#7dd3fc" : "rgba(56, 189, 248, 0.72)"
-      );
+      const barColors = decadeRecords.map((d) => (activeDecadeStart === d.start ? tk.accent : tk.decadeMuted));
+      const barBorders = decadeRecords.map((d) => (activeDecadeStart === d.start ? tk.decadeBorderActive : tk.decadeBorderMuted));
 
       if (decadeChart) {
         decadeChart.data.labels = labels;
         decadeChart.data.datasets[0].data = dataVals;
         decadeChart.data.datasets[0].backgroundColor = barColors;
         decadeChart.data.datasets[0].borderColor = barBorders;
+        decadeChart.data.datasets[1].borderColor = tk.cpf;
+        decadeChart.options.plugins.legend.labels.color = tk.legend;
+        decadeChart.options.scales.x.ticks.color = tk.legend;
+        decadeChart.options.scales.y.ticks.color = tk.tick;
+        decadeChart.options.scales.y.grid.color = tk.grid;
         decadeChart.update("none");
         return;
       }
@@ -2440,7 +3744,7 @@
               type: "line",
               label: `All-Time Mean (${Number.isFinite(sgStats.mean) ? sgStats.mean.toFixed(2) : "--"}%)`,
               data: decadeRecords.map(() => sgStats.mean),
-              borderColor: "rgba(245, 158, 11, 0.85)",
+              borderColor: tk.cpf,
               borderDash: [5, 5],
               borderWidth: 1.6,
               pointRadius: 0,
@@ -2452,7 +3756,7 @@
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { labels: { color: "#e2e8f0", usePointStyle: true, boxWidth: 10 } },
+            legend: { labels: { color: tk.legend, usePointStyle: true, boxWidth: 10 } },
             tooltip: {
               callbacks: {
                 afterBody: (items) => {
@@ -2466,13 +3770,13 @@
           },
           scales: {
             x: {
-              ticks: { color: "#e2e8f0", font: { weight: "600" } },
+              ticks: { color: tk.legend, font: { weight: "600" } },
               grid: { display: false },
             },
             y: {
               beginAtZero: true,
-              ticks: { color: "#94a3b8", callback: (v) => `${Number(v).toFixed(1)}%` },
-              grid: { color: "rgba(148, 163, 184, 0.1)" },
+              ticks: { color: tk.tick, callback: (v) => `${Number(v).toFixed(1)}%` },
+              grid: { color: tk.grid },
             },
           },
         },
@@ -2480,15 +3784,16 @@
     }
 
     function highlightActiveDecade(decadeStart) {
+      const tk = getThemeTokens();
       document.querySelectorAll("#decadeTableBody tr").forEach((tr) => {
         tr.classList.toggle("highlight-row", Number(tr.dataset.decade) === decadeStart);
       });
       if (decadeChart) {
         decadeChart.data.datasets[0].backgroundColor = decadeRecords.map((d) =>
-          d.start === decadeStart ? "#38bdf8" : "rgba(56, 189, 248, 0.38)"
+          d.start === decadeStart ? tk.accent : tk.decadeMuted
         );
         decadeChart.data.datasets[0].borderColor = decadeRecords.map((d) =>
-          d.start === decadeStart ? "#7dd3fc" : "rgba(56, 189, 248, 0.72)"
+          d.start === decadeStart ? tk.decadeBorderActive : tk.decadeBorderMuted
         );
         decadeChart.update("none");
       }
@@ -2533,7 +3838,6 @@
 
       document.getElementById("annualTableBody").innerHTML = rowsHtml;
 
-      // Dynamic post-2000 NSA seasonality summary
       const mStats = [];
       for (let m = 1; m <= 12; m++) {
         const vals = sgRows
@@ -2633,14 +3937,20 @@
       btn.textContent = "⏸ Pause";
       btn.classList.add("active");
 
-      const stepSize = Math.max(1, Math.round(yoyValidIndices.length / 220));
+      // Exact 1/2 speed vs original (halved step size at 65ms; 130ms fallback on short histories)
+      const useDoubleInterval = yoyValidIndices.length <= 330;
+      const stepSize = useDoubleInterval
+        ? 1
+        : Math.max(1, Math.round(yoyValidIndices.length / 440));
+      const intervalMs = useDoubleInterval ? 130 : 65;
+
       playTimer = setInterval(() => {
         if (selectedSnapPos >= yoyValidIndices.length - 1) {
           stopPlayback();
           return;
         }
         renderSnapshot(Math.min(yoyValidIndices.length - 1, selectedSnapPos + stepSize));
-      }, 65);
+      }, intervalMs);
     }
 
     function initControls() {
@@ -2737,6 +4047,24 @@
         renderSnapshot(selectedSnapPos);
       });
 
+      document.querySelectorAll(".policy-range-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".policy-range-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activePolicyRange = btn.dataset.prange;
+          renderPolicyChart();
+        });
+      });
+
+      document.querySelectorAll(".policy-mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".policy-mode-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activePolicyMode = btn.dataset.pmode;
+          renderPolicyChart();
+        });
+      });
+
       document.getElementById("calcAmount").addEventListener("input", renderCalculator);
       document.getElementById("calcHorizon").addEventListener("change", renderCalculator);
       document.querySelectorAll(".preset-btn").forEach((btn) => {
@@ -2747,48 +4075,92 @@
       });
     }
 
-    async function loadOptionalUSPeer() {
-      try {
-        const res = await fetch(`${US_CPI_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error("Peer unavailable");
-        const text = await res.text();
-        const raw = parseCPISeries(text, ["uscpisa", "cpiaucsl", "uscpi", "cpi", "value", "index"]);
-        if (!raw.length) return;
-        const enriched = enrichWithExactLags(raw);
-        for (const r of enriched) {
-          if (Number.isFinite(r.yoy)) {
-            usYoyByDate.set(r.date, r.yoy);
-            usLatestDate = r.date;
-            usLatestYoy = r.yoy;
+    async function fetchTextSafe(url) {
+      const res = await fetch(`${url}?t=${Date.now()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.text();
+    }
+
+    async function loadOptionalDatasets() {
+      const results = await Promise.allSettled([
+        fetchTextSafe(US_CPI_URL),
+        fetchTextSafe(SNEER_URL),
+        fetchTextSafe(FX_SGD_URL),
+        fetchTextSafe(SG_AUCTIONS_URL),
+        fetchTextSafe(SORA_URL),
+      ]);
+
+      // 1) US CPI Peer
+      if (results[0].status === "fulfilled") {
+        const raw = parseCPISeries(results[0].value, ["uscpisa", "cpiaucsl", "uscpi", "cpi", "value", "index"]);
+        if (raw.length) {
+          const enriched = enrichWithExactLags(raw);
+          for (const r of enriched) {
+            if (Number.isFinite(r.yoy)) {
+              usYoyByDate.set(r.date, r.yoy);
+              usLatestDate = r.date;
+              usLatestYoy = r.yoy;
+            }
           }
+          peerAvailable = usYoyByDate.size > 0;
         }
-        peerAvailable = usYoyByDate.size > 0;
-      } catch (_) {
-        peerAvailable = false;
+      }
+      const peerBtn = document.getElementById("peerToggleBtn");
+      if (!peerAvailable) {
+        peerBtn.disabled = true;
+        peerBtn.textContent = "US Peer YoY: N/A";
+        peerBtn.title = "US CPI peer comparison series is currently unavailable";
       }
 
-      const btn = document.getElementById("peerToggleBtn");
-      if (!peerAvailable) {
-        btn.disabled = true;
-        btn.textContent = "US Peer YoY: N/A";
-        btn.title = "US CPI peer comparison series is currently unavailable";
+      // 2) MAS S$NEER
+      if (results[1].status === "fulfilled") {
+        sneerData = parseMonthlyLatestSeries(
+          results[1].value,
+          ["weekending", "date", "period", "observationdate"],
+          ["sneerindex", "sneer", "index", "value"]
+        );
+      }
+
+      // 3) USD/SGD Spot FX (match usdsgd strictly before generic fallbacks)
+      if (results[2].status === "fulfilled") {
+        fxData = parseMonthlyLatestSeries(
+          results[2].value,
+          ["date", "observationdate", "endofperiod", "timestamp"],
+          ["usdsgd", "sgdusdrate", "usdsgdrate", "usd"]
+        );
+      }
+
+      // 4) MAS T-Bill & SGS (MD) Auction Yields
+      if (results[3].status === "fulfilled") {
+        auctionData = parseAuctionYields(results[3].value);
+        buildAuctionMonthlyAsOf();
+      }
+
+      // 5) 6M Compounded SORA
+      if (results[4].status === "fulfilled") {
+        soraData = parseMonthlyLatestSeries(
+          results[4].value,
+          ["date", "observationdate"],
+          ["sora6mcompounded", "sora6m", "compounded6msora"]
+        );
       }
     }
 
     async function init() {
+      initThemeControls();
       const metaEl = document.getElementById("metaInfo");
-      const stamp = formatStamp();
-      metaEl.textContent = `Rendered: ${stamp} | Loading Singapore CPI data...`;
+      const footerEl = document.getElementById("footerRendered");
+      const stamp = formatSGTStamp();
+      footerEl.textContent = `Date Rendered: ${stamp} | Coverage: Loading...`;
 
       try {
-        const res = await fetch(`${SG_CPI_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status} loading Singapore CPI dataset`);
-        const text = await res.text();
+        const text = await fetchTextSafe(SG_CPI_URL);
         const raw = parseCPISeries(text, ["sgcpiallitems", "sgcpi", "cpiallitems", "cpi", "value", "index"]);
         if (!raw.length) throw new Error("No valid observations found in Singapore CPI dataset.");
 
         sgRows = enrichWithExactLags(raw);
         sgByDate = new Map(sgRows.map((r) => [r.date, r.value]));
+        sgRowByDate = new Map(sgRows.map((r) => [r.date, r]));
         computeStats();
 
         if (!yoyValidIndices.length) {
@@ -2797,12 +4169,14 @@
 
         const firstDate = sgRows[0].date;
         const lastDate = sgRows[sgRows.length - 1].date;
-        metaEl.textContent = `Rendered: ${stamp} | Latest month: ${formatMonthLabel(lastDate)} | ${sgRows.length} observations (${formatShortYM(firstDate)} to ${formatShortYM(lastDate)})`;
+        metaEl.textContent = `Latest month: ${formatMonthLabel(lastDate)} | ${sgRows.length} observations (${formatShortYM(firstDate)} to ${formatShortYM(lastDate)})`;
+        footerEl.textContent = `Date Rendered: ${stamp} | Coverage: ${sgRows.length} monthly observations (${formatShortYM(firstDate)} to ${formatShortYM(lastDate)})`;
 
-        await loadOptionalUSPeer();
+        await loadOptionalDatasets();
 
         renderSignals();
         renderMetricsCards();
+        renderPolicySection();
         renderDecadeSection(Math.floor(sgRows[yoyValidIndices[yoyValidIndices.length - 1]].year / 10) * 10);
         renderAnnualTableAndSeasonality();
         renderCalculator();
@@ -2811,7 +4185,8 @@
         renderSnapshot(yoyValidIndices.length - 1);
       } catch (err) {
         showError(`Unable to load Singapore CPI monitor: ${err.message}`);
-        metaEl.textContent = `Rendered: ${stamp} | Failed to load Singapore CPI data`;
+        metaEl.textContent = "Failed to load Singapore CPI data";
+        footerEl.textContent = `Date Rendered: ${stamp} | Data load interrupted`;
       }
     }
 
