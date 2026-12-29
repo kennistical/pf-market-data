@@ -119,20 +119,23 @@
       margin: 0 auto;
     }
 
-    /* Top Bar & Controls */
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
+    /* Two-Row Header Grid:
+       Row 1: Title Group (left) | Theme Toggle (right)
+       Row 2: Subtitle / Description (left) | Data Freshness Status Stack (right) */
+    .page-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 20px;
+      row-gap: 8px;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 18px;
     }
 
     .title-group {
       display: flex;
       align-items: center;
       gap: 12px;
+      min-width: 0;
     }
 
     .home-link {
@@ -169,6 +172,11 @@
       letter-spacing: -0.02em;
     }
 
+    .theme-toggle-wrap {
+      justify-self: end;
+      align-self: center;
+    }
+
     .theme-toggle {
       appearance: none;
       display: inline-flex;
@@ -182,6 +190,7 @@
       font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
       transition: background-color 0.14s ease, border-color 0.14s ease;
     }
 
@@ -191,11 +200,48 @@
     }
 
     .subtitle {
-      margin: 0 0 18px;
-      max-width: 780px;
+      margin: 0;
+      max-width: 720px;
       font-size: 0.95rem;
-      line-height: 1.55;
+      line-height: 1.5;
       color: var(--muted);
+      align-self: start;
+    }
+
+    /* Top-Right Data Freshness Status Stack */
+    .update-status {
+      justify-self: end;
+      align-self: start;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      font-size: 0.78rem;
+      line-height: 1.35;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .update-line strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .update-line.is-error {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--err-bg);
+      color: var(--err);
+      font-weight: 600;
+    }
+
+    .update-line.is-error[hidden] {
+      display: none;
     }
 
     /* Jump Link Navigation */
@@ -233,7 +279,10 @@
       background: var(--surface-2);
     }
 
-    /* Sections & Back to Top */
+    /* Sections & Standardized Back to Top Placement:
+       1. Sub-Topic Title (.section-heading)
+       2. Optional Description (.section-desc)
+       3. Back to Top hyperlink (.back-top) */
     .section-block {
       scroll-margin-top: 16px;
     }
@@ -244,6 +293,14 @@
       font-weight: 700;
       letter-spacing: -0.01em;
       color: var(--text);
+    }
+
+    .section-desc {
+      margin: 0 0 6px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--muted);
+      max-width: 780px;
     }
 
     .back-top {
@@ -343,6 +400,20 @@
       color: var(--muted);
     }
 
+    @media (max-width: 720px) {
+      .page-header {
+        grid-template-columns: 1fr;
+        row-gap: 10px;
+      }
+
+      .theme-toggle-wrap,
+      .update-status {
+        justify-self: start;
+        align-items: flex-start;
+        text-align: left;
+      }
+    }
+
     @media (max-width: 600px) {
       .seg-divider {
         margin: 22px 0 18px;
@@ -352,7 +423,8 @@
 </head>
 <body>
   <main class="container" id="top">
-    <div class="top-bar">
+    <header class="page-header">
+      <!-- Row 1 Left: Home + Main Title -->
       <div class="title-group">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -361,18 +433,30 @@
         </a>
         <h1>Dashboard Title</h1>
       </div>
-      <button
-        class="theme-toggle"
-        id="themeToggle"
-        type="button"
-        aria-label="Switch to Spring Pastel theme"
-        aria-pressed="false"
-      >🌙 Night Emerald</button>
-    </div>
 
-    <p class="subtitle">
-      Concise overview of what this dashboard tracks. Do not include raw file paths, folder locations, or data extensions in visible UI copy.
-    </p>
+      <!-- Row 1 Right: A) Theme Toggle -->
+      <div class="theme-toggle-wrap">
+        <button
+          class="theme-toggle"
+          id="themeToggle"
+          type="button"
+          aria-label="Switch to Spring Pastel theme"
+          aria-pressed="false"
+        >🌙 Night Emerald</button>
+      </div>
+
+      <!-- Row 2 Left: Main Title Description -->
+      <p class="subtitle">
+        Concise overview of what this dashboard tracks. Do not include raw file paths, folder locations, or data extensions in visible UI copy.
+      </p>
+
+      <!-- Row 2 Right: B) Updated, C) Next Update, D) Last Failed (conditional) -->
+      <div class="update-status" aria-live="polite">
+        <div class="update-line" id="dataUpdatedLine">Updated (SGT): <strong id="dataUpdatedVal">--</strong></div>
+        <div class="update-line" id="nextUpdateLine">Next Update (SGT): <strong id="nextUpdateVal">--</strong></div>
+        <div class="update-line is-error" id="lastFailedLine" hidden>Last Failed (SGT): <span id="lastFailedVal">--</span></div>
+      </div>
+    </header>
 
     <nav class="jump-bar" aria-label="Section shortcuts">
       <span class="jump-label">Jump to:</span>
@@ -381,8 +465,10 @@
       <a class="jump-pill" href="#sec-3">Section 3</a>
     </nav>
 
+    <!-- Pattern A: Sub-Topic WITH Description -> Back to Top goes BELOW Description -->
     <section class="section-block" id="sec-1">
       <h2 class="section-heading">Section 1 — Key Indicators</h2>
+      <p class="section-desc">Latest headline indicators and period-over-period comparisons.</p>
       <a class="back-top" href="#top">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 14L4 9l5-5" />
@@ -405,6 +491,7 @@
       <span class="seg-divider-line right"></span>
     </div>
 
+    <!-- Pattern B: Sub-Topic WITHOUT Description -> Back to Top goes BELOW Title -->
     <section class="section-block" id="sec-2">
       <h2 class="section-heading">Section 2 — Historical Trend</h2>
       <a class="back-top" href="#top">
@@ -427,6 +514,7 @@
 
     <section class="section-block" id="sec-3">
       <h2 class="section-heading">Section 3 — Details &amp; Commentary</h2>
+      <p class="section-desc">Underlying historical observations and structured notes.</p>
       <a class="back-top" href="#top">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 14L4 9l5-5" />
@@ -439,7 +527,7 @@
 
     <footer class="page-footer">
       <span>Personal Finance Dashboards</span>
-      <span id="renderedStamp">Date Rendered: --</span>
+      <span>All times in Asia/Singapore (SGT)</span>
     </footer>
   </main>
 
@@ -486,20 +574,36 @@
         }
       });
 
-      const stampEl = document.getElementById("renderedStamp");
-      if (stampEl) {
-        const formatted = new Date().toLocaleString("en-SG", {
-          timeZone: "Asia/Singapore",
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: false,
-        });
-        stampEl.textContent = `Date Rendered (SGT): ${formatted}`;
-      }
+      /**
+       * Populate the top-right Data Freshness Status Stack.
+       * @param {{ updated?: string, next?: string, lastFailed?: string|null }} status
+       */
+      window.setDataUpdateStatus = function ({ updated = "--", next = "--", lastFailed = null } = {}) {
+        const uEl = document.getElementById("dataUpdatedVal");
+        const nEl = document.getElementById("nextUpdateVal");
+        const fLine = document.getElementById("lastFailedLine");
+        const fEl = document.getElementById("lastFailedVal");
+
+        if (uEl) uEl.textContent = updated || "--";
+        if (nEl) nEl.textContent = next || "--";
+
+        if (fLine && fEl) {
+          if (lastFailed && String(lastFailed).trim()) {
+            fEl.textContent = String(lastFailed).trim();
+            fLine.hidden = false;
+          } else {
+            fEl.textContent = "--";
+            fLine.hidden = true;
+          }
+        }
+      };
+
+      // Example default placeholder (replace with feed metadata / CSV timestamp in live dashboards)
+      window.setDataUpdateStatus({
+        updated: "--",
+        next: "--",
+        lastFailed: null,
+      });
 
       syncThemeButton();
     })();
