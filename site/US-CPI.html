@@ -1,28 +1,173 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="night-emerald">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>US CPI &amp; Inflation Monitor</title>
-  <link rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <title>US CPI, Core PCE &amp; Inflation Monitor</title>
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
+  <script>
+    (function () {
+      const THEME_KEY = "pf_theme_v1";
+
+      function normalizeTheme(val) {
+        if (val === "spring") return "spring";
+        if (val === "dark-emerald") return "night-emerald";
+        return "night-emerald";
+      }
+
+      function resolveQuarterSuffix() {
+        const month = new Date().getMonth();
+        if (month <= 2) return "spring.jpeg";
+        if (month <= 5) return "summer.jpeg";
+        if (month <= 8) return "autumn.jpeg";
+        return "winter.jpeg";
+      }
+
+      function syncFavicon() {
+        const link = document.getElementById("favicon");
+        if (!link) return;
+        const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
+        const prefix = isSpring ? "./pix/icon-pastel-" : "./pix/icon-";
+        link.href = `${prefix}${resolveQuarterSuffix()}`;
+      }
+
+      let savedTheme = "night-emerald";
+      try {
+        const stored = localStorage.getItem(THEME_KEY);
+        if (stored === "dark-emerald") {
+          savedTheme = "night-emerald";
+          localStorage.setItem(THEME_KEY, savedTheme);
+        } else if (stored === "spring" || stored === "night-emerald") {
+          savedTheme = stored;
+        }
+      } catch (_e) {
+        savedTheme = "night-emerald";
+      }
+
+      document.documentElement.setAttribute("data-theme", normalizeTheme(savedTheme));
+      syncFavicon();
+
+      window.addEventListener("DOMContentLoaded", syncFavicon);
+      new MutationObserver((mutations) => {
+        if (mutations.some((m) => m.attributeName === "data-theme")) {
+          syncFavicon();
+        }
+      }).observe(document.documentElement, { attributes: true });
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root {
+    :root,
+    html[data-theme="night-emerald"] {
+      color-scheme: dark;
       --bg: #0b111e;
       --surface: #131c2e;
       --surface-2: #19243b;
       --border: #25334d;
+      --divider-line: #2b4a6f;
       --text: #f8fafc;
+      --text-strong: #e2e8f0;
+      --text-soft: #cbd5e1;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.52);
+      --pce: #f472b6;
+      --pce-soft: rgba(244, 114, 182, 0.14);
+      --pce-fill-pos: rgba(56, 189, 248, 0.18);
+      --pce-fill-neg: rgba(244, 114, 182, 0.22);
       --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.16);
+      --ok-border: rgba(52, 211, 153, 0.35);
       --lime: #a3e635;
+      --lime-soft: rgba(163, 230, 53, 0.14);
+      --lime-border: rgba(163, 230, 53, 0.32);
       --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --warn-border: rgba(251, 191, 36, 0.35);
       --neg: #f87171;
+      --neg-soft: rgba(248, 113, 113, 0.16);
+      --neg-border: rgba(248, 113, 113, 0.35);
+      --error-text: #fecaca;
       --purple: #a78bfa;
       --fed: #f59e0b;
+      --fed-line: rgba(245, 158, 11, 0.78);
+      --zero-line: rgba(148, 163, 184, 0.35);
+      --peer: #94a3b8;
       --grid: rgba(148, 163, 184, 0.11);
+      --chart-tick: #94a3b8;
+      --chart-legend: #cbd5e1;
+      --tooltip-bg: #0f172a;
+      --tooltip-border: #334155;
+      --tooltip-title: #f8fafc;
+      --tooltip-body: #cbd5e1;
+      --table-head-bg: rgba(11, 17, 30, 0.38);
+      --table-row-border: rgba(37, 51, 77, 0.72);
+      --highlight-bg: rgba(56, 189, 248, 0.1);
+      --bar-cpi: rgba(56, 189, 248, 0.38);
+      --bar-cpi-hi: rgba(56, 189, 248, 0.88);
+      --bar-pce: rgba(244, 114, 182, 0.36);
+      --bar-pce-hi: rgba(244, 114, 182, 0.88);
+      --neutral-soft: rgba(148, 163, 184, 0.15);
+      --neutral-border: rgba(148, 163, 184, 0.32);
+      --dashed-border: rgba(37, 51, 77, 0.85);
+      --thumb-border: #0b111e;
+    }
+
+    html[data-theme="spring"] {
+      color-scheme: light;
+      --bg: #f4f9f6;
+      --surface: #ffffff;
+      --surface-2: #eaf4ef;
+      --border: #cbe0d6;
+      --divider-line: var(--border);
+      --text: #1f332d;
+      --text-strong: #13251f;
+      --text-soft: #355249;
+      --muted: #527066;
+      --accent: #4ea89d;
+      --accent-soft: rgba(78, 168, 157, 0.16);
+      --accent-border: rgba(78, 168, 157, 0.58);
+      --pce: #c8567c;
+      --pce-soft: rgba(200, 86, 124, 0.14);
+      --pce-fill-pos: rgba(78, 168, 157, 0.18);
+      --pce-fill-neg: rgba(200, 86, 124, 0.18);
+      --ok: #2e9e77;
+      --ok-soft: rgba(46, 158, 119, 0.14);
+      --ok-border: rgba(46, 158, 119, 0.38);
+      --lime: #5a8f29;
+      --lime-soft: rgba(90, 143, 41, 0.13);
+      --lime-border: rgba(90, 143, 41, 0.34);
+      --warn: #b7791f;
+      --warn-soft: rgba(183, 121, 31, 0.14);
+      --warn-border: rgba(183, 121, 31, 0.35);
+      --neg: #c5485b;
+      --neg-soft: rgba(197, 72, 91, 0.13);
+      --neg-border: rgba(197, 72, 91, 0.34);
+      --error-text: #8b2635;
+      --purple: #7c5cbf;
+      --fed: #c27803;
+      --fed-line: rgba(194, 120, 3, 0.78);
+      --zero-line: rgba(82, 112, 102, 0.38);
+      --peer: #647f76;
+      --grid: rgba(82, 112, 102, 0.15);
+      --chart-tick: #527066;
+      --chart-legend: #355249;
+      --tooltip-bg: #ffffff;
+      --tooltip-border: #cbe0d6;
+      --tooltip-title: #1f332d;
+      --tooltip-body: #355249;
+      --table-head-bg: #eaf4ef;
+      --table-row-border: rgba(203, 224, 214, 0.85);
+      --highlight-bg: rgba(78, 168, 157, 0.13);
+      --bar-cpi: rgba(78, 168, 157, 0.42);
+      --bar-cpi-hi: rgba(78, 168, 157, 0.92);
+      --bar-pce: rgba(200, 86, 124, 0.38);
+      --bar-pce-hi: rgba(200, 86, 124, 0.9);
+      --neutral-soft: rgba(82, 112, 102, 0.13);
+      --neutral-border: rgba(82, 112, 102, 0.32);
+      --dashed-border: rgba(203, 224, 214, 0.95);
+      --thumb-border: #f4f9f6;
     }
 
     html {
@@ -35,12 +180,13 @@
 
     body {
       margin: 0;
-      padding: 24px 18px 48px;
+      padding: 24px 18px 52px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
+      transition: background-color 0.18s ease, color 0.18s ease;
     }
 
     .container {
@@ -48,16 +194,20 @@
       margin: 0 auto;
     }
 
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 10px;
+    /* Two-row Header Grid (2026-12-29 Standard) */
+    .page-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "title toggle"
+        "desc status";
+      align-items: start;
+      gap: 10px 20px;
+      margin-bottom: 18px;
     }
 
     .title-group {
+      grid-area: title;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -93,28 +243,83 @@
 
     h1 {
       margin: 0;
-      font-size: clamp(1.35rem, 2.7vw, 1.95rem);
+      font-size: clamp(1.35rem, 2.7vw, 1.98rem);
       font-weight: 700;
       letter-spacing: -0.02em;
+      line-height: 1.2;
     }
 
-    .meta-info {
-      font-size: 0.82rem;
-      color: var(--muted);
-      text-align: right;
+    .theme-toggle-wrap {
+      grid-area: toggle;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
     }
 
-    .intro-note {
-      margin: 0 0 16px;
-      max-width: 960px;
-      font-size: 0.92rem;
+    .theme-toggle {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      background: var(--surface-2);
+      color: var(--accent);
+    }
+
+    .subtitle {
+      grid-area: desc;
+      margin: 0;
+      max-width: 780px;
+      font-size: 0.91rem;
       line-height: 1.55;
       color: var(--muted);
     }
 
-    .intro-note strong {
-      color: #e2e8f0;
+    .subtitle strong {
+      color: var(--text-strong);
       font-weight: 600;
+    }
+
+    .update-status {
+      grid-area: status;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      font-size: 0.77rem;
+      line-height: 1.4;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .status-line strong {
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .status-line.status-failed {
+      color: var(--neg);
+      font-weight: 600;
+    }
+
+    .status-line.status-failed strong {
+      color: var(--neg);
     }
 
     .section-nav {
@@ -158,35 +363,71 @@
       background: var(--accent-soft);
     }
 
+    /* Canonical Pure CSS Hairline + Framed Diamond Section Divider */
+    .seg-divider {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      margin: 28px 0 24px;
+      user-select: none;
+    }
+
+    .seg-divider-line {
+      flex: 1 1 auto;
+      height: 1px;
+      opacity: 0.9;
+    }
+
+    .seg-divider-line.left {
+      background: linear-gradient(90deg, transparent 0%, var(--divider-line, #2b4a6f) 100%);
+    }
+
+    .seg-divider-line.right {
+      background: linear-gradient(90deg, var(--divider-line, #2b4a6f) 0%, transparent 100%);
+    }
+
+    .seg-divider-diamond {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
+      margin: 0 2px;
+      border: 1px solid var(--divider-line, #2b4a6f);
+      background: var(--bg, #0b111e);
+      transform: rotate(45deg);
+      flex: 0 0 12px;
+    }
+
+    .seg-divider-core {
+      width: 6px;
+      height: 6px;
+      background: var(--accent, #38bdf8);
+    }
+
     .page-subsection {
-      margin-bottom: 24px;
+      margin-bottom: 6px;
       scroll-margin-top: 16px;
     }
 
-    .section-heading-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin: 0 0 14px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .section-title {
-      margin: 0;
-      font-size: 1.05rem;
+    .section-heading {
+      margin: 0 0 4px;
+      font-size: 1.12rem;
       font-weight: 700;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.012em;
+      color: var(--text);
     }
 
-    .return-top-wrap {
-      margin-top: 8px;
-      display: flex;
-      justify-content: flex-start;
+    .section-desc {
+      margin: 0 0 6px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--muted);
+      max-width: 920px;
     }
 
-    .return-top-link {
+    .back-top {
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -195,17 +436,17 @@
       color: var(--muted);
       text-decoration: none;
       padding: 3px 7px;
-      margin-left: -7px;
+      margin: 0 0 12px -7px;
       border-radius: 6px;
       transition: color 0.14s ease, background-color 0.14s ease;
     }
 
-    .return-top-link:hover {
+    .back-top:hover {
       color: var(--accent);
-      background: rgba(56, 189, 248, 0.08);
+      background: var(--accent-soft);
     }
 
-    .return-top-link svg {
+    .back-top svg {
       width: 13px;
       height: 13px;
       flex-shrink: 0;
@@ -216,9 +457,9 @@
       margin-bottom: 16px;
       padding: 12px 16px;
       border-radius: 10px;
-      background: rgba(248, 113, 113, 0.12);
-      border: 1px solid rgba(248, 113, 113, 0.38);
-      color: #fecaca;
+      background: var(--neg-soft);
+      border: 1px solid var(--neg-border);
+      color: var(--error-text);
       font-size: 0.88rem;
     }
 
@@ -236,8 +477,12 @@
       min-width: 0;
     }
 
+    .signal-card.pce-accent {
+      border-top: 2px solid var(--pce);
+    }
+
     .signal-title {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -250,7 +495,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      font-size: 1.08rem;
+      font-size: 1.04rem;
       font-weight: 700;
       margin-bottom: 6px;
     }
@@ -260,57 +505,88 @@
       align-items: center;
       padding: 2px 9px;
       border-radius: 999px;
-      font-size: 0.7rem;
+      font-size: 0.69rem;
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
+      white-space: nowrap;
     }
 
     .badge.deflation {
-      background: rgba(56, 189, 248, 0.16);
+      background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      border: 1px solid var(--accent-border);
     }
 
     .badge.low {
-      background: rgba(52, 211, 153, 0.16);
+      background: var(--ok-soft);
       color: var(--ok);
-      border: 1px solid rgba(52, 211, 153, 0.35);
+      border: 1px solid var(--ok-border);
     }
 
     .badge.moderate {
-      background: rgba(163, 230, 53, 0.14);
+      background: var(--lime-soft);
       color: var(--lime);
-      border: 1px solid rgba(163, 230, 53, 0.32);
+      border: 1px solid var(--lime-border);
     }
 
     .badge.elevated {
-      background: rgba(251, 191, 36, 0.16);
+      background: var(--warn-soft);
       color: var(--warn);
-      border: 1px solid rgba(251, 191, 36, 0.35);
+      border: 1px solid var(--warn-border);
     }
 
     .badge.high {
-      background: rgba(248, 113, 113, 0.16);
+      background: var(--neg-soft);
       color: var(--neg);
-      border: 1px solid rgba(248, 113, 113, 0.35);
+      border: 1px solid var(--neg-border);
+    }
+
+    .badge.pce {
+      background: var(--pce-soft);
+      color: var(--pce);
+      border: 1px solid var(--pce);
     }
 
     .badge.neutral {
-      background: rgba(148, 163, 184, 0.16);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: var(--neutral-soft);
+      color: var(--text-soft);
+      border: 1px solid var(--neutral-border);
     }
 
     .signal-detail {
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       line-height: 1.5;
       color: var(--muted);
     }
 
+    .metrics-group-label {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .metrics-group-label.second-row {
+      margin-top: 16px;
+    }
+
+    .group-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
       gap: 12px;
     }
 
@@ -318,8 +594,12 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 13px;
-      padding: 14px 16px;
+      padding: 14px 15px;
       min-width: 0;
+    }
+
+    .stat-card.pce-card {
+      border-top: 2px solid var(--pce);
     }
 
     .stat-label {
@@ -327,7 +607,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -336,57 +616,63 @@
     }
 
     .sa-tag {
-      font-size: 0.64rem;
+      font-size: 0.62rem;
       font-weight: 700;
       padding: 1px 6px;
       border-radius: 4px;
-      background: rgba(148, 163, 184, 0.14);
-      color: #cbd5e1;
+      background: var(--neutral-soft);
+      color: var(--text-soft);
       letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+
+    .sa-tag.pce-tag {
+      background: var(--pce-soft);
+      color: var(--pce);
     }
 
     .stat-main {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
-      gap: 8px;
+      gap: 7px;
       margin-bottom: 5px;
     }
 
     .stat-value {
-      font-size: 1.42rem;
+      font-size: 1.38rem;
       font-weight: 700;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
     }
 
     .stat-delta {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 600;
       padding: 2px 7px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.14);
-      color: #cbd5e1;
+      background: var(--neutral-soft);
+      color: var(--text-soft);
       font-variant-numeric: tabular-nums;
     }
 
     .stat-delta.pos {
-      background: rgba(52, 211, 153, 0.15);
+      background: var(--ok-soft);
       color: var(--ok);
     }
 
     .stat-delta.neg {
-      background: rgba(248, 113, 113, 0.15);
+      background: var(--neg-soft);
       color: var(--neg);
     }
 
     .stat-delta.warn {
-      background: rgba(251, 191, 36, 0.15);
+      background: var(--warn-soft);
       color: var(--warn);
     }
 
     .stat-sub {
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       line-height: 1.4;
       color: var(--muted);
     }
@@ -414,11 +700,12 @@
       appearance: none;
       border: 1px solid var(--border);
       background: var(--surface);
-      color: #cbd5e1;
+      color: var(--text-soft);
       border-radius: 8px;
       padding: 6px 11px;
       font-size: 0.79rem;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
     }
@@ -440,14 +727,14 @@
     .mode-btn.active,
     .tool-btn.active {
       background: var(--accent-soft);
-      border-color: rgba(56, 189, 248, 0.55);
+      border-color: var(--accent-border);
       color: var(--accent);
     }
 
     .tool-btn.subtle-active {
-      background: rgba(148, 163, 184, 0.13);
-      border-color: rgba(148, 163, 184, 0.4);
-      color: #e2e8f0;
+      background: var(--neutral-soft);
+      border-color: var(--neutral-border);
+      color: var(--text-strong);
     }
 
     .chart-panel,
@@ -487,16 +774,22 @@
       width: 100%;
     }
 
+    .wedge-chart-wrap {
+      position: relative;
+      height: 205px;
+      width: 100%;
+    }
+
     .snapshot-chart-wrap {
       position: relative;
-      height: 290px;
+      height: 295px;
       width: 100%;
       margin-top: 8px;
     }
 
     .decade-chart-wrap {
       position: relative;
-      height: 250px;
+      height: 265px;
       width: 100%;
     }
 
@@ -508,12 +801,16 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       font-size: 0.81rem;
-      line-height: 1.45;
-      color: #cbd5e1;
+      line-height: 1.48;
+      color: var(--text-soft);
     }
 
     .peer-strip.visible {
       display: block;
+    }
+
+    .peer-strip.pce-strip {
+      border-left: 3px solid var(--pce);
     }
 
     .curve-toolbar {
@@ -597,11 +894,12 @@
       appearance: none;
       border: 1px solid var(--border);
       background: var(--surface-2);
-      color: #cbd5e1;
+      color: var(--text-soft);
       border-radius: 999px;
       padding: 4px 10px;
       font-size: 0.73rem;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
     }
@@ -634,7 +932,7 @@
       height: 16px;
       border-radius: 50%;
       background: var(--accent);
-      border: 2px solid #0b111e;
+      border: 2px solid var(--thumb-border);
       cursor: pointer;
     }
 
@@ -643,7 +941,7 @@
       height: 16px;
       border-radius: 50%;
       background: var(--accent);
-      border: 2px solid #0b111e;
+      border: 2px solid var(--thumb-border);
       cursor: pointer;
     }
 
@@ -657,7 +955,7 @@
 
     .interp-box {
       margin-top: 14px;
-      padding: 14px 16px;
+      padding: 15px 16px;
       border-radius: 12px;
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -705,19 +1003,25 @@
       border-radius: 6px;
       background: var(--surface);
       border: 1px solid var(--border);
-      color: #cbd5e1;
+      color: var(--text-soft);
       font-variant-numeric: tabular-nums;
+    }
+
+    .metric-chip.pce-chip {
+      border-color: var(--pce);
+      color: var(--pce);
+      background: var(--pce-soft);
     }
 
     .interp-summary {
       font-size: 0.85rem;
       line-height: 1.5;
-      color: #cbd5e1;
+      color: var(--text-soft);
       margin-bottom: 12px;
     }
 
     .regime-bar-wrap {
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .regime-bar-label {
@@ -778,50 +1082,62 @@
       flex-shrink: 0;
     }
 
-    .textbook-grid {
+    /* Institutional Desk Brief 2x2 Grid */
+    .brief-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
 
-    .textbook-card {
+    .brief-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 13px;
+      padding: 13px 14px;
     }
 
-    .textbook-card-title {
+    .brief-card.pce-focus {
+      border-left: 3px solid var(--pce);
+    }
+
+    .brief-card-title {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      font-size: 0.78rem;
+      gap: 8px;
+      font-size: 0.8rem;
       font-weight: 700;
+      color: var(--text);
       margin-bottom: 6px;
     }
 
-    .textbook-tag {
-      font-size: 0.64rem;
-      font-weight: 600;
+    .brief-tag {
+      font-size: 0.62rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 1px 6px;
+      letter-spacing: 0.05em;
+      padding: 2px 7px;
       border-radius: 4px;
       background: var(--accent-soft);
       color: var(--accent);
       flex-shrink: 0;
+      white-space: nowrap;
     }
 
-    .textbook-card-body {
-      font-size: 0.8rem;
-      line-height: 1.48;
+    .brief-tag.pce-tag {
+      background: var(--pce-soft);
+      color: var(--pce);
+    }
+
+    .brief-card-body {
+      font-size: 0.81rem;
+      line-height: 1.5;
       color: var(--muted);
     }
 
     .tables-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
       gap: 14px;
     }
 
@@ -834,16 +1150,16 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.81rem;
+      font-size: 0.8rem;
       font-variant-numeric: tabular-nums;
-      min-width: 440px;
+      min-width: 500px;
     }
 
     th,
     td {
-      padding: 8px 10px;
+      padding: 8px 9px;
       text-align: right;
-      border-bottom: 1px solid rgba(37, 51, 77, 0.7);
+      border-bottom: 1px solid var(--table-row-border);
       white-space: nowrap;
     }
 
@@ -853,12 +1169,12 @@
     }
 
     th {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
-      background: rgba(11, 17, 30, 0.35);
+      background: var(--table-head-bg);
     }
 
     tr:last-child td {
@@ -866,7 +1182,7 @@
     }
 
     tr.highlight-row td {
-      background: rgba(56, 189, 248, 0.09);
+      background: var(--highlight-bg);
       color: var(--text);
       font-weight: 600;
     }
@@ -887,6 +1203,10 @@
       color: var(--accent);
     }
 
+    .val-pce {
+      color: var(--pce);
+    }
+
     .est-tag {
       font-size: 0.72em;
       color: var(--muted);
@@ -899,6 +1219,42 @@
       margin-top: 8px;
       font-size: 0.74rem;
       line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .drift-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: 10px;
+      margin: 0 0 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .drift-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .drift-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .drift-val {
+      font-size: 1.12rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .drift-sub {
+      font-size: 0.74rem;
       color: var(--muted);
     }
 
@@ -967,7 +1323,7 @@
     }
 
     .footer-block {
-      margin-top: 10px;
+      margin-top: 26px;
       padding-top: 14px;
       border-top: 1px solid var(--border);
       font-size: 0.79rem;
@@ -980,41 +1336,73 @@
     }
 
     .footer-footnote strong {
-      color: #cbd5e1;
+      color: var(--text-soft);
       font-weight: 600;
     }
 
     .footer-source {
       margin: 0;
       padding-top: 8px;
-      border-top: 1px dashed rgba(37, 51, 77, 0.75);
+      border-top: 1px dashed var(--dashed-border);
       font-size: 0.77rem;
     }
 
     .footer-source strong {
-      color: #cbd5e1;
+      color: var(--text-soft);
       font-weight: 600;
+    }
+
+    @media (max-width: 760px) {
+      .brief-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .page-header {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+          "title"
+          "toggle"
+          "desc"
+          "status";
+        gap: 10px;
+      }
+
+      .theme-toggle-wrap {
+        justify-content: flex-start;
+      }
+
+      .update-status {
+        align-items: flex-start;
+        text-align: left;
+        white-space: normal;
+      }
     }
 
     @media (max-width: 600px) {
       body {
-        padding: 16px 12px 36px;
+        padding: 16px 12px 38px;
       }
 
-      .meta-info {
-        text-align: left;
+      .seg-divider {
+        margin: 22px 0 18px;
       }
 
       .chart-wrap {
         height: 280px;
       }
 
+      .wedge-chart-wrap {
+        height: 180px;
+      }
+
       .snapshot-chart-wrap {
-        height: 240px;
+        height: 245px;
       }
 
       .decade-chart-wrap {
-        height: 220px;
+        height: 230px;
       }
 
       .section-nav {
@@ -1035,72 +1423,118 @@
 </head>
 <body>
   <main class="container" id="top">
-    <div class="top-bar">
+    <header class="page-header">
       <div class="title-group">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
           </svg>
         </a>
-        <h1>US CPI &amp; Inflation Monitor</h1>
+        <h1>US CPI, Core PCE &amp; Inflation Monitor</h1>
       </div>
-      <div class="meta-info" id="metaInfo">Rendered: -- | Loading US CPI data...</div>
-    </div>
 
-    <p class="intro-note">
-      Tracks the official US <strong>Consumer Price Index for All Urban Consumers (CPI-U)</strong> (base <strong>1982&ndash;84 = 100</strong>, monthly, <strong>seasonally adjusted</strong>) since 1947. All lagged rates (MoM, 3M Ann., 6M Ann., YoY) enforce exact calendar-month matching against the Federal Reserve&rsquo;s <strong>2.00%</strong> inflation target.
-    </p>
+      <div class="theme-toggle-wrap">
+        <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="Switch to Spring Pastel theme">🌙 Night Emerald</button>
+      </div>
+
+      <p class="subtitle">
+        Tracks US <strong>CPI-U All Items</strong> (base <strong>1982&ndash;84 = 100</strong>, SA, since 1947) alongside the Federal Reserve&rsquo;s preferred <strong>Core PCE Price Index</strong> (base <strong>2017 = 100</strong>, SA, since 1959). All lagged rates enforce exact calendar-month matching against the Fed&rsquo;s <strong>2.00%</strong> inflation target.
+      </p>
+
+      <div class="update-status" aria-live="polite">
+        <span class="status-line">Updated (SGT): <strong id="statusUpdated">Loading...</strong></span>
+        <span class="status-line">Next Update (SGT): <strong id="statusNext">--</strong></span>
+        <span class="status-line status-failed" id="statusLastFailedWrap" hidden>Last Failed (SGT): <strong id="statusLastFailed"></strong></span>
+      </div>
+    </header>
 
     <nav class="section-nav" aria-label="Page sub-sections">
       <span class="section-nav-label">Jump to:</span>
-      <a class="jump-link" href="#sec-signals">Signals &amp; Benchmarks</a>
+      <a class="jump-link" href="#sec-signals">Signals &amp; Policy Alignment</a>
       <a class="jump-link" href="#sec-metrics">Latest Key Metrics</a>
-      <a class="jump-link" href="#sec-history">Inflation History Chart</a>
-      <a class="jump-link" href="#sec-snapshot">Era Slider &amp; Diagnosis</a>
+      <a class="jump-link" href="#sec-history">History &amp; CPI&minus;PCE Wedge</a>
+      <a class="jump-link" href="#sec-snapshot">Era Slider &amp; Regime Brief</a>
       <a class="jump-link" href="#sec-summary">Decades, Annual &amp; Calculator</a>
     </nav>
 
     <div class="error-banner" id="errorBanner"></div>
 
-    <section class="page-subsection" id="sec-signals" aria-label="Inflation Regime and Fed Target Signals">
+    <!-- Section 1: Signals & Policy Alignment -->
+    <section class="page-subsection" id="sec-signals" aria-label="Inflation Signals and Federal Reserve Policy Alignment">
+      <h2 class="section-heading">Signals &amp; Policy Alignment</h2>
+      <p class="section-desc">Live momentum check pairing headline CPI-U against historical bands and the Fed&rsquo;s preferred Core PCE gauge to separate transient volatility from persistent price pressure.</p>
+      <a class="back-top" href="#top" aria-label="Back to top of page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+          <path d="M13 9l4-4 4 4" />
+        </svg>
+        Back to Top
+      </a>
+
       <div class="signals-grid">
         <div class="signal-card">
-          <div class="signal-title">Inflation Trend &amp; Momentum (YoY vs 3M Ann. SA)</div>
+          <div class="signal-title">CPI-U Momentum (YoY vs 3M Ann. SA)</div>
           <div class="signal-headline" id="trendHeadline">--</div>
-          <div class="signal-detail" id="trendDetail">Calculating US inflation momentum from latest observations...</div>
+          <div class="signal-detail" id="trendDetail">Calculating headline inflation momentum from latest observations...</div>
         </div>
 
         <div class="signal-card">
           <div class="signal-title">Historical Band &amp; Fed Target (2.00%)</div>
           <div class="signal-headline" id="bandHeadline">--</div>
-          <div class="signal-detail" id="bandDetail">Comparing latest YoY inflation against historical averages and the 2.00% target...</div>
+          <div class="signal-detail" id="bandDetail">Comparing latest headline YoY against historical averages and the 2.00% target...</div>
+        </div>
+
+        <div class="signal-card pce-accent">
+          <div class="signal-title">Core PCE (Fed Gauge) &amp; CPI&minus;PCE Wedge</div>
+          <div class="signal-headline" id="pceHeadline">--</div>
+          <div class="signal-detail" id="pceDetail">Loading Core PCE benchmark and cross-gauge alignment...</div>
         </div>
       </div>
-      <div class="return-top-wrap">
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
-            <path d="M13 9l4-4 4 4" />
-          </svg>
-          Return to Top
-        </a>
-      </div>
     </section>
 
-    <section class="page-subsection" id="sec-metrics" aria-label="Latest US CPI Key Metrics">
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- Section 2: Latest Key Metrics -->
+    <section class="page-subsection" id="sec-metrics" aria-label="Latest US CPI-U and Core PCE Key Metrics">
+      <h2 class="section-heading">Latest Key Metrics</h2>
+      <p class="section-desc">Headline CPI-U snapshot and companion Core PCE panel using exact calendar-month lags (bp deltas compare against the prior available observation).</p>
+      <a class="back-top" href="#top" aria-label="Back to top of page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+          <path d="M13 9l4-4 4 4" />
+        </svg>
+        Back to Top
+      </a>
+
+      <div class="metrics-group-label"><span class="group-dot" style="background:var(--accent);"></span>Headline CPI-U (1982&ndash;84 = 100, SA)</div>
       <div class="cards-grid" id="metricsCards"></div>
-      <div class="return-top-wrap">
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
-            <path d="M13 9l4-4 4 4" />
-          </svg>
-          Return to Top
-        </a>
-      </div>
+
+      <div class="metrics-group-label second-row"><span class="group-dot" style="background:var(--pce);"></span>Core PCE &mdash; Fed Preferred Gauge (2017 = 100, SA)</div>
+      <div class="cards-grid" id="pceMetricsCards"></div>
     </section>
 
-    <section class="page-subsection" id="sec-history" aria-label="Interactive Inflation History Chart">
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- Section 3: Interactive Inflation History & CPI-PCE Wedge -->
+    <section class="page-subsection" id="sec-history" aria-label="Interactive Inflation History and CPI minus Core PCE Wedge">
+      <h2 class="section-heading">Inflation History &amp; CPI&minus;PCE Wedge</h2>
+      <p class="section-desc">Dual-gauge comparison of CPI-U and Core PCE across selectable horizons, plus the historical headline-minus-core spread to highlight divergence ahead of policy shifts.</p>
+      <a class="back-top" href="#top" aria-label="Back to top of page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+          <path d="M13 9l4-4 4 4" />
+        </svg>
+        Back to Top
+      </a>
+
       <div class="controls-row">
         <div class="range-group" role="group" aria-label="Timeframe selector">
           <button type="button" class="range-btn" data-range="1Y">1Y</button>
@@ -1114,41 +1548,57 @@
 
         <div class="mode-group" role="group" aria-label="Chart mode and overlays">
           <button type="button" class="mode-btn active" id="modePaceBtn" data-mode="pace">Inflation Pace (%)</button>
-          <button type="button" class="mode-btn" id="modeIndexBtn" data-mode="index">Price Index (1982&ndash;84=100)</button>
+          <button type="button" class="mode-btn" id="modeIndexBtn" data-mode="index">Price Index</button>
           <button type="button" class="tool-btn subtle-active" id="gapToggleBtn" style="display:none;" title="Switch between BEA/Cleveland Fed geometric-mean estimate and unbridged BLS gap">Oct 2025: BEA Est.</button>
+          <button type="button" class="tool-btn active" id="wedgeToggleBtn" title="Toggle the CPI-U minus Core PCE wedge chart panel">Wedge Panel: On</button>
           <button type="button" class="tool-btn" id="peerToggleBtn" title="Overlay Singapore All-Items CPI YoY % (exact-calendar, NSA) in dashed gray">SG Peer YoY: Off</button>
+          <button type="button" class="tool-btn" id="rebaseToggleBtn" style="display:none;" title="Rebase CPI-U and Core PCE to 100 at the start of the active timeframe">Rebase = 100: Off</button>
           <button type="button" class="tool-btn" id="scaleToggleBtn" style="display:none;" title="Switch between linear and logarithmic index scale">Scale: Linear</button>
         </div>
       </div>
 
       <div class="chart-panel">
         <div class="chart-header">
-          <h2 class="chart-title" id="mainChartTitle">US Inflation Pace &mdash; YoY &amp; Annualized Momentum (%)</h2>
-          <div class="chart-note" id="mainChartNote">Click legend items to toggle 3M Ann., 6M Ann., or MoM &middot; Hollow dots mark estimated bridge points</div>
+          <h3 class="chart-title" id="mainChartTitle">US Inflation Pace &mdash; CPI-U vs Core PCE YoY (%)</h3>
+          <div class="chart-note" id="mainChartNote">Click legend items to toggle annualized momentum &amp; MoM series</div>
         </div>
         <div class="chart-wrap">
           <canvas id="cpiHistoryChart"></canvas>
         </div>
+        <div class="peer-strip pce-strip" id="pceComparisonStrip"></div>
         <div class="peer-strip" id="peerComparisonStrip"></div>
       </div>
-      <div class="return-top-wrap">
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
-            <path d="M13 9l4-4 4 4" />
-          </svg>
-          Return to Top
-        </a>
+
+      <div class="chart-panel" id="wedgePanel">
+        <div class="chart-header">
+          <h3 class="chart-title">CPI-U minus Core PCE YoY Wedge (pp)</h3>
+          <div class="chart-note" id="wedgeChartNote">Positive = headline CPI above Core PCE &middot; Negative = sticky Core PCE exceeding headline CPI</div>
+        </div>
+        <div class="wedge-chart-wrap">
+          <canvas id="wedgeHistoryChart"></canvas>
+        </div>
       </div>
     </section>
 
-    <section class="page-subsection" id="sec-snapshot" aria-label="Historical Inflation Era Slider and Textbook Diagnosis">
-      <div class="chart-panel">
-        <div class="chart-header">
-          <h2 class="chart-title">Historical Inflation Era Slider &amp; Textbook Interpreter</h2>
-          <div class="chart-note">Drag the slider, pick a month, or jump to a milestone era to inspect its trailing 36-month YoY trajectory</div>
-        </div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
+    <!-- Section 4: Era Slider & Regime Brief -->
+    <section class="page-subsection" id="sec-snapshot" aria-label="Historical Inflation Era Slider and Regime Brief">
+      <h2 class="section-heading">Historical Inflation Era Slider &amp; Regime Brief</h2>
+      <p class="section-desc">Inspect any month since 1948 alongside its trailing 36-month CPI-U and Core PCE trajectory, with desk-oriented policy and cross-asset positioning notes.</p>
+      <a class="back-top" href="#top" aria-label="Back to top of page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+          <path d="M13 9l4-4 4 4" />
+        </svg>
+        Back to Top
+      </a>
+
+      <div class="chart-panel">
         <div class="curve-toolbar">
           <div class="curve-date-status">
             <span class="curve-selected-date" id="snapSelectedDate">--</span>
@@ -1173,6 +1623,7 @@
           <button type="button" class="milestone-btn" data-month="1980-03">1980 Volcker Peak</button>
           <button type="button" class="milestone-btn" data-month="2009-07">2009 GFC</button>
           <button type="button" class="milestone-btn" data-month="2022-06">2022 Peak</button>
+          <button type="button" class="milestone-btn" data-month="2026-01">Jan 2026 Inversion</button>
           <button type="button" class="milestone-btn" data-month="LATEST">Latest</button>
         </div>
 
@@ -1189,71 +1640,85 @@
           <canvas id="eraSnapshotChart"></canvas>
         </div>
 
-        <div class="interp-box" aria-label="Automated Inflation Regime Textbook Interpretation">
+        <div class="interp-box" aria-label="Regime Assessment and Cross-Asset Brief">
           <div class="interp-header">
             <div class="interp-title-group">
-              <span class="interp-kicker">Inflation Regime Diagnosis</span>
+              <span class="interp-kicker">Regime Assessment</span>
               <span class="interp-pattern-name" id="interpName">--</span>
               <span id="interpBadge"></span>
             </div>
             <div class="interp-metrics" id="interpChips"></div>
           </div>
-          <div class="interp-summary" id="interpSummary">Select a month on the timeline to inspect its inflation band and textbook asset implications.</div>
+          <div class="interp-summary" id="interpSummary">Select a month on the timeline to inspect its inflation regime, Core PCE confirmation, and cross-asset implications.</div>
 
           <div class="regime-bar-wrap">
             <div class="regime-bar-label">
-              <span>Full-History US YoY Distribution</span>
+              <span>Full-History US CPI-U YoY Distribution</span>
               <span id="regimeHistCount">--</span>
             </div>
             <div class="regime-bar" id="regimeBar"></div>
             <div class="regime-legend" id="regimeLegend"></div>
           </div>
 
-          <div class="textbook-grid">
-            <div class="textbook-card">
-              <div class="textbook-card-title">
-                <span>1) Macro &amp; Fed Policy Context</span>
-                <span class="textbook-tag">Textbook View</span>
+          <div class="brief-grid">
+            <div class="brief-card">
+              <div class="brief-card-title">
+                <span>1) Macro &amp; Fed Reaction Function</span>
+                <span class="brief-tag">Policy Lens</span>
               </div>
-              <div class="textbook-card-body" id="tbMacro">--</div>
+              <div class="brief-card-body" id="tbMacro">--</div>
             </div>
-            <div class="textbook-card">
-              <div class="textbook-card-title">
-                <span>2) Cash, TIPS &amp; Treasuries</span>
-                <span class="textbook-tag">Textbook View</span>
+
+            <div class="brief-card pce-focus">
+              <div class="brief-card-title">
+                <span id="tbPceCardTitle">2) Core PCE vs. Headline Signal</span>
+                <span class="brief-tag pce-tag" id="tbPceCardTag">Live Spread</span>
               </div>
-              <div class="textbook-card-body" id="tbBonds">--</div>
+              <div class="brief-card-body" id="tbPceSpread">--</div>
             </div>
-            <div class="textbook-card">
-              <div class="textbook-card-title">
-                <span>3) Equities &amp; Real Assets</span>
-                <span class="textbook-tag">Textbook View</span>
+
+            <div class="brief-card">
+              <div class="brief-card-title">
+                <span>3) Rates, Cash &amp; Fixed Income</span>
+                <span class="brief-tag">Fixed Income</span>
               </div>
-              <div class="textbook-card-body" id="tbEquities">--</div>
+              <div class="brief-card-body" id="tbBonds">--</div>
+            </div>
+
+            <div class="brief-card">
+              <div class="brief-card-title">
+                <span>4) Equities &amp; Real Assets</span>
+                <span class="brief-tag">Multi-Asset</span>
+              </div>
+              <div class="brief-card-body" id="tbEquities">--</div>
             </div>
           </div>
         </div>
       </div>
-      <div class="return-top-wrap">
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
-            <path d="M13 9l4-4 4 4" />
-          </svg>
-          Return to Top
-        </a>
-      </div>
     </section>
 
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
+      <span class="seg-divider-line right"></span>
+    </div>
+
+    <!-- Section 5: Decade Comparison, Annual Summary & Purchasing-Power Calculator -->
     <section class="page-subsection" id="sec-summary" aria-label="Decade Summary, Annual Table and Purchasing-Power Calculator">
-      <div class="section-heading-row">
-        <h2 class="section-title">Decade Comparison, Annual Summary &amp; Purchasing-Power Calculator</h2>
-      </div>
+      <h2 class="section-heading">Decade Comparison, Annual Summary &amp; Purchasing Power</h2>
+      <p class="section-desc">Side-by-side decade and annual CPI-U vs Core PCE tables, cumulative inflation drift relative to a 2.00%/yr path since December 2019, and a USD purchasing-power calculator.</p>
+      <a class="back-top" href="#top" aria-label="Back to top of page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+          <path d="M13 9l4-4 4 4" />
+        </svg>
+        Back to Top
+      </a>
 
       <div class="chart-panel">
         <div class="chart-header">
-          <h3 class="chart-title">Average YoY Inflation by Decade (%)</h3>
-          <div class="chart-note">Selected slider decade highlighted &middot; Dashed line shows full-history mean YoY %</div>
+          <h3 class="chart-title">Average YoY Inflation by Decade &mdash; CPI-U vs Core PCE (%)</h3>
+          <div class="chart-note">Selected slider decade highlighted &middot; Dashed line marks full-history CPI-U mean YoY %</div>
         </div>
         <div class="decade-chart-wrap">
           <canvas id="decadeBarChart"></canvas>
@@ -1264,7 +1729,7 @@
         <div class="table-panel">
           <div class="chart-header">
             <h3 class="chart-title">Decade Summary (YoY %)</h3>
-            <div class="chart-note">Exact calendar-month YoY</div>
+            <div class="chart-note">CPI-U (1948+) &middot; Core PCE &amp; Wedge (1960+)</div>
           </div>
           <div class="table-wrap">
             <table>
@@ -1272,10 +1737,12 @@
                 <tr>
                   <th>Decade</th>
                   <th>Obs</th>
-                  <th>Avg YoY</th>
-                  <th>Median</th>
-                  <th>Peak (Month)</th>
-                  <th>Trough (Month)</th>
+                  <th>CPI Avg</th>
+                  <th>CPI Med.</th>
+                  <th>PCE Avg</th>
+                  <th>Avg Wedge</th>
+                  <th>CPI Peak (Mo)</th>
+                  <th>CPI Trough (Mo)</th>
                 </tr>
               </thead>
               <tbody id="decadeTableBody"></tbody>
@@ -1294,9 +1761,11 @@
                 <tr>
                   <th>Year</th>
                   <th>Obs</th>
-                  <th>Ann. Avg Inf.</th>
-                  <th>Mean Mo. YoY</th>
-                  <th>Dec / Latest YoY</th>
+                  <th>CPI Avg</th>
+                  <th>CPI Latest YoY</th>
+                  <th>PCE Avg</th>
+                  <th>PCE Latest YoY</th>
+                  <th>End Wedge</th>
                 </tr>
               </thead>
               <tbody id="annualTableBody"></tbody>
@@ -1309,7 +1778,13 @@
 
       <div class="table-panel">
         <div class="chart-header">
-          <h3 class="chart-title">Interactive Purchasing-Power Calculator (USD)</h3>
+          <h3 class="chart-title">Cumulative Inflation Drift vs. 2.00%/yr Path (Since Dec 2019)</h3>
+          <div class="chart-note">Measures compounding price-level overshoot relative to a steady 2.00% annual target</div>
+        </div>
+        <div class="drift-strip" id="driftStrip"></div>
+
+        <div class="chart-header" style="margin-top:8px;">
+          <h3 class="chart-title">Interactive Purchasing-Power Calculator (USD &middot; CPI-U)</h3>
           <div class="chart-note">Computed from historical US CPI-U index ratios (through 50Y &amp; Max)</div>
         </div>
 
@@ -1360,29 +1835,21 @@
           </table>
         </div>
       </div>
-
-      <div class="return-top-wrap">
-        <a class="return-top-link" href="#top" aria-label="Return to top of page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M7 6v8a5 5 0 0 0 10 0V5" />
-            <path d="M13 9l4-4 4 4" />
-          </svg>
-          Return to Top
-        </a>
-      </div>
     </section>
 
     <footer class="footer-block">
       <p class="footer-footnote" id="methodologyFootnote"></p>
       <p class="footer-source" id="sourceFootnote">
-        <strong>Source:</strong> US Consumer Price Index for All Urban Consumers &mdash; CPI-U All Items (1982&ndash;84 = 100, seasonally adjusted, read-only), with optional Singapore All-Items CPI YoY peer overlay (2024 = 100, non-seasonally adjusted). All lagged changes (MoM, 3M Ann., 6M Ann., YoY) enforce exact calendar-month matching; the underlying official series remains unmodified.
+        <strong>Source:</strong> US Consumer Price Index for All Urban Consumers &mdash; CPI-U All Items (1982&ndash;84 = 100, seasonally adjusted, read-only), US Personal Consumption Expenditures Price Index Excluding Food &amp; Energy &mdash; Core PCE (2017 = 100, seasonally adjusted, read-only), and optional Singapore All-Items CPI YoY peer overlay (2024 = 100, non-seasonally adjusted). All lagged changes (MoM, 3M Ann., 6M Ann., YoY) enforce exact calendar-month matching; underlying published series remain unmodified.
       </p>
     </footer>
   </main>
 
   <script>
     const US_CPI_URL = "../data/history/us_cpi.csv";
+    const US_CORE_PCE_URL = "../data/history/us_core_pce.csv";
     const SG_CPI_URL = "../data/history/sg_cpi.csv";
+    const THEME_KEY = "pf_theme_v1";
     const FED_TARGET = 2.00;
     const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -1392,75 +1859,75 @@
         label: "Deflation (<0%)",
         shortName: "DEFLATION",
         badgeClass: "deflation",
-        color: "#38bdf8",
+        colorVar: "--accent",
         test: (v) => v < 0,
         title: "Deflationary / Falling Price Level",
         macro:
-          "Headline consumer prices are below their year-ago level. In post-war US history this typically reflects sharp energy/commodity declines, post-boom demand shocks (1949), or credit contractions (2009), elevating real debt burdens if sustained.",
+          "Headline prices sit below year-ago levels, typically reflecting commodity collapses, post-boom demand air pockets, or credit contractions. Policy bias pivots sharply toward easing toward the lower bound to guard against rising real debt burdens and anchored disinflation.",
         bonds:
-          "Real yields on cash, T-Bills, and long-duration nominal Treasuries expand sharply while the Federal Reserve typically cuts policy rates toward its lower bound; TIPS still carry principal deflation floors at maturity.",
+          "Long-duration nominal Treasuries and high-grade fixed income capture strong real carry as yields compress and curve bull-steepening builds. TIPS retain principal deflation floors at maturity; cash reinvestment risk rises quickly as policy cuts materialize.",
         equities:
-          "Demand-led deflation pressures revenue growth, margins, and cyclical/financial earnings, though lower discount rates eventually cushion high-quality balance sheets and defensive sectors once credit stress stabilizes.",
+          "Demand-driven deflation weighs on nominal revenue growth, leverage, and cyclicals/financials. Quality balance sheets, defensive cash-flow compounders, and rate-sensitive bond proxies tend to stabilize earlier once credit spreads peak.",
       },
       {
         key: "low",
         label: "Low (0–1.5%)",
         shortName: "LOW",
         badgeClass: "low",
-        color: "#34d399",
+        colorVar: "--ok",
         test: (v) => v >= 0 && v < 1.5,
         title: "Below-Target / Disinflationary Drift",
         macro:
-          "Inflation is running comfortably below the Fed's 2.00% objective. Historically common during slack labor markets, global goods disinflation, or muted energy cycles, giving policymakers room to stay accommodative or ease preemptively.",
+          "Inflation tracks meaningfully below the Fed's 2.00% mandate, leaving real policy rates elevated if nominal funds stay unchanged. Policymakers typically maintain an accommodative bias or execute insurance cuts to protect labor-market momentum.",
         bonds:
-          "Nominal Treasuries and investment-grade duration tend to perform well as policy expectations lean dovish and real cash yields stay modest; breakeven inflation spreads typically trade near cycle lows.",
+          "Intermediate and long-duration Treasuries and IG credit perform well in low-volatility disinflation; inflation breakevens stay muted and real cash yields gradually compress as easing expectations get priced in.",
         equities:
-          "Low, stable discount rates favor long-duration growth stocks, quality compounders, and rate-sensitive sectors, provided nominal GDP avoids sliding into recessionary stall speed.",
+          "Stable, lower discount rates favor long-duration growth equities, quality secular compounders, and rate-sensitive sectors, provided nominal GDP growth avoids rolling into recessionary stall speed.",
       },
       {
         key: "moderate",
         label: "Near Target (1.5–3%)",
         shortName: "MODERATE",
         badgeClass: "moderate",
-        color: "#a3e635",
+        colorVar: "--lime",
         test: (v) => v >= 1.5 && v < 3.0,
         title: "Price-Stability / Near-Target Zone",
         macro:
-          "Anchored close to the Federal Reserve's symmetric 2.00% goal (the classic textbook Goldilocks band). Wage and goods inflation remain broadly balanced, keeping policy rates closer to neutral.",
+          "Inflation runs broadly consistent with the Fed's symmetric 2.00% objective. Labor, goods, and services inflation stay balanced, allowing the FOMC to steer policy rates closer to neutral with two-sided risk management.",
         bonds:
-          "Yield curves tend to carry positive term premia without acute inflation-shock risk. Intermediate Treasuries, CDs/FDs, and high-grade corporate credit offer steady positive real carry relative to trailing CPI.",
+          "Curves carry cleaner term premia with contained inflation-shock risk. Intermediate Treasuries, high-grade corporates, and laddered cash alternatives deliver dependable positive real carry without extreme duration volatility.",
         equities:
-          "Historically the friendliest valuation backdrop for broad US equities: corporate pricing power holds up, input-cost surprises are contained, and valuation multiples remain resilient.",
+          "Historically the most constructive risk-reward band for broad US equities: valuation multiples stay resilient, margin pass-through remains orderly, and equity-bond diversification typically turns negative again.",
       },
       {
         key: "elevated",
         label: "Elevated (3–5%)",
         shortName: "ELEVATED",
         badgeClass: "elevated",
-        color: "#fbbf24",
+        colorVar: "--warn",
         test: (v) => v >= 3.0 && v < 5.0,
         title: "Above-Target / Sticky Inflation",
         macro:
-          "Inflation runs persistently above the Fed's 2.00% target—often driven by services/shelter stickiness, fiscal demand, supply bottlenecks, or rising tariffs and energy costs—keeping monetary policy restrictive or higher-for-longer.",
+          "Persistent overshoot above the 2.00% mandate—commonly driven by shelter/services stickiness, tight labor demand, fiscal impulse, or tariff/energy pass-through. Keeps FOMC policy bias restrictive or higher-for-longer until sequential momentum cools sustainably.",
         bonds:
-          "Duration faces upward yield repricing risk when expectations drift higher. Short-maturity T-Bills, money-market funds, floating-rate instruments, and TIPS help preserve real purchasing power better than long nominal bonds.",
+          "Long nominal duration stays exposed to term-premium and upward yield repricing on hot prints. Front-end T-Bills, money-market funds, floating-rate credit, and TIPS tend to defend real carry better than unhedged long Treasuries.",
         equities:
-          "Multiple compression risks weigh on long-duration unprofitable growth; companies with strong pricing power, cash-flow yield, energy/industrial exposure, and quality value characteristics tend to hold up better.",
+          "Discount-rate pressure weighs on unprofitable long-duration growth. Pricing-power franchises, cash-generative quality value, energy/industrials, and dividend growers typically demonstrate stronger real-return resilience.",
       },
       {
         key: "high",
         label: "High (≥5%)",
         shortName: "HIGH",
         badgeClass: "high",
-        color: "#f87171",
+        colorVar: "--neg",
         test: (v) => v >= 5.0,
         title: "High Inflation / Regime Shock",
         macro:
-          "Severe inflation regime associated with 1970s energy shocks, wage-price spirals, or the post-pandemic demand/supply surge of 2021–2022. Central bank credibility is tested, typically triggering aggressive tightening cycles.",
+          "Severe price-regime dislocation linked to broad supply shocks, fiscal-monetary overheating, or wage-price feedback loops. Central bank credibility becomes the dominant macro anchor, driving aggressive tightening until real rates turn decisively restrictive.",
         bonds:
-          "Nominal long-duration Treasuries suffer sharp real and mark-to-market drawdowns until policy rates decisively exceed expected inflation. Short-term cash yields reprice upward quickly while TIPS cushion unexpected CPI prints.",
+          "Long-duration nominal bonds experience severe mark-to-market and real drawdowns until inflation momentum breaks lower. Ultra-short cash reprices fastest upward while TIPS offset unexpected CPI upside relative to nominal peers.",
         equities:
-          "Real equity valuations compress as discount rates rise and equity-bond correlations turn positive. Commodities, energy, real assets, and firms able to pass through input inflation outperform rate-sensitive growth.",
+          "Equity multiples compress sharply and stock-bond correlations turn positive, reducing traditional 60/40 hedging. Energy, commodities, real assets, and companies able to pass input inflation through to customers typically outperform.",
       },
     ];
 
@@ -1469,6 +1936,12 @@
     let bridgedEnrichedRows = [];
     let detectedGaps = [];
     let bridgedImputedSet = new Set();
+
+    let pceRows = [];
+    let pceRowByDate = new Map();
+    let pceAvailable = false;
+    let pceStats = {};
+    let wedgeStats = {};
 
     let useBeaBridge = true;
     let usRows = [];
@@ -1486,6 +1959,8 @@
     let activeRange = "10Y";
     let activeMode = "pace";
     let indexScale = "linear";
+    let rebaseIndex = false;
+    let showWedgePanel = true;
     let selectedSnapPos = 0;
     let lockYAxis = false;
     let globalYoYMin = -4;
@@ -1495,12 +1970,124 @@
     let usStats = {};
     let decadeRecords = [];
     let historyChart = null;
+    let wedgeChart = null;
     let snapshotChart = null;
     let decadeChart = null;
 
-    function formatStamp() {
-      const now = new Date();
-      return now.toLocaleString("en-SG", {
+    /* ---------------- Theme & Freshness Helpers ---------------- */
+    function getThemePalette() {
+      const cs = getComputedStyle(document.documentElement);
+      const pick = (name, fallback) => (cs.getPropertyValue(name) || "").trim() || fallback;
+      return {
+        bg: pick("--bg", "#0b111e"),
+        surface: pick("--surface", "#131c2e"),
+        surface2: pick("--surface-2", "#19243b"),
+        border: pick("--border", "#25334d"),
+        text: pick("--text", "#f8fafc"),
+        muted: pick("--muted", "#94a3b8"),
+        accent: pick("--accent", "#38bdf8"),
+        pce: pick("--pce", "#f472b6"),
+        pceFillPos: pick("--pce-fill-pos", "rgba(56, 189, 248, 0.18)"),
+        pceFillNeg: pick("--pce-fill-neg", "rgba(244, 114, 182, 0.22)"),
+        ok: pick("--ok", "#34d399"),
+        lime: pick("--lime", "#a3e635"),
+        warn: pick("--warn", "#fbbf24"),
+        neg: pick("--neg", "#f87171"),
+        purple: pick("--purple", "#a78bfa"),
+        fed: pick("--fed", "#f59e0b"),
+        fedLine: pick("--fed-line", "rgba(245, 158, 11, 0.78)"),
+        zeroLine: pick("--zero-line", "rgba(148, 163, 184, 0.35)"),
+        peer: pick("--peer", "#94a3b8"),
+        grid: pick("--grid", "rgba(148, 163, 184, 0.11)"),
+        tick: pick("--chart-tick", "#94a3b8"),
+        legend: pick("--chart-legend", "#cbd5e1"),
+        tooltipBg: pick("--tooltip-bg", "#0f172a"),
+        tooltipBorder: pick("--tooltip-border", "#334155"),
+        tooltipTitle: pick("--tooltip-title", "#f8fafc"),
+        tooltipBody: pick("--tooltip-body", "#cbd5e1"),
+        barCpi: pick("--bar-cpi", "rgba(56, 189, 248, 0.38)"),
+        barCpiHi: pick("--bar-cpi-hi", "rgba(56, 189, 248, 0.88)"),
+        barPce: pick("--bar-pce", "rgba(244, 114, 182, 0.36)"),
+        barPceHi: pick("--bar-pce-hi", "rgba(244, 114, 182, 0.88)"),
+      };
+    }
+
+    function normalizeThemeValue(val) {
+      if (val === "spring") return "spring";
+      if (val === "dark-emerald") return "night-emerald";
+      return "night-emerald";
+    }
+
+    function syncThemeButtonUI(theme) {
+      const btn = document.getElementById("themeToggle");
+      if (!btn) return;
+      const isSpring = theme === "spring";
+      btn.textContent = isSpring ? "☀️ Spring Pastel" : "🌙 Night Emerald";
+      btn.setAttribute("aria-pressed", isSpring ? "true" : "false");
+      btn.setAttribute(
+        "aria-label",
+        isSpring ? "Switch to Night Emerald theme" : "Switch to Spring Pastel theme"
+      );
+    }
+
+    function rerenderAllChartsForTheme() {
+      if (!usRows.length) return;
+      renderHistoryChart();
+      renderWedgeChart();
+      const activeDecade = yoyValidIndices.length
+        ? Math.floor(usRows[yoyValidIndices[selectedSnapPos]].year / 10) * 10
+        : null;
+      renderDecadeSection(activeDecade);
+      if (yoyValidIndices.length) renderSnapshot(selectedSnapPos);
+    }
+
+    function applyTheme(nextTheme, persist = true) {
+      const canonical = normalizeThemeValue(nextTheme);
+      document.documentElement.setAttribute("data-theme", canonical);
+      syncThemeButtonUI(canonical);
+      if (persist) {
+        try {
+          localStorage.setItem(THEME_KEY, canonical);
+        } catch (_e) {
+          /* ignore storage errors */
+        }
+      }
+      rerenderAllChartsForTheme();
+    }
+
+    function initThemeControls() {
+      let current = document.documentElement.getAttribute("data-theme") || "night-emerald";
+      current = normalizeThemeValue(current);
+      syncThemeButtonUI(current);
+
+      const btn = document.getElementById("themeToggle");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const active = normalizeThemeValue(document.documentElement.getAttribute("data-theme"));
+          applyTheme(active === "spring" ? "night-emerald" : "spring", true);
+        });
+      }
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === THEME_KEY) {
+          let nextVal = e.newValue;
+          if (nextVal === "dark-emerald") {
+            nextVal = "night-emerald";
+            try {
+              localStorage.setItem(THEME_KEY, nextVal);
+            } catch (_err) {
+              /* ignore */
+            }
+          }
+          applyTheme(nextVal || "night-emerald", false);
+        }
+      });
+    }
+
+    function formatSgtDateTime(dateObj) {
+      if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return "--";
+      return dateObj.toLocaleString("en-SG", {
+        timeZone: "Asia/Singapore",
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -1510,6 +2097,51 @@
       });
     }
 
+    function computeNextScheduledUpdateSgt() {
+      // Matches locked fred_group.yml schedule: 13 22 * * 1-5 UTC = Tue-Sat 06:13 SGT (UTC+8)
+      const nowMs = Date.now();
+      const sgtOffsetMs = 8 * 3600 * 1000;
+      const nowSgt = new Date(nowMs + sgtOffsetMs);
+      const baseY = nowSgt.getUTCFullYear();
+      const baseM = nowSgt.getUTCMonth();
+      const baseD = nowSgt.getUTCDate();
+
+      for (let d = 0; d <= 7; d++) {
+        const candSgtMs = Date.UTC(baseY, baseM, baseD + d, 6, 13, 0);
+        const candSgt = new Date(candSgtMs);
+        const dow = candSgt.getUTCDay(); // 0=Sun .. 6=Sat
+        const candUtcMs = candSgtMs - sgtOffsetMs;
+        if (dow >= 2 && dow <= 6 && candUtcMs > nowMs) {
+          return formatSgtDateTime(new Date(candUtcMs));
+        }
+      }
+      return "Tue–Sat 06:13";
+    }
+
+    window.setDataUpdateStatus = function setDataUpdateStatus({ updated, next, lastFailed } = {}) {
+      if (typeof updated === "string" && updated.trim()) {
+        const el = document.getElementById("statusUpdated");
+        if (el) el.textContent = updated.trim();
+      }
+      if (typeof next === "string" && next.trim()) {
+        const el = document.getElementById("statusNext");
+        if (el) el.textContent = next.trim();
+      }
+      const failWrap = document.getElementById("statusLastFailedWrap");
+      const failVal = document.getElementById("statusLastFailed");
+      if (failWrap && failVal && typeof lastFailed !== "undefined") {
+        const clean = typeof lastFailed === "string" ? lastFailed.trim() : "";
+        if (clean) {
+          failVal.textContent = clean;
+          failWrap.removeAttribute("hidden");
+        } else {
+          failVal.textContent = "";
+          failWrap.setAttribute("hidden", "");
+        }
+      }
+    };
+
+    /* ---------------- Formatting & Date Key Helpers ---------------- */
     function formatMonthLabel(dateStr) {
       if (!dateStr || dateStr.length < 7) return "--";
       const [y, m] = dateStr.slice(0, 7).split("-").map(Number);
@@ -1596,7 +2228,7 @@
 
     function normalizeDateKey(raw) {
       if (!raw) return null;
-      let s = String(raw).replace(/^"|"$/g, "").replace(/\bSept\b/i, "Sep").trim();
+      const s = String(raw).replace(/^"|"$/g, "").replace(/\bSept\b/i, "Sep").trim();
       const iso = s.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/);
       if (iso) {
         const y = Number(iso[1]);
@@ -1748,9 +2380,51 @@
       return valid.length % 2 === 1 ? valid[mid] : (valid[mid - 1] + valid[mid]) / 2;
     }
 
+    function pearsonCorr(xs, ys) {
+      const pairs = [];
+      for (let i = 0; i < xs.length; i++) {
+        if (Number.isFinite(xs[i]) && Number.isFinite(ys[i])) pairs.push([xs[i], ys[i]]);
+      }
+      if (pairs.length < 3) return null;
+      const mx = pairs.reduce((s, p) => s + p[0], 0) / pairs.length;
+      const my = pairs.reduce((s, p) => s + p[1], 0) / pairs.length;
+      let num = 0, dx2 = 0, dy2 = 0;
+      for (const [x, y] of pairs) {
+        const dx = x - mx;
+        const dy = y - my;
+        num += dx * dy;
+        dx2 += dx * dx;
+        dy2 += dy * dy;
+      }
+      const den = Math.sqrt(dx2 * dy2);
+      return den > 0 ? num / den : null;
+    }
+
+    function percentileRank(sortedVals, target) {
+      if (!sortedVals.length || !Number.isFinite(target)) return null;
+      let count = 0;
+      for (const v of sortedVals) {
+        if (v <= target) count++;
+      }
+      return (count / sortedVals.length) * 100;
+    }
+
     function classifyRegime(yoy) {
       if (!Number.isFinite(yoy)) return null;
       return REGIMES.find((reg) => reg.test(yoy)) || REGIMES[REGIMES.length - 1];
+    }
+
+    function regimeColor(reg) {
+      const pal = getThemePalette();
+      if (!reg) return pal.accent;
+      const map = {
+        "--accent": pal.accent,
+        "--ok": pal.ok,
+        "--lime": pal.lime,
+        "--warn": pal.warn,
+        "--neg": pal.neg,
+      };
+      return map[reg.colorVar] || pal.accent;
     }
 
     function computeStats() {
@@ -1787,19 +2461,95 @@
         regimeCounts,
       };
 
-      globalYoYMin = minRow ? Math.floor(minRow.yoy - 1.5) : -4;
-      globalYoYMax = maxRow ? Math.ceil(maxRow.yoy + 1.5) : 16;
+      // Core PCE & CPI-PCE Wedge stats
+      pceStats = {};
+      wedgeStats = { n: 0, sorted: [], mean: null, median: null, corrFull: null, corr10Y: null, pceAboveCount: 0, pceAbovePct: null };
 
+      if (pceAvailable && pceRows.length) {
+        const pyRows = pceRows.filter((r) => Number.isFinite(r.yoy));
+        const pLast = pceRows[pceRows.length - 1];
+        const pLastSer = pLast ? monthSerial(pLast.date) : 0;
+        const p10 = pyRows.filter((r) => pLastSer - monthSerial(r.date) <= 120).map((r) => r.yoy);
+        const p20 = pyRows.filter((r) => pLastSer - monthSerial(r.date) <= 240).map((r) => r.yoy);
+        let pMax = pyRows[0] || null;
+        let pMin = pyRows[0] || null;
+        for (const r of pyRows) {
+          if (r.yoy > pMax.yoy) pMax = r;
+          if (r.yoy < pMin.yoy) pMin = r;
+        }
+        pceStats = {
+          nYoy: pyRows.length,
+          mean: meanOf(pyRows.map((r) => r.yoy)),
+          median: medianOf(pyRows.map((r) => r.yoy)),
+          mean10Y: meanOf(p10),
+          mean20Y: meanOf(p20),
+          maxRow: pMax,
+          minRow: pMin,
+        };
+
+        const overlap = [];
+        for (const r of yoyRows) {
+          const pr = pceRowByDate.get(r.date);
+          if (pr && Number.isFinite(pr.yoy)) {
+            overlap.push({
+              date: r.date,
+              serial: monthSerial(r.date),
+              cpi: r.yoy,
+              pce: pr.yoy,
+              wedge: r.yoy - pr.yoy,
+            });
+          }
+        }
+        if (overlap.length) {
+          const wVals = overlap.map((o) => o.wedge);
+          const sortedW = [...wVals].sort((a, b) => a - b);
+          const maxSer = overlap[overlap.length - 1].serial;
+          const ov10 = overlap.filter((o) => maxSer - o.serial <= 120);
+          const pceAbove = overlap.filter((o) => o.wedge < 0).length;
+          wedgeStats = {
+            n: overlap.length,
+            startDate: overlap[0].date,
+            endDate: overlap[overlap.length - 1].date,
+            sorted: sortedW,
+            mean: meanOf(wVals),
+            median: medianOf(wVals),
+            corrFull: pearsonCorr(overlap.map((o) => o.cpi), overlap.map((o) => o.pce)),
+            corr10Y: pearsonCorr(ov10.map((o) => o.cpi), ov10.map((o) => o.pce)),
+            pceAboveCount: pceAbove,
+            pceAbovePct: (pceAbove / overlap.length) * 100,
+          };
+        }
+      }
+
+      const allVals = [...yoys];
+      if (pceAvailable) {
+        for (const pr of pceRows) {
+          if (Number.isFinite(pr.yoy)) allVals.push(pr.yoy);
+        }
+      }
+      globalYoYMin = allVals.length ? Math.floor(Math.min(...allVals) - 1.5) : -4;
+      globalYoYMax = allVals.length ? Math.ceil(Math.max(...allVals) + 1.5) : 16;
+
+      // Decades (CPI-U + Core PCE + Wedge)
       const decadeMap = new Map();
       for (const r of yoyRows) {
         const dStart = Math.floor(r.year / 10) * 10;
-        if (!decadeMap.has(dStart)) decadeMap.set(dStart, []);
-        decadeMap.get(dStart).push(r);
+        if (!decadeMap.has(dStart)) decadeMap.set(dStart, { cpi: [], pce: [], wedge: [] });
+        const bucket = decadeMap.get(dStart);
+        bucket.cpi.push(r);
+        if (pceAvailable) {
+          const pr = pceRowByDate.get(r.date);
+          if (pr && Number.isFinite(pr.yoy)) {
+            bucket.pce.push(pr.yoy);
+            bucket.wedge.push(r.yoy - pr.yoy);
+          }
+        }
       }
 
       decadeRecords = Array.from(decadeMap.entries())
         .sort((a, b) => a[0] - b[0])
-        .map(([start, list]) => {
+        .map(([start, bucket]) => {
+          const list = bucket.cpi;
           const vals = list.map((x) => x.yoy);
           let pk = list[0];
           let tr = list[0];
@@ -1815,6 +2565,8 @@
             obs: list.length,
             avg: meanOf(vals),
             median: medianOf(vals),
+            pceAvg: bucket.pce.length ? meanOf(bucket.pce) : null,
+            wedgeAvg: bucket.wedge.length ? meanOf(bucket.wedge) : null,
             peakVal: pk.yoy,
             peakDate: pk.date,
             troughVal: tr.yoy,
@@ -1824,17 +2576,41 @@
         });
     }
 
-    function getLatestValidMetric(key) {
+    function getLatestValidMetric(rowsArr, key) {
       let latest = null;
       let prev = null;
-      for (let i = usRows.length - 1; i >= 0; i--) {
-        const row = usRows[i];
+      for (let i = rowsArr.length - 1; i >= 0; i--) {
+        const row = rowsArr[i];
         const v = row[key];
         if (Number.isFinite(v)) {
           const item = { row, value: v, isEst: Boolean(row.imputedFlags && row.imputedFlags[key]) };
-          if (!latest) {
-            latest = item;
-          } else if (!prev) {
+          if (!latest) latest = item;
+          else if (!prev) {
+            prev = item;
+            break;
+          }
+        }
+      }
+      return { latest, prev };
+    }
+
+    function getLatestJointCpiPce() {
+      if (!pceAvailable) return null;
+      let latest = null;
+      let prev = null;
+      for (let i = usRows.length - 1; i >= 0; i--) {
+        const r = usRows[i];
+        const pr = pceRowByDate.get(r.date);
+        if (Number.isFinite(r.yoy) && pr && Number.isFinite(pr.yoy)) {
+          const item = {
+            date: r.date,
+            cpiRow: r,
+            pceRow: pr,
+            wedge: r.yoy - pr.yoy,
+            isEst: Boolean(r.imputedFlags && r.imputedFlags.yoy),
+          };
+          if (!latest) latest = item;
+          else if (!prev) {
             prev = item;
             break;
           }
@@ -1865,16 +2641,14 @@
       const mult = last.value / startRow.value;
       const cumPct = (mult - 1) * 100;
       const cagrPct = (Math.pow(mult, 1 / yrsElapsed) - 1) * 100;
-      const equivCost = amount * mult;
-      const retained = amount / mult;
       return {
         startDate: startRow.date,
         endDate: last.date,
         yrsElapsed,
         cumPct,
         cagrPct,
-        equivCost,
-        retained,
+        equivCost: amount * mult,
+        retained: amount / mult,
         startEst: activeImputedSet.has(startRow.date),
       };
     }
@@ -1883,9 +2657,36 @@
       return flag ? `<span class="est-tag" title="Includes BEA geometric-mean estimate for Oct 2025">&dagger;</span>` : "";
     }
 
+    function classifyCpiPceAlignment(cpiRow, pceRow) {
+      if (!cpiRow || !pceRow || !Number.isFinite(cpiRow.yoy) || !Number.isFinite(pceRow.yoy)) return null;
+      const cY = cpiRow.yoy;
+      const pY = pceRow.yoy;
+      const c3 = cpiRow.ann3m;
+      const p3 = pceRow.ann3m;
+      const wedge = cY - pY;
+
+      if (cY <= 2.3 && pY <= 2.3) {
+        return { label: "Aligned Near Target", badgeCls: "low", tag: "CONVERGED" };
+      }
+      if (wedge < 0) {
+        return { label: "Sticky Core Above Headline", badgeCls: "high", tag: "CORE > HEADLINE" };
+      }
+      if (Number.isFinite(p3) && p3 >= pY + 0.25 && Number.isFinite(c3) && c3 <= cY + 0.15) {
+        return { label: "Underlying Core Re-Accelerating", badgeCls: "high", tag: "HAWKISH SIGNAL" };
+      }
+      if (wedge >= 0.9 && pY < 3.0) {
+        return { label: "Headline-Led Divergence", badgeCls: "elevated", tag: "WIDE WEDGE" };
+      }
+      if (pY >= 3.0 && cY >= 3.0) {
+        return { label: "Broadened Above-Target Pressures", badgeCls: "elevated", tag: "CONFIRMED" };
+      }
+      return { label: "Modest Headline-Core Gap", badgeCls: "pce", tag: "WATCH SPREAD" };
+    }
+
+    /* ---------------- Render Signals ---------------- */
     function renderSignals() {
-      const yoyM = getLatestValidMetric("yoy");
-      const ann3M = getLatestValidMetric("ann3m");
+      const yoyM = getLatestValidMetric(usRows, "yoy");
+      const ann3M = getLatestValidMetric(usRows, "ann3m");
       const trendHead = document.getElementById("trendHeadline");
       const trendDet = document.getElementById("trendDetail");
 
@@ -1912,14 +2713,13 @@
           }
         }
 
-        const prevLabel = yoyM.prev ? `${formatMonthLabel(yoyM.prev.row.date)}${yoyM.prev.isEst ? " est." : ""}` : "prior";
+        const prevLabel = yoyM.prev ? `${formatMonthLabel(yoyM.prev.row.date)}${yoyM.prev.isEst ? "†" : ""}` : "prior";
         const bpStr = Number.isFinite(yoyDiffBp)
           ? `${yoyDiffBp >= 0 ? "+" : ""}${Math.round(yoyDiffBp)} bp vs ${prevLabel}`
           : "no prior reading";
         const a3Str = Number.isFinite(ann3) ? formatSigned(ann3, 2, "%") : "--";
-
         trendHead.innerHTML = `${label} <span class="badge ${badgeCls}">${badgeTxt}</span>`;
-        trendDet.textContent = `Latest YoY (${formatMonthLabel(yoyM.latest.row.date)}): ${formatSigned(yoy, 2, "%")} (${bpStr}) · 3M annualized SA pace: ${a3Str}.`;
+        trendDet.textContent = `Latest CPI-U YoY (${formatMonthLabel(yoyM.latest.row.date)}): ${formatSigned(yoy, 2, "%")} (${bpStr}) · 3M ann. SA pace: ${a3Str}.`;
       }
 
       const bandHead = document.getElementById("bandHeadline");
@@ -1927,115 +2727,214 @@
       if (!yoyM.latest) {
         bandHead.textContent = "--";
         bandDet.textContent = "Insufficient data for historical band comparison.";
+      } else {
+        const yoy = yoyM.latest.value;
+        const reg = classifyRegime(yoy);
+        const vsTarget = yoy - FED_TARGET;
+        const avg10Text = Number.isFinite(usStats.mean10Y) ? `10Y avg: ${usStats.mean10Y.toFixed(2)}%` : "10Y avg: --";
+        const avg20Text = Number.isFinite(usStats.mean20Y) ? `20Y avg: ${usStats.mean20Y.toFixed(2)}%` : "20Y avg: --";
+        const medText = Number.isFinite(usStats.median) ? `Median: ${usStats.median.toFixed(2)}%` : "Median: --";
+
+        bandHead.innerHTML = `${reg.title} <span class="badge ${reg.badgeClass}">${reg.shortName}</span>`;
+        bandDet.textContent = `CPI-U vs Fed 2.00% target: ${formatSigned(vsTarget, 2, " pp")} · ${avg10Text} · ${avg20Text} · ${medText}.`;
+      }
+
+      const pceHead = document.getElementById("pceHeadline");
+      const pceDet = document.getElementById("pceDetail");
+      if (!pceAvailable) {
+        pceHead.innerHTML = `Feed Unavailable <span class="badge neutral">NO DATA</span>`;
+        pceDet.textContent = "Core PCE data could not be loaded; headline CPI-U views remain active.";
         return;
       }
 
-      const yoy = yoyM.latest.value;
-      const reg = classifyRegime(yoy);
-      const vsTarget = yoy - FED_TARGET;
-      const avg10Text = Number.isFinite(usStats.mean10Y) ? `10Y avg: ${usStats.mean10Y.toFixed(2)}%` : "10Y avg: --";
-      const avg20Text = Number.isFinite(usStats.mean20Y) ? `20Y avg: ${usStats.mean20Y.toFixed(2)}%` : "20Y avg: --";
-      const medText = Number.isFinite(usStats.median) ? `All-time median: ${usStats.median.toFixed(2)}%` : "Median: --";
+      const joint = getLatestJointCpiPce();
+      const pYoyM = getLatestValidMetric(pceRows, "yoy");
+      if (!joint || !joint.latest || !pYoyM.latest) {
+        pceHead.textContent = "--";
+        pceDet.textContent = "Insufficient overlapping Core PCE observations.";
+        return;
+      }
 
-      bandHead.innerHTML = `${reg.title} <span class="badge ${reg.badgeClass}">${reg.shortName}</span>`;
-      bandDet.textContent = `Spread vs Fed 2.00% target: ${formatSigned(vsTarget, 2, " pp")} · ${avg10Text} · ${avg20Text} · ${medText}.`;
+      const align = classifyCpiPceAlignment(joint.latest.cpiRow, joint.latest.pceRow);
+      const pY = pYoyM.latest.value;
+      const pBp = pYoyM.prev ? (pY - pYoyM.prev.value) * 100 : null;
+      const p3 = joint.latest.pceRow.ann3m;
+      const pct = percentileRank(wedgeStats.sorted, joint.latest.wedge);
+
+      pceHead.innerHTML = `${align.label} <span class="badge ${align.badgeCls}">${align.tag}</span>`;
+      pceDet.textContent = `Core PCE YoY (${formatMonthLabel(pYoyM.latest.row.date)}): ${formatSigned(pY, 2, "%")} (${Number.isFinite(pBp) ? `${pBp >= 0 ? "+" : ""}${Math.round(pBp)} bp` : "--"}, 3M ann. ${formatSigned(p3, 2, "%")}) · ${formatSigned(pY - FED_TARGET, 2, " pp")} vs 2% target · Wedge ${formatSigned(joint.latest.wedge, 2, " pp")}${Number.isFinite(pct) ? ` (${pct.toFixed(0)}th pct)` : ""}.`;
     }
 
+    /* ---------------- Render Key Metrics (6 CPI-U + 6 Core PCE) ---------------- */
     function renderMetricsCards() {
       const last = usRows[usRows.length - 1];
       const prevRow = usRows.length >= 2 ? usRows[usRows.length - 2] : null;
-      const yoyM = getLatestValidMetric("yoy");
-      const momM = getLatestValidMetric("mom");
-      const a3M = getLatestValidMetric("ann3m");
-      const a6M = getLatestValidMetric("ann6m");
+      const yoyM = getLatestValidMetric(usRows, "yoy");
+      const momM = getLatestValidMetric(usRows, "mom");
+      const a3M = getLatestValidMetric(usRows, "ann3m");
+      const a6M = getLatestValidMetric(usRows, "ann6m");
       const pp10 = computePurchasingPower(100, 10);
 
-      const cards = [];
-
-      // 1. Price Index
       const idxDiff = prevRow ? last.value - prevRow.value : null;
-      cards.push({
-        label: "CPI-U Index",
-        tag: "SA",
-        val: `${last.value.toFixed(3)}${estTagHtml(activeImputedSet.has(last.date))}`,
-        delta: Number.isFinite(idxDiff) ? formatSigned(idxDiff, 3, "") : "--",
-        deltaCls: Number.isFinite(idxDiff) ? (idxDiff > 0 ? "warn" : idxDiff < 0 ? "pos" : "") : "",
-        sub: `${formatMonthLabel(last.date)} · Base 1982–84 = 100`,
-      });
-
-      // 2. YoY
       const yoyBp = yoyM.latest && yoyM.prev ? (yoyM.latest.value - yoyM.prev.value) * 100 : null;
       const yoyPrevSub = yoyM.prev ? `vs ${formatMonthLabel(yoyM.prev.row.date)}${yoyM.prev.isEst ? "†" : ""}` : "prior obs";
-      cards.push({
-        label: "Headline YoY",
-        tag: "12M",
-        val: yoyM.latest ? `${formatSigned(yoyM.latest.value, 2, "%")}${estTagHtml(yoyM.latest.isEst)}` : "--",
-        delta: Number.isFinite(yoyBp) ? `${yoyBp >= 0 ? "+" : ""}${Math.round(yoyBp)} bp` : "--",
-        deltaCls: Number.isFinite(yoyBp) ? (yoyBp > 0 ? "neg" : yoyBp < 0 ? "pos" : "") : "",
-        sub: yoyM.latest ? `${formatMonthLabel(yoyM.latest.row.date)} (${yoyPrevSub})` : "Unavailable",
-      });
-
-      // 3. MoM
       const momBp = momM.latest && momM.prev ? (momM.latest.value - momM.prev.value) * 100 : null;
-      cards.push({
-        label: "Monthly Change",
-        tag: "SA",
-        val: momM.latest ? `${formatSigned(momM.latest.value, 2, "%")}${estTagHtml(momM.latest.isEst)}` : "--",
-        delta: Number.isFinite(momBp) ? `${momBp >= 0 ? "+" : ""}${Math.round(momBp)} bp` : "--",
-        deltaCls: Number.isFinite(momBp) ? (momBp > 0 ? "warn" : momBp < 0 ? "pos" : "") : "",
-        sub: momM.latest ? `${formatMonthLabel(momM.latest.row.date)} MoM change` : "Unavailable",
-      });
-
-      // 4. 3M Ann
       const a3Bp = a3M.latest && a3M.prev ? (a3M.latest.value - a3M.prev.value) * 100 : null;
-      cards.push({
-        label: "3M Annualized",
-        tag: "SA",
-        val: a3M.latest ? `${formatSigned(a3M.latest.value, 2, "%")}${estTagHtml(a3M.latest.isEst)}` : "--",
-        delta: Number.isFinite(a3Bp) ? `${a3Bp >= 0 ? "+" : ""}${Math.round(a3Bp)} bp` : "--",
-        deltaCls: Number.isFinite(a3Bp) ? (a3Bp > 0 ? "neg" : a3Bp < 0 ? "pos" : "") : "",
-        sub: a3M.latest ? `${formatMonthLabel(a3M.latest.row.date)} short-run pace` : "Unavailable",
-      });
-
-      // 5. 6M Ann
       const a6Bp = a6M.latest && a6M.prev ? (a6M.latest.value - a6M.prev.value) * 100 : null;
-      cards.push({
-        label: "6M Annualized",
-        tag: "SA",
-        val: a6M.latest ? `${formatSigned(a6M.latest.value, 2, "%")}${estTagHtml(a6M.latest.isEst)}` : "--",
-        delta: Number.isFinite(a6Bp) ? `${a6Bp >= 0 ? "+" : ""}${Math.round(a6Bp)} bp` : "--",
-        deltaCls: Number.isFinite(a6Bp) ? (a6Bp > 0 ? "neg" : a6Bp < 0 ? "pos" : "") : "",
-        sub: a6M.latest ? `${formatMonthLabel(a6M.latest.row.date)} medium-run pace` : "Unavailable",
-      });
 
-      // 6. 10Y Purchasing Power
-      cards.push({
-        label: "10Y Value of $100",
-        tag: "REAL",
-        val: pp10 ? formatUSD(pp10.retained, 2) : "--",
-        delta: pp10 ? `${pp10.cagrPct.toFixed(2)}%/yr` : "--",
-        deltaCls: pp10 ? "warn" : "",
-        sub: pp10 ? `Cumulative +${pp10.cumPct.toFixed(1)}% since ${formatMonthLabel(pp10.startDate)}` : "Insufficient history",
-      });
+      const cpiCards = [
+        {
+          label: "CPI-U Index",
+          tag: "SA",
+          val: `${last.value.toFixed(3)}${estTagHtml(activeImputedSet.has(last.date))}`,
+          delta: Number.isFinite(idxDiff) ? formatSigned(idxDiff, 3, "") : "--",
+          deltaCls: Number.isFinite(idxDiff) ? (idxDiff > 0 ? "warn" : idxDiff < 0 ? "pos" : "") : "",
+          sub: `${formatMonthLabel(last.date)} · Base 1982–84 = 100`,
+        },
+        {
+          label: "Headline YoY",
+          tag: "12M",
+          val: yoyM.latest ? `${formatSigned(yoyM.latest.value, 2, "%")}${estTagHtml(yoyM.latest.isEst)}` : "--",
+          delta: Number.isFinite(yoyBp) ? `${yoyBp >= 0 ? "+" : ""}${Math.round(yoyBp)} bp` : "--",
+          deltaCls: Number.isFinite(yoyBp) ? (yoyBp > 0 ? "neg" : yoyBp < 0 ? "pos" : "") : "",
+          sub: yoyM.latest ? `${formatMonthLabel(yoyM.latest.row.date)} (${yoyPrevSub})` : "Unavailable",
+        },
+        {
+          label: "Monthly Change",
+          tag: "SA",
+          val: momM.latest ? `${formatSigned(momM.latest.value, 2, "%")}${estTagHtml(momM.latest.isEst)}` : "--",
+          delta: Number.isFinite(momBp) ? `${momBp >= 0 ? "+" : ""}${Math.round(momBp)} bp` : "--",
+          deltaCls: Number.isFinite(momBp) ? (momBp > 0 ? "warn" : momBp < 0 ? "pos" : "") : "",
+          sub: momM.latest ? `${formatMonthLabel(momM.latest.row.date)} MoM change` : "Unavailable",
+        },
+        {
+          label: "3M Annualized",
+          tag: "SA",
+          val: a3M.latest ? `${formatSigned(a3M.latest.value, 2, "%")}${estTagHtml(a3M.latest.isEst)}` : "--",
+          delta: Number.isFinite(a3Bp) ? `${a3Bp >= 0 ? "+" : ""}${Math.round(a3Bp)} bp` : "--",
+          deltaCls: Number.isFinite(a3Bp) ? (a3Bp > 0 ? "neg" : a3Bp < 0 ? "pos" : "") : "",
+          sub: a3M.latest ? `${formatMonthLabel(a3M.latest.row.date)} short-run pace` : "Unavailable",
+        },
+        {
+          label: "6M Annualized",
+          tag: "SA",
+          val: a6M.latest ? `${formatSigned(a6M.latest.value, 2, "%")}${estTagHtml(a6M.latest.isEst)}` : "--",
+          delta: Number.isFinite(a6Bp) ? `${a6Bp >= 0 ? "+" : ""}${Math.round(a6Bp)} bp` : "--",
+          deltaCls: Number.isFinite(a6Bp) ? (a6Bp > 0 ? "neg" : a6Bp < 0 ? "pos" : "") : "",
+          sub: a6M.latest ? `${formatMonthLabel(a6M.latest.row.date)} medium-run pace` : "Unavailable",
+        },
+        {
+          label: "10Y Value of $100",
+          tag: "REAL",
+          val: pp10 ? formatUSD(pp10.retained, 2) : "--",
+          delta: pp10 ? `${pp10.cagrPct.toFixed(2)}%/yr` : "--",
+          deltaCls: pp10 ? "warn" : "",
+          sub: pp10 ? `Cumulative +${pp10.cumPct.toFixed(1)}% since ${formatMonthLabel(pp10.startDate)}` : "Insufficient history",
+        },
+      ];
 
-      document.getElementById("metricsCards").innerHTML = cards
+      document.getElementById("metricsCards").innerHTML = cpiCards
         .map(
           (c) => `
         <div class="stat-card">
-          <div class="stat-label">
-            <span>${c.label}</span>
-            <span class="sa-tag">${c.tag}</span>
-          </div>
-          <div class="stat-main">
-            <span class="stat-value">${c.val}</span>
-            <span class="stat-delta ${c.deltaCls}">${c.delta}</span>
-          </div>
+          <div class="stat-label"><span>${c.label}</span><span class="sa-tag">${c.tag}</span></div>
+          <div class="stat-main"><span class="stat-value">${c.val}</span><span class="stat-delta ${c.deltaCls}">${c.delta}</span></div>
+          <div class="stat-sub">${c.sub}</div>
+        </div>`
+        )
+        .join("");
+
+      const pceGrid = document.getElementById("pceMetricsCards");
+      if (!pceAvailable || !pceRows.length) {
+        pceGrid.innerHTML = `<div class="stat-card pce-card"><div class="stat-label"><span>Core PCE</span><span class="sa-tag pce-tag">N/A</span></div><div class="stat-sub">Core PCE series is currently unavailable.</div></div>`;
+        return;
+      }
+
+      const pLast = pceRows[pceRows.length - 1];
+      const pPrev = pceRows.length >= 2 ? pceRows[pceRows.length - 2] : null;
+      const pYoyM = getLatestValidMetric(pceRows, "yoy");
+      const pMomM = getLatestValidMetric(pceRows, "mom");
+      const p3M = getLatestValidMetric(pceRows, "ann3m");
+      const p6M = getLatestValidMetric(pceRows, "ann6m");
+      const joint = getLatestJointCpiPce();
+
+      const pIdxDiff = pPrev ? pLast.value - pPrev.value : null;
+      const pYoyBp = pYoyM.latest && pYoyM.prev ? (pYoyM.latest.value - pYoyM.prev.value) * 100 : null;
+      const pMomBp = pMomM.latest && pMomM.prev ? (pMomM.latest.value - pMomM.prev.value) * 100 : null;
+      const p3Bp = p3M.latest && p3M.prev ? (p3M.latest.value - p3M.prev.value) * 100 : null;
+      const p6Bp = p6M.latest && p6M.prev ? (p6M.latest.value - p6M.prev.value) * 100 : null;
+
+      const wVal = joint && joint.latest ? joint.latest.wedge : null;
+      const wPrev = joint && joint.prev ? joint.prev.wedge : null;
+      const wBp = Number.isFinite(wVal) && Number.isFinite(wPrev) ? (wVal - wPrev) * 100 : null;
+      const wPct = percentileRank(wedgeStats.sorted, wVal);
+
+      const pceCards = [
+        {
+          label: "Core PCE Index",
+          tag: "SA",
+          val: pLast.value.toFixed(3),
+          delta: Number.isFinite(pIdxDiff) ? formatSigned(pIdxDiff, 3, "") : "--",
+          deltaCls: Number.isFinite(pIdxDiff) ? (pIdxDiff > 0 ? "warn" : pIdxDiff < 0 ? "pos" : "") : "",
+          sub: `${formatMonthLabel(pLast.date)} · Base 2017 = 100`,
+        },
+        {
+          label: "Core PCE YoY",
+          tag: "FED",
+          val: pYoyM.latest ? formatSigned(pYoyM.latest.value, 2, "%") : "--",
+          delta: Number.isFinite(pYoyBp) ? `${pYoyBp >= 0 ? "+" : ""}${Math.round(pYoyBp)} bp` : "--",
+          deltaCls: Number.isFinite(pYoyBp) ? (pYoyBp > 0 ? "neg" : pYoyBp < 0 ? "pos" : "") : "",
+          sub: pYoyM.latest ? `${formatSigned(pYoyM.latest.value - FED_TARGET, 2, " pp")} vs Fed 2.00% target` : "Unavailable",
+        },
+        {
+          label: "Core PCE MoM",
+          tag: "SA",
+          val: pMomM.latest ? formatSigned(pMomM.latest.value, 2, "%") : "--",
+          delta: Number.isFinite(pMomBp) ? `${pMomBp >= 0 ? "+" : ""}${Math.round(pMomBp)} bp` : "--",
+          deltaCls: Number.isFinite(pMomBp) ? (pMomBp > 0 ? "warn" : pMomBp < 0 ? "pos" : "") : "",
+          sub: pMomM.latest ? `${formatMonthLabel(pMomM.latest.row.date)} · 2% target ≈ 0.17%/mo` : "Unavailable",
+        },
+        {
+          label: "Core PCE 3M Ann.",
+          tag: "SA",
+          val: p3M.latest ? formatSigned(p3M.latest.value, 2, "%") : "--",
+          delta: Number.isFinite(p3Bp) ? `${p3Bp >= 0 ? "+" : ""}${Math.round(p3Bp)} bp` : "--",
+          deltaCls: Number.isFinite(p3Bp) ? (p3Bp > 0 ? "neg" : p3Bp < 0 ? "pos" : "") : "",
+          sub: p3M.latest ? `${formatMonthLabel(p3M.latest.row.date)} short-run core pace` : "Unavailable",
+        },
+        {
+          label: "Core PCE 6M Ann.",
+          tag: "SA",
+          val: p6M.latest ? formatSigned(p6M.latest.value, 2, "%") : "--",
+          delta: Number.isFinite(p6Bp) ? `${p6Bp >= 0 ? "+" : ""}${Math.round(p6Bp)} bp` : "--",
+          deltaCls: Number.isFinite(p6Bp) ? (p6Bp > 0 ? "neg" : p6Bp < 0 ? "pos" : "") : "",
+          sub: p6M.latest ? `${formatMonthLabel(p6M.latest.row.date)} medium-run core pace` : "Unavailable",
+        },
+        {
+          label: "CPI − Core PCE",
+          tag: "WEDGE",
+          val: joint && joint.latest ? `${formatSigned(wVal, 2, " pp")}${estTagHtml(joint.latest.isEst)}` : "--",
+          delta: Number.isFinite(wPct) ? `${wPct.toFixed(0)}th pct` : "--",
+          deltaCls: Number.isFinite(wVal) ? (wVal < 0 ? "neg" : Math.abs(wVal - (wedgeStats.mean || 0)) <= 0.35 ? "pos" : "warn") : "",
+          sub: Number.isFinite(wedgeStats.mean)
+            ? `Hist. avg ${formatSigned(wedgeStats.mean, 2, " pp")} (med. ${formatSigned(wedgeStats.median, 2, " pp")})${Number.isFinite(wBp) ? ` · ${wBp >= 0 ? "+" : ""}${Math.round(wBp)} bp MoM` : ""}`
+            : "Insufficient overlap",
+        },
+      ];
+
+      pceGrid.innerHTML = pceCards
+        .map(
+          (c) => `
+        <div class="stat-card pce-card">
+          <div class="stat-label"><span>${c.label}</span><span class="sa-tag pce-tag">${c.tag}</span></div>
+          <div class="stat-main"><span class="stat-value">${c.val}</span><span class="stat-delta ${c.deltaCls}">${c.delta}</span></div>
           <div class="stat-sub">${c.sub}</div>
         </div>`
         )
         .join("");
     }
 
+    /* ---------------- Series & Comparison Strips ---------------- */
     function buildContinuousSeriesForRange(range) {
       if (!usRows.length) return [];
       const last = usRows[usRows.length - 1];
@@ -2070,6 +2969,27 @@
       return out;
     }
 
+    function updatePceStrip() {
+      const strip = document.getElementById("pceComparisonStrip");
+      if (!pceAvailable) {
+        strip.classList.remove("visible");
+        strip.textContent = "";
+        return;
+      }
+      const joint = getLatestJointCpiPce();
+      if (!joint || !joint.latest) {
+        strip.classList.remove("visible");
+        strip.textContent = "";
+        return;
+      }
+      const l = joint.latest;
+      const pct = percentileRank(wedgeStats.sorted, l.wedge);
+      const corr10 = Number.isFinite(wedgeStats.corr10Y) ? wedgeStats.corr10Y.toFixed(3) : "--";
+      const corrAll = Number.isFinite(wedgeStats.corrFull) ? wedgeStats.corrFull.toFixed(3) : "--";
+      strip.classList.add("visible");
+      strip.textContent = `Core PCE Alignment (${formatMonthLabel(l.date)}): CPI-U YoY ${formatSigned(l.cpiRow.yoy, 2, "%")}${l.isEst ? "†" : ""} vs Core PCE YoY ${formatSigned(l.pceRow.yoy, 2, "%")} · Wedge ${formatSigned(l.wedge, 2, " pp")}${Number.isFinite(pct) ? ` (${pct.toFixed(1)}th pct since 1960)` : ""} · Correlation r = ${corr10} (10Y) / ${corrAll} (full overlap) · Core PCE exceeded CPI in ${wedgeStats.pceAbovePct ? wedgeStats.pceAbovePct.toFixed(1) : "--"}% of months.`;
+    }
+
     function updatePeerStrip() {
       const strip = document.getElementById("peerComparisonStrip");
       if (!showPeer || !peerAvailable) {
@@ -2095,7 +3015,7 @@
 
       const sgJoint = sgYoyByDate.get(jointRow.date);
       const spread = jointRow.yoy - sgJoint;
-      const usLatest = getLatestValidMetric("yoy").latest;
+      const usLatest = getLatestValidMetric(usRows, "yoy").latest;
       const usEstTag = jointRow.imputedFlags && jointRow.imputedFlags.yoy ? " (est. Oct 2025 base)" : "";
       const lagNote =
         usLatest && sgLatestDate && usLatest.row.date > sgLatestDate
@@ -2103,10 +3023,10 @@
           : "";
 
       strip.classList.add("visible");
-      strip.textContent = `Peer Comparison (${formatMonthLabel(jointRow.date)}): US YoY ${formatSigned(jointRow.yoy, 2, "%")}${usEstTag} vs. Singapore YoY ${formatSigned(sgJoint, 2, "%")} (NSA) · US−SG spread: ${formatSigned(spread, 2, " pp")}.${lagNote}`;
+      strip.textContent = `Peer Comparison (${formatMonthLabel(jointRow.date)}): US CPI-U YoY ${formatSigned(jointRow.yoy, 2, "%")}${usEstTag} vs. Singapore YoY ${formatSigned(sgJoint, 2, "%")} (NSA) · US−SG spread: ${formatSigned(spread, 2, " pp")}.${lagNote}`;
     }
 
-    function buildSeriesDataset({ label, rows, key, color, hidden = false, borderWidth = 2, baseRadius = 0 }) {
+    function buildSeriesDataset({ label, rows, key, color, hidden = false, borderWidth = 2, baseRadius = 0, borderDash = undefined, dotBg }) {
       const isFlagged = (idx) => {
         if (idx < 0 || idx >= rows.length) return false;
         const r = rows[idx];
@@ -2119,25 +3039,31 @@
         borderColor: color,
         backgroundColor: color,
         borderWidth,
+        borderDash,
         tension: 0.16,
         spanGaps: false,
         hidden,
         pointRadius: rows.map((_, i) => (isFlagged(i) ? 4.2 : baseRadius)),
         pointHoverRadius: 5,
-        pointBackgroundColor: rows.map((_, i) => (isFlagged(i) ? "#0b111e" : color)),
+        pointBackgroundColor: rows.map((_, i) => (isFlagged(i) ? dotBg : color)),
         pointBorderColor: rows.map(() => color),
         pointBorderWidth: rows.map((_, i) => (isFlagged(i) ? 1.8 : 1)),
         segment: {
-          borderDash: (ctx) => (isFlagged(ctx.p0DataIndex) || isFlagged(ctx.p1DataIndex) ? [4, 4] : undefined),
+          borderDash: (ctx) => {
+            if (isFlagged(ctx.p0DataIndex) || isFlagged(ctx.p1DataIndex)) return [4, 4];
+            return borderDash;
+          },
         },
       };
     }
 
+    /* ---------------- Main History Chart ---------------- */
     function renderHistoryChart() {
       if (!usRows.length) return;
+      const pal = getThemePalette();
       const rows = buildContinuousSeriesForRange(activeRange);
       const labels = rows.map((r) => formatShortYM(r.date));
-      const baseRadius = rows.length > 72 ? 0 : 1.8;
+      const baseRadius = rows.length > 72 ? 0 : 1.6;
 
       const titleEl = document.getElementById("mainChartTitle");
       const noteEl = document.getElementById("mainChartNote");
@@ -2146,24 +3072,81 @@
       let yConfig = {};
 
       if (activeMode === "pace") {
-        titleEl.innerHTML = "US Inflation Pace &mdash; YoY &amp; Annualized Momentum (%)";
+        titleEl.innerHTML = "US Inflation Pace &mdash; CPI-U vs Core PCE YoY (%)";
         noteEl.textContent = useBeaBridge && detectedGaps.length
-          ? "Click legend items to toggle 3M Ann., 6M Ann., or MoM · Hollow dots & dashed links mark BEA-bridged Oct 2025 points"
-          : "Click legend items to toggle 3M Ann., 6M Ann., or MoM · Strict BLS mode leaves Oct 2025 & exact-lag derivatives blank";
+          ? "Click legend items to toggle 3M/6M Ann. or MoM · Hollow dots mark BEA-bridged Oct 2025 CPI points (Core PCE has no gap)"
+          : "Click legend items to toggle 3M/6M Ann. or MoM · Strict BLS mode leaves Oct 2025 CPI gap blank (Core PCE remains continuous)";
 
         datasets = [
-          buildSeriesDataset({ label: "YoY %", rows, key: "yoy", color: "#38bdf8", hidden: false, borderWidth: 2.2, baseRadius }),
-          buildSeriesDataset({ label: "3M Ann. %", rows, key: "ann3m", color: "#fbbf24", hidden: true, borderWidth: 1.7, baseRadius: 0 }),
-          buildSeriesDataset({ label: "6M Ann. %", rows, key: "ann6m", color: "#a78bfa", hidden: true, borderWidth: 1.7, baseRadius: 0 }),
-          buildSeriesDataset({ label: "MoM %", rows, key: "mom", color: "#34d399", hidden: true, borderWidth: 1.6, baseRadius: 0 }),
+          buildSeriesDataset({ label: "CPI-U YoY %", rows, key: "yoy", color: pal.accent, hidden: false, borderWidth: 2.2, baseRadius, dotBg: pal.bg }),
         ];
+
+        if (pceAvailable) {
+          datasets.push({
+            label: "Core PCE YoY %",
+            data: rows.map((r) => {
+              const pr = pceRowByDate.get(r.date);
+              return pr && Number.isFinite(pr.yoy) ? pr.yoy : null;
+            }),
+            borderColor: pal.pce,
+            backgroundColor: pal.pce,
+            borderWidth: 2.0,
+            tension: 0.16,
+            spanGaps: false,
+            pointRadius: baseRadius ? 1.3 : 0,
+            pointHoverRadius: 5,
+          });
+        }
+
+        datasets.push(
+          buildSeriesDataset({ label: "CPI 3M Ann. %", rows, key: "ann3m", color: pal.warn, hidden: true, borderWidth: 1.65, baseRadius: 0, dotBg: pal.bg }),
+          buildSeriesDataset({ label: "CPI 6M Ann. %", rows, key: "ann6m", color: pal.purple, hidden: true, borderWidth: 1.6, baseRadius: 0, dotBg: pal.bg }),
+          buildSeriesDataset({ label: "CPI MoM %", rows, key: "mom", color: pal.ok, hidden: true, borderWidth: 1.55, baseRadius: 0, dotBg: pal.bg })
+        );
+
+        if (pceAvailable) {
+          datasets.push(
+            {
+              label: "Core PCE 3M Ann. %",
+              data: rows.map((r) => {
+                const pr = pceRowByDate.get(r.date);
+                return pr && Number.isFinite(pr.ann3m) ? pr.ann3m : null;
+              }),
+              borderColor: pal.pce,
+              backgroundColor: pal.pce,
+              borderWidth: 1.5,
+              borderDash: [4, 3],
+              tension: 0.16,
+              spanGaps: false,
+              hidden: true,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+            },
+            {
+              label: "Core PCE MoM %",
+              data: rows.map((r) => {
+                const pr = pceRowByDate.get(r.date);
+                return pr && Number.isFinite(pr.mom) ? pr.mom : null;
+              }),
+              borderColor: pal.pce,
+              backgroundColor: pal.pce,
+              borderWidth: 1.35,
+              borderDash: [2, 3],
+              tension: 0.16,
+              spanGaps: false,
+              hidden: true,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+            }
+          );
+        }
 
         if (showPeer && peerAvailable) {
           datasets.push({
             label: "SG Peer YoY % (NSA)",
             data: rows.map((r) => (sgYoyByDate.has(r.date) ? sgYoyByDate.get(r.date) : null)),
-            borderColor: "#94a3b8",
-            backgroundColor: "#94a3b8",
+            borderColor: pal.peer,
+            backgroundColor: pal.peer,
             borderWidth: 1.6,
             borderDash: [5, 4],
             pointRadius: 0,
@@ -2173,51 +3156,118 @@
           });
         }
 
-        datasets.push({
-          label: "Fed Target (2.00%)",
-          data: rows.map(() => FED_TARGET),
-          borderColor: "rgba(245, 158, 11, 0.72)",
-          borderWidth: 1.25,
-          borderDash: [6, 5],
-          pointRadius: 0,
-          pointHoverRadius: 0,
-          fill: false,
-        });
-
-        datasets.push({
-          label: "Zero (0%)",
-          data: rows.map(() => 0),
-          borderColor: "rgba(148, 163, 184, 0.35)",
-          borderWidth: 1,
-          borderDash: [2, 3],
-          pointRadius: 0,
-          pointHoverRadius: 0,
-          fill: false,
-        });
+        datasets.push(
+          {
+            label: "Fed Target (2.00%)",
+            data: rows.map(() => FED_TARGET),
+            borderColor: pal.fedLine,
+            borderWidth: 1.25,
+            borderDash: [6, 5],
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            fill: false,
+          },
+          {
+            label: "Zero (0%)",
+            data: rows.map(() => 0),
+            borderColor: pal.zeroLine,
+            borderWidth: 1,
+            borderDash: [2, 3],
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            fill: false,
+          }
+        );
 
         yConfig = {
           type: "linear",
-          grid: { color: "rgba(148, 163, 184, 0.11)" },
+          grid: { color: pal.grid },
           ticks: {
-            color: "#94a3b8",
+            color: pal.tick,
             callback: (v) => `${Number(v).toFixed(1)}%`,
+          },
+        };
+      } else if (rebaseIndex && pceAvailable) {
+        let anchorDate = null;
+        let cpiBase = null;
+        let pceBase = null;
+        for (const r of rows) {
+          const pr = pceRowByDate.get(r.date);
+          if (Number.isFinite(r.value) && r.value > 0 && pr && Number.isFinite(pr.value) && pr.value > 0) {
+            anchorDate = r.date;
+            cpiBase = r.value;
+            pceBase = pr.value;
+            break;
+          }
+        }
+        titleEl.innerHTML = `Rebased Price Levels &mdash; CPI-U vs Core PCE (${anchorDate ? formatMonthLabel(anchorDate) : "Start"} = 100)`;
+        noteEl.textContent = `${indexScale === "log" ? "Logarithmic" : "Linear"} scale · Both gauges indexed to 100 at ${anchorDate ? formatMonthLabel(anchorDate) : "window start"} for direct cumulative comparison`;
+
+        const cpiRebased = rows.map((r) => (cpiBase && Number.isFinite(r.value) ? (r.value / cpiBase) * 100 : null));
+        const pceRebased = rows.map((r) => {
+          const pr = pceRowByDate.get(r.date);
+          return pceBase && pr && Number.isFinite(pr.value) ? (pr.value / pceBase) * 100 : null;
+        });
+
+        datasets = [
+          {
+            label: "CPI-U (Rebased = 100)",
+            data: cpiRebased,
+            borderColor: pal.accent,
+            backgroundColor: pal.accent,
+            borderWidth: 2.2,
+            tension: 0.16,
+            spanGaps: false,
+            pointRadius: rows.map((r) => (r.imputedFlags && r.imputedFlags.value ? 4.2 : baseRadius)),
+            pointBackgroundColor: rows.map((r) => (r.imputedFlags && r.imputedFlags.value ? pal.bg : pal.accent)),
+            pointBorderColor: pal.accent,
+            pointHoverRadius: 5,
+            segment: {
+              borderDash: (ctx) => {
+                const a = rows[ctx.p0DataIndex];
+                const b = rows[ctx.p1DataIndex];
+                return (a && a.imputedFlags && a.imputedFlags.value) || (b && b.imputedFlags && b.imputedFlags.value)
+                  ? [4, 4]
+                  : undefined;
+              },
+            },
+          },
+          {
+            label: "Core PCE (Rebased = 100)",
+            data: pceRebased,
+            borderColor: pal.pce,
+            backgroundColor: pal.pce,
+            borderWidth: 2.0,
+            tension: 0.16,
+            spanGaps: false,
+            pointRadius: baseRadius ? 1.2 : 0,
+            pointHoverRadius: 5,
+          },
+        ];
+
+        yConfig = {
+          type: indexScale === "log" ? "logarithmic" : "linear",
+          grid: { color: pal.grid },
+          ticks: {
+            color: pal.tick,
+            callback: (v) => Number(v).toFixed(0),
           },
         };
       } else {
         titleEl.innerHTML = "US CPI-U Price Index Level (1982&ndash;84 = 100, SA)";
         noteEl.textContent = useBeaBridge && detectedGaps.length
-          ? `${indexScale === "log" ? "Logarithmic" : "Linear"} scale · Hollow dot marks BEA geometric-mean estimate for Oct 2025`
+          ? `${indexScale === "log" ? "Logarithmic" : "Linear"} scale · Toggle "Rebase = 100" above to compare CPI-U vs Core PCE cumulatively`
           : `${indexScale === "log" ? "Logarithmic" : "Linear"} scale · Strict BLS mode leaves Oct 2025 blank`;
 
         datasets = [
-          buildSeriesDataset({ label: "CPI-U Index (SA)", rows, key: "value", color: "#38bdf8", hidden: false, borderWidth: 2.2, baseRadius }),
+          buildSeriesDataset({ label: "CPI-U Index (SA)", rows, key: "value", color: pal.accent, hidden: false, borderWidth: 2.2, baseRadius, dotBg: pal.bg }),
         ];
 
         yConfig = {
           type: indexScale === "log" ? "logarithmic" : "linear",
-          grid: { color: "rgba(148, 163, 184, 0.11)" },
+          grid: { color: pal.grid },
           ticks: {
-            color: "#94a3b8",
+            color: pal.tick,
             callback: (v) => Number(v).toFixed(0),
           },
         };
@@ -2236,13 +3286,13 @@
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: "index", intersect: false },
-          animation: { duration: 180 },
+          animation: { duration: 160 },
           plugins: {
             legend: {
               display: true,
               position: "top",
               labels: {
-                color: "#cbd5e1",
+                color: pal.legend,
                 usePointStyle: true,
                 pointStyleWidth: 10,
                 boxHeight: 6,
@@ -2250,12 +3300,11 @@
               },
             },
             tooltip: {
-              backgroundColor: "#0f172a",
-              borderColor: "#334155",
+              backgroundColor: pal.tooltipBg,
+              borderColor: pal.tooltipBorder,
               borderWidth: 1,
-              titleColor: "#f8fafc",
-              bodyColor: "#cbd5e1",
-              footerColor: "#94a3b8",
+              titleColor: pal.tooltipTitle,
+              bodyColor: pal.tooltipBody,
               padding: 10,
               callbacks: {
                 title: (items) => {
@@ -2272,12 +3321,15 @@
                     if (dsLabel.startsWith("Fed Target") || dsLabel.startsWith("Zero")) return null;
                     let est = false;
                     if (r && r.imputedFlags) {
-                      if (dsLabel === "YoY %") est = Boolean(r.imputedFlags.yoy);
-                      else if (dsLabel === "3M Ann. %") est = Boolean(r.imputedFlags.ann3m);
-                      else if (dsLabel === "6M Ann. %") est = Boolean(r.imputedFlags.ann6m);
-                      else if (dsLabel === "MoM %") est = Boolean(r.imputedFlags.mom);
+                      if (dsLabel === "CPI-U YoY %") est = Boolean(r.imputedFlags.yoy);
+                      else if (dsLabel === "CPI 3M Ann. %") est = Boolean(r.imputedFlags.ann3m);
+                      else if (dsLabel === "CPI 6M Ann. %") est = Boolean(r.imputedFlags.ann6m);
+                      else if (dsLabel === "CPI MoM %") est = Boolean(r.imputedFlags.mom);
                     }
                     return ` ${dsLabel}: ${formatSigned(v, 2, "%")}${est ? " (est.)" : ""}`;
+                  }
+                  if (rebaseIndex) {
+                    return ` ${dsLabel}: ${v.toFixed(2)} (${formatSigned(v - 100, 2, "%")})`;
                   }
                   const idxEst = r && r.imputedFlags && r.imputedFlags.value;
                   return ` ${dsLabel}: ${v.toFixed(3)}${idxEst ? " (BEA est.)" : ""}`;
@@ -2288,10 +3340,10 @@
                   if (!r || !r.imputedFlags) return [];
                   const f = r.imputedFlags;
                   if (activeMode === "index" && f.value) {
-                    return ["Note: Oct 2025 estimated via BEA geometric mean."];
+                    return ["Note: Oct 2025 CPI-U estimated via BEA geometric mean."];
                   }
-                  if (activeMode === "pace" && (f.yoy || f.mom || f.ann3m || f.ann6m || f.value)) {
-                    return ["Note: † touches BEA geometric-mean estimate for Oct 2025."];
+                  if (activeMode === "pace" && (f.yoy || f.mom || f.ann3m || f.ann6m)) {
+                    return ["Note: † touches BEA geometric-mean estimate for Oct 2025 CPI-U."];
                   }
                   return [];
                 },
@@ -2301,11 +3353,7 @@
           scales: {
             x: {
               grid: { display: false },
-              ticks: {
-                color: "#94a3b8",
-                maxTicksLimit: 10,
-                maxRotation: 0,
-              },
+              ticks: { color: pal.tick, maxTicksLimit: 10, maxRotation: 0 },
             },
             y: yConfig,
           },
@@ -2313,6 +3361,138 @@
       });
     }
 
+    /* ---------------- Companion Wedge Chart ---------------- */
+    function renderWedgeChart() {
+      const panel = document.getElementById("wedgePanel");
+      if (!showWedgePanel || !pceAvailable) {
+        panel.style.display = "none";
+        if (wedgeChart) {
+          wedgeChart.destroy();
+          wedgeChart = null;
+        }
+        return;
+      }
+      panel.style.display = "block";
+      const pal = getThemePalette();
+      const rows = buildContinuousSeriesForRange(activeRange);
+      const labels = rows.map((r) => formatShortYM(r.date));
+
+      const wedgeVals = rows.map((r) => {
+        const pr = pceRowByDate.get(r.date);
+        return Number.isFinite(r.yoy) && pr && Number.isFinite(pr.yoy) ? r.yoy - pr.yoy : null;
+      });
+      const isEst = (idx) => {
+        const r = rows[idx];
+        return Boolean(r && r.imputedFlags && r.imputedFlags.yoy && wedgeVals[idx] !== null);
+      };
+
+      const noteEl = document.getElementById("wedgeChartNote");
+      if (Number.isFinite(wedgeStats.mean)) {
+        noteEl.textContent = `Positive = CPI-U above Core PCE · Negative = Core PCE above CPI-U · Long-run mean: ${formatSigned(wedgeStats.mean, 2, " pp")} (median ${formatSigned(wedgeStats.median, 2, " pp")})`;
+      }
+
+      if (wedgeChart) {
+        wedgeChart.destroy();
+        wedgeChart = null;
+      }
+
+      const ctx = document.getElementById("wedgeHistoryChart").getContext("2d");
+      wedgeChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "CPI-U − Core PCE (pp)",
+              data: wedgeVals,
+              borderColor: pal.accent,
+              borderWidth: 1.9,
+              tension: 0.16,
+              spanGaps: false,
+              fill: {
+                target: { value: 0 },
+                above: pal.pceFillPos,
+                below: pal.pceFillNeg,
+              },
+              pointRadius: rows.map((_, i) => (isEst(i) ? 4 : 0)),
+              pointHoverRadius: 4.5,
+              pointBackgroundColor: rows.map((_, i) => (isEst(i) ? pal.bg : pal.accent)),
+              pointBorderColor: pal.accent,
+              pointBorderWidth: rows.map((_, i) => (isEst(i) ? 1.8 : 1)),
+              segment: {
+                borderColor: (ctx) => {
+                  const y0 = ctx.p0.parsed.y;
+                  const y1 = ctx.p1.parsed.y;
+                  return (y0 < 0 || y1 < 0) && (y0 + y1) / 2 < 0 ? pal.pce : pal.accent;
+                },
+                borderDash: (ctx) => (isEst(ctx.p0DataIndex) || isEst(ctx.p1DataIndex) ? [4, 4] : undefined),
+              },
+            },
+            {
+              label: `Hist. Mean (${Number.isFinite(wedgeStats.mean) ? formatSigned(wedgeStats.mean, 2, " pp") : "--"})`,
+              data: rows.map(() => wedgeStats.mean),
+              borderColor: pal.fedLine,
+              borderWidth: 1.2,
+              borderDash: [5, 5],
+              pointRadius: 0,
+              pointHoverRadius: 0,
+              fill: false,
+            },
+            {
+              label: "Parity (0.00 pp)",
+              data: rows.map(() => 0),
+              borderColor: pal.zeroLine,
+              borderWidth: 1,
+              pointRadius: 0,
+              pointHoverRadius: 0,
+              fill: false,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          animation: { duration: 150 },
+          plugins: {
+            legend: {
+              display: true,
+              position: "top",
+              labels: { color: pal.legend, usePointStyle: true, pointStyleWidth: 10, boxHeight: 6, font: { size: 11 } },
+            },
+            tooltip: {
+              backgroundColor: pal.tooltipBg,
+              borderColor: pal.tooltipBorder,
+              borderWidth: 1,
+              titleColor: pal.tooltipTitle,
+              bodyColor: pal.tooltipBody,
+              callbacks: {
+                title: (items) => (items.length ? formatMonthLabel(rows[items[0].dataIndex].date) : ""),
+                label: (item) => {
+                  const v = item.parsed.y;
+                  if (!Number.isFinite(v) || item.datasetIndex !== 0) return null;
+                  const idx = item.dataIndex;
+                  const pct = percentileRank(wedgeStats.sorted, v);
+                  return ` Wedge: ${formatSigned(v, 2, " pp")}${isEst(idx) ? " (est. CPI base)" : ""}${Number.isFinite(pct) ? ` · ${pct.toFixed(0)}th pct` : ""}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: pal.tick, maxTicksLimit: 10, maxRotation: 0 },
+            },
+            y: {
+              grid: { color: pal.grid },
+              ticks: { color: pal.tick, callback: (v) => `${v > 0 ? "+" : ""}${Number(v).toFixed(1)}` },
+            },
+          },
+        },
+      });
+    }
+
+    /* ---------------- Era Slider & Regime Brief ---------------- */
     function renderRegimeDistributionBar(activeKey) {
       const total = usStats.nYoy || 1;
       document.getElementById("regimeHistCount").textContent = `${usStats.nYoy} monthly YoY readings`;
@@ -2320,28 +3500,68 @@
         const count = usStats.regimeCounts[reg.key] || 0;
         const pct = (count / total) * 100;
         const dim = activeKey && activeKey !== reg.key ? " dim" : "";
-        return `<div class="regime-seg${dim}" style="width:${pct.toFixed(2)}%;background:${reg.color};" title="${reg.label}: ${count} months (${pct.toFixed(1)}%)"></div>`;
+        return `<div class="regime-seg${dim}" style="width:${pct.toFixed(2)}%;background:${regimeColor(reg)};" title="${reg.label}: ${count} months (${pct.toFixed(1)}%)"></div>`;
       }).join("");
 
       document.getElementById("regimeLegend").innerHTML = REGIMES.map((reg) => {
         const count = usStats.regimeCounts[reg.key] || 0;
         const pct = (count / total) * 100;
         const activeCls = activeKey === reg.key ? " active" : "";
-        return `<span class="regime-pill${activeCls}"><span class="regime-dot" style="background:${reg.color};"></span>${reg.label}: ${pct.toFixed(1)}%</span>`;
+        return `<span class="regime-pill${activeCls}"><span class="regime-dot" style="background:${regimeColor(reg)};"></span>${reg.label}: ${pct.toFixed(1)}%</span>`;
       }).join("");
+    }
+
+    function buildPceSpreadNarrative(row, pr, isEstYoy) {
+      if (!pceAvailable) {
+        return { tag: "OFFLINE", text: "Core PCE data is unavailable for this session; evaluate regime guidance using headline CPI-U and sequential 3M annualized trends." };
+      }
+      if (!pr || !Number.isFinite(pr.yoy)) {
+        return { tag: "PRE-1960", text: `Core PCE YoY begins in January 1960; ${formatMonthLabel(row.date)} relies solely on headline CPI-U for historical regime context.` };
+      }
+      const w = row.yoy - pr.yoy;
+      const pct = percentileRank(wedgeStats.sorted, w);
+      const meanW = wedgeStats.mean || 0;
+      const pctTxt = Number.isFinite(pct) ? `${pct.toFixed(0)}th percentile` : "--";
+      const align = classifyCpiPceAlignment(row, pr);
+      const estTxt = isEstYoy ? " (using BEA geometric-mean estimate for Oct 2025 CPI)" : "";
+
+      if (w < 0) {
+        return {
+          tag: align.tag,
+          text: `Core PCE (${formatSigned(pr.yoy, 2, "%")}) ran ${Math.abs(w).toFixed(2)} pp ABOVE headline CPI-U (${formatSigned(row.yoy, 2, "%")}${estTxt}) — sitting in the ${pctTxt} of historical wedges. Because energy/food drag masked underlying core stickiness, policymakers typically treat this setup as hawkish relative to headline prints.`,
+        };
+      }
+      if (w >= meanW + 0.65) {
+        return {
+          tag: align.tag,
+          text: `Headline CPI-U ran ${formatSigned(w, 2, " pp")} above Core PCE (${formatSigned(pr.yoy, 2, "%")}, ${pctTxt}, vs ${formatSigned(meanW, 2, " pp")} long-run mean)${estTxt}. The wide gap signals heavy volatile-component pressure (energy, food, or shelter-weight differences) relative to the Fed's preferred gauge.`,
+        };
+      }
+      if (Number.isFinite(pr.ann3m) && pr.ann3m >= pr.yoy + 0.35 && pr.yoy >= 2.5) {
+        return {
+          tag: "CORE FIRMING",
+          text: `Core PCE YoY stood at ${formatSigned(pr.yoy, 2, "%")} (wedge ${formatSigned(w, 2, " pp")}, ${pctTxt}${estTxt}), with 3M annualized Core PCE accelerating to ${formatSigned(pr.ann3m, 2, "%")}. Short-run core momentum warns against premature easing expectations even if headline MoM cools.`,
+        };
+      }
+      return {
+        tag: align.tag,
+        text: `Core PCE YoY registered ${formatSigned(pr.yoy, 2, "%")} (${formatSigned(pr.yoy - FED_TARGET, 2, " pp")} vs Fed's 2.00% target), placing the CPI−PCE wedge at ${formatSigned(w, 2, " pp")} (${pctTxt}, vs ${formatSigned(meanW, 2, " pp")} long-run average)${estTxt}. Both gauges convey a broadly consistent inflation impulse.`,
+      };
     }
 
     function renderSnapshot(pos) {
       if (!yoyValidIndices.length) return;
+      const pal = getThemePalette();
       const clampedPos = Math.max(0, Math.min(yoyValidIndices.length - 1, pos));
       selectedSnapPos = clampedPos;
 
-      const slider = document.getElementById("snapSlider");
-      slider.value = String(clampedPos);
+      document.getElementById("snapSlider").value = String(clampedPos);
 
       const rowIdx = yoyValidIndices[clampedPos];
       const row = usRows[rowIdx];
+      const pr = pceAvailable ? pceRowByDate.get(row.date) : null;
       const reg = classifyRegime(row.yoy);
+      const regCol = regimeColor(reg);
       const isEstYoy = Boolean(row.imputedFlags && row.imputedFlags.yoy);
 
       document.getElementById("snapMonthInput").value = row.date.slice(0, 7);
@@ -2349,7 +3569,8 @@
       document.getElementById("snapRegimeBadge").innerHTML = reg
         ? `<span class="badge ${reg.badgeClass}">${reg.shortName}</span>`
         : "";
-      document.getElementById("snapMeta").textContent = `YoY ${formatSigned(row.yoy, 2, "%")}${isEstYoy ? "† (est. base)" : ""} · Index ${row.value.toFixed(3)}${row.isImputed ? "†" : ""}`;
+      const pceMetaStr = pr && Number.isFinite(pr.yoy) ? ` · Core PCE ${formatSigned(pr.yoy, 2, "%")}` : "";
+      document.getElementById("snapMeta").textContent = `CPI-U YoY ${formatSigned(row.yoy, 2, "%")}${isEstYoy ? "†" : ""}${pceMetaStr} · Index ${row.value.toFixed(3)}${row.isImputed ? "†" : ""}`;
 
       const endSer = monthSerial(row.date);
       const startSer = Math.max(monthSerial(usRows[yoyValidIndices[0]].date), endSer - 35);
@@ -2357,51 +3578,61 @@
       for (let ser = startSer; ser <= endSer; ser++) {
         const dt = serialToDateKey(ser);
         const found = usRowByDate.get(dt) || null;
-        if (found) {
-          winRows.push(found);
-        } else {
-          winRows.push({ date: dt, yoy: null, value: null, imputedFlags: {} });
-        }
+        winRows.push(found || { date: dt, yoy: null, value: null, imputedFlags: {} });
       }
 
       const labels = winRows.map((r) => formatShortYM(r.date));
       const isWinEst = (idx) => idx >= 0 && idx < winRows.length && Boolean(winRows[idx].imputedFlags && winRows[idx].imputedFlags.yoy);
 
-      const pRadii = winRows.map((_, i) => (i === winRows.length - 1 ? 6 : isWinEst(i) ? 4 : 0));
-      const pBg = winRows.map((_, i) => {
-        if (isWinEst(i)) return "#0b111e";
-        return i === winRows.length - 1 ? (reg ? reg.color : "#38bdf8") : "#38bdf8";
-      });
-      const pBorder = winRows.map((_, i) => (i === winRows.length - 1 ? (reg ? reg.color : "#38bdf8") : "#38bdf8"));
-      const pBorderW = winRows.map((_, i) => (isWinEst(i) ? 2 : i === winRows.length - 1 ? 2 : 1));
-
       const datasets = [
         {
-          label: "US YoY %",
+          label: "CPI-U YoY %",
           data: winRows.map((r) => (Number.isFinite(r.yoy) ? r.yoy : null)),
-          borderColor: "#38bdf8",
+          borderColor: pal.accent,
           borderWidth: 2.2,
           tension: 0.18,
           spanGaps: false,
-          pointRadius: pRadii,
+          pointRadius: winRows.map((_, i) => (i === winRows.length - 1 ? 6 : isWinEst(i) ? 4 : 0)),
           pointHoverRadius: 5,
-          pointBackgroundColor: pBg,
-          pointBorderColor: pBorder,
-          pointBorderWidth: pBorderW,
+          pointBackgroundColor: winRows.map((_, i) => (isWinEst(i) ? pal.bg : i === winRows.length - 1 ? regCol : pal.accent)),
+          pointBorderColor: winRows.map((_, i) => (i === winRows.length - 1 ? regCol : pal.accent)),
+          pointBorderWidth: winRows.map((_, i) => (isWinEst(i) || i === winRows.length - 1 ? 2 : 1)),
           segment: {
             borderDash: (ctx) => (isWinEst(ctx.p0DataIndex) || isWinEst(ctx.p1DataIndex) ? [4, 4] : undefined),
           },
         },
-        {
-          label: "Fed Target (2.00%)",
-          data: winRows.map(() => FED_TARGET),
-          borderColor: "rgba(245, 158, 11, 0.72)",
-          borderWidth: 1.25,
-          borderDash: [5, 5],
-          pointRadius: 0,
-          pointHoverRadius: 0,
-        },
       ];
+
+      if (pceAvailable) {
+        datasets.push({
+          label: "Core PCE YoY %",
+          data: winRows.map((r) => {
+            const p = pceRowByDate.get(r.date);
+            return p && Number.isFinite(p.yoy) ? p.yoy : null;
+          }),
+          borderColor: pal.pce,
+          borderWidth: 1.9,
+          tension: 0.18,
+          spanGaps: false,
+          pointRadius: winRows.map((r, i) => {
+            const p = pceRowByDate.get(r.date);
+            return i === winRows.length - 1 && p && Number.isFinite(p.yoy) ? 5 : 0;
+          }),
+          pointBackgroundColor: pal.pce,
+          pointBorderColor: pal.pce,
+          pointHoverRadius: 4.5,
+        });
+      }
+
+      datasets.push({
+        label: "Fed Target (2.00%)",
+        data: winRows.map(() => FED_TARGET),
+        borderColor: pal.fedLine,
+        borderWidth: 1.25,
+        borderDash: [5, 5],
+        pointRadius: 0,
+        pointHoverRadius: 0,
+      });
 
       if (snapshotChart) {
         snapshotChart.destroy();
@@ -2421,18 +3652,21 @@
             legend: {
               display: true,
               position: "top",
-              labels: { color: "#cbd5e1", boxHeight: 5, font: { size: 11 } },
+              labels: { color: pal.legend, usePointStyle: true, pointStyleWidth: 10, boxHeight: 5, font: { size: 11 } },
             },
             tooltip: {
-              backgroundColor: "#0f172a",
-              borderColor: "#334155",
+              backgroundColor: pal.tooltipBg,
+              borderColor: pal.tooltipBorder,
               borderWidth: 1,
+              titleColor: pal.tooltipTitle,
+              bodyColor: pal.tooltipBody,
               callbacks: {
                 title: (items) => (items.length ? formatMonthLabel(winRows[items[0].dataIndex].date) : ""),
                 label: (item) => {
                   const v = item.parsed.y;
-                  if (!Number.isFinite(v) || item.datasetIndex !== 0) return null;
-                  return ` US YoY: ${formatSigned(v, 2, "%")}${isWinEst(item.dataIndex) ? " (est.)" : ""}`;
+                  if (!Number.isFinite(v) || item.dataset.label.startsWith("Fed Target")) return null;
+                  const est = item.dataset.label === "CPI-U YoY %" && isWinEst(item.dataIndex);
+                  return ` ${item.dataset.label}: ${formatSigned(v, 2, "%")}${est ? " (est.)" : ""}`;
                 },
               },
             },
@@ -2440,14 +3674,14 @@
           scales: {
             x: {
               grid: { display: false },
-              ticks: { color: "#94a3b8", maxTicksLimit: 9, maxRotation: 0 },
+              ticks: { color: pal.tick, maxTicksLimit: 9, maxRotation: 0 },
             },
             y: {
               min: lockYAxis ? globalYoYMin : undefined,
               max: lockYAxis ? globalYoYMax : undefined,
               grace: lockYAxis ? undefined : "10%",
-              grid: { color: "rgba(148, 163, 184, 0.11)" },
-              ticks: { color: "#94a3b8", callback: (v) => `${Number(v).toFixed(1)}%` },
+              grid: { color: pal.grid },
+              ticks: { color: pal.tick, callback: (v) => `${Number(v).toFixed(1)}%` },
             },
           },
         },
@@ -2459,9 +3693,10 @@
       const sgPeer = sgYoyByDate.get(row.date);
 
       const chips = [
-        `<span class="metric-chip">vs 2% Target: ${formatSigned(vsFed, 2, " pp")}</span>`,
-        Number.isFinite(vsMean) ? `<span class="metric-chip">vs Hist. Mean: ${formatSigned(vsMean, 2, " pp")}</span>` : "",
-        Number.isFinite(row.ann3m) ? `<span class="metric-chip">3M Ann.: ${formatSigned(row.ann3m, 2, "%")}</span>` : "",
+        `<span class="metric-chip">CPI vs 2%: ${formatSigned(vsFed, 2, " pp")}</span>`,
+        pr && Number.isFinite(pr.yoy) ? `<span class="metric-chip pce-chip">Core PCE: ${formatSigned(pr.yoy, 2, "%")}</span>` : "",
+        pr && Number.isFinite(pr.yoy) ? `<span class="metric-chip">Wedge: ${formatSigned(row.yoy - pr.yoy, 2, " pp")}</span>` : "",
+        Number.isFinite(vsMean) ? `<span class="metric-chip">vs CPI Mean: ${formatSigned(vsMean, 2, " pp")}</span>` : "",
         Number.isFinite(sgPeer) ? `<span class="metric-chip">SG Peer YoY: ${formatSigned(sgPeer, 2, "%")}</span>` : "",
       ].filter(Boolean);
 
@@ -2469,10 +3704,13 @@
       document.getElementById("interpBadge").innerHTML = reg ? `<span class="badge ${reg.badgeClass}">${reg.label}</span>` : "";
       document.getElementById("interpChips").innerHTML = chips.join("");
       document.getElementById("interpSummary").textContent = reg
-        ? `In ${formatMonthLabel(row.date)}, US headline YoY inflation stood at ${formatSigned(row.yoy, 2, "%")}${isEstYoy ? " (using BEA geometric-mean estimate for Oct 2025)" : ""}. Historically, the US has spent ${pctInReg.toFixed(1)}% of months since 1948 inside the ${reg.label} band.`
+        ? `In ${formatMonthLabel(row.date)}, headline CPI-U YoY stood at ${formatSigned(row.yoy, 2, "%")}${isEstYoy ? " (using BEA geometric-mean estimate for Oct 2025)" : ""}${pr && Number.isFinite(pr.yoy) ? ` while Core PCE YoY printed ${formatSigned(pr.yoy, 2, "%")}` : ""}. Since 1948, US CPI-U has spent ${pctInReg.toFixed(1)}% of months inside the ${reg.label} band.`
         : "No regime classification available.";
 
+      const pceNote = buildPceSpreadNarrative(row, pr, isEstYoy);
       document.getElementById("tbMacro").textContent = reg ? reg.macro : "--";
+      document.getElementById("tbPceCardTag").textContent = pceNote.tag;
+      document.getElementById("tbPceSpread").textContent = pceNote.text;
       document.getElementById("tbBonds").textContent = reg ? reg.bonds : "--";
       document.getElementById("tbEquities").textContent = reg ? reg.equities : "--";
 
@@ -2480,17 +3718,22 @@
       highlightActiveDecade(Math.floor(row.year / 10) * 10);
     }
 
+    /* ---------------- Decade & Annual Sections ---------------- */
     function renderDecadeSection(activeDecadeStart = null) {
+      const pal = getThemePalette();
       const tbody = document.getElementById("decadeTableBody");
       tbody.innerHTML = decadeRecords
         .map((d) => {
           const hiCls = activeDecadeStart === d.start ? ' class="highlight-row"' : "";
           const avgCls = d.avg >= 5 ? "val-neg" : d.avg >= 3 ? "val-warn" : d.avg < 0 ? "val-accent" : "";
+          const wCls = Number.isFinite(d.wedgeAvg) && d.wedgeAvg < 0 ? "val-pce" : "";
           return `<tr${hiCls} data-decade="${d.start}">
             <td>${d.label}${estTagHtml(d.hasEst)}</td>
             <td>${d.obs}</td>
             <td class="${avgCls}">${formatSigned(d.avg, 2, "%")}</td>
             <td>${formatSigned(d.median, 2, "%")}</td>
+            <td class="val-pce">${Number.isFinite(d.pceAvg) ? formatSigned(d.pceAvg, 2, "%") : "--"}</td>
+            <td class="${wCls}">${Number.isFinite(d.wedgeAvg) ? formatSigned(d.wedgeAvg, 2, " pp") : "--"}</td>
             <td class="val-neg">${formatSigned(d.peakVal, 2, "%")} (${formatShortYM(d.peakDate)})</td>
             <td class="val-accent">${formatSigned(d.troughVal, 2, "%")} (${formatShortYM(d.troughDate)})</td>
           </tr>`;
@@ -2498,13 +3741,38 @@
         .join("");
 
       const labels = decadeRecords.map((d) => d.label);
-      const dataVals = decadeRecords.map((d) => d.avg);
-      const barColors = decadeRecords.map((d) =>
-        activeDecadeStart === d.start ? "rgba(56, 189, 248, 0.85)" : "rgba(56, 189, 248, 0.35)"
-      );
-      const barBorders = decadeRecords.map((d) =>
-        activeDecadeStart === d.start ? "#38bdf8" : "rgba(56, 189, 248, 0.65)"
-      );
+      const datasets = [
+        {
+          label: "CPI-U Avg YoY %",
+          data: decadeRecords.map((d) => d.avg),
+          backgroundColor: decadeRecords.map((d) => (activeDecadeStart === d.start ? pal.barCpiHi : pal.barCpi)),
+          borderColor: pal.accent,
+          borderWidth: 1.4,
+          borderRadius: 5,
+        },
+      ];
+
+      if (pceAvailable) {
+        datasets.push({
+          label: "Core PCE Avg YoY %",
+          data: decadeRecords.map((d) => d.pceAvg),
+          backgroundColor: decadeRecords.map((d) => (activeDecadeStart === d.start ? pal.barPceHi : pal.barPce)),
+          borderColor: pal.pce,
+          borderWidth: 1.4,
+          borderRadius: 5,
+        });
+      }
+
+      datasets.push({
+        label: `CPI-U All-Time Mean (${Number.isFinite(usStats.mean) ? usStats.mean.toFixed(2) : "--"}%)`,
+        type: "line",
+        data: labels.map(() => usStats.mean),
+        borderColor: pal.fedLine,
+        borderWidth: 1.5,
+        borderDash: [6, 4],
+        pointRadius: 0,
+        pointHoverRadius: 0,
+      });
 
       if (decadeChart) {
         decadeChart.destroy();
@@ -2514,29 +3782,7 @@
       const ctx = document.getElementById("decadeBarChart").getContext("2d");
       decadeChart = new Chart(ctx, {
         type: "bar",
-        data: {
-          labels,
-          datasets: [
-            {
-              label: "Avg YoY %",
-              data: dataVals,
-              backgroundColor: barColors,
-              borderColor: barBorders,
-              borderWidth: 1.5,
-              borderRadius: 6,
-            },
-            {
-              label: `All-Time Mean (${Number.isFinite(usStats.mean) ? usStats.mean.toFixed(2) : "--"}%)`,
-              type: "line",
-              data: labels.map(() => usStats.mean),
-              borderColor: "rgba(251, 191, 36, 0.85)",
-              borderWidth: 1.5,
-              borderDash: [6, 4],
-              pointRadius: 0,
-              pointHoverRadius: 0,
-            },
-          ],
-        },
+        data: { labels, datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -2546,51 +3792,70 @@
             legend: {
               display: true,
               position: "top",
-              labels: { color: "#cbd5e1", boxHeight: 6, font: { size: 11 } },
+              labels: { color: pal.legend, usePointStyle: true, pointStyleWidth: 10, boxHeight: 6, font: { size: 11 } },
             },
             tooltip: {
-              backgroundColor: "#0f172a",
-              borderColor: "#334155",
+              backgroundColor: pal.tooltipBg,
+              borderColor: pal.tooltipBorder,
               borderWidth: 1,
+              titleColor: pal.tooltipTitle,
+              bodyColor: pal.tooltipBody,
               callbacks: {
                 label: (item) => {
-                  if (item.datasetIndex === 0) {
-                    const rec = decadeRecords[item.dataIndex];
-                    return ` Avg YoY: ${formatSigned(rec.avg, 2, "%")} (Median ${formatSigned(rec.median, 2, "%")}, n=${rec.obs})`;
+                  const rec = decadeRecords[item.dataIndex];
+                  if (item.dataset.label.startsWith("CPI-U Avg")) {
+                    return ` CPI-U Avg: ${formatSigned(rec.avg, 2, "%")} (Med. ${formatSigned(rec.median, 2, "%")}, n=${rec.obs})`;
                   }
-                  return ` Full-History Mean: ${formatSigned(usStats.mean, 2, "%")}`;
+                  if (item.dataset.label.startsWith("Core PCE")) {
+                    return Number.isFinite(rec.pceAvg)
+                      ? ` Core PCE Avg: ${formatSigned(rec.pceAvg, 2, "%")} (Wedge ${formatSigned(rec.wedgeAvg, 2, " pp")})`
+                      : " Core PCE Avg: -- (starts 1960s)";
+                  }
+                  return ` Full-History CPI-U Mean: ${formatSigned(usStats.mean, 2, "%")}`;
                 },
               },
             },
           },
           scales: {
-            x: {
-              grid: { display: false },
-              ticks: { color: "#94a3b8" },
-            },
-            y: {
-              grid: { color: "rgba(148, 163, 184, 0.11)" },
-              ticks: { color: "#94a3b8", callback: (v) => `${Number(v).toFixed(1)}%` },
-            },
+            x: { grid: { display: false }, ticks: { color: pal.tick } },
+            y: { grid: { color: pal.grid }, ticks: { color: pal.tick, callback: (v) => `${Number(v).toFixed(1)}%` } },
           },
         },
       });
     }
 
     function highlightActiveDecade(decadeStart) {
+      const pal = getThemePalette();
       document.querySelectorAll("#decadeTableBody tr").forEach((tr) => {
         const dVal = Number(tr.getAttribute("data-decade"));
         tr.classList.toggle("highlight-row", dVal === decadeStart);
       });
-      if (decadeChart && decadeChart.data && decadeChart.data.datasets[0]) {
+      if (decadeChart && decadeChart.data && decadeChart.data.datasets.length) {
         decadeChart.data.datasets[0].backgroundColor = decadeRecords.map((d) =>
-          d.start === decadeStart ? "rgba(56, 189, 248, 0.85)" : "rgba(56, 189, 248, 0.35)"
+          d.start === decadeStart ? pal.barCpiHi : pal.barCpi
         );
-        decadeChart.data.datasets[0].borderColor = decadeRecords.map((d) =>
-          d.start === decadeStart ? "#38bdf8" : "rgba(56, 189, 248, 0.65)"
-        );
+        if (decadeChart.data.datasets[1] && decadeChart.data.datasets[1].label.startsWith("Core PCE")) {
+          decadeChart.data.datasets[1].backgroundColor = decadeRecords.map((d) =>
+            d.start === decadeStart ? pal.barPceHi : pal.barPce
+          );
+        }
         decadeChart.update("none");
       }
+    }
+
+    function computeMatchedYearAvg(seriesRows, yr) {
+      const sub = seriesRows.filter((r) => r.year === yr);
+      const prev = seriesRows.filter((r) => r.year === yr - 1);
+      const subMap = new Map(sub.map((x) => [x.month, x.value]));
+      const prevMap = new Map(prev.map((x) => [x.month, x.value]));
+      const common = [];
+      for (const m of subMap.keys()) {
+        if (prevMap.has(m)) common.push(m);
+      }
+      if (!common.length) return null;
+      const curAvg = meanOf(common.map((m) => subMap.get(m)));
+      const prevAvg = meanOf(common.map((m) => prevMap.get(m)));
+      return Number.isFinite(curAvg) && Number.isFinite(prevAvg) && prevAvg > 0 ? (curAvg / prevAvg - 1) * 100 : null;
     }
 
     function renderAnnualTableAndNotes() {
@@ -2602,9 +3867,7 @@
       const rowsHtml = years
         .map((yr) => {
           const sub = usRows.filter((r) => r.year === yr);
-          const prev = usRows.filter((r) => r.year === yr - 1);
           const yoyRows = sub.filter((r) => Number.isFinite(r.yoy));
-          const meanMoYoy = meanOf(yoyRows.map((r) => r.yoy));
           const lastObs = sub.length ? sub[sub.length - 1] : null;
           const isPartial = sub.length < 12;
 
@@ -2612,43 +3875,37 @@
           const yrHasEstYoy = yoyRows.some((r) => r.imputedFlags && r.imputedFlags.yoy);
           if (yrHasEstIndex || yrHasEstYoy) anyEstRow = true;
 
-          // Match only the common calendar months present in both yr and yr-1
-          const subMap = new Map(sub.map((x) => [x.month, x.value]));
-          const prevMap = new Map(prev.map((x) => [x.month, x.value]));
-          const commonMonths = [];
-          for (const m of subMap.keys()) {
-            if (prevMap.has(m)) commonMonths.push(m);
-          }
-
-          let annAvg = null;
-          if (commonMonths.length > 0) {
-            const curAvg = meanOf(commonMonths.map((m) => subMap.get(m)));
-            const prevAvg = meanOf(commonMonths.map((m) => prevMap.get(m)));
-            if (Number.isFinite(curAvg) && Number.isFinite(prevAvg) && prevAvg > 0) {
-              annAvg = (curAvg / prevAvg - 1) * 100;
-            }
-          }
-
+          const annAvg = computeMatchedYearAvg(usRows, yr);
           const annCls = Number.isFinite(annAvg)
-            ? annAvg >= 5
-              ? "val-neg"
-              : annAvg >= 3
-              ? "val-warn"
-              : annAvg < 0
-              ? "val-accent"
-              : ""
+            ? annAvg >= 5 ? "val-neg" : annAvg >= 3 ? "val-warn" : annAvg < 0 ? "val-accent" : ""
             : "";
 
           const endYoy = lastObs && Number.isFinite(lastObs.yoy) ? lastObs.yoy : null;
           const endTag = lastObs && lastObs.imputedFlags && lastObs.imputedFlags.yoy ? estTagHtml(true) : "";
+
+          let pceAvg = null;
+          let pceEndYoy = null;
+          let endWedge = null;
+          if (pceAvailable) {
+            pceAvg = computeMatchedYearAvg(pceRows, yr);
+            const pSub = pceRows.filter((r) => r.year === yr);
+            const pLast = lastObs ? pceRowByDate.get(lastObs.date) : pSub.length ? pSub[pSub.length - 1] : null;
+            if (pLast && Number.isFinite(pLast.yoy)) {
+              pceEndYoy = pLast.yoy;
+              if (Number.isFinite(endYoy)) endWedge = endYoy - pceEndYoy;
+            }
+          }
+          const wCls = Number.isFinite(endWedge) && endWedge < 0 ? "val-pce" : "";
           const yrLabel = isPartial ? `${yr} YTD` : `${yr}`;
 
           return `<tr>
             <td>${yrLabel}${estTagHtml(yrHasEstIndex || yrHasEstYoy)}</td>
             <td>${sub.length}</td>
             <td class="${annCls}">${Number.isFinite(annAvg) ? formatSigned(annAvg, 2, "%") : "--"}</td>
-            <td>${Number.isFinite(meanMoYoy) ? formatSigned(meanMoYoy, 2, "%") : "--"}</td>
-            <td>${Number.isFinite(endYoy) ? `${formatSigned(endYoy, 2, "%")}${endTag} (${formatShortYM(lastObs.date)})` : "--"}</td>
+            <td>${Number.isFinite(endYoy) ? `${formatSigned(endYoy, 2, "%")}${endTag}` : "--"}</td>
+            <td class="val-pce">${Number.isFinite(pceAvg) ? formatSigned(pceAvg, 2, "%") : "--"}</td>
+            <td class="val-pce">${Number.isFinite(pceEndYoy) ? formatSigned(pceEndYoy, 2, "%") : "--"}</td>
+            <td class="${wCls}">${Number.isFinite(endWedge) ? formatSigned(endWedge, 2, " pp") : "--"}</td>
           </tr>`;
         })
         .join("");
@@ -2657,9 +3914,9 @@
 
       const gapNoteEl = document.getElementById("annualGapNote");
       if (useBeaBridge && anyEstRow) {
-        gapNoteEl.textContent = "† Includes BEA geometric-mean estimate for Oct 2025 (2025 index & YoY, 2026 Oct YoY).";
+        gapNoteEl.textContent = "† Includes BEA geometric-mean estimate for Oct 2025 CPI-U (2025 index & YoY, 2026 Oct YoY). Core PCE contains zero gaps.";
       } else if (!useBeaBridge && detectedGaps.length) {
-        gapNoteEl.textContent = "Strict BLS mode: 2025 excludes Oct 2025 (11 obs); 2026 matched-months avg compares the 10 shared calendar months.";
+        gapNoteEl.textContent = "Strict BLS mode: 2025 CPI-U excludes Oct 2025 (11 obs); 2026 CPI matched-months avg compares the 10 shared calendar months. Core PCE remains complete.";
       } else {
         gapNoteEl.textContent = "";
       }
@@ -2673,15 +3930,63 @@
       const seasEl = document.getElementById("seasonalityNote");
       if (mStats.length === 12) {
         const spread = Math.max(...mStats.map((x) => x.avg)) - Math.min(...mStats.map((x) => x.avg));
-        seasEl.textContent = `Post-2000 SA seasonality check: avg monthly MoM spans only ${spread.toFixed(2)} pp across calendar months (confirming seasonal adjustment).`;
+        seasEl.textContent = `Post-2000 SA seasonality check: CPI-U avg monthly MoM spans only ${spread.toFixed(2)} pp across calendar months (confirming seasonal adjustment).`;
       } else {
         seasEl.textContent = "";
       }
     }
 
+    function renderDriftStrip() {
+      const strip = document.getElementById("driftStrip");
+      const baseKey = "2019-12-01";
+      const cpiBase = usRowByDate.get(baseKey);
+      const cpiEnd = usRows[usRows.length - 1];
+      if (!cpiBase || !cpiEnd || !(cpiBase.value > 0)) {
+        strip.innerHTML = `<div class="drift-item"><span class="drift-label">Unavailable</span><span class="drift-sub">December 2019 baseline observation is missing.</span></div>`;
+        return;
+      }
+      const monthsElapsed = monthSerial(cpiEnd.date) - monthSerial(cpiBase.date);
+      const yrsElapsed = monthsElapsed / 12;
+      const targetCum = (Math.pow(1.02, yrsElapsed) - 1) * 100;
+      const cpiCum = (cpiEnd.value / cpiBase.value - 1) * 100;
+      const cpiExcess = cpiCum - targetCum;
+
+      let pceHtml = `<div class="drift-item"><span class="drift-label">Core PCE Cumulative</span><span class="drift-val val-pce">--</span><span class="drift-sub">Core PCE feed unavailable</span></div>`;
+      if (pceAvailable) {
+        const pBase = pceRowByDate.get(baseKey);
+        const pEnd = pceRowByDate.get(cpiEnd.date) || pceRows[pceRows.length - 1];
+        if (pBase && pEnd && pBase.value > 0) {
+          const pMos = monthSerial(pEnd.date) - monthSerial(pBase.date);
+          const pTarget = (Math.pow(1.02, pMos / 12) - 1) * 100;
+          const pCum = (pEnd.value / pBase.value - 1) * 100;
+          const pExcess = pCum - pTarget;
+          pceHtml = `
+            <div class="drift-item">
+              <span class="drift-label">Core PCE Cumulative</span>
+              <span class="drift-val val-pce">${formatSigned(pCum, 2, "%")}</span>
+              <span class="drift-sub">Excess vs 2% path: <strong>${formatSigned(pExcess, 2, " pp")}</strong> (${pMos} mos)</span>
+            </div>`;
+        }
+      }
+
+      strip.innerHTML = `
+        <div class="drift-item">
+          <span class="drift-label">2.00%/yr Fed Target Path</span>
+          <span class="drift-val val-pos">${formatSigned(targetCum, 2, "%")}</span>
+          <span class="drift-sub">Dec 2019 &rarr; ${formatMonthLabel(cpiEnd.date)} (${monthsElapsed} mos / ${yrsElapsed.toFixed(2)} yrs)</span>
+        </div>
+        <div class="drift-item">
+          <span class="drift-label">CPI-U Cumulative</span>
+          <span class="drift-val val-accent">${formatSigned(cpiCum, 2, "%")}</span>
+          <span class="drift-sub">Excess vs 2% path: <strong>${formatSigned(cpiExcess, 2, " pp")}</strong></span>
+        </div>
+        ${pceHtml}
+      `;
+    }
+
     function renderCalculator() {
-      const amtInput = document.getElementById("calcAmount");
-      const rawAmt = Number(amtInput.value);
+      renderDriftStrip();
+      const rawAmt = Number(document.getElementById("calcAmount").value);
       const amount = Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : 100;
       const horizonVal = document.getElementById("calcHorizon").value;
       const res = computePurchasingPower(amount, horizonVal);
@@ -2751,11 +4056,11 @@
       const estFormula = `&radic;(${g.prevVal.toFixed(3)} &times; ${g.nextVal.toFixed(3)}) = ${g.value.toFixed(3)}`;
 
       const statusNote = useBeaBridge
-        ? `Following the approach used by the BEA and Cleveland Fed, this page bridges ${gapName} client-side using the geometric mean of ${prevName} and ${nextName} (${estFormula}), marked with a hollow dot, dashed segment, and &dagger; in affected cells. Use the <em>${formatMonthLabel(g.date)}</em> toggle above to switch to the unbridged official BLS gap.`
-        : `Currently displaying the strict unbridged BLS record (${gapName} and its exact-lag MoM, 3M, 6M, and YoY derivatives left blank). Use the <em>${formatMonthLabel(g.date)}</em> toggle above to restore the BEA geometric-mean estimate (${estFormula}).`;
+        ? `Following the approach used by the BEA and Cleveland Fed, this page bridges ${gapName} CPI-U client-side using the geometric mean of ${prevName} and ${nextName} (${estFormula}), marked with a hollow dot, dashed segment, and &dagger; in affected cells. Use the <em>${gapName}</em> toggle above to switch to the unbridged official BLS gap.`
+        : `Currently displaying the strict unbridged BLS record for CPI-U (${gapName} and its exact-lag MoM, 3M, 6M, YoY, and Oct 2026 wedge left blank). Use the <em>${gapName}</em> toggle above to restore the BEA geometric-mean estimate (${estFormula}).`;
 
       fnEl.style.display = "block";
-      fnEl.innerHTML = `<strong>Note on ${gapName}:</strong> Official BLS CPI data for ${gapName} were not collected due to the US federal appropriations lapse (a permanent gap in the published record). ${statusNote} Economists also note November 2025 carries mild residual downward bias (~0.1 pp) because price collection resumed mid-month during holiday discounting, with shelter-panel carryover clearing in April 2026.`;
+      fnEl.innerHTML = `<strong>Note on ${gapName}:</strong> Official BLS CPI-U survey data for ${gapName} were not collected due to the US federal appropriations lapse (a permanent gap in the published record). ${statusNote} Core PCE contains no missing observation for ${gapName} in BEA&rsquo;s published series. Economists also note November 2025 CPI-U carries mild residual downward bias (~0.1 pp) because price collection resumed mid-month during holiday discounting, with shelter-panel carryover clearing in April 2026.`;
     }
 
     function setActiveSeries(keepDate = null) {
@@ -2819,6 +4124,8 @@
       renderSignals();
       renderMetricsCards();
       renderHistoryChart();
+      renderWedgeChart();
+      updatePceStrip();
       updatePeerStrip();
       const activeDecade = yoyValidIndices.length ? Math.floor(usRows[yoyValidIndices[targetPos]].year / 10) * 10 : null;
       renderDecadeSection(activeDecade);
@@ -2868,13 +4175,16 @@
           activeRange = target.getAttribute("data-range");
           document.querySelectorAll(".range-btn").forEach((b) => b.classList.toggle("active", b === target));
           renderHistoryChart();
+          renderWedgeChart();
         });
       });
 
       const paceBtn = document.getElementById("modePaceBtn");
       const idxBtn = document.getElementById("modeIndexBtn");
       const scaleBtn = document.getElementById("scaleToggleBtn");
+      const rebaseBtn = document.getElementById("rebaseToggleBtn");
       const peerBtn = document.getElementById("peerToggleBtn");
+      const wedgeBtn = document.getElementById("wedgeToggleBtn");
       const gapBtn = document.getElementById("gapToggleBtn");
 
       const setMode = (mode) => {
@@ -2882,7 +4192,9 @@
         paceBtn.classList.toggle("active", mode === "pace");
         idxBtn.classList.toggle("active", mode === "index");
         scaleBtn.style.display = mode === "index" ? "inline-flex" : "none";
+        rebaseBtn.style.display = mode === "index" && pceAvailable ? "inline-flex" : "none";
         peerBtn.style.display = mode === "pace" ? "inline-flex" : "none";
+        wedgeBtn.style.display = mode === "pace" && pceAvailable ? "inline-flex" : "none";
         renderHistoryChart();
       };
 
@@ -2894,6 +4206,21 @@
         scaleBtn.textContent = `Scale: ${indexScale === "log" ? "Log" : "Linear"}`;
         scaleBtn.classList.toggle("active", indexScale === "log");
         renderHistoryChart();
+      });
+
+      rebaseBtn.addEventListener("click", () => {
+        rebaseIndex = !rebaseIndex;
+        rebaseBtn.textContent = `Rebase = 100: ${rebaseIndex ? "On" : "Off"}`;
+        rebaseBtn.classList.toggle("active", rebaseIndex);
+        renderHistoryChart();
+      });
+
+      wedgeBtn.addEventListener("click", () => {
+        if (!pceAvailable) return;
+        showWedgePanel = !showWedgePanel;
+        wedgeBtn.textContent = `Wedge Panel: ${showWedgePanel ? "On" : "Off"}`;
+        wedgeBtn.classList.toggle("active", showWedgePanel);
+        renderWedgeChart();
       });
 
       peerBtn.addEventListener("click", () => {
@@ -2912,8 +4239,7 @@
         setActiveSeries(curDate);
       });
 
-      const slider = document.getElementById("snapSlider");
-      slider.addEventListener("input", (e) => {
+      document.getElementById("snapSlider").addEventListener("input", (e) => {
         stopPlayback();
         renderSnapshot(Number(e.target.value));
       });
@@ -3019,17 +4345,52 @@
     }
 
     async function init() {
-      const metaEl = document.getElementById("metaInfo");
-      const stamp = formatStamp();
+      initThemeControls();
+      window.setDataUpdateStatus({ next: computeNextScheduledUpdateSgt() });
 
       try {
-        const res = await fetch(`${US_CPI_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        rawUsRows = parseCPISeries(text, ["uscpisa", "cpiaucsl", "uscpi", "cpi", "value", "index"]);
+        const [cpiRes, pceRes] = await Promise.all([
+          fetch(`${US_CPI_URL}?t=${Date.now()}`),
+          fetch(`${US_CORE_PCE_URL}?t=${Date.now()}`).catch(() => null),
+        ]);
+
+        if (!cpiRes || !cpiRes.ok) {
+          throw new Error(`HTTP ${cpiRes ? cpiRes.status : "network"}`);
+        }
+
+        const cpiText = await cpiRes.text();
+        rawUsRows = parseCPISeries(cpiText, ["uscpisa", "cpiaucsl", "uscpi", "cpi", "value", "index"]);
         if (rawUsRows.length < 13) {
           throw new Error("Insufficient US CPI observations loaded.");
         }
+
+        let updatedLabel = "";
+        const cpiLastMod = cpiRes.headers ? cpiRes.headers.get("Last-Modified") : null;
+        const pceLastMod = pceRes && pceRes.ok && pceRes.headers ? pceRes.headers.get("Last-Modified") : null;
+        const modDate = cpiLastMod ? new Date(cpiLastMod) : pceLastMod ? new Date(pceLastMod) : null;
+        if (modDate && !Number.isNaN(modDate.getTime())) {
+          updatedLabel = formatSgtDateTime(modDate);
+        } else {
+          updatedLabel = `Obs. ${formatMonthLabel(rawUsRows[rawUsRows.length - 1].date)}`;
+        }
+
+        // Parse Core PCE (fail-soft if unavailable)
+        if (pceRes && pceRes.ok) {
+          try {
+            const pceText = await pceRes.text();
+            const rawPce = parseCPISeries(pceText, ["uscorepce", "pcepilfe", "corepce", "pce", "value", "index"]);
+            if (rawPce.length >= 13) {
+              pceRows = enrichWithExactLags(rawPce, new Set());
+              pceRowByDate = new Map(pceRows.map((r) => [r.date, r]));
+              pceAvailable = true;
+            }
+          } catch (_pceErr) {
+            pceAvailable = false;
+          }
+        }
+
+        const wedgeBtn = document.getElementById("wedgeToggleBtn");
+        if (wedgeBtn) wedgeBtn.disabled = !pceAvailable;
 
         rawEnrichedRows = enrichWithExactLags(rawUsRows, new Set());
         const bridgeRes = bridgeSingleMonthGaps(rawUsRows);
@@ -3037,16 +4398,22 @@
         bridgedImputedSet = bridgeRes.imputedSet;
         bridgedEnrichedRows = enrichWithExactLags(bridgeRes.rows, bridgedImputedSet);
 
-        const firstDate = rawUsRows[0].date;
-        const lastDate = rawUsRows[rawUsRows.length - 1].date;
-        metaEl.textContent = `Rendered: ${stamp} | Official Coverage: ${formatMonthLabel(firstDate)} – ${formatMonthLabel(lastDate)} (${rawUsRows.length} obs)`;
+        window.setDataUpdateStatus({
+          updated: updatedLabel,
+          next: computeNextScheduledUpdateSgt(),
+          lastFailed: "",
+        });
 
         initControls();
         setActiveSeries(null);
         loadOptionalSGPeer();
       } catch (_err) {
-        metaEl.textContent = `Rendered: ${stamp} | Data load error`;
-        showError("Unable to load the US CPI historical dataset right now. Please refresh or try again after the next scheduled update.");
+        window.setDataUpdateStatus({
+          updated: "Unavailable",
+          next: computeNextScheduledUpdateSgt(),
+          lastFailed: formatSgtDateTime(new Date()),
+        });
+        showError("Unable to load the US inflation historical dataset right now. Please refresh or try again after the next scheduled update.");
       }
     }
 
