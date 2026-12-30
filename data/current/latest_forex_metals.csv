@@ -1,18 +1,18 @@
 row,label,bank_sell,bank_buy,source_ts,captured_at_sgt,status
-9,Kitco USD / Gold - Kilo,113916.53,113852.22,,2026-12-30 04:58:54 SGT,OK (via gold=JSON:gold silver=JSON:silver)
-10,Kitco USD / Silver - Kilo,1327.31,1319.27,,2026-12-30 04:58:54 SGT,OK (via gold=JSON:gold silver=JSON:silver)
-11,Kitco USD / Gold - Oz,3543.2,3541.2,,2026-12-30 04:58:54 SGT,OK (via gold=JSON:gold silver=JSON:silver)
-12,Kitco USD / Silver - Oz,41.284,41.034,,2026-12-30 04:58:54 SGT,OK (via gold=JSON:gold silver=JSON:silver)
+9,Kitco USD / Gold - Kilo,114665.64,114601.34,,2026-12-30 15:13:27 SGT,OK (via gold=JSON:gold silver=JSON:silver)
+10,Kitco USD / Silver - Kilo,1338.47,1330.43,,2026-12-30 15:13:27 SGT,OK (via gold=JSON:gold silver=JSON:silver)
+11,Kitco USD / Gold - Oz,3566.5,3564.5,,2026-12-30 15:13:27 SGT,OK (via gold=JSON:gold silver=JSON:silver)
+12,Kitco USD / Silver - Oz,41.631,41.381,,2026-12-30 15:13:27 SGT,OK (via gold=JSON:gold silver=JSON:silver)
 13,UOB SG / Gold - Kilobar,154231.0,151271.0,24 December 2026 164526,2026-12-25 09:44:16 SGT,STALE (kept prior) | FAILED: RuntimeError: blocked/non-JSON (HTTPError)
 14,UOB SG / Gold - Oz,4948.0,4703.0,24 December 2026 164526,2026-12-25 09:44:16 SGT,STALE (kept prior) | FAILED: RuntimeError: blocked/non-JSON (HTTPError)
 15,UOB SG / Silver - Oz,57.42,53.41,24 December 2026 164526,2026-12-25 09:44:16 SGT,STALE (kept prior) | FAILED: RuntimeError: blocked/non-JSON (HTTPError)
-16,BullionStar / Gold - 100g Bar,15297.26,,2026-12-30 04:58 SGT,2026-12-30 04:58:54 SGT,OK (API SGD tier 10+)
-17,BullionStar / Silver - Kilobar,1875.99,,2026-12-30 04:58 SGT,2026-12-30 04:58:54 SGT,OK (API SGD tier 100+)
-18,CIMB SG / MYR,3.1779,,"30 Dec 2026, 04:58am",2026-12-30 04:58:54 SGT,OK
+16,BullionStar / Gold - 100g Bar,15396.38,,2026-12-30 15:13 SGT,2026-12-30 15:13:27 SGT,OK (API SGD tier 10+)
+17,BullionStar / Silver - Kilobar,1891.85,,2026-12-30 15:13 SGT,2026-12-30 15:13:27 SGT,OK (API SGD tier 100+)
+18,CIMB SG / MYR,3.1895,,"30 Dec 2026, 03:13pm",2026-12-30 15:13:27 SGT,OK
 19,UOB SG / USD,1.3115,1.2875,,2026-12-25 09:44:16 SGT,STALE (kept prior) | FAILED: ValueError: 'US DOLLAR' with 2 numbers in 0.5-3 not found (text length 762)
-20,Maybank SG / USD,1.3284,1.2854,29 December 2026,2026-12-30 04:58:54 SGT,OK
-21,CIMB SG / USD,1.3207,1.2805,,2026-12-30 04:58:54 SGT,OK (curl_cffi/chrome)
-22,Maybank MY / USD,4.23,4.084,"Dec 29, 2026 05:45 PM",2026-12-30 04:58:54 SGT,OK (curl_cffi/chrome)
-23,CIMB MY / USD,4.2495,4.055,"5:08 pm, 29 Dec 2026",2026-12-30 04:58:54 SGT,OK (curl_cffi/chrome)
-24,Maybank MY / SGD,3.249,3.149,"Dec 29, 2026 05:45 PM",2026-12-30 04:58:54 SGT,OK (curl_cffi/chrome)
-25,CIMB MY / SGD,3.2719,3.1212,"5:08 pm, 29 Dec 2026",2026-12-30 04:58:54 SGT,OK (curl_cffi/chrome)
+20,Maybank SG / USD,1.3167,1.2867,30 December 2026,2026-12-30 15:13:27 SGT,OK
+21,CIMB SG / USD,1.3212,1.281,,2026-12-30 15:13:27 SGT,OK (curl_cffi/chrome)
+22,Maybank MY / USD,4.2215,4.0755,"Dec 30, 2026 02:46 PM",2026-12-30 15:13:27 SGT,OK (curl_cffi/chrome)
+23,CIMB MY / USD,4.2495,4.055,"5:08 pm, 29 Dec 2026",2026-12-30 04:58:54 SGT,STALE (kept prior) | FAILED: RuntimeError: WAF/403 challenge (retries skipped)
+24,Maybank MY / SGD,3.239,3.139,"Dec 30, 2026 02:46 PM",2026-12-30 15:13:27 SGT,OK (curl_cffi/chrome)
+25,CIMB MY / SGD,3.2719,3.1212,"5:08 pm, 29 Dec 2026",2026-12-30 04:58:54 SGT,STALE (kept prior) | FAILED: RuntimeError: WAF/403 challenge (retries skipped)
