@@ -12,7 +12,10 @@
         const m = new Date().getMonth();
         return m <= 2 ? "spring.jpeg" : m <= 5 ? "summer.jpeg" : m <= 8 ? "autumn.jpeg" : "winter.jpeg";
       };
-      const normalize = (v) => (v === "spring" ? "spring" : "night-emerald");
+      const normalize = (v) => {
+        if (v === "dark-emerald") return "night-emerald";
+        return v === "spring" ? "spring" : "night-emerald";
+      };
       const sync = () => {
         const link = document.getElementById("favicon");
         if (!link) return;
@@ -22,7 +25,8 @@
       let theme = "night-emerald";
       try {
         const raw = localStorage.getItem(THEME_KEY);
-        theme = normalize(raw === "dark-emerald" ? "night-emerald" : raw);
+        theme = normalize(raw);
+        if (raw === "dark-emerald") localStorage.setItem(THEME_KEY, "night-emerald");
       } catch (_) {}
       document.documentElement.setAttribute("data-theme", theme);
       sync();
@@ -35,8 +39,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root,
-    :root[data-theme="night-emerald"],
-    :root[data-theme="dark-emerald"] {
+    html[data-theme="night-emerald"] {
       --bg: #0b111e;
       --surface: #131c2e;
       --surface-2: #19243b;
@@ -50,8 +53,6 @@
       --pill-border: rgba(56, 189, 248, 0.3);
       --ma-26: #34d399;
       --ma-52: #fbbf24;
-      --band-mid: #cbd5e1;
-      --band-edge: rgba(56, 189, 248, 0.45);
       --pos: #34d399;
       --neg: #fb7185;
       --flat: #94a3b8;
@@ -59,12 +60,12 @@
       --btn-active-text: #06101d;
     }
 
-    :root[data-theme="spring"] {
+    html[data-theme="spring"] {
       --bg: #f4f9f6;
       --surface: #ffffff;
       --surface-2: #eaf4ef;
       --border: #cbe0d6;
-      --divider-line: #cbe0d6;
+      --divider-line: var(--border);
       --text: #1f332d;
       --muted: #527066;
       --accent: #4ea89d;
@@ -73,8 +74,6 @@
       --pill-border: rgba(78, 168, 157, 0.38);
       --ma-26: #2e9e77;
       --ma-52: #c98a1e;
-      --band-mid: #334e46;
-      --band-edge: rgba(78, 168, 157, 0.55);
       --pos: #2e9e77;
       --neg: #c94a5a;
       --flat: #527066;
@@ -94,138 +93,63 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    .container { max-width: 1180px; margin: 0 auto; }
+    .container { max-width: 1220px; margin: 0 auto; }
 
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
+    .page-header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px 18px;
       align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 10px;
+      margin-bottom: 14px;
     }
-
-    .title-group { display: flex; align-items: center; gap: 12px; }
-
+    .header-row1-left { display: flex; align-items: center; gap: 12px; }
     .home-link {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 40px;
-      height: 40px;
-      border-radius: 11px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      text-decoration: none;
-      flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 40px; height: 40px; border-radius: 11px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); text-decoration: none; flex-shrink: 0;
     }
     .home-link:hover { border-color: var(--accent); color: var(--accent); }
     .home-link svg { width: 20px; height: 20px; fill: currentColor; }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(1.5rem, 2.6vw, 2.05rem);
-      font-weight: 750;
-      letter-spacing: -0.02em;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .meta-info {
-      font-size: 0.84rem;
-      color: var(--muted);
-      text-align: right;
-    }
+    h1 { margin: 0; font-size: clamp(1.5rem, 2.5vw, 2rem); font-weight: 750; letter-spacing: -0.02em; }
 
     .theme-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 0.85rem;
-      font-weight: 650;
-      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 0.85rem; font-weight: 650; cursor: pointer;
     }
     .theme-toggle:hover { border-color: var(--accent); }
 
-    .sub-strip {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
-      margin: 0 0 14px;
-      font-size: 0.9rem;
-      color: var(--muted);
+    .subtitle { margin: 0; font-size: 0.92rem; color: var(--muted); }
+    .update-status {
+      text-align: right; font-size: 0.8rem; line-height: 1.45; color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .update-status .fail-line { color: var(--neg); font-weight: 600; }
+
+    @media (max-width: 720px) {
+      .page-header { grid-template-columns: 1fr; }
+      .update-status { text-align: left; }
     }
 
-    .page-desc {
-      margin: 0 0 20px;
-      font-size: 0.93rem;
-      line-height: 1.65;
-      color: var(--muted);
-    }
-
+    .page-desc { margin: 0 0 18px; font-size: 0.93rem; line-height: 1.65; color: var(--muted); }
     .section-shortcut {
-      display: inline-block;
-      padding: 1px 9px;
-      border-radius: 6px;
-      font-size: 0.88em;
-      font-weight: 600;
-      color: var(--accent);
-      background: var(--pill-bg);
-      border: 1px solid var(--pill-border);
-      text-decoration: none;
+      display: inline-block; padding: 1px 9px; border-radius: 6px; font-size: 0.88em; font-weight: 600;
+      color: var(--accent); background: var(--pill-bg); border: 1px solid var(--pill-border); text-decoration: none;
     }
     .section-shortcut:hover { background: var(--accent); color: var(--btn-active-text); }
 
-    .error-banner {
-      display: none;
-      margin-bottom: 16px;
-      padding: 12px 16px;
-      border-radius: 10px;
-      background: rgba(251, 113, 133, 0.14);
-      border: 1px solid rgba(251, 113, 133, 0.35);
-      color: var(--neg);
-      font-size: 0.88rem;
-    }
-
     .section-block { margin-bottom: 18px; scroll-margin-top: 20px; }
-    .section-head { margin-bottom: 12px; }
-    .section-title { margin: 0 0 4px; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
-
-    .back-to-top {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      color: var(--accent);
-      text-decoration: none;
-      font-size: 0.81rem;
-      font-weight: 600;
+    .section-heading { margin: 0 0 6px; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+    .section-desc { margin: 0 0 6px; font-size: 0.88rem; color: var(--muted); }
+    .back-top {
+      display: inline-flex; align-items: center; gap: 5px; margin-bottom: 10px;
+      color: var(--accent); text-decoration: none; font-size: 0.81rem; font-weight: 600;
     }
-    .back-to-top:hover { text-decoration: underline; }
+    .back-top:hover { text-decoration: underline; }
 
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
-      gap: 14px;
-    }
-
-    .stat-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 18px;
-    }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 14px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
     .stat-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; }
     .stat-main { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .stat-value { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -237,17 +161,8 @@
     .stat-delta.neg { color: var(--neg); }
     .stat-sub { margin-top: 6px; font-size: 0.76rem; line-height: 1.45; color: var(--muted); }
 
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-    }
-
-    .controls-row {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; margin-bottom: 12px;
-    }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .controls-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
     .btn-group { display: flex; flex-wrap: wrap; gap: 7px; }
     .ctrl-btn {
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
@@ -257,87 +172,59 @@
     .ctrl-btn.active { background: var(--accent); border-color: var(--accent); color: var(--btn-active-text); }
 
     .chart-caption { font-size: 0.81rem; color: var(--muted); margin-bottom: 12px; }
-    .chart-wrap { position: relative; height: 420px; width: 100%; }
+    .chart-wrap { position: relative; height: 410px; width: 100%; }
 
     .commentary-box {
-      margin-top: 14px;
-      padding: 13px 16px;
-      border-radius: 10px;
-      background: var(--surface-2);
-      border-left: 3px solid var(--accent);
-      font-size: 0.87rem;
-      line-height: 1.55;
-      color: var(--text);
+      margin-top: 12px; padding: 13px 16px; border-radius: 10px;
+      background: var(--surface-2); border-left: 3px solid var(--accent);
+      font-size: 0.86rem; line-height: 1.55; color: var(--text);
     }
-
     .cta-strip {
-      margin-top: 12px;
-      padding: 11px 15px;
-      border-radius: 10px;
-      background: var(--cta-bg);
-      border: 1px dashed var(--pill-border);
-      font-size: 0.84rem;
-      color: var(--text);
+      margin-top: 12px; padding: 11px 15px; border-radius: 10px;
+      background: var(--cta-bg); border: 1px dashed var(--pill-border);
+      font-size: 0.84rem; color: var(--text);
     }
     .cta-strip strong { color: var(--accent); }
 
-    .tables-grid {
-      display: grid;
-      grid-template-columns: 1.15fr 0.95fr;
-      gap: 18px;
-      align-items: start;
-    }
-    @media (max-width: 960px) { .tables-grid { grid-template-columns: 1fr; } }
+    .basket-layout { display: grid; grid-template-columns: 1.55fr 0.85fr; gap: 18px; align-items: start; }
+    @media (max-width: 1020px) { .basket-layout { grid-template-columns: 1fr; } }
 
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
-    th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    th { background: var(--surface-2); color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--surface-2); color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
     tr:last-child td { border-bottom: none; }
     .num { text-align: right; font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     .pos-text { color: var(--pos); font-weight: 600; }
     .neg-text { color: var(--neg); font-weight: 600; }
     .muted-text { color: var(--muted); }
+    .tier-badge {
+      display: inline-block; padding: 1px 6px; border-radius: 5px; font-size: 0.7rem; font-weight: 650;
+      background: var(--pill-bg); color: var(--accent); border: 1px solid var(--pill-border); margin-left: 4px;
+    }
 
-    .divider-img-wrap {
-      display: flex;
-      justify-content: center;
-      margin: 18px 0 8px;
-    }
-    .divider-img {
-      width: min(100%, clamp(200px, 33.333%, 400px));
-      aspect-ratio: 4 / 1;
-      object-fit: contain;
-    }
-    .divider-img.night { display: block; }
-    .divider-img.spring { display: none; }
-    :root[data-theme="spring"] .divider-img.night { display: none; }
-    :root[data-theme="spring"] .divider-img.spring { display: block; }
+    .tables-grid { display: grid; grid-template-columns: 1.15fr 0.95fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .tables-grid { grid-template-columns: 1fr; } }
 
-    .seg-divider {
-      display: flex; align-items: center; width: 100%; margin: 22px 0 18px; user-select: none;
-    }
+    .seg-divider { display: flex; align-items: center; width: 100%; margin: 28px 0 24px; user-select: none; }
     .seg-divider-line { flex: 1 1 auto; height: 1px; opacity: 0.9; }
-    .seg-divider-line.left { background: linear-gradient(90deg, transparent 0%, var(--divider-line) 100%); }
-    .seg-divider-line.right { background: linear-gradient(90deg, var(--divider-line) 0%, transparent 100%); }
+    .seg-divider-line.left { background: linear-gradient(90deg, transparent 0%, var(--divider-line, #2b4a6f) 100%); }
+    .seg-divider-line.right { background: linear-gradient(90deg, var(--divider-line, #2b4a6f) 0%, transparent 100%); }
     .seg-divider-diamond {
       position: relative; display: flex; align-items: center; justify-content: center;
-      width: 12px; height: 12px; margin: 0 2px; border: 1px solid var(--divider-line);
-      background: var(--bg); transform: rotate(45deg); flex: 0 0 12px;
+      width: 12px; height: 12px; margin: 0 2px; border: 1px solid var(--divider-line, #2b4a6f);
+      background: var(--bg, #0b111e); transform: rotate(45deg); flex: 0 0 12px;
     }
-    .seg-divider-core { width: 6px; height: 6px; background: var(--accent); }
+    .seg-divider-core { width: 6px; height: 6px; background: var(--accent, #38bdf8); }
+    @media (max-width: 600px) { .seg-divider { margin: 22px 0 18px; } }
 
     .conclusion-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--accent);
-      border-radius: 14px;
-      padding: 18px 20px;
-      margin-top: 18px;
+      background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      border-radius: 14px; padding: 18px 20px; margin-top: 18px;
     }
     .conclusion-panel h2 { margin: 0 0 8px; font-size: 1.12rem; }
     .conclusion-panel p { margin: 0 0 10px; font-size: 0.9rem; line-height: 1.6; color: var(--muted); }
-    .conclusion-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .conclusion-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
     .cta-link {
       display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
       background: var(--pill-bg); border: 1px solid var(--pill-border); color: var(--accent);
@@ -353,8 +240,8 @@
 </head>
 <body id="top">
   <main class="container">
-    <div class="top-bar">
-      <div class="title-group">
+    <header class="page-header">
+      <div class="header-row1-left">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
@@ -363,94 +250,69 @@
         <h1>MAS S$NEER &amp; Currency Outlook</h1>
       </div>
 
-      <div class="header-right">
-        <div class="meta-info" id="metaInfo">Rendered: -- | Loading index history...</div>
-        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle color theme">
-          <span id="themeIcon">🌙</span>
-          <span id="themeLabel">Night Emerald</span>
-        </button>
-      </div>
-    </div>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to Spring Pastel theme">
+        <span id="themeIcon">🌙</span>
+        <span id="themeLabel">Night Emerald</span>
+      </button>
 
-    <div class="sub-strip">
-      <span>Trade-weighted Singapore Dollar strength, MAS policy-band standing &amp; 9-pair forward scenarios</span>
-      <span id="coverageStamp">Index &amp; bilateral FX coverage synced</span>
-    </div>
+      <p class="subtitle">Trade-weighted SGD strength, policy-band standing &amp; 13-pair outlook (including GBP, HKD, KRW &amp; VND)</p>
+
+      <div class="update-status" id="updateStatus">
+        <div>Updated (SGT): <strong id="stUpdated">--</strong></div>
+        <div>Next Update (SGT): <span id="stNext">--</span></div>
+        <div class="fail-line" id="stFailedWrap" hidden>Last Failed (SGT): <span id="stFailed"></span></div>
+      </div>
+    </header>
 
     <p class="page-desc">
-      A plain-English guide to how strong the Singapore Dollar is across its trading basket and where key currencies may head next — jump to
-      <a class="section-shortcut" href="#sec-metrics">Policy Snapshot</a>,
-      <a class="section-shortcut" href="#sec-chart">Trend &amp; Band Chart</a>,
-      <a class="section-shortcut" href="#sec-basket">Basket Weights &amp; Forecasts</a>,
-      <a class="section-shortcut" href="#sec-horizons">Performance &amp; Action Plan</a>.
+      Quick navigation:
+      <a class="section-shortcut" href="#sec-metrics">Policy Snapshot</a>
+      <a class="section-shortcut" href="#sec-chart">Trend &amp; Band Chart</a>
+      <a class="section-shortcut" href="#sec-basket">13-Pair Basket &amp; Pace</a>
+      <a class="section-shortcut" href="#sec-horizons">Performance &amp; Annual</a>.
     </p>
 
-    <div class="error-banner" id="errorBanner"></div>
-
     <section class="section-block" id="sec-metrics" aria-label="Policy Snapshot">
-      <div class="section-head">
-        <h2 class="section-title">Where S$NEER Stands Today</h2>
-        <a class="back-to-top" href="#top">Back to Top ↩</a>
-      </div>
+      <h2 class="section-heading">Where S$NEER Stands Today</h2>
+      <p class="section-desc">Headline trade-weighted SGD level, 1-year appreciation slope, estimated band deviation, and multi-decade range.</p>
+      <a class="back-top" href="#top">↩ Back to Top</a>
 
       <div class="cards-grid">
         <div class="stat-card">
           <div class="stat-label">Latest S$NEER Index (Jan 1999 = 100)</div>
-          <div class="stat-main">
-            <div class="stat-value" id="val-latest">--</div>
-            <div class="stat-delta" id="chg-wow">--</div>
-          </div>
+          <div class="stat-main"><div class="stat-value" id="val-latest">--</div><div class="stat-delta" id="chg-wow">--</div></div>
           <div class="stat-sub" id="sub-latest">Week ending: --</div>
         </div>
-
         <div class="stat-card">
           <div class="stat-label">1-Year Appreciation Pace (52W)</div>
-          <div class="stat-main">
-            <div class="stat-value" id="val-yoy">--</div>
-            <div class="stat-delta" id="chg-yoy-pts">--</div>
-          </div>
+          <div class="stat-main"><div class="stat-value" id="val-yoy">--</div><div class="stat-delta" id="chg-yoy-pts">--</div></div>
           <div class="stat-sub" id="sub-yoy">vs 52 weeks ago: --</div>
         </div>
-
         <div class="stat-card">
           <div class="stat-label">Estimated Policy Band Position</div>
-          <div class="stat-main">
-            <div class="stat-value" id="val-band-dev">--</div>
-            <div class="stat-delta" id="chg-slope">--</div>
-          </div>
+          <div class="stat-main"><div class="stat-value" id="val-band-dev">--</div><div class="stat-delta" id="chg-slope">--</div></div>
           <div class="stat-sub" id="sub-band">Midpoint &amp; crawl slope estimate</div>
         </div>
-
         <div class="stat-card">
           <div class="stat-label">52-Week &amp; All-Time Range</div>
-          <div class="stat-main">
-            <div class="stat-value" id="val-52w-range">--</div>
-            <div class="stat-delta pos" id="chg-cagr">--</div>
-          </div>
+          <div class="stat-main"><div class="stat-value" id="val-52w-range">--</div><div class="stat-delta pos" id="chg-cagr">--</div></div>
           <div class="stat-sub" id="sub-range">All-time high / low</div>
         </div>
       </div>
 
       <div class="cta-strip">
-        <strong>What to do with this reading:</strong> When S$NEER sits comfortably inside its upper-half appreciation band, SGD purchasing power is firm — stage overseas conversions or USD funding rather than chasing single-day dips.
+        <strong>Action guide:</strong> When S$NEER holds above midpoint with a positive crawl slope, SGD buying power is resilient—tranche overseas conversions rather than reacting to weekly swings.
       </div>
     </section>
 
-    <div class="divider-img-wrap">
-      <img class="divider-img night" src="./pix/Divider_Night.png" alt="" onerror="this.parentElement.style.display='none'" />
-      <img class="divider-img spring" src="./pix/Divider_Spring.png" alt="" onerror="this.parentElement.style.display='none'" />
-    </div>
     <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line left"></span>
-      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
-      <span class="seg-divider-line right"></span>
+      <span class="seg-divider-line left"></span><span class="seg-divider-diamond"><span class="seg-divider-core"></span></span><span class="seg-divider-line right"></span>
     </div>
 
     <section class="section-block" id="sec-chart" aria-label="Trend and Policy Band Chart">
-      <div class="section-head">
-        <h2 class="section-title">S$NEER Curve, Policy Band &amp; Momentum</h2>
-        <a class="back-to-top" href="#top">Back to Top ↩</a>
-      </div>
+      <h2 class="section-heading">S$NEER Curve, Policy Band &amp; Momentum</h2>
+      <p class="section-desc">Compare weekly S$NEER against 26W/52W moving averages, the estimated ±2% band, or rolling 52W appreciation speed.</p>
+      <a class="back-top" href="#top">↩ Back to Top</a>
 
       <div class="panel">
         <div class="controls-row">
@@ -464,61 +326,59 @@
             <button class="ctrl-btn" data-range="10Y">10Y</button>
             <button class="ctrl-btn" data-range="ALL">All</button>
           </div>
-
           <div class="btn-group" role="group" aria-label="Chart view selector">
             <button class="ctrl-btn active" data-view="index">Index &amp; Moving Averages</button>
             <button class="ctrl-btn" data-view="band">Estimated ±2% Policy Band</button>
             <button class="ctrl-btn" data-view="yoy">52W Appreciation Pace (%)</button>
           </div>
         </div>
-
         <div class="chart-caption" id="chartCaption">Weekly S$NEER Index with 26W (~6M) and 52W (~1Y) moving averages</div>
         <div class="chart-wrap"><canvas id="sneerChart"></canvas></div>
-
-        <div class="commentary-box" id="curveCommentary">
-          Loading curve commentary...
-        </div>
-
+        <div class="commentary-box" id="curveCommentary">Loading curve commentary...</div>
         <div class="cta-strip">
-          <strong>Practical check:</strong> Compare the 26W pace against the 52W slope — a slowing 26W pace near the midpoint signals less near-term SGD tailwind for travel and imports.
+          <strong>Speed check:</strong> Faster S$NEER appreciation typically pressures SGD-quoted import pairs (USD/SGD, EUR/SGD, GBP/SGD) lower while lifting foreign-units-per-SGD pairs (JPY, KRW, VND, HKD).
         </div>
       </div>
     </section>
 
     <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line left"></span>
-      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
-      <span class="seg-divider-line right"></span>
+      <span class="seg-divider-line left"></span><span class="seg-divider-diamond"><span class="seg-divider-core"></span></span><span class="seg-divider-line right"></span>
     </div>
 
-    <section class="section-block" id="sec-basket" aria-label="Currency Basket and Forecasts">
-      <div class="section-head">
-        <h2 class="section-title">Currency Basket Weights &amp; Forward Scenarios (3M / 6M / 12M)</h2>
-        <a class="back-to-top" href="#top">Back to Top ↩</a>
-      </div>
+    <section class="section-block" id="sec-basket" aria-label="13-Pair Currency Basket and Pace Forecasts">
+      <h2 class="section-heading">13-Pair Currency Basket, Pace Sensitivity &amp; Forward Scenarios</h2>
+      <p class="section-desc">Includes the 9 calibrated basket pairs plus 4 satellite monitors (GBP/SGD, HKD/SGD, KRW/SGD, VND/SGD) with S$NEER pace elasticity.</p>
+      <a class="back-top" href="#top">↩ Back to Top</a>
 
       <div class="panel">
         <div class="controls-row">
           <div class="btn-group" role="group" aria-label="Policy regime selector">
-            <button class="ctrl-btn active" data-regime="Base">Base Trend (Mean-Reverting Band)</button>
-            <button class="ctrl-btn" data-regime="Upper">Stronger SGD (Near +1.9% Band)</button>
-            <button class="ctrl-btn" data-regime="Midpoint">Softer SGD (0.0% Midpoint)</button>
+            <button class="ctrl-btn active" data-regime="Base">Base Trend</button>
+            <button class="ctrl-btn" data-regime="Upper">Stronger SGD (+1.9%)</button>
+            <button class="ctrl-btn" data-regime="Midpoint">Softer SGD (0.0%)</button>
           </div>
-          <div class="meta-info" id="modelFitNote">Basket fit: --</div>
+          <div class="btn-group" role="group" aria-label="Pair group filter">
+            <button class="ctrl-btn active" data-tier="ALL">All 13 Pairs</button>
+            <button class="ctrl-btn" data-tier="Major">Majors</button>
+            <button class="ctrl-btn" data-tier="Tier 2">Tier 2</button>
+            <button class="ctrl-btn" data-tier="Regional">Regional</button>
+            <button class="ctrl-btn" data-tier="Minor">Added Minors</button>
+          </div>
         </div>
 
-        <div class="tables-grid">
+        <div class="basket-layout">
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Currency Pair</th>
-                  <th class="num">Basket Share</th>
+                  <th>Pair</th>
+                  <th class="num">Share</th>
+                  <th class="num">Pace β</th>
                   <th class="num">Spot</th>
-                  <th class="num">3M Proj.</th>
-                  <th class="num">6M Proj.</th>
-                  <th class="num">12M Proj.</th>
-                  <th class="num">12M %</th>
+                  <th class="num">3M</th>
+                  <th class="num">6M</th>
+                  <th class="num">12M</th>
+                  <th>SGD Bias</th>
                 </tr>
               </thead>
               <tbody id="tbody-forecast"></tbody>
@@ -526,43 +386,30 @@
           </div>
 
           <div class="commentary-box" style="margin-top:0;">
-            <strong>How to read these weights &amp; projections:</strong>
-            <p style="margin:8px 0; color:var(--muted);">
-              Because MAS manages S$NEER as a basket rather than pegging to USD/SGD alone, USD/SGD can drift even when S$NEER stays steady if regional peers like MYR or CNH move differently.
-            </p>
-            <p id="pairDriversText" style="margin:0;">Loading currency drivers...</p>
+            <strong>How S$NEER speed shapes each pair:</strong>
+            <p id="paceInsights" style="margin:8px 0; color:var(--muted);">Loading speed-to-pair insights...</p>
+            <p id="modelFitNote" style="margin:0; font-size:0.8rem; color:var(--muted);">--</p>
           </div>
         </div>
 
         <div class="cta-strip">
-          <strong>Actionable takeaway:</strong> Use the <em>Base Trend</em> column for budgeting, and stress-test recurring SGD-to-MYR or SGD-to-USD commitments against both <em>Stronger SGD</em> and <em>Softer SGD</em>.
+          <strong>Action guide:</strong> High-beta pairs (such as KRW/SGD) amplify S$NEER acceleration; use Base vs. Stronger/Softer SGD columns to size hedges before major travel or cross-border settlement.
         </div>
       </div>
     </section>
 
     <div class="seg-divider" role="separator" aria-hidden="true">
-      <span class="seg-divider-line left"></span>
-      <span class="seg-divider-diamond"><span class="seg-divider-core"></span></span>
-      <span class="seg-divider-line right"></span>
+      <span class="seg-divider-line left"></span><span class="seg-divider-diamond"><span class="seg-divider-core"></span></span><span class="seg-divider-line right"></span>
     </div>
 
     <div class="tables-grid">
       <section class="section-block panel" id="sec-horizons" aria-label="Multi-Horizon Performance">
-        <div class="section-head">
-          <h2 class="section-title">Multi-Horizon S$NEER Performance</h2>
-          <a class="back-to-top" href="#top">Back to Top ↩</a>
-        </div>
+        <h2 class="section-heading">Multi-Horizon S$NEER Performance</h2>
+        <a class="back-top" href="#top">↩ Back to Top</a>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr>
-                <th>Horizon</th>
-                <th>Ref. Date</th>
-                <th class="num">Start</th>
-                <th class="num">Latest</th>
-                <th class="num">Cum. %</th>
-                <th class="num">Ann. %/yr</th>
-              </tr>
+              <tr><th>Horizon</th><th>Ref. Date</th><th class="num">Start</th><th class="num">Latest</th><th class="num">Cum. %</th><th class="num">Ann. %/yr</th></tr>
             </thead>
             <tbody id="tbody-horizons"></tbody>
           </table>
@@ -570,19 +417,12 @@
       </section>
 
       <section class="section-block panel" id="sec-annual" aria-label="Calendar-Year Appreciation">
-        <div class="section-head">
-          <h2 class="section-title">Calendar-Year Appreciation</h2>
-          <a class="back-to-top" href="#top">Back to Top ↩</a>
-        </div>
+        <h2 class="section-heading">Calendar-Year Appreciation</h2>
+        <a class="back-top" href="#top">↩ Back to Top</a>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr>
-                <th>Year</th>
-                <th>Closing Date</th>
-                <th class="num">Index</th>
-                <th class="num">YoY %</th>
-              </tr>
+              <tr><th>Year</th><th>Closing Date</th><th class="num">Index</th><th class="num">YoY %</th></tr>
             </thead>
             <tbody id="tbody-annual"></tbody>
           </table>
@@ -593,25 +433,22 @@
     <section class="conclusion-panel" aria-label="Summary and Next Steps">
       <h2>Bottom Line &amp; Next Steps</h2>
       <p id="bottomLineText">
-        S$NEER remains on a gradual appreciation crawl. Focus on matching currency exposure to actual spending or funding timelines rather than timing weekly index noise.
+        S$NEER continues on a gradual appreciation crawl. Anchor FX decisions to your liability currency and settlement horizon rather than short-term index noise.
       </p>
-      <div class="cta-strip" style="margin-top:0;">
-        <strong>Next step:</strong> Pair this basket view with bilateral spot history and interest-rate differentials before locking multi-month FX conversions.
-      </div>
       <div class="conclusion-cta">
         <a class="cta-link" href="./MAS-FX.html">Check Bilateral Spot Rates →</a>
         <a class="cta-link" href="./MAS-SGS.html">Compare SG Yield Anchor →</a>
-        <a class="cta-link" href="./index.html">Return to Dashboard Hub →</a>
+        <a class="back-top" href="#top" style="margin:0 0 0 auto;">↩ Return to Top</a>
       </div>
     </section>
 
     <footer class="footnote" id="footerNote">
-      Rendered: -- · Measures trade-weighted SGD strength (Jan 1999 = 100). Forward scenarios are statistical model outputs for planning context, not financial advice.
+      Measures trade-weighted SGD strength (Jan 1999 = 100). Forward scenarios are statistical model outputs for planning context, not financial advice.
     </footer>
   </main>
 
   <script>
-    const MODEL_DATA = {"as_of": "2026-11-27", "fx_as_of": "2026-12-24", "fx_rows": 6802, "sneer_0": 142.05, "midpoint_0": 141.58, "deviation_pct": 0.33, "crawl_slope_pct": 1.09, "r2": -0.1185, "rmse_bps": 12.13, "weights": [{"col": "USDSGD", "label": "USD/SGD", "weight_pct": 21.9, "spot": 1.2895}, {"col": "MYRSGD", "label": "MYR/SGD (scaled)", "weight_pct": 19.05, "spot": 31.31}, {"col": "EURSGD", "label": "EUR/SGD", "weight_pct": 2.26, "spot": 1.4153}, {"col": "AUD_PER_SGD", "label": "AUD / SGD", "weight_pct": 7.69, "spot": 1.1648}, {"col": "JPY_PER_SGD", "label": "JPY / SGD", "weight_pct": 11.21, "spot": 123.5025}, {"col": "CNH_PER_SGD", "label": "CNH / SGD", "weight_pct": 21.98, "spot": 5.168}, {"col": "THB_PER_SGD", "label": "THB / SGD", "weight_pct": 6.26, "spot": 26.3992}, {"col": "IDR_PER_SGD", "label": "IDR / SGD", "weight_pct": 6.27, "spot": 14253.1}, {"col": "TWD_PER_SGD", "label": "TWD / SGD", "weight_pct": 3.39, "spot": 25.5689}], "band_series": {"dates": ["2024-11-15", "2024-11-22", "2024-11-29", "2024-12-06", "2024-12-13", "2024-12-20", "2024-12-27", "2025-01-03", "2025-01-10", "2025-01-17", "2025-01-24", "2025-01-31", "2025-02-07", "2025-02-14", "2025-02-21", "2025-02-28", "2025-03-07", "2025-03-14", "2025-03-21", "2025-03-28", "2025-04-04", "2025-04-11", "2025-04-25", "2025-05-02", "2025-05-09", "2025-05-16", "2025-05-23", "2025-05-30", "2025-06-06", "2025-06-13", "2025-06-20", "2025-06-27", "2025-07-04", "2025-07-11", "2025-07-18", "2025-07-25", "2025-08-01", "2025-08-08", "2025-08-15", "2025-08-22", "2025-08-29", "2025-09-05", "2025-09-12", "2025-09-19", "2025-09-26", "2025-10-03", "2025-10-10", "2025-10-17", "2025-10-24", "2025-10-31", "2025-11-07", "2025-11-14", "2025-11-21", "2025-11-28", "2025-12-05", "2025-12-12", "2025-12-19", "2025-12-26", "2026-01-02", "2026-01-09", "2026-01-16", "2026-01-23", "2026-01-30", "2026-02-06", "2026-02-13", "2026-02-20", "2026-02-27", "2026-03-06", "2026-03-13", "2026-03-20", "2026-03-27", "2026-04-10", "2026-04-17", "2026-04-24", "2026-05-08", "2026-05-15", "2026-05-22", "2026-05-29", "2026-06-05", "2026-06-12", "2026-06-19", "2026-06-26", "2026-07-03", "2026-07-10", "2026-07-17", "2026-07-24", "2026-07-31", "2026-08-07", "2026-08-14", "2026-08-21", "2026-08-28", "2026-09-04", "2026-09-11", "2026-09-18", "2026-09-25", "2026-10-02", "2026-10-09", "2026-10-16", "2026-10-23", "2026-10-30", "2026-11-06", "2026-11-13", "2026-11-20", "2026-11-27"], "sneer": [139.36, 139.3, 138.94, 138.93, 139.1, 139.0, 139.06, 138.75, 138.73, 138.81, 139.09, 139.17, 139.14, 139.53, 139.86, 139.79, 139.67, 139.57, 139.58, 139.48, 139.07, 139.0, 140.0, 140.04, 140.77, 140.86, 140.99, 140.94, 140.84, 140.99, 141.12, 141.14, 141.15, 141.14, 141.18, 141.19, 141.05, 141.16, 141.2, 141.21, 141.08, 140.92, 140.84, 140.82, 140.7, 140.49, 140.48, 140.47, 140.44, 140.38, 140.13, 140.15, 140.23, 140.57, 140.55, 140.44, 140.64, 140.78, 140.76, 141.12, 140.99, 141.19, 141.37, 141.21, 141.34, 141.33, 141.27, 141.18, 141.43, 141.51, 141.59, 141.62, 141.51, 141.45, 141.43, 141.41, 141.45, 141.48, 141.35, 141.43, 141.47, 141.47, 141.49, 141.49, 141.51, 141.66, 141.63, 141.54, 141.71, 141.78, 141.83, 141.87, 141.92, 141.85, 141.87, 142.09, 142.15, 141.96, 142.03, 141.92, 142.0, 142.0, 141.97, 142.05], "mid": [138.55, 138.58, 138.61, 138.64, 138.67, 138.7, 138.73, 138.76, 138.79, 138.82, 138.85, 138.88, 138.91, 138.94, 138.97, 138.99, 139.02, 139.05, 139.08, 139.11, 139.14, 139.17, 139.2, 139.23, 139.26, 139.29, 139.32, 139.35, 139.38, 139.41, 139.44, 139.47, 139.49, 139.52, 139.55, 139.58, 139.61, 139.64, 139.67, 139.7, 139.73, 139.76, 139.79, 139.82, 139.85, 139.88, 139.91, 139.94, 139.96, 139.99, 140.02, 140.05, 140.08, 140.11, 140.14, 140.17, 140.2, 140.23, 140.26, 140.29, 140.32, 140.35, 140.38, 140.41, 140.43, 140.46, 140.49, 140.52, 140.55, 140.58, 140.61, 140.64, 140.67, 140.7, 140.73, 140.76, 140.79, 140.82, 140.85, 140.88, 140.91, 140.93, 140.96, 140.99, 141.02, 141.05, 141.08, 141.11, 141.14, 141.17, 141.2, 141.23, 141.26, 141.29, 141.32, 141.35, 141.38, 141.4, 141.43, 141.46, 141.49, 141.52, 141.55, 141.58], "upper": [141.33, 141.36, 141.39, 141.42, 141.45, 141.48, 141.51, 141.54, 141.57, 141.59, 141.62, 141.65, 141.68, 141.71, 141.74, 141.77, 141.8, 141.83, 141.86, 141.89, 141.92, 141.95, 141.98, 142.01, 142.04, 142.07, 142.1, 142.13, 142.16, 142.19, 142.22, 142.25, 142.28, 142.31, 142.34, 142.37, 142.4, 142.43, 142.46, 142.49, 142.52, 142.55, 142.58, 142.61, 142.64, 142.67, 142.7, 142.73, 142.76, 142.79, 142.82, 142.85, 142.88, 142.91, 142.94, 142.97, 143.0, 143.03, 143.06, 143.09, 143.12, 143.15, 143.18, 143.21, 143.24, 143.27, 143.3, 143.33, 143.36, 143.39, 143.42, 143.45, 143.48, 143.51, 143.54, 143.57, 143.6, 143.63, 143.66, 143.69, 143.72, 143.75, 143.78, 143.81, 143.84, 143.87, 143.9, 143.93, 143.96, 143.99, 144.02, 144.05, 144.08, 144.11, 144.14, 144.17, 144.2, 144.23, 144.26, 144.29, 144.32, 144.35, 144.38, 144.41], "lower": [135.78, 135.81, 135.84, 135.87, 135.9, 135.93, 135.96, 135.98, 136.01, 136.04, 136.07, 136.1, 136.13, 136.16, 136.19, 136.22, 136.24, 136.27, 136.3, 136.33, 136.36, 136.39, 136.42, 136.45, 136.47, 136.5, 136.53, 136.56, 136.59, 136.62, 136.65, 136.68, 136.7, 136.73, 136.76, 136.79, 136.82, 136.85, 136.88, 136.91, 136.94, 136.96, 136.99, 137.02, 137.05, 137.08, 137.11, 137.14, 137.17, 137.19, 137.22, 137.25, 137.28, 137.31, 137.34, 137.37, 137.4, 137.42, 137.45, 137.48, 137.51, 137.54, 137.57, 137.6, 137.63, 137.66, 137.68, 137.71, 137.74, 137.77, 137.8, 137.83, 137.86, 137.89, 137.91, 137.94, 137.97, 138.0, 138.03, 138.06, 138.09, 138.12, 138.14, 138.17, 138.2, 138.23, 138.26, 138.29, 138.32, 138.35, 138.38, 138.4, 138.43, 138.46, 138.49, 138.52, 138.55, 138.58, 138.61, 138.63, 138.66, 138.69, 138.72, 138.75]}, "forecasts": {"Base": {"3M": {"sneer": 142.61, "band_dev_pct": 0.46, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2829, "pct": -0.51}, "MYRSGD": {"spot": 31.31, "proj": 51.7982, "pct": 65.44}, "EURSGD": {"spot": 1.4153, "proj": 0.8577, "pct": -39.4}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.9234, "pct": 65.12}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 204.538, "pct": 65.61}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.5056, "pct": 64.58}, "THB_PER_SGD": {"spot": 26.3992, "proj": 43.6013, "pct": 65.16}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 23796.8, "pct": 66.96}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 42.3328, "pct": 65.56}}}, "6M": {"sneer": 143.05, "band_dev_pct": 0.49, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2776, "pct": -0.92}, "MYRSGD": {"spot": 31.31, "proj": 51.5834, "pct": 64.75}, "EURSGD": {"spot": 1.4153, "proj": 0.8635, "pct": -38.99}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.9117, "pct": 64.13}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 203.9087, "pct": 65.1}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.4265, "pct": 63.05}, "THB_PER_SGD": {"spot": 26.3992, "proj": 43.3484, "pct": 64.2}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 23916.0, "pct": 67.79}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 42.1896, "pct": 65.0}}}, "12M": {"sneer": 143.84, "band_dev_pct": 0.5, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2676, "pct": -1.7}, "MYRSGD": {"spot": 31.31, "proj": 51.1838, "pct": 63.47}, "EURSGD": {"spot": 1.4153, "proj": 0.8747, "pct": -38.2}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.8897, "pct": 62.24}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 202.7646, "pct": 64.18}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.275, "pct": 60.12}, "THB_PER_SGD": {"spot": 26.3992, "proj": 42.8697, "pct": 62.39}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 24169.3, "pct": 69.57}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 41.9272, "pct": 63.98}}}}, "Upper": {"3M": {"sneer": 144.66, "band_dev_pct": 1.9, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2648, "pct": -1.92}, "MYRSGD": {"spot": 31.31, "proj": 51.0647, "pct": 63.09}, "EURSGD": {"spot": 1.4153, "proj": 0.87, "pct": -38.53}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.8961, "pct": 62.78}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 201.6417, "pct": 63.27}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.3851, "pct": 62.25}, "THB_PER_SGD": {"spot": 26.3992, "proj": 42.9839, "pct": 62.82}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 23459.8, "pct": 64.59}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 41.7334, "pct": 63.22}}}, "6M": {"sneer": 145.06, "band_dev_pct": 1.9, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2599, "pct": -2.3}, "MYRSGD": {"spot": 31.31, "proj": 50.8691, "pct": 62.47}, "EURSGD": {"spot": 1.4153, "proj": 0.8756, "pct": -38.13}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.8853, "pct": 61.85}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 201.0854, "pct": 62.82}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.3098, "pct": 60.79}, "THB_PER_SGD": {"spot": 26.3992, "proj": 42.7482, "pct": 61.93}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 23584.9, "pct": 65.47}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 41.6055, "pct": 62.72}}}, "12M": {"sneer": 145.85, "band_dev_pct": 1.9, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2502, "pct": -3.05}, "MYRSGD": {"spot": 31.31, "proj": 50.4802, "pct": 61.23}, "EURSGD": {"spot": 1.4153, "proj": 0.8869, "pct": -37.33}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.8638, "pct": 60.01}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 199.9775, "pct": 61.92}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.1613, "pct": 57.92}, "THB_PER_SGD": {"spot": 26.3992, "proj": 42.2805, "pct": 60.16}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 23837.1, "pct": 67.24}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 41.3508, "pct": 61.72}}}}, "Midpoint": {"3M": {"sneer": 141.97, "band_dev_pct": 0.0, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2888, "pct": -0.06}, "MYRSGD": {"spot": 31.31, "proj": 52.0349, "pct": 66.19}, "EURSGD": {"spot": 1.4153, "proj": 0.8538, "pct": -39.67}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.9321, "pct": 65.88}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 205.4729, "pct": 66.37}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.5444, "pct": 65.33}, "THB_PER_SGD": {"spot": 26.3992, "proj": 43.8006, "pct": 65.92}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 23905.5, "pct": 67.72}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 42.5263, "pct": 66.32}}}, "6M": {"sneer": 142.35, "band_dev_pct": 0.0, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.2838, "pct": -0.44}, "MYRSGD": {"spot": 31.31, "proj": 51.8356, "pct": 65.56}, "EURSGD": {"spot": 1.4153, "proj": 0.8593, "pct": -39.29}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.9211, "pct": 64.93}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 204.906, "pct": 65.91}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.4677, "pct": 63.85}, "THB_PER_SGD": {"spot": 26.3992, "proj": 43.5604, "pct": 65.01}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 24033.0, "pct": 68.62}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 42.396, "pct": 65.81}}}, "12M": {"sneer": 143.13, "band_dev_pct": 0.0, "pairs": {"USDSGD": {"spot": 1.2895, "proj": 1.274, "pct": -1.2}, "MYRSGD": {"spot": 31.31, "proj": 51.4393, "pct": 64.29}, "EURSGD": {"spot": 1.4153, "proj": 0.8704, "pct": -38.5}, "AUD_PER_SGD": {"spot": 1.1648, "proj": 1.8992, "pct": 63.05}, "JPY_PER_SGD": {"spot": 123.5025, "proj": 203.777, "pct": 65.0}, "CNH_PER_SGD": {"spot": 5.168, "proj": 8.3163, "pct": 60.92}, "THB_PER_SGD": {"spot": 26.3992, "proj": 43.0838, "pct": 63.2}, "IDR_PER_SGD": {"spot": 14253.1, "proj": 24290.0, "pct": 70.42}, "TWD_PER_SGD": {"spot": 25.5689, "proj": 42.1365, "pct": 64.8}}}}}};
+    const MODEL_DATA = {"updated_sgt": "2026-12-24 18:00 SGT", "next_update_sgt": "2027-01-02 18:00 SGT", "last_failed_sgt": "", "as_of": "2026-11-27", "fx_as_of": "2026-12-24", "sneer_0": 142.05, "midpoint_0": 141.58, "deviation_pct": 0.33, "crawl_slope_pct": 1.09, "r2": -0.1185, "rmse_bps": 12.13, "basket": [{"col": "USDSGD", "label": "USD/SGD", "tier": "Major", "inv_sgd": true, "in_basket": true, "weight_pct": 21.9, "beta_sneer": 4.65, "spot": 1.2895}, {"col": "MYRSGD", "label": "MYR/SGD (scaled)", "tier": "Major", "inv_sgd": true, "in_basket": true, "weight_pct": 19.05, "beta_sneer": 0.69, "spot": 31.31}, {"col": "EURSGD", "label": "EUR/SGD", "tier": "Major", "inv_sgd": true, "in_basket": true, "weight_pct": 2.26, "beta_sneer": -2.14, "spot": 1.4153}, {"col": "AUD_PER_SGD", "label": "AUD / SGD", "tier": "Tier 2", "inv_sgd": false, "in_basket": true, "weight_pct": 7.69, "beta_sneer": 1.86, "spot": 1.1648}, {"col": "JPY_PER_SGD", "label": "JPY / SGD", "tier": "Tier 2", "inv_sgd": false, "in_basket": true, "weight_pct": 11.21, "beta_sneer": -1.77, "spot": 123.5025}, {"col": "CNH_PER_SGD", "label": "CNH / SGD", "tier": "Tier 2", "inv_sgd": false, "in_basket": true, "weight_pct": 21.98, "beta_sneer": 3.73, "spot": 5.168}, {"col": "THB_PER_SGD", "label": "THB / SGD", "tier": "Regional", "inv_sgd": false, "in_basket": true, "weight_pct": 6.26, "beta_sneer": -1.86, "spot": 26.3992}, {"col": "IDR_PER_SGD", "label": "IDR / SGD", "tier": "Regional", "inv_sgd": false, "in_basket": true, "weight_pct": 6.27, "beta_sneer": 0.25, "spot": 14253.1357}, {"col": "TWD_PER_SGD", "label": "TWD / SGD", "tier": "Regional", "inv_sgd": false, "in_basket": true, "weight_pct": 3.39, "beta_sneer": -4.45, "spot": 25.5689}, {"col": "GBPSGD", "label": "GBP/SGD", "tier": "Major", "inv_sgd": true, "in_basket": false, "weight_pct": 0.0, "beta_sneer": 0.88, "spot": 1.698}, {"col": "HKD_PER_SGD", "label": "HKD / SGD", "tier": "Minor", "inv_sgd": false, "in_basket": false, "weight_pct": 0.0, "beta_sneer": 0.96, "spot": 6.042}, {"col": "KRW_PER_SGD", "label": "KRW / SGD", "tier": "Minor", "inv_sgd": false, "in_basket": false, "weight_pct": 0.0, "beta_sneer": 1.24, "spot": 1124.5}, {"col": "VND_PER_SGD", "label": "VND / SGD", "tier": "Minor", "inv_sgd": false, "in_basket": false, "weight_pct": 0.0, "beta_sneer": 1.08, "spot": 19750.0}], "band_series": {"dates": ["2024-11-15", "2024-11-22", "2024-11-29", "2024-12-06", "2024-12-13", "2024-12-20", "2024-12-27", "2025-01-03", "2025-01-10", "2025-01-17", "2025-01-24", "2025-01-31", "2025-02-07", "2025-02-14", "2025-02-21", "2025-02-28", "2025-03-07", "2025-03-14", "2025-03-21", "2025-03-28", "2025-04-04", "2025-04-11", "2025-04-25", "2025-05-02", "2025-05-09", "2025-05-16", "2025-05-23", "2025-05-30", "2025-06-06", "2025-06-13", "2025-06-20", "2025-06-27", "2025-07-04", "2025-07-11", "2025-07-18", "2025-07-25", "2025-08-01", "2025-08-08", "2025-08-15", "2025-08-22", "2025-08-29", "2025-09-05", "2025-09-12", "2025-09-19", "2025-09-26", "2025-10-03", "2025-10-10", "2025-10-17", "2025-10-24", "2025-10-31", "2025-11-07", "2025-11-14", "2025-11-21", "2025-11-28", "2025-12-05", "2025-12-12", "2025-12-19", "2025-12-26", "2026-01-02", "2026-01-09", "2026-01-16", "2026-01-23", "2026-01-30", "2026-02-06", "2026-02-13", "2026-02-20", "2026-02-27", "2026-03-06", "2026-03-13", "2026-03-20", "2026-03-27", "2026-04-10", "2026-04-17", "2026-04-24", "2026-05-08", "2026-05-15", "2026-05-22", "2026-05-29", "2026-06-05", "2026-06-12", "2026-06-19", "2026-06-26", "2026-07-03", "2026-07-10", "2026-07-17", "2026-07-24", "2026-07-31", "2026-08-07", "2026-08-14", "2026-08-21", "2026-08-28", "2026-09-04", "2026-09-11", "2026-09-18", "2026-09-25", "2026-10-02", "2026-10-09", "2026-10-16", "2026-10-23", "2026-10-30", "2026-11-06", "2026-11-13", "2026-11-20", "2026-11-27"], "sneer": [139.36, 139.3, 138.94, 138.93, 139.1, 139.0, 139.06, 138.75, 138.73, 138.81, 139.09, 139.17, 139.14, 139.53, 139.86, 139.79, 139.67, 139.57, 139.58, 139.48, 139.07, 139.0, 140.0, 140.04, 140.77, 140.86, 140.99, 140.94, 140.84, 140.99, 141.12, 141.14, 141.15, 141.14, 141.18, 141.19, 141.05, 141.16, 141.2, 141.21, 141.08, 140.92, 140.84, 140.82, 140.7, 140.49, 140.48, 140.47, 140.44, 140.38, 140.13, 140.15, 140.23, 140.57, 140.55, 140.44, 140.64, 140.78, 140.76, 141.12, 140.99, 141.19, 141.37, 141.21, 141.34, 141.33, 141.27, 141.18, 141.43, 141.51, 141.59, 141.62, 141.51, 141.45, 141.43, 141.41, 141.45, 141.48, 141.35, 141.43, 141.47, 141.47, 141.49, 141.49, 141.51, 141.66, 141.63, 141.54, 141.71, 141.78, 141.83, 141.87, 141.92, 141.85, 141.87, 142.09, 142.15, 141.96, 142.03, 141.92, 142.0, 142.0, 141.97, 142.05], "mid": [138.55, 138.58, 138.61, 138.64, 138.67, 138.7, 138.73, 138.76, 138.79, 138.82, 138.85, 138.88, 138.91, 138.94, 138.97, 138.99, 139.02, 139.05, 139.08, 139.11, 139.14, 139.17, 139.2, 139.23, 139.26, 139.29, 139.32, 139.35, 139.38, 139.41, 139.44, 139.47, 139.49, 139.52, 139.55, 139.58, 139.61, 139.64, 139.67, 139.7, 139.73, 139.76, 139.79, 139.82, 139.85, 139.88, 139.91, 139.94, 139.96, 139.99, 140.02, 140.05, 140.08, 140.11, 140.14, 140.17, 140.2, 140.23, 140.26, 140.29, 140.32, 140.35, 140.38, 140.41, 140.43, 140.46, 140.49, 140.52, 140.55, 140.58, 140.61, 140.64, 140.67, 140.7, 140.73, 140.76, 140.79, 140.82, 140.85, 140.88, 140.91, 140.93, 140.96, 140.99, 141.02, 141.05, 141.08, 141.11, 141.14, 141.17, 141.2, 141.23, 141.26, 141.29, 141.32, 141.35, 141.38, 141.4, 141.43, 141.46, 141.49, 141.52, 141.55, 141.58], "upper": [141.33, 141.36, 141.39, 141.42, 141.45, 141.48, 141.51, 141.54, 141.57, 141.59, 141.62, 141.65, 141.68, 141.71, 141.74, 141.77, 141.8, 141.83, 141.86, 141.89, 141.92, 141.95, 141.98, 142.01, 142.04, 142.07, 142.1, 142.13, 142.16, 142.19, 142.22, 142.25, 142.28, 142.31, 142.34, 142.37, 142.4, 142.43, 142.46, 142.49, 142.52, 142.55, 142.58, 142.61, 142.64, 142.67, 142.7, 142.73, 142.76, 142.79, 142.82, 142.85, 142.88, 142.91, 142.94, 142.97, 143.0, 143.03, 143.06, 143.09, 143.12, 143.15, 143.18, 143.21, 143.24, 143.27, 143.3, 143.33, 143.36, 143.39, 143.42, 143.45, 143.48, 143.51, 143.54, 143.57, 143.6, 143.63, 143.66, 143.69, 143.72, 143.75, 143.78, 143.81, 143.84, 143.87, 143.9, 143.93, 143.96, 143.99, 144.02, 144.05, 144.08, 144.11, 144.14, 144.17, 144.2, 144.23, 144.26, 144.29, 144.32, 144.35, 144.38, 144.41], "lower": [135.78, 135.81, 135.84, 135.87, 135.9, 135.93, 135.96, 135.98, 136.01, 136.04, 136.07, 136.1, 136.13, 136.16, 136.19, 136.22, 136.24, 136.27, 136.3, 136.33, 136.36, 136.39, 136.42, 136.45, 136.47, 136.5, 136.53, 136.56, 136.59, 136.62, 136.65, 136.68, 136.7, 136.73, 136.76, 136.79, 136.82, 136.85, 136.88, 136.91, 136.94, 136.96, 136.99, 137.02, 137.05, 137.08, 137.11, 137.14, 137.17, 137.19, 137.22, 137.25, 137.28, 137.31, 137.34, 137.37, 137.4, 137.42, 137.45, 137.48, 137.51, 137.54, 137.57, 137.6, 137.63, 137.66, 137.68, 137.71, 137.74, 137.77, 137.8, 137.83, 137.86, 137.89, 137.91, 137.94, 137.97, 138.0, 138.03, 138.06, 138.09, 138.12, 138.14, 138.17, 138.2, 138.23, 138.26, 138.29, 138.32, 138.35, 138.38, 138.4, 138.43, 138.46, 138.49, 138.52, 138.55, 138.58, 138.61, 138.63, 138.66, 138.69, 138.72, 138.75]}, "forecasts": {"Base": {"3M": {"sneer": 142.61, "band_dev_pct": 0.46, "pairs": {"USDSGD": {"proj": 1.2829, "pct": -0.51, "sgd_dir_pct": 0.51}, "MYRSGD": {"proj": 31.229, "pct": -0.26, "sgd_dir_pct": 0.26}, "EURSGD": {"proj": 0.8577, "pct": -39.4, "sgd_dir_pct": 39.4}, "AUD_PER_SGD": {"proj": 1.9234, "pct": 65.12, "sgd_dir_pct": 65.12}, "JPY_PER_SGD": {"proj": 204.5, "pct": 65.61, "sgd_dir_pct": 65.61}, "CNH_PER_SGD": {"proj": 8.5056, "pct": 64.58, "sgd_dir_pct": 64.58}, "THB_PER_SGD": {"proj": 43.6013, "pct": 65.16, "sgd_dir_pct": 65.16}, "IDR_PER_SGD": {"proj": 23797.0, "pct": 66.96, "sgd_dir_pct": 66.96}, "TWD_PER_SGD": {"proj": 42.3328, "pct": 65.56, "sgd_dir_pct": 65.56}, "GBPSGD": {"proj": 1.6921, "pct": -0.35, "sgd_dir_pct": 0.35}, "HKD_PER_SGD": {"proj": 6.0652, "pct": 0.38, "sgd_dir_pct": 0.38}, "KRW_PER_SGD": {"proj": 1130.1, "pct": 0.5, "sgd_dir_pct": 0.5}, "VND_PER_SGD": {"proj": 19835.0, "pct": 0.43, "sgd_dir_pct": 0.43}}}, "6M": {"sneer": 143.05, "band_dev_pct": 0.49, "pairs": {"USDSGD": {"proj": 1.2776, "pct": -0.92, "sgd_dir_pct": 0.92}, "MYRSGD": {"proj": 31.1672, "pct": -0.46, "sgd_dir_pct": 0.46}, "EURSGD": {"proj": 0.8635, "pct": -38.99, "sgd_dir_pct": 38.99}, "AUD_PER_SGD": {"proj": 1.9117, "pct": 64.13, "sgd_dir_pct": 64.13}, "JPY_PER_SGD": {"proj": 203.9, "pct": 65.1, "sgd_dir_pct": 65.1}, "CNH_PER_SGD": {"proj": 8.4265, "pct": 63.05, "sgd_dir_pct": 63.05}, "THB_PER_SGD": {"proj": 43.3484, "pct": 64.2, "sgd_dir_pct": 64.2}, "IDR_PER_SGD": {"proj": 23916.0, "pct": 67.79, "sgd_dir_pct": 67.79}, "TWD_PER_SGD": {"proj": 42.1896, "pct": 65.0, "sgd_dir_pct": 65.0}, "GBPSGD": {"proj": 1.6875, "pct": -0.62, "sgd_dir_pct": 0.62}, "HKD_PER_SGD": {"proj": 6.0829, "pct": 0.68, "sgd_dir_pct": 0.68}, "KRW_PER_SGD": {"proj": 1134.4, "pct": 0.88, "sgd_dir_pct": 0.88}, "VND_PER_SGD": {"proj": 19901.0, "pct": 0.76, "sgd_dir_pct": 0.76}}}, "12M": {"sneer": 143.84, "band_dev_pct": 0.5, "pairs": {"USDSGD": {"proj": 1.2676, "pct": -1.7, "sgd_dir_pct": 1.7}, "MYRSGD": {"proj": 31.0548, "pct": -0.82, "sgd_dir_pct": 0.82}, "EURSGD": {"proj": 0.8747, "pct": -38.2, "sgd_dir_pct": 38.2}, "AUD_PER_SGD": {"proj": 1.8897, "pct": 62.24, "sgd_dir_pct": 62.24}, "JPY_PER_SGD": {"proj": 202.8, "pct": 64.18, "sgd_dir_pct": 64.18}, "CNH_PER_SGD": {"proj": 8.275, "pct": 60.12, "sgd_dir_pct": 60.12}, "THB_PER_SGD": {"proj": 42.8697, "pct": 62.39, "sgd_dir_pct": 62.39}, "IDR_PER_SGD": {"proj": 24169.0, "pct": 69.57, "sgd_dir_pct": 69.57}, "TWD_PER_SGD": {"proj": 41.9272, "pct": 63.98, "sgd_dir_pct": 63.98}, "GBPSGD": {"proj": 1.6793, "pct": -1.1, "sgd_dir_pct": 1.1}, "HKD_PER_SGD": {"proj": 6.1155, "pct": 1.22, "sgd_dir_pct": 1.22}, "KRW_PER_SGD": {"proj": 1142.2, "pct": 1.57, "sgd_dir_pct": 1.57}, "VND_PER_SGD": {"proj": 20020.0, "pct": 1.37, "sgd_dir_pct": 1.37}}}}, "Upper": {"3M": {"sneer": 144.66, "band_dev_pct": 1.9, "pairs": {"USDSGD": {"proj": 1.2648, "pct": -1.92, "sgd_dir_pct": 1.92}, "MYRSGD": {"proj": 30.9374, "pct": -1.19, "sgd_dir_pct": 1.19}, "EURSGD": {"proj": 0.87, "pct": -38.53, "sgd_dir_pct": 38.53}, "AUD_PER_SGD": {"proj": 1.8961, "pct": 62.78, "sgd_dir_pct": 62.78}, "JPY_PER_SGD": {"proj": 201.6, "pct": 63.27, "sgd_dir_pct": 63.27}, "CNH_PER_SGD": {"proj": 8.3851, "pct": 62.25, "sgd_dir_pct": 62.25}, "THB_PER_SGD": {"proj": 42.9839, "pct": 62.82, "sgd_dir_pct": 62.82}, "IDR_PER_SGD": {"proj": 23460.0, "pct": 64.59, "sgd_dir_pct": 64.59}, "TWD_PER_SGD": {"proj": 41.7334, "pct": 63.22, "sgd_dir_pct": 63.22}, "GBPSGD": {"proj": 1.6707, "pct": -1.61, "sgd_dir_pct": 1.61}, "HKD_PER_SGD": {"proj": 6.1498, "pct": 1.78, "sgd_dir_pct": 1.78}, "KRW_PER_SGD": {"proj": 1150.5, "pct": 2.31, "sgd_dir_pct": 2.31}, "VND_PER_SGD": {"proj": 20147.0, "pct": 2.01, "sgd_dir_pct": 2.01}}}, "6M": {"sneer": 145.06, "band_dev_pct": 1.9, "pairs": {"USDSGD": {"proj": 1.2599, "pct": -2.3, "sgd_dir_pct": 2.3}, "MYRSGD": {"proj": 30.8826, "pct": -1.36, "sgd_dir_pct": 1.36}, "EURSGD": {"proj": 0.8756, "pct": -38.13, "sgd_dir_pct": 38.13}, "AUD_PER_SGD": {"proj": 1.8853, "pct": 61.85, "sgd_dir_pct": 61.85}, "JPY_PER_SGD": {"proj": 201.1, "pct": 62.82, "sgd_dir_pct": 62.82}, "CNH_PER_SGD": {"proj": 8.3098, "pct": 60.79, "sgd_dir_pct": 60.79}, "THB_PER_SGD": {"proj": 42.7482, "pct": 61.93, "sgd_dir_pct": 61.93}, "IDR_PER_SGD": {"proj": 23585.0, "pct": 65.47, "sgd_dir_pct": 65.47}, "TWD_PER_SGD": {"proj": 41.6055, "pct": 62.72, "sgd_dir_pct": 62.72}, "GBPSGD": {"proj": 1.6667, "pct": -1.84, "sgd_dir_pct": 1.84}, "HKD_PER_SGD": {"proj": 6.1659, "pct": 2.05, "sgd_dir_pct": 2.05}, "KRW_PER_SGD": {"proj": 1154.4, "pct": 2.66, "sgd_dir_pct": 2.66}, "VND_PER_SGD": {"proj": 20206.0, "pct": 2.31, "sgd_dir_pct": 2.31}}}, "12M": {"sneer": 145.85, "band_dev_pct": 1.9, "pairs": {"USDSGD": {"proj": 1.2502, "pct": -3.05, "sgd_dir_pct": 3.05}, "MYRSGD": {"proj": 30.7733, "pct": -1.71, "sgd_dir_pct": 1.71}, "EURSGD": {"proj": 0.8869, "pct": -37.33, "sgd_dir_pct": 37.33}, "AUD_PER_SGD": {"proj": 1.8638, "pct": 60.01, "sgd_dir_pct": 60.01}, "JPY_PER_SGD": {"proj": 200.0, "pct": 61.92, "sgd_dir_pct": 61.92}, "CNH_PER_SGD": {"proj": 8.1613, "pct": 57.92, "sgd_dir_pct": 57.92}, "THB_PER_SGD": {"proj": 42.2805, "pct": 60.16, "sgd_dir_pct": 60.16}, "IDR_PER_SGD": {"proj": 23837.0, "pct": 67.24, "sgd_dir_pct": 67.24}, "TWD_PER_SGD": {"proj": 41.3508, "pct": 61.72, "sgd_dir_pct": 61.72}, "GBPSGD": {"proj": 1.6587, "pct": -2.31, "sgd_dir_pct": 2.31}, "HKD_PER_SGD": {"proj": 6.1983, "pct": 2.59, "sgd_dir_pct": 2.59}, "KRW_PER_SGD": {"proj": 1162.2, "pct": 3.35, "sgd_dir_pct": 3.35}, "VND_PER_SGD": {"proj": 20326.0, "pct": 2.91, "sgd_dir_pct": 2.91}}}}, "Midpoint": {"3M": {"sneer": 141.97, "band_dev_pct": 0.0, "pairs": {"USDSGD": {"proj": 1.2888, "pct": -0.06, "sgd_dir_pct": 0.06}, "MYRSGD": {"proj": 31.3219, "pct": 0.04, "sgd_dir_pct": -0.04}, "EURSGD": {"proj": 0.8538, "pct": -39.67, "sgd_dir_pct": 39.67}, "AUD_PER_SGD": {"proj": 1.9321, "pct": 65.88, "sgd_dir_pct": 65.88}, "JPY_PER_SGD": {"proj": 205.5, "pct": 66.37, "sgd_dir_pct": 66.37}, "CNH_PER_SGD": {"proj": 8.5444, "pct": 65.33, "sgd_dir_pct": 65.33}, "THB_PER_SGD": {"proj": 43.8006, "pct": 65.92, "sgd_dir_pct": 65.92}, "IDR_PER_SGD": {"proj": 23906.0, "pct": 67.72, "sgd_dir_pct": 67.72}, "TWD_PER_SGD": {"proj": 42.5263, "pct": 66.32, "sgd_dir_pct": 66.32}, "GBPSGD": {"proj": 1.6989, "pct": 0.05, "sgd_dir_pct": -0.05}, "HKD_PER_SGD": {"proj": 6.0386, "pct": -0.06, "sgd_dir_pct": -0.06}, "KRW_PER_SGD": {"proj": 1123.7, "pct": -0.07, "sgd_dir_pct": -0.07}, "VND_PER_SGD": {"proj": 19738.0, "pct": -0.06, "sgd_dir_pct": -0.06}}}, "6M": {"sneer": 142.35, "band_dev_pct": 0.0, "pairs": {"USDSGD": {"proj": 1.2838, "pct": -0.44, "sgd_dir_pct": 0.44}, "MYRSGD": {"proj": 31.2664, "pct": -0.14, "sgd_dir_pct": 0.14}, "EURSGD": {"proj": 0.8593, "pct": -39.29, "sgd_dir_pct": 39.29}, "AUD_PER_SGD": {"proj": 1.9211, "pct": 64.93, "sgd_dir_pct": 64.93}, "JPY_PER_SGD": {"proj": 204.9, "pct": 65.91, "sgd_dir_pct": 65.91}, "CNH_PER_SGD": {"proj": 8.4677, "pct": 63.85, "sgd_dir_pct": 63.85}, "THB_PER_SGD": {"proj": 43.5604, "pct": 65.01, "sgd_dir_pct": 65.01}, "IDR_PER_SGD": {"proj": 24033.0, "pct": 68.62, "sgd_dir_pct": 68.62}, "TWD_PER_SGD": {"proj": 42.396, "pct": 65.81, "sgd_dir_pct": 65.81}, "GBPSGD": {"proj": 1.6948, "pct": -0.19, "sgd_dir_pct": 0.19}, "HKD_PER_SGD": {"proj": 6.0544, "pct": 0.21, "sgd_dir_pct": 0.21}, "KRW_PER_SGD": {"proj": 1127.5, "pct": 0.27, "sgd_dir_pct": 0.27}, "VND_PER_SGD": {"proj": 19796.0, "pct": 0.23, "sgd_dir_pct": 0.23}}}, "12M": {"sneer": 143.13, "band_dev_pct": 0.0, "pairs": {"USDSGD": {"proj": 1.274, "pct": -1.2, "sgd_dir_pct": 1.2}, "MYRSGD": {"proj": 31.1557, "pct": -0.49, "sgd_dir_pct": 0.49}, "EURSGD": {"proj": 0.8704, "pct": -38.5, "sgd_dir_pct": 38.5}, "AUD_PER_SGD": {"proj": 1.8992, "pct": 63.05, "sgd_dir_pct": 63.05}, "JPY_PER_SGD": {"proj": 203.8, "pct": 65.0, "sgd_dir_pct": 65.0}, "CNH_PER_SGD": {"proj": 8.3163, "pct": 60.92, "sgd_dir_pct": 60.92}, "THB_PER_SGD": {"proj": 43.0838, "pct": 63.2, "sgd_dir_pct": 63.2}, "IDR_PER_SGD": {"proj": 24290.0, "pct": 70.42, "sgd_dir_pct": 70.42}, "TWD_PER_SGD": {"proj": 42.1365, "pct": 64.8, "sgd_dir_pct": 64.8}, "GBPSGD": {"proj": 1.6867, "pct": -0.67, "sgd_dir_pct": 0.67}, "HKD_PER_SGD": {"proj": 6.0862, "pct": 0.73, "sgd_dir_pct": 0.73}, "KRW_PER_SGD": {"proj": 1135.1, "pct": 0.95, "sgd_dir_pct": 0.95}, "VND_PER_SGD": {"proj": 19913.0, "pct": 0.82, "sgd_dir_pct": 0.82}}}}}};
     const CSV_URL = "../data/history/sneer.csv";
     const THEME_KEY = "pf_theme_v1";
 
@@ -619,32 +456,44 @@
     let activeRange = "1Y";
     let activeView = "index";
     let activeRegime = "Base";
+    let activeTier = "ALL";
     let sneerChart = null;
 
-    function getTheme() {
-      return document.documentElement.getAttribute("data-theme") === "spring" ? "spring" : "night-emerald";
+    function normalizeTheme(raw) {
+      if (raw === "dark-emerald") return "night-emerald";
+      return raw === "spring" ? "spring" : "night-emerald";
     }
-
+    function getTheme() { return normalizeTheme(document.documentElement.getAttribute("data-theme")); }
     function syncThemeUI() {
       const isSpring = getTheme() === "spring";
+      const btn = document.getElementById("themeToggle");
+      btn.setAttribute("aria-pressed", String(isSpring));
+      btn.setAttribute("aria-label", isSpring ? "Switch to Night Emerald theme" : "Switch to Spring Pastel theme");
       document.getElementById("themeIcon").textContent = isSpring ? "☀️" : "🌙";
       document.getElementById("themeLabel").textContent = isSpring ? "Spring Pastel" : "Night Emerald";
     }
-
     function setTheme(next) {
-      const norm = next === "spring" ? "spring" : "night-emerald";
+      const norm = normalizeTheme(next);
       document.documentElement.setAttribute("data-theme", norm);
       try { localStorage.setItem(THEME_KEY, norm); } catch (_) {}
       syncThemeUI();
       if (allRows.length) refreshView();
     }
+    document.getElementById("themeToggle").addEventListener("click", () => setTheme(getTheme() === "spring" ? "night-emerald" : "spring"));
+    window.addEventListener("storage", (e) => { if (e.key === THEME_KEY) setTheme(e.newValue); });
 
-    document.getElementById("themeToggle").addEventListener("click", () => {
-      setTheme(getTheme() === "spring" ? "night-emerald" : "spring");
-    });
-    window.addEventListener("storage", (e) => {
-      if (e.key === THEME_KEY) setTheme(e.newValue);
-    });
+    window.setDataUpdateStatus = function setDataUpdateStatus(status) {
+      if (!status) return;
+      if (status.updatedSgt) document.getElementById("stUpdated").textContent = status.updatedSgt;
+      if (status.nextUpdateSgt) document.getElementById("stNext").textContent = status.nextUpdateSgt;
+      const failWrap = document.getElementById("stFailedWrap");
+      if (status.lastFailedSgt) {
+        document.getElementById("stFailed").textContent = status.lastFailedSgt;
+        failWrap.hidden = false;
+      } else {
+        failWrap.hidden = true;
+      }
+    };
 
     function splitCSVLine(line) {
       const out = []; let cur = ""; let q = false;
@@ -657,15 +506,13 @@
       out.push(cur.trim());
       return out;
     }
-
     function parseCSV(text) {
       const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       if (lines.length < 2) return [];
       const rows = [];
       for (let i = 1; i < lines.length; i++) {
         const cols = splitCSVLine(lines[i]).map((c) => c.replace(/^"|"$/g, ""));
-        const d = cols[0];
-        const v = Number(cols[1]);
+        const d = cols[0], v = Number(cols[1]);
         if (d && Number.isFinite(v)) rows.push({ date: d, value: v });
       }
       rows.sort((a, b) => a.date.localeCompare(b.date));
@@ -678,11 +525,7 @@
     }
 
     function updateCards(rows) {
-      const n = rows.length;
-      const latest = rows[n - 1];
-      const prev = rows[Math.max(0, n - 2)];
-      const r52 = n >= 53 ? rows[n - 53] : rows[0];
-
+      const n = rows.length, latest = rows[n - 1], prev = rows[Math.max(0, n - 2)], r52 = n >= 53 ? rows[n - 53] : rows[0];
       document.getElementById("val-latest").textContent = latest.value.toFixed(2);
       const wow = prev.value ? ((latest.value / prev.value) - 1) * 100 : 0;
       const wowEl = document.getElementById("chg-wow");
@@ -698,8 +541,7 @@
       ptsEl.className = `stat-delta ${pts > 0 ? "pos" : pts < 0 ? "neg" : ""}`;
       document.getElementById("sub-yoy").textContent = `vs ${r52.date} (${r52.value.toFixed(2)})`;
 
-      const dev = MODEL_DATA.deviation_pct;
-      const slope = MODEL_DATA.crawl_slope_pct;
+      const dev = MODEL_DATA.deviation_pct, slope = MODEL_DATA.crawl_slope_pct;
       document.getElementById("val-band-dev").textContent = `${dev >= 0 ? "+" : ""}${dev.toFixed(2)}%`;
       const slopeEl = document.getElementById("chg-slope");
       slopeEl.textContent = `${slope >= 0 ? "+" : ""}${slope.toFixed(2)}%/yr crawl`;
@@ -707,91 +549,73 @@
       document.getElementById("sub-band").textContent = `Est. midpoint ${MODEL_DATA.midpoint_0.toFixed(2)} · ±2% policy envelope`;
 
       const win52 = rows.slice(Math.max(0, n - 53));
-      const hi52 = Math.max(...win52.map((r) => r.value));
-      const lo52 = Math.min(...win52.map((r) => r.value));
-      const hiAll = Math.max(...rows.map((r) => r.value));
-      const loAll = Math.min(...rows.map((r) => r.value));
+      const hi52 = Math.max(...win52.map((r) => r.value)), lo52 = Math.min(...win52.map((r) => r.value));
+      const hiAll = Math.max(...rows.map((r) => r.value)), loAll = Math.min(...rows.map((r) => r.value));
       const yrs = Math.max(0.1, (new Date(latest.date) - new Date(rows[0].date)) / (365.25 * 86400000));
       const cagr = (Math.pow(latest.value / rows[0].value, 1 / yrs) - 1) * 100;
       document.getElementById("val-52w-range").textContent = `${lo52.toFixed(2)} – ${hi52.toFixed(2)}`;
       document.getElementById("chg-cagr").textContent = `+${cagr.toFixed(2)}%/yr`;
       document.getElementById("sub-range").textContent = `All-time ${loAll.toFixed(2)} to ${hiAll.toFixed(2)}`;
 
-      const top3 = [...MODEL_DATA.weights].sort((a, b) => b.weight_pct - a.weight_pct).slice(0, 3);
+      const r26 = n >= 27 ? rows[n - 27] : rows[0];
+      const ann26 = (Math.pow(latest.value / r26.value, 52 / 26) - 1) * 100;
+      const paceDelta = ann26 - yoy;
+      const paceLabel = paceDelta >= 0.25 ? "accelerating" : paceDelta <= -0.25 ? "decelerating" : "steady";
       document.getElementById("curveCommentary").innerHTML =
-        `<strong>Curve &amp; FX reading:</strong> S$NEER is trading at <strong>${latest.value.toFixed(2)}</strong> (${dev >= 0 ? "+" : ""}${dev.toFixed(2)}% vs. the estimated 2-year midpoint of ${MODEL_DATA.midpoint_0.toFixed(2)}), with an implied crawl slope of <strong>${slope >= 0 ? "+" : ""}${slope.toFixed(2)}%/yr</strong>. Basket sensitivity is led by ${top3.map((x) => `${x.label} (${x.weight_pct.toFixed(1)}%)`).join(", ")}.`;
+        `<strong>Curve &amp; FX reading:</strong> S$NEER at <strong>${latest.value.toFixed(2)}</strong> (${dev >= 0 ? "+" : ""}${dev.toFixed(2)}% vs. midpoint ${MODEL_DATA.midpoint_0.toFixed(2)}) is <strong>${paceLabel}</strong> (26W annualized ${ann26 >= 0 ? "+" : ""}${ann26.toFixed(2)}%/yr vs. 52W ${yoy >= 0 ? "+" : ""}${yoy.toFixed(2)}%/yr).`;
     }
 
     function renderForecastTable() {
       const regData = MODEL_DATA.forecasts[activeRegime];
-      const tbody = document.getElementById("tbody-forecast");
-      tbody.innerHTML = MODEL_DATA.weights.map((w) => {
-        const c = w.col;
-        const p3 = regData["3M"].pairs[c];
-        const p6 = regData["6M"].pairs[c];
-        const p12 = regData["12M"].pairs[c];
-        const cls = p12.pct > 0 ? "pos-text" : p12.pct < 0 ? "neg-text" : "muted-text";
+      const filtered = MODEL_DATA.basket.filter((b) => activeTier === "ALL" || b.tier === activeTier);
+      document.getElementById("tbody-forecast").innerHTML = filtered.map((b) => {
+        const f3 = regData["3M"].pairs[b.col];
+        const f6 = regData["6M"].pairs[b.col];
+        const f12 = regData["12M"].pairs[b.col];
+        const dir = f12.sgd_dir_pct;
+        const dirText = dir >= 0.25 ? "SGD ↑" : dir <= -0.25 ? "SGD ↓" : "Flat";
+        const dirCls = dir >= 0.25 ? "pos-text" : dir <= -0.25 ? "neg-text" : "muted-text";
+        const shareStr = b.in_basket ? `${b.weight_pct.toFixed(1)}%` : "Sat.";
         return `
           <tr>
-            <td><strong>${w.label}</strong></td>
-            <td class="num">${w.weight_pct.toFixed(1)}%</td>
-            <td class="num">${p3.spot}</td>
-            <td class="num">${p3.proj}</td>
-            <td class="num">${p6.proj}</td>
-            <td class="num">${p12.proj}</td>
-            <td class="num ${cls}">${p12.pct >= 0 ? "+" : ""}${p12.pct.toFixed(2)}%</td>
+            <td><strong>${b.label}</strong><span class="tier-badge">${b.tier}</span></td>
+            <td class="num">${shareStr}</td>
+            <td class="num">${b.beta_sneer.toFixed(2)}x</td>
+            <td class="num">${b.spot}</td>
+            <td class="num">${f3.proj}</td>
+            <td class="num">${f6.proj}</td>
+            <td class="num">${f12.proj}</td>
+            <td class="${dirCls}">${dirText} (${f12.pct >= 0 ? "+" : ""}${f12.pct.toFixed(1)}%)</td>
           </tr>
         `;
       }).join("");
 
-      const usd12 = regData["12M"].pairs.USDSGD;
-      const myr12 = regData["12M"].pairs.MYRSGD;
+      const f12Base = MODEL_DATA.forecasts[activeRegime]["12M"];
       document.getElementById("modelFitNote").textContent =
-        `Implied 12M S$NEER: ${regData["12M"].sneer.toFixed(2)} · Weekly tracking RMSE: ${MODEL_DATA.rmse_bps.toFixed(1)} bps`;
-      document.getElementById("pairDriversText").textContent =
-        `Under the ${{ "Base": "Base Trend", "Upper": "Stronger SGD", "Midpoint": "Softer SGD" }[activeRegime]} scenario, 12-month USD/SGD is projected at ${usd12.proj} (${usd12.pct >= 0 ? "+" : ""}${usd12.pct.toFixed(2)}%) and scaled MYR/SGD at ${myr12.proj} (${myr12.pct >= 0 ? "+" : ""}${myr12.pct.toFixed(2)}%).`;
+        `12M S$NEER: ${f12Base.sneer.toFixed(2)} · 9-pair RMSE: ${MODEL_DATA.rmse_bps.toFixed(1)} bps`;
+      document.getElementById("paceInsights").textContent =
+        `In the ${activeRegime} regime, higher-beta pairs (KRW/SGD at 1.24x) react more sharply to S$NEER speed changes than USD/SGD or GBP/SGD. Watch GBP/SGD (${f12Base.pairs.GBPSGD.proj}) for UK-rate divergence and HKD/SGD (${f12Base.pairs.HKD_PER_SGD.proj}) for USD-peg pass-through.`;
     }
 
     function renderTables(rows) {
-      const n = rows.length;
-      const latest = rows[n - 1];
-      const horizons = [
-        ["1M (4W)", 4], ["3M (13W)", 13], ["6M (26W)", 26],
-        ["1Y (52W)", 52], ["2Y (104W)", 104], ["5Y (260W)", 260], ["10Y (520W)", 520]
-      ];
+      const n = rows.length, latest = rows[n - 1];
+      const horizons = [["1M (4W)", 4], ["3M (13W)", 13], ["6M (26W)", 26], ["1Y (52W)", 52], ["2Y (104W)", 104], ["5Y (260W)", 260], ["10Y (520W)", 520]];
       document.getElementById("tbody-horizons").innerHTML = horizons.map(([label, w]) => {
         const ref = rows[Math.max(0, n - 1 - w)];
         const cum = ((latest.value / ref.value) - 1) * 100;
         const ann = w >= 52 ? (Math.pow(latest.value / ref.value, 52 / w) - 1) * 100 : null;
         const cls = cum > 0 ? "pos-text" : cum < 0 ? "neg-text" : "muted-text";
-        return `
-          <tr>
-            <td><strong>${label}</strong></td>
-            <td>${ref.date}</td>
-            <td class="num">${ref.value.toFixed(2)}</td>
-            <td class="num">${latest.value.toFixed(2)}</td>
-            <td class="num ${cls}">${cum >= 0 ? "+" : ""}${cum.toFixed(2)}%</td>
-            <td class="num ${cls}">${ann === null ? "—" : `${ann >= 0 ? "+" : ""}${ann.toFixed(2)}%`}</td>
-          </tr>
-        `;
+        return `<tr><td><strong>${label}</strong></td><td>${ref.date}</td><td class="num">${ref.value.toFixed(2)}</td><td class="num">${latest.value.toFixed(2)}</td><td class="num ${cls}">${cum >= 0 ? "+" : ""}${cum.toFixed(2)}%</td><td class="num ${cls}">${ann === null ? "—" : `${ann >= 0 ? "+" : ""}${ann.toFixed(2)}%`}</td></tr>`;
       }).join("");
 
       const byYear = new Map();
       rows.forEach((r) => byYear.set(r.date.slice(0, 4), r));
       const years = Array.from(byYear.keys()).sort().slice(-10).reverse();
       document.getElementById("tbody-annual").innerHTML = years.map((yr) => {
-        const cur = byYear.get(yr);
-        const prev = byYear.get(String(Number(yr) - 1));
+        const cur = byYear.get(yr), prev = byYear.get(String(Number(yr) - 1));
         const pct = prev ? ((cur.value / prev.value) - 1) * 100 : null;
         const cls = pct > 0 ? "pos-text" : pct < 0 ? "neg-text" : "muted-text";
-        return `
-          <tr>
-            <td><strong>${yr}</strong></td>
-            <td>${cur.date}</td>
-            <td class="num">${cur.value.toFixed(2)}</td>
-            <td class="num ${cls}">${pct === null ? "—" : `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`}</td>
-          </tr>
-        `;
+        return `<tr><td><strong>${yr}</strong></td><td>${cur.date}</td><td class="num">${cur.value.toFixed(2)}</td><td class="num ${cls}">${pct === null ? "—" : `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`}</td></tr>`;
       }).join("");
     }
 
@@ -813,10 +637,7 @@
       const ma26Col = styles.getPropertyValue("--ma-26").trim();
       const ma52Col = styles.getPropertyValue("--ma-52").trim();
 
-      let labels = [];
-      let datasets = [];
-      let caption = "";
-
+      let labels = [], datasets = [], caption = "";
       if (activeView === "band") {
         caption = "Estimated 2-year S$NEER policy band (±2.0% around fitted midpoint)";
         labels = MODEL_DATA.band_series.dates;
@@ -830,9 +651,7 @@
         const rows = filterByRange(allRows, activeRange);
         caption = "Rolling 52-week S$NEER appreciation pace (%)";
         labels = rows.map((r) => r.date);
-        datasets = [
-          { label: "52W YoY %", data: rows.map((r) => r.yoyPct), borderColor: accent, backgroundColor: "rgba(56,189,248,0.14)", fill: true, borderWidth: 2, pointRadius: 0 }
-        ];
+        datasets = [{ label: "52W YoY %", data: rows.map((r) => r.yoyPct), borderColor: accent, backgroundColor: "rgba(56,189,248,0.14)", fill: true, borderWidth: 2, pointRadius: 0 }];
       } else {
         const rows = filterByRange(allRows, activeRange);
         caption = "Weekly S$NEER Index with 26W (~6M) and 52W (~1Y) moving averages";
@@ -843,26 +662,17 @@
           { label: "52W Avg", data: rows.map((r) => r.ma52), borderColor: ma52Col, borderDash: [6, 4], borderWidth: 1.7, pointRadius: 0 }
         ];
       }
-
       document.getElementById("chartCaption").textContent = caption;
       if (sneerChart) {
-        sneerChart.data.labels = labels;
-        sneerChart.data.datasets = datasets;
-        sneerChart.options.scales.x.ticks.color = textCol;
-        sneerChart.options.scales.y.ticks.color = textCol;
-        sneerChart.options.scales.x.grid.color = gridCol;
-        sneerChart.options.scales.y.grid.color = gridCol;
-        sneerChart.update();
-        return;
+        sneerChart.data.labels = labels; sneerChart.data.datasets = datasets;
+        sneerChart.options.scales.x.ticks.color = textCol; sneerChart.options.scales.y.ticks.color = textCol;
+        sneerChart.options.scales.x.grid.color = gridCol; sneerChart.options.scales.y.grid.color = gridCol;
+        sneerChart.update(); return;
       }
-
       sneerChart = new Chart(document.getElementById("sneerChart").getContext("2d"), {
-        type: "line",
-        data: { labels, datasets },
+        type: "line", data: { labels, datasets },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
+          responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
           plugins: { legend: { labels: { color: textCol, usePointStyle: true } } },
           scales: {
             x: { ticks: { color: textCol, maxTicksLimit: 10 }, grid: { color: gridCol } },
@@ -872,67 +682,50 @@
       });
     }
 
-    function refreshView() {
-      renderChart();
-      renderForecastTable();
-    }
+    function refreshView() { renderChart(); renderForecastTable(); }
 
     document.querySelectorAll("[data-range]").forEach((b) => b.addEventListener("click", () => {
       document.querySelectorAll("[data-range]").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active");
-      activeRange = b.dataset.range;
-      activeView = activeView === "band" ? "index" : activeView;
+      b.classList.add("active"); activeRange = b.dataset.range;
+      if (activeView === "band") activeView = "index";
       document.querySelectorAll("[data-view]").forEach((x) => x.classList.toggle("active", x.dataset.view === activeView));
       refreshView();
     }));
-
     document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
       document.querySelectorAll("[data-view]").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active");
-      activeView = b.dataset.view;
-      refreshView();
+      b.classList.add("active"); activeView = b.dataset.view; refreshView();
     }));
-
     document.querySelectorAll("[data-regime]").forEach((b) => b.addEventListener("click", () => {
       document.querySelectorAll("[data-regime]").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active");
-      activeRegime = b.dataset.regime;
-      renderForecastTable();
+      b.classList.add("active"); activeRegime = b.dataset.regime; renderForecastTable();
+    }));
+    document.querySelectorAll("[data-tier]").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("[data-tier]").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active"); activeTier = b.dataset.tier; renderForecastTable();
     }));
 
     async function init() {
       syncThemeUI();
-      const stamp = new Date().toLocaleString("en-SG", { hour12: false });
-      document.getElementById("coverageStamp").textContent =
-        `Latest index: ${MODEL_DATA.as_of} · FX coverage through ${MODEL_DATA.fx_as_of} (${MODEL_DATA.fx_rows.toLocaleString()} daily prints)`;
-      document.getElementById("footerNote").textContent =
-        `Rendered: ${stamp} · Measures trade-weighted SGD strength (Jan 1999 = 100). Forward scenarios are statistical model outputs for planning context, not financial advice.`;
-
+      window.setDataUpdateStatus({
+        updatedSgt: MODEL_DATA.updated_sgt,
+        nextUpdateSgt: MODEL_DATA.next_update_sgt,
+        lastFailedSgt: MODEL_DATA.last_failed_sgt
+      });
       try {
         const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error("Unable to load index series");
+        if (!res.ok) throw new Error("Feed unavailable");
         allRows = parseCSV(await res.text());
       } catch (_) {
-        allRows = MODEL_DATA.band_series.dates.map((d, i) => ({
-          date: d,
-          value: MODEL_DATA.band_series.sneer[i],
-          ma26: null,
-          ma52: null,
-          yoyPct: null
-        }));
+        allRows = MODEL_DATA.band_series.dates.map((d, i) => ({ date: d, value: MODEL_DATA.band_series.sneer[i], ma26: null, ma52: null, yoyPct: null }));
         for (let i = 0; i < allRows.length; i++) {
           allRows[i].ma26 = i >= 25 ? allRows.slice(i - 25, i + 1).reduce((a, b) => a + b.value, 0) / 26 : null;
           allRows[i].ma52 = i >= 51 ? allRows.slice(i - 51, i + 1).reduce((a, b) => a + b.value, 0) / 52 : null;
         }
       }
-
-      document.getElementById("metaInfo").textContent =
-        `Rendered: ${stamp} | ${allRows.length} weekly observations`;
       updateCards(allRows);
       renderTables(allRows);
       refreshView();
     }
-
     init();
   </script>
 </body>
