@@ -114,10 +114,11 @@
     h1 { margin: 0; font-size: clamp(1.5rem, 2.5vw, 2rem); font-weight: 750; letter-spacing: -0.02em; }
 
     .theme-toggle {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface); color: var(--text); font-size: 0.82rem; font-weight: 600;
-      line-height: 1.2; white-space: nowrap; flex-shrink: 0; align-self: center; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 14px; border-radius: 999px; border: 1px solid var(--accent);
+      background: var(--surface-2); color: var(--text); font-size: 0.84rem; font-weight: 650;
+      line-height: 1.15; white-space: nowrap; width: fit-content; justify-self: end;
+      align-self: center; cursor: pointer;
     }
     .theme-toggle:hover { border-color: var(--accent); }
 
@@ -718,13 +719,18 @@
 
     async function init() {
       syncThemeUI();
+      const nowFmt = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Singapore",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit"
+      }).format(new Date()).replace(",", "");
       window.setDataUpdateStatus({
-        updatedSgt: MODEL_DATA.updated_sgt,
-        nextUpdateSgt: MODEL_DATA.next_update_sgt,
-        lastFailedSgt: MODEL_DATA.last_failed_sgt
+        updatedSgt: `${nowFmt} SGT`,
+        nextUpdateSgt: MODEL_DATA.next_update_sgt || "--",
+        lastFailedSgt: MODEL_DATA.last_failed_sgt || ""
       });
       try {
-        const res = await fetch(`${CSV_URL}?t=${Date.now()}`);
+        const res = await fetch(`${CSV_URL}?t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) throw new Error("Feed unavailable");
         allRows = parseCSV(await res.text());
       } catch (_) {
