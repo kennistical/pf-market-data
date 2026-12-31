@@ -5,9 +5,10 @@ Source:   MAS API (key in env MAS_SORA_API_KEY / MAS_API_KEY, never printed)
             SORA  domestic_interest_rates_daily
             FX    exchange_rates_end_of_period_daily
 Outputs:  data/history/sora_history.csv   (Date, SORA_Overnight, SORA_1M/3M/6M_Compounded)
-          data/history/fx_sgd_history.csv (BREAKING CHANGE: keeps USDSGD, MYRSGD + adds
+          data/history/fx_sgd_history.csv (BREAKING CHANGE: 14 columns — keeps USDSGD, MYRSGD,
                                            EURSGD, AUD_PER_SGD, JPY_PER_SGD, CNH_PER_SGD,
-                                           THB_PER_SGD, IDR_PER_SGD, TWD_PER_SGD)
+                                           THB_PER_SGD, IDR_PER_SGD, TWD_PER_SGD + adds
+                                           GBPSGD, HKD_PER_SGD, KRW_PER_SGD, VND_PER_SGD)
           data/history/_corrections_mas_api.csv (only when MAS revises a stored value)
 Schedule: weekdays 11:23 UTC (about 7:23 PM SGT), see .github/workflows/mas_api_group.yml
 """
@@ -42,6 +43,10 @@ FX_DERIVED_SPECS = [
     ("THB_PER_SGD", "thb_sgd_100", "inv_per", Decimal("100"), Decimal("0"), Decimal("1000")),
     ("IDR_PER_SGD", "idr_sgd_100", "inv_per", Decimal("100"), Decimal("0"), Decimal("100000")),
     ("TWD_PER_SGD", "twd_sgd_100", "inv_per", Decimal("100"), Decimal("0"), Decimal("1000")),
+    ("GBPSGD", "gbp_sgd", "direct", Decimal("1"), Decimal("0"), Decimal("100")),
+    ("HKD_PER_SGD", "hkd_sgd_100", "inv_per", Decimal("100"), Decimal("0"), Decimal("100")),
+    ("KRW_PER_SGD", "krw_sgd_100", "inv_per", Decimal("100"), Decimal("0"), Decimal("10000")),
+    ("VND_PER_SGD", "vnd_sgd_100", "inv_per", Decimal("100"), Decimal("0"), Decimal("100000")),
 ]
 
 DATASETS = [
