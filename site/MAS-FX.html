@@ -490,8 +490,16 @@
 
     .cards-grid-row2 {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 12px;
+    }
+
+    .cards-grid-row2 > .stat-card:nth-child(-n+2) {
+      grid-column: span 3;
+    }
+
+    .cards-grid-row2 > .stat-card:nth-child(n+3) {
+      grid-column: span 2;
     }
 
     .cards-grid-row3 {
@@ -728,6 +736,17 @@
       border-color: var(--accent);
       color: var(--accent);
       background: var(--info-bg);
+    }
+
+    .mini-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .mini-btn:disabled:hover,
+    .mini-btn:disabled:focus-visible {
+      background: var(--surface);
+      border-color: var(--border);
     }
 
     .gap-toggle {
@@ -1323,12 +1342,6 @@
       text-align: right;
     }
 
-    @media (max-width: 1120px) {
-      .cards-grid-row2 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-    }
-
     @media (max-width: 1040px) {
       .matrix-groups,
       .matrix-groups.all-chart-groups {
@@ -1343,6 +1356,10 @@
       .cards-grid-row2,
       .cards-grid-row3 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .cards-grid-row2 > .stat-card:nth-child(-n+2),
+      .cards-grid-row2 > .stat-card:nth-child(n+3) {
+        grid-column: auto;
       }
       .commentary-grid {
         grid-template-columns: 1fr;
@@ -1527,9 +1544,8 @@
               <span class="key-item"><span class="key-line ma200"></span>MA200</span>
             </div>
             <div class="toolbar-actions">
-              <button type="button" class="mini-btn" id="pBtnAll">Both + All MAs</button>
-              <button type="button" class="mini-btn" id="pBtnRatesOnly">Rates Only</button>
-              <button type="button" class="mini-btn" id="pBtnNoMA21">Hide MA21</button>
+              <button type="button" class="mini-btn" id="pBtnAll" title="Turn on all 6 moving averages (MA21, MA50, MA200 for USD and MYR)">Show All MAs</button>
+              <button type="button" class="mini-btn" id="pBtnRatesOnly" title="Turn off all active moving averages on this chart" disabled>Show Rates Only</button>
               <label class="gap-toggle" title="Connect across any missing interior observation dates">
                 <input type="checkbox" id="pBridgeGaps" />
                 Bridge gaps
@@ -2605,6 +2621,28 @@
       `;
     }
 
+    function syncPrimaryMaButtons() {
+      let activeMaCount = 0;
+      const totalMAs = PRIMARY_KEYS.length * MA_WINDOWS.length;
+      for (const k of PRIMARY_KEYS) {
+        for (const w of MA_WINDOWS) {
+          if (primaryVis[k][w]) activeMaCount++;
+        }
+      }
+      const btnAll = document.getElementById("pBtnAll");
+      const btnRates = document.getElementById("pBtnRatesOnly");
+      if (btnAll) {
+        const allOn = activeMaCount === totalMAs;
+        btnAll.disabled = allOn;
+        btnAll.setAttribute("aria-disabled", String(allOn));
+      }
+      if (btnRates) {
+        const allOff = activeMaCount === 0;
+        btnRates.disabled = allOff;
+        btnRates.setAttribute("aria-disabled", String(allOff));
+      }
+    }
+
     function buildControlMatrices() {
       // Graph 1 matrix (MYR left axis, USD right axis)
       document.getElementById("primaryMatrix").innerHTML = `
@@ -2637,6 +2675,9 @@
           </div>
         </div>
       `;
+
+      // Sync Primary Pairs MA preset button disabled states
+      syncPrimaryMaButtons();
 
       // Update active counter for Graph 2
       let activeCnt = 0;
@@ -3412,19 +3453,31 @@
 
     // Primary chart preset buttons
     document.getElementById("pBtnAll").addEventListener("click", () => {
-      for (const k of PRIMARY_KEYS) primaryVis[k] = { spot: true, 21: true, 50: true, 200: true };
+      let changed = false;
+      for (const k of PRIMARY_KEYS) {
+        for (const w of MA_WINDOWS) {
+          if (!primaryVis[k][w]) {
+            primaryVis[k][w] = true;
+            changed = true;
+          }
+        }
+      }
+      if (!changed) return;
       buildControlMatrices();
       renderPrimaryChart(getVisibleRows());
     });
 
     document.getElementById("pBtnRatesOnly").addEventListener("click", () => {
-      for (const k of PRIMARY_KEYS) primaryVis[k] = { spot: true, 21: false, 50: false, 200: false };
-      buildControlMatrices();
-      renderPrimaryChart(getVisibleRows());
-    });
-
-    document.getElementById("pBtnNoMA21").addEventListener("click", () => {
-      for (const k of PRIMARY_KEYS) primaryVis[k][21] = false;
+      let changed = false;
+      for (const k of PRIMARY_KEYS) {
+        for (const w of MA_WINDOWS) {
+          if (primaryVis[k][w]) {
+            primaryVis[k][w] = false;
+            changed = true;
+          }
+        }
+      }
+      if (!changed) return;
       buildControlMatrices();
       renderPrimaryChart(getVisibleRows());
     });
