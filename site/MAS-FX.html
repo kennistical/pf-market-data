@@ -82,12 +82,12 @@
       --muted: #527066;
       --accent: #4ea89d;
       --accent-ink: #ffffff;
-      --ok: #2e9e77;
-      --pos: #2e9e77;
+      --ok: #1b7153;
+      --pos: #1b7153;
       --pos-bg: rgba(46, 158, 119, 0.13);
-      --neg: #d14b6a;
+      --neg: #b43050;
       --neg-bg: rgba(209, 75, 106, 0.12);
-      --warn: #b45309;
+      --warn: #a64b08;
       --warn-bg: rgba(217, 119, 6, 0.12);
       --info-bg: rgba(78, 168, 157, 0.14);
       --flat: #527066;
@@ -2334,22 +2334,32 @@
     // Date slicing & lookup helpers
     function addUTCDateOffset(dateStr, range) {
       const [y, m, d] = dateStr.split("-").map(Number);
-      const dt = new Date(Date.UTC(y, m - 1, d));
-      if (range === "1W") dt.setUTCDate(dt.getUTCDate() - 7);
-      else if (range === "2W") dt.setUTCDate(dt.getUTCDate() - 14);
-      else if (range === "1M") dt.setUTCMonth(dt.getUTCMonth() - 1);
-      else if (range === "3M") dt.setUTCMonth(dt.getUTCMonth() - 3);
-      else if (range === "6M") dt.setUTCMonth(dt.getUTCMonth() - 6);
-      else if (range === "YTD") return `${y - 1}-12-31`;
-      else if (range === "1Y") dt.setUTCFullYear(dt.getUTCFullYear() - 1);
-      else if (range === "2Y") dt.setUTCFullYear(dt.getUTCFullYear() - 2);
-      else if (range === "3Y") dt.setUTCFullYear(dt.getUTCFullYear() - 3);
-      else if (range === "5Y") dt.setUTCFullYear(dt.getUTCFullYear() - 5);
-      else if (range === "10Y") dt.setUTCFullYear(dt.getUTCFullYear() - 10);
-      else if (range === "15Y") dt.setUTCFullYear(dt.getUTCFullYear() - 15);
-      else if (range === "20Y") dt.setUTCFullYear(dt.getUTCFullYear() - 20);
-      else if (range === "30Y") dt.setUTCFullYear(dt.getUTCFullYear() - 30);
-      return dt.toISOString().slice(0, 10);
+      const shiftMonths = (monthsBack) => {
+        const total = y * 12 + (m - 1) - monthsBack;
+        const ty = Math.floor(total / 12);
+        const tm = ((total % 12) + 12) % 12;
+        const lastDay = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
+        const td = Math.min(d, lastDay);
+        return `${String(ty).padStart(4, "0")}-${String(tm + 1).padStart(2, "0")}-${String(td).padStart(2, "0")}`;
+      };
+      if (range === "1W" || range === "2W") {
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        dt.setUTCDate(dt.getUTCDate() - (range === "1W" ? 7 : 14));
+        return dt.toISOString().slice(0, 10);
+      }
+      if (range === "1M") return shiftMonths(1);
+      if (range === "3M") return shiftMonths(3);
+      if (range === "6M") return shiftMonths(6);
+      if (range === "YTD") return `${y - 1}-12-31`;
+      if (range === "1Y") return shiftMonths(12);
+      if (range === "2Y") return shiftMonths(24);
+      if (range === "3Y") return shiftMonths(36);
+      if (range === "5Y") return shiftMonths(60);
+      if (range === "10Y") return shiftMonths(120);
+      if (range === "15Y") return shiftMonths(180);
+      if (range === "20Y") return shiftMonths(240);
+      if (range === "30Y") return shiftMonths(360);
+      return dateStr;
     }
 
     function getVisibleSlice(range) {
