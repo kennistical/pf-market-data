@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>US Dollar Index (DXY Proxy) · Personal Finance Dashboards</title>
-  <link id="favicon" rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-q1.jpeg" />
   <script>
     (function () {
       const THEME_KEY = "pf_theme_v1";
@@ -19,6 +19,31 @@
         }
       } catch (_) {}
       document.documentElement.setAttribute("data-theme", saved);
+
+      function getQuarterIcon(theme) {
+        const m = new Date().getMonth();
+        const isSpring = theme === "spring";
+        if (m < 3) return isSpring ? "./pix/icon-pastel-q1.jpeg" : "./pix/icon-q1.jpeg";
+        if (m < 6) return isSpring ? "./pix/icon-pastel-q2.jpeg" : "./pix/icon-q2.jpeg";
+        if (m < 9) return isSpring ? "./pix/icon-pastel-q3.jpeg" : "./pix/icon-q3.jpeg";
+        return isSpring ? "./pix/icon-pastel-q4.jpeg" : "./pix/icon-q4.jpeg";
+      }
+
+      function syncFavicon() {
+        const link = document.getElementById("favicon");
+        if (!link) return;
+        const theme = document.documentElement.getAttribute("data-theme") || "night-emerald";
+        const href = getQuarterIcon(theme);
+        if (link.getAttribute("href") !== href) {
+          link.setAttribute("href", href);
+        }
+      }
+
+      syncFavicon();
+      new MutationObserver(syncFavicon).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+      });
     })();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -1698,13 +1723,14 @@
     }
 
     // Standard Data Freshness Status Helper (Asia/Singapore, 24-hour)
-    window.setDataUpdateStatus = function ({ updated = "", nextUpdate = "", lastFailed = "" } = {}) {
+    window.setDataUpdateStatus = function ({ updated = "", nextUpdate = "", next = "", lastFailed = "" } = {}) {
       const updEl = document.getElementById("statusUpdated");
       const nxtEl = document.getElementById("statusNext");
       const failWrap = document.getElementById("statusFailedWrap");
       const failEl = document.getElementById("statusFailed");
+      const resolvedNext = nextUpdate || next || "";
       if (updEl) updEl.textContent = updated || "--";
-      if (nxtEl) nxtEl.textContent = nextUpdate || "--";
+      if (nxtEl) nxtEl.textContent = resolvedNext || "--";
       if (failWrap && failEl) {
         if (lastFailed) {
           failEl.textContent = lastFailed;
@@ -1841,6 +1867,10 @@
       crossRange: "1Y",
       crossCorrWin: 90,
       crossInvert: false,
+      feedMeta: {
+        updatedSgt: "",
+        lastFailedSgt: "",
+      },
       charts: { main: null, annual: null, cross: null },
     };
 
@@ -2368,17 +2398,22 @@
         lagEl.classList.remove("visible");
       }
 
-      // Compute next Monday expected release date in SGT
-      const latestDateObj = new Date(parseUtcMs(latest.date));
-      const dayOfWeek = latestDateObj.getUTCDay();
+      // Compute next upcoming Monday expected release date
+      const baseMs = Math.max(parseUtcMs(latest.date), Date.now());
+      const baseDateObj = new Date(baseMs);
+      const dayOfWeek = baseDateObj.getUTCDay();
       const daysToNextMon = ((8 - dayOfWeek) % 7) || 7;
-      const nextMonObj = new Date(latestDateObj.getTime() + daysToNextMon * 86400000);
+      const nextMonObj = new Date(baseDateObj.getTime() + daysToNextMon * 86400000);
       const nextMonIso = msToIso(nextMonObj.getTime());
 
+      const updatedText = state.feedMeta.updatedSgt
+        ? `${state.feedMeta.updatedSgt} (Obs ${latest.date})`
+        : `${latest.date} (H.10 Obs · ${n.toLocaleString("en-US")} days)`;
+
       window.setDataUpdateStatus({
-        updated: `${latest.date} (H.10 Obs · ${n.toLocaleString("en-US")} days)`,
+        updated: updatedText,
         nextUpdate: `${nextMonIso} (Weekly Mon release)`,
-        lastFailed: "",
+        lastFailed: state.feedMeta.lastFailedSgt || "",
       });
 
       document.getElementById("card1-val").textContent = fmt(latest.value, 3);
@@ -3894,24 +3929,41 @@
       });
     }
 
-    async function fetchTextSafe(url) {
+    async function fetchTextWithMetaSafe(url) {
       const res = await fetch(`${url}?v=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.text();
+      const lastModHeader = res.headers ? res.headers.get("last-modified") : null;
+      const lastModDate = lastModHeader ? new Date(lastModHeader) : null;
+      const lastModifiedMs = lastModDate && !Number.isNaN(lastModDate.getTime()) ? lastModDate.getTime() : null;
+      return {
+        text: await res.text(),
+        lastModifiedMs,
+      };
+    }
+
+    async function fetchTextSafe(url) {
+      const res = await fetchTextWithMetaSafe(url);
+      return res.text;
     }
 
     async function init() {
       bindControls();
 
       let primaryText = "";
+      let latestUpdatedMs = null;
       try {
-        primaryText = await fetchTextSafe(DATA_URLS.dxy);
+        const primaryRes = await fetchTextWithMetaSafe(DATA_URLS.dxy);
+        primaryText = primaryRes.text;
+        if (Number.isFinite(primaryRes.lastModifiedMs)) {
+          latestUpdatedMs = primaryRes.lastModifiedMs;
+          state.feedMeta.updatedSgt = formatSgtDateTime(new Date(latestUpdatedMs));
+        }
       } catch (err) {
         showError("Unable to load the US Dollar Index historical dataset at this time.");
         window.setDataUpdateStatus({
           updated: "Unavailable",
           nextUpdate: "--",
-          lastFailed: formatSgtDateTime(new Date()) + " SGT",
+          lastFailed: formatSgtDateTime(new Date()),
         });
         return;
       }
@@ -3924,6 +3976,11 @@
       );
       if (dxyRows.length < 2) {
         showError("No valid observations were found in the US Dollar Index dataset.");
+        window.setDataUpdateStatus({
+          updated: "Unavailable",
+          nextUpdate: "--",
+          lastFailed: formatSgtDateTime(new Date()),
+        });
         return;
       }
 
@@ -3950,11 +4007,24 @@
         ["crude", DATA_URLS.crude],
       ];
 
-      const settled = await Promise.allSettled(jobs.map(([, url]) => fetchTextSafe(url)));
+      const settled = await Promise.allSettled(jobs.map(([, url]) => fetchTextWithMetaSafe(url)));
       const texts = {};
+      let failedFeeds = 0;
       jobs.forEach(([key], i) => {
-        if (settled[i].status === "fulfilled") texts[key] = settled[i].value;
+        if (settled[i].status === "fulfilled") {
+          texts[key] = settled[i].value.text;
+          const lm = settled[i].value.lastModifiedMs;
+          if (Number.isFinite(lm) && (!Number.isFinite(latestUpdatedMs) || lm > latestUpdatedMs)) {
+            latestUpdatedMs = lm;
+          }
+        } else {
+          failedFeeds++;
+        }
       });
+      if (Number.isFinite(latestUpdatedMs)) {
+        state.feedMeta.updatedSgt = formatSgtDateTime(new Date(latestUpdatedMs));
+      }
+      state.feedMeta.lastFailedSgt = failedFeeds > 0 ? formatSgtDateTime(new Date()) : "";
 
       const register = (key, arr) => {
         state.cross[key] = arr;
