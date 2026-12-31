@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>US Dollar Index (DXY Proxy) · Personal Finance Dashboards</title>
-  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-q1.jpeg" />
   <script>
     (function () {
       const THEME_KEY = "pf_theme_v1";
@@ -172,27 +172,67 @@
       margin: 0 auto;
     }
 
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 14px;
-      flex-wrap: wrap;
+    /* Canonical 2-row .page-header Grid (2026-12-29 Standard) */
+    .page-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "title toggle"
+        "subtitle status";
+      gap: 10px 18px;
+      align-items: start;
       margin-bottom: 14px;
     }
 
-    .title-group {
+    .header-title-area {
+      grid-area: title;
       display: flex;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
+      min-width: 0;
     }
 
-    .top-right {
+    .header-toggle-area {
+      grid-area: toggle;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .subtitle {
+      grid-area: subtitle;
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-body);
+      line-height: 1.5;
+    }
+
+    .subtitle strong {
+      color: var(--text-strong);
+    }
+
+    .update-status {
+      grid-area: status;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 6px;
+      gap: 2px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-align: right;
+      line-height: 1.45;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .update-status strong {
+      color: var(--text-body);
+      font-weight: 600;
+    }
+
+    .update-status .status-failed {
+      color: var(--neg-text);
     }
 
     .theme-toggle {
@@ -263,27 +303,6 @@
       border: 1px solid var(--accent-border);
       padding: 3px 8px;
       border-radius: 999px;
-    }
-
-    .meta-info {
-      font-size: 0.78rem;
-      color: var(--muted);
-      text-align: right;
-      line-height: 1.45;
-    }
-
-    .intro-note {
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 16px;
-      font-size: 0.86rem;
-      color: var(--text-body);
-      margin-bottom: 12px;
-    }
-
-    .intro-note strong {
-      color: var(--text-strong);
     }
 
     .lag-banner {
@@ -405,18 +424,18 @@
       scroll-margin-top: 16px;
     }
 
-    .section-heading-row {
+    /* Standardized Section Header with Back to Top directly below description/title */
+    .section-header {
       display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      flex-wrap: wrap;
-      gap: 8px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 7px;
+      padding-bottom: 8px;
       margin-bottom: 12px;
     }
 
-    .section-title {
+    .section-heading {
       margin: 0;
       font-size: 1.05rem;
       font-weight: 700;
@@ -424,38 +443,34 @@
       letter-spacing: -0.01em;
     }
 
-    .section-sub {
-      font-size: 0.76rem;
+    .section-desc {
+      margin: 0;
+      font-size: 0.78rem;
       color: var(--muted);
-      margin-top: 2px;
     }
 
-    .return-top-wrap {
-      display: flex;
-      align-items: center;
-    }
-
-    .return-top-link {
+    .back-top {
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      margin-top: 4px;
       font-size: 0.75rem;
       font-weight: 600;
       color: var(--muted);
       text-decoration: none;
-      padding: 3px 9px;
+      padding: 2px 9px;
       border-radius: 999px;
       border: 1px solid var(--border);
       transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
     }
 
-    .return-top-link:hover {
+    .back-top:hover {
       color: var(--accent);
       border-color: var(--accent-border);
       background: var(--accent-soft);
     }
 
-    .return-top-link svg {
+    .back-top svg {
       width: 13px;
       height: 13px;
     }
@@ -1098,19 +1113,6 @@
       line-height: 1.5;
     }
 
-    .footer-meta-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      font-size: 0.73rem;
-      color: var(--muted);
-    }
-
     @media (max-width: 1100px) {
       .cross-strip {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1124,6 +1126,21 @@
     }
 
     @media (max-width: 720px) {
+      .page-header {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "title"
+          "toggle"
+          "subtitle"
+          "status";
+      }
+      .header-toggle-area {
+        justify-content: flex-start;
+      }
+      .update-status {
+        align-items: flex-start;
+        text-align: left;
+      }
       .cross-strip {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -1145,12 +1162,6 @@
       .cards-grid {
         grid-template-columns: 1fr;
       }
-      .top-right {
-        align-items: flex-start;
-      }
-      .meta-info {
-        text-align: left;
-      }
       .chart-wrap {
         height: 310px;
       }
@@ -1169,30 +1180,34 @@
 </head>
 <body>
   <div class="container" id="top">
-    <header class="top-bar">
-      <div class="title-group">
+    <header class="page-header">
+      <div class="header-title-area">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 10.5L12 3l9 7.5"></path>
             <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"></path>
           </svg>
         </a>
-        <div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <h1>US Dollar Index (DXY Proxy)</h1>
-            <span class="title-tag">FRED H.10 Derived</span>
-          </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h1>US Dollar Index (DXY Proxy)</h1>
+          <span class="title-tag">FRED H.10 Derived</span>
         </div>
       </div>
-      <div class="top-right">
+
+      <div class="header-toggle-area">
         <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="Switch to Spring Pastel theme">🌙 Night Emerald</button>
-        <div class="meta-info" id="metaInfo">Rendered: --<br />Loading US Dollar Index dataset...</div>
+      </div>
+
+      <p class="subtitle">
+        Composite <strong>US Dollar Index (DXY Proxy)</strong> reconstructed from Federal Reserve Board H.10 noon buying rates (12:00 PM ET) using ICE's geometric basket weights from January 1999 onward. Only the composite index is displayed here. US bank holidays are omitted rather than forward-filled, and published H.10 releases trail live spot markets on a weekly cadence.
+      </p>
+
+      <div class="update-status" id="updateStatus" role="status" aria-live="polite">
+        <div>Updated (SGT): <strong id="statusUpdated">--</strong></div>
+        <div>Next Update (SGT): <strong id="statusNext">--</strong></div>
+        <div class="status-failed" id="statusFailedWrap" hidden>Last Failed (SGT): <strong id="statusFailed">--</strong></div>
       </div>
     </header>
-
-    <p class="intro-note">
-      Composite <strong>US Dollar Index (DXY Proxy)</strong> reconstructed from Federal Reserve Board H.10 noon buying rates (12:00 PM ET) using ICE's geometric basket weights from January 1999 onward. Only the composite index is displayed here. US bank holidays are omitted rather than forward-filled, and published H.10 releases trail live spot markets on a weekly cadence.
-    </p>
 
     <div class="lag-banner" id="lagBanner" role="status"></div>
     <div class="error-banner" id="errorBanner" role="alert"></div>
@@ -1209,20 +1224,16 @@
 
     <!-- SECTION 1: EXECUTIVE SUMMARY -->
     <section class="page-section" id="sec-summary">
-      <div class="section-heading-row">
-        <div>
-          <h2 class="section-title">1. Executive Summary</h2>
-          <div class="section-sub">Latest complete Federal Reserve H.10 observation, 52-week band, secular percentile, and trend context</div>
-        </div>
-        <div class="return-top-wrap">
-          <a class="return-top-link" href="#top" aria-label="Back to top">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M17 6v9a5 5 0 0 1-10 0V5"></path>
-              <path d="M3 9l4-4 4 4"></path>
-            </svg>
-            Back to Top
-          </a>
-        </div>
+      <div class="section-header">
+        <h2 class="section-heading">1. Executive Summary</h2>
+        <p class="section-desc">Latest complete Federal Reserve H.10 observation, 52-week band, secular percentile, and trend context</p>
+        <a class="back-top" href="#top" aria-label="Back to top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+          </svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="cards-grid">
@@ -1277,20 +1288,16 @@
 
     <!-- SECTION 2: INTERACTIVE CHART -->
     <section class="page-section" id="sec-chart">
-      <div class="section-heading-row">
-        <div>
-          <h2 class="section-title">2. Trend, Cycle &amp; Volatility Chart</h2>
-          <div class="section-sub">Proportional UTC calendar time axis · Full daily history used for all moving averages and metrics</div>
-        </div>
-        <div class="return-top-wrap">
-          <a class="return-top-link" href="#top" aria-label="Back to top">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M17 6v9a5 5 0 0 1-10 0V5"></path>
-              <path d="M3 9l4-4 4 4"></path>
-            </svg>
-            Back to Top
-          </a>
-        </div>
+      <div class="section-header">
+        <h2 class="section-heading">2. Trend, Cycle &amp; Volatility Chart</h2>
+        <p class="section-desc">Proportional UTC calendar time axis · Full daily history used for all moving averages and metrics</p>
+        <a class="back-top" href="#top" aria-label="Back to top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+          </svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="controls-row">
@@ -1361,20 +1368,16 @@
 
     <!-- SECTION 3: TECHNICAL & REGIME SIGNALS -->
     <section class="page-section" id="sec-signals">
-      <div class="section-heading-row">
-        <div>
-          <h2 class="section-title">3. Technical &amp; Secular Cycle Signals</h2>
-          <div class="section-sub">Daily momentum, trend structure, volatility percentile, and historical distribution since 1999</div>
-        </div>
-        <div class="return-top-wrap">
-          <a class="return-top-link" href="#top" aria-label="Back to top">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M17 6v9a5 5 0 0 1-10 0V5"></path>
-              <path d="M3 9l4-4 4 4"></path>
-            </svg>
-            Back to Top
-          </a>
-        </div>
+      <div class="section-header">
+        <h2 class="section-heading">3. Technical &amp; Secular Cycle Signals</h2>
+        <p class="section-desc">Daily momentum, trend structure, volatility percentile, and historical distribution since 1999</p>
+        <a class="back-top" href="#top" aria-label="Back to top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+          </svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="two-col-grid">
@@ -1439,20 +1442,16 @@
 
     <!-- SECTION 4: MULTI-HORIZON RETURNS -->
     <section class="page-section" id="sec-horizons">
-      <div class="section-heading-row">
-        <div>
-          <h2 class="section-title">4. Multi-Horizon Performance</h2>
-          <div class="section-sub">Calendar-cutoff lookbacks anchored to the latest complete observation (no forward-filling across holidays)</div>
-        </div>
-        <div class="return-top-wrap">
-          <a class="return-top-link" href="#top" aria-label="Back to top">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M17 6v9a5 5 0 0 1-10 0V5"></path>
-              <path d="M3 9l4-4 4 4"></path>
-            </svg>
-            Back to Top
-          </a>
-        </div>
+      <div class="section-header">
+        <h2 class="section-heading">4. Multi-Horizon Performance</h2>
+        <p class="section-desc">Calendar-cutoff lookbacks anchored to the latest complete observation (no forward-filling across holidays)</p>
+        <a class="back-top" href="#top" aria-label="Back to top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+          </svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="table-panel">
@@ -1490,20 +1489,16 @@
 
     <!-- SECTION 5: CALENDAR-YEAR & SEASONALITY -->
     <section class="page-section" id="sec-seasonality">
-      <div class="section-heading-row">
-        <div>
-          <h2 class="section-title">5. Calendar-Year Returns &amp; Monthly Seasonality</h2>
-          <div class="section-sub">Annual total index moves, intra-year drawdowns, realized volatility, and completed-month seasonal tendencies</div>
-        </div>
-        <div class="return-top-wrap">
-          <a class="return-top-link" href="#top" aria-label="Back to top">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M17 6v9a5 5 0 0 1-10 0V5"></path>
-              <path d="M3 9l4-4 4 4"></path>
-            </svg>
-            Back to Top
-          </a>
-        </div>
+      <div class="section-header">
+        <h2 class="section-heading">5. Calendar-Year Returns &amp; Monthly Seasonality</h2>
+        <p class="section-desc">Annual total index moves, intra-year drawdowns, realized volatility, and completed-month seasonal tendencies</p>
+        <a class="back-top" href="#top" aria-label="Back to top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+          </svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="table-panel" style="margin-bottom:14px;">
@@ -1573,20 +1568,16 @@
 
     <!-- SECTION 6: CROSS-ASSET INTELLIGENCE -->
     <section class="page-section" id="sec-cross-asset">
-      <div class="section-heading-row">
-        <div>
-          <h2 class="section-title">6. Cross-Asset Macro &amp; SG Investor Intelligence</h2>
-          <div class="section-sub">Independent comparisons across SGD FX/policy, US rates &amp; inflation, US equities, and commodities (graceful per-series loading)</div>
-        </div>
-        <div class="return-top-wrap">
-          <a class="return-top-link" href="#top" aria-label="Back to top">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M17 6v9a5 5 0 0 1-10 0V5"></path>
-              <path d="M3 9l4-4 4 4"></path>
-            </svg>
-            Back to Top
-          </a>
-        </div>
+      <div class="section-header">
+        <h2 class="section-heading">6. Cross-Asset Macro &amp; SG Investor Intelligence</h2>
+        <p class="section-desc">Independent comparisons across SGD FX/policy, US rates &amp; inflation, US equities, and commodities (graceful per-series loading)</p>
+        <a class="back-top" href="#top" aria-label="Back to top">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+          </svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="cross-strip" id="crossStatusStrip"></div>
@@ -1714,10 +1705,6 @@
 
     <footer class="footer-note" id="sourceLine">
       Source: Federal Reserve Board H.10 foreign exchange releases (derived US Dollar Index composite), read-only. Optional cross-asset overlays are sourced from Monetary Authority of Singapore exchange-rate and S$NEER releases, US Treasury constant-maturity yields, Federal Reserve target range history, Bureau of Labor Statistics CPI, major US equity index histories, and spot precious-metal/crude-oil benchmarks.
-      <div class="footer-meta-bar">
-        <span>US Dollar Index (DXY Proxy)</span>
-        <span id="footerRendered">Date Rendered: --</span>
-      </div>
     </footer>
   </div>
 
@@ -1733,6 +1720,41 @@
         return "night-emerald";
       }
       return val === "spring" ? "spring" : "night-emerald";
+    }
+
+    // Standard Data Freshness Status Helper (Asia/Singapore, 24-hour)
+    window.setDataUpdateStatus = function ({ updated = "", nextUpdate = "", lastFailed = "" } = {}) {
+      const updEl = document.getElementById("statusUpdated");
+      const nxtEl = document.getElementById("statusNext");
+      const failWrap = document.getElementById("statusFailedWrap");
+      const failEl = document.getElementById("statusFailed");
+      if (updEl) updEl.textContent = updated || "--";
+      if (nxtEl) nxtEl.textContent = nextUpdate || "--";
+      if (failWrap && failEl) {
+        if (lastFailed) {
+          failEl.textContent = lastFailed;
+          failWrap.hidden = false;
+        } else {
+          failEl.textContent = "--";
+          failWrap.hidden = true;
+        }
+      }
+    };
+
+    function formatSgtDateTime(dateObj) {
+      try {
+        return dateObj.toLocaleString("en-SG", {
+          timeZone: "Asia/Singapore",
+          year: "numeric",
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
+      } catch (_) {
+        return dateObj.toISOString().slice(0, 16).replace("T", " ");
+      }
     }
 
     function getThemeColors() {
@@ -1827,8 +1849,8 @@
     const state = {
       dxy: [],
       derived: null,
-      cross: {},          // key -> sorted array of { date, ts, value }
-      crossLoaded: {},    // key -> boolean
+      cross: {},
+      crossLoaded: {},
       mainRange: "1Y",
       mainView: "price",
       mainScale: "linear",
@@ -1885,7 +1907,6 @@
       Chart.register(hLinesPlugin);
     }
 
-    // Security & formatting helpers
     function escapeHtml(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
@@ -2141,22 +2162,6 @@
       el.classList.add("visible");
     }
 
-    function getSgtTimestamp() {
-      try {
-        return new Date().toLocaleString("en-SG", {
-          timeZone: "Asia/Singapore",
-          year: "numeric",
-          month: "short",
-          day: "2-digit",
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        }) + " SGT";
-      } catch (_) {
-        return new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
-      }
-    }
-
     function parseGenericSeries(text, dateCandidates, valCandidates, { allowNegative = false } = {}) {
       const { headers, rows } = parseCSVTable(text);
       const dIdx = findColIdx(headers, dateCandidates);
@@ -2369,7 +2374,7 @@
       if (btnNone) btnNone.disabled = !isPriceView || allOff;
     }
 
-    // Section 1: Summary Cards
+    // Section 1: Summary Cards & Data Freshness Status
     function renderSummary() {
       const rows = state.dxy;
       const d = state.derived;
@@ -2388,13 +2393,18 @@
         lagEl.classList.remove("visible");
       }
 
-      const renderedSgt = getSgtTimestamp();
-      document.getElementById("metaInfo").innerHTML =
-        `Rendered: ${escapeHtml(renderedSgt)}<br />Latest H.10 Obs: <strong>${escapeHtml(latest.date)}</strong> · ${n.toLocaleString("en-US")} days (${escapeHtml(rows[0].date)} to ${escapeHtml(latest.date)})`;
-      const footerRenderedEl = document.getElementById("footerRendered");
-      if (footerRenderedEl) {
-        footerRenderedEl.textContent = `Date Rendered: ${renderedSgt}`;
-      }
+      // Compute next Monday expected release date in SGT
+      const latestDateObj = new Date(parseUtcMs(latest.date));
+      const dayOfWeek = latestDateObj.getUTCDay();
+      const daysToNextMon = ((8 - dayOfWeek) % 7) || 7;
+      const nextMonObj = new Date(latestDateObj.getTime() + daysToNextMon * 86400000);
+      const nextMonIso = msToIso(nextMonObj.getTime());
+
+      window.setDataUpdateStatus({
+        updated: `${latest.date} (H.10 Obs · ${n.toLocaleString("en-US")} days)`,
+        nextUpdate: `${nextMonIso} (Weekly Mon release)`,
+        lastFailed: "",
+      });
 
       document.getElementById("card1-val").textContent = fmt(latest.value, 3);
       const d1El = document.getElementById("card1-delta");
@@ -3923,7 +3933,11 @@
         primaryText = await fetchTextSafe(DATA_URLS.dxy);
       } catch (err) {
         showError("Unable to load the US Dollar Index historical dataset at this time.");
-        document.getElementById("metaInfo").textContent = "Data unavailable";
+        window.setDataUpdateStatus({
+          updated: "Unavailable",
+          nextUpdate: "--",
+          lastFailed: formatSgtDateTime(new Date()) + " SGT",
+        });
         return;
       }
 
