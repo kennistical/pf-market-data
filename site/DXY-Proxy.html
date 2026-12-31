@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>US Dollar Index (DXY Proxy) · Personal Finance Dashboards</title>
-  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-q1.jpeg" />
+  <link id="favicon" rel="icon" type="image/jpeg" href="./Browser%20Icon.jpeg" />
   <script>
     (function () {
       const THEME_KEY = "pf_theme_v1";
@@ -19,31 +19,6 @@
         }
       } catch (_) {}
       document.documentElement.setAttribute("data-theme", saved);
-
-      function getQuarterIcon(theme) {
-        const m = new Date().getMonth();
-        const isSpring = theme === "spring";
-        if (m < 3) return isSpring ? "./pix/icon-pastel-q1.jpeg" : "./pix/icon-q1.jpeg";
-        if (m < 6) return isSpring ? "./pix/icon-pastel-q2.jpeg" : "./pix/icon-q2.jpeg";
-        if (m < 9) return isSpring ? "./pix/icon-pastel-q3.jpeg" : "./pix/icon-q3.jpeg";
-        return isSpring ? "./pix/icon-pastel-q4.jpeg" : "./pix/icon-q4.jpeg";
-      }
-
-      function syncFavicon() {
-        const link = document.getElementById("favicon");
-        if (!link) return;
-        const theme = document.documentElement.getAttribute("data-theme") || "night-emerald";
-        const href = getQuarterIcon(theme);
-        if (link.getAttribute("href") !== href) {
-          link.setAttribute("href", href);
-        }
-      }
-
-      syncFavicon();
-      new MutationObserver(syncFavicon).observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["data-theme"],
-      });
     })();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
