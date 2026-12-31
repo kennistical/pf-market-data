@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SGD Foreign Exchange Monitor — USD/SGD, MYR/SGD &amp; Regional Currencies</title>
+  <title>SGD Foreign Exchange Monitor — 13 SGD Pairs (USD, MYR, Majors &amp; Regional)</title>
   <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
   <script>
     (function () {
@@ -21,7 +21,13 @@
       };
       let theme = "night-emerald";
       try {
-        theme = normalize(localStorage.getItem(THEME_KEY));
+        const raw = localStorage.getItem(THEME_KEY);
+        if (raw === "dark-emerald") {
+          localStorage.setItem(THEME_KEY, "night-emerald");
+          theme = "night-emerald";
+        } else {
+          theme = normalize(raw);
+        }
       } catch (_) {}
       document.documentElement.setAttribute("data-theme", theme);
       sync();
@@ -34,6 +40,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root,
+    html[data-theme="night-emerald"],
     [data-theme="night-emerald"] {
       --bg: #0b111e;
       --surface: #131c2e;
@@ -62,6 +69,7 @@
       --bar-track: rgba(148, 163, 184, 0.2);
     }
 
+    html[data-theme="spring"],
     [data-theme="spring"] {
       --bg: #f4f9f6;
       --surface: #ffffff;
@@ -113,21 +121,33 @@
       margin: 0 auto;
     }
 
-    /* Top bar & navigation */
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 12px;
+    /* Two-row header grid & navigation */
+    .page-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "title toggle"
+        "subtitle status";
+      align-items: start;
+      column-gap: 16px;
+      row-gap: 6px;
+      margin-bottom: 14px;
     }
 
-    .title-group {
+    .header-title-wrap {
+      grid-area: title;
       display: flex;
       align-items: center;
       gap: 12px;
       min-width: 0;
+    }
+
+    .header-toggle-wrap {
+      grid-area: toggle;
+      justify-self: end;
+      align-self: center;
+      display: flex;
+      align-items: center;
     }
 
     .home-link {
@@ -168,18 +188,13 @@
       line-height: 1.18;
     }
 
-    .page-subtitle {
-      margin: 4px 0 0;
+    .subtitle {
+      grid-area: subtitle;
+      margin: 0;
+      padding-left: 52px;
       font-size: 0.84rem;
       color: var(--muted);
       line-height: 1.4;
-    }
-
-    .top-actions {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 6px;
     }
 
     .theme-toggle {
@@ -205,11 +220,33 @@
       outline: none;
     }
 
-    .meta-info {
-      font-size: 0.78rem;
-      color: var(--muted);
+    .update-status {
+      grid-area: status;
+      justify-self: end;
       text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.35;
       font-variant-numeric: tabular-nums;
+    }
+
+    .update-status-line {
+      white-space: nowrap;
+    }
+
+    .update-status-line strong {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .update-status-failed,
+    .update-status-failed strong {
+      color: var(--neg);
+      font-weight: 600;
     }
 
     .jump-nav {
@@ -267,36 +304,47 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Dividers */
-    .theme-divider {
+    /* Sole Canonical Section Divider (.seg-divider) */
+    .seg-divider {
       display: flex;
-      justify-content: center;
       align-items: center;
-      margin: 26px auto 22px;
+      width: 100%;
+      margin: 28px 0 24px;
       user-select: none;
     }
 
-    .theme-divider img {
-      width: min(100%, clamp(200px, 33.333%, 400px));
-      aspect-ratio: 4 / 1;
-      object-fit: contain;
-      display: none;
-      border: 0;
-    }
-
-    [data-theme="night-emerald"] .theme-divider img.div-night,
-    :root:not([data-theme="spring"]) .theme-divider img.div-night {
-      display: block;
-    }
-
-    [data-theme="spring"] .theme-divider img.div-spring {
-      display: block;
-    }
-
-    .theme-divider.fallback-line {
+    .seg-divider-line {
+      flex: 1 1 auto;
       height: 1px;
-      width: 100%;
-      background: linear-gradient(90deg, transparent 0%, var(--divider-line) 50%, transparent 100%);
+      opacity: 0.9;
+    }
+
+    .seg-divider-line.left {
+      background: linear-gradient(90deg, transparent 0%, var(--divider-line, #2b4a6f) 100%);
+    }
+
+    .seg-divider-line.right {
+      background: linear-gradient(90deg, var(--divider-line, #2b4a6f) 0%, transparent 100%);
+    }
+
+    .seg-divider-diamond {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
+      margin: 0 2px;
+      border: 1px solid var(--divider-line, #2b4a6f);
+      background: var(--bg, #0b111e);
+      transform: rotate(45deg);
+      flex: 0 0 12px;
+    }
+
+    .seg-divider-core {
+      width: 6px;
+      height: 6px;
+      background: var(--accent, #38bdf8);
     }
 
     /* Section headings & Back to Top */
@@ -330,19 +378,19 @@
       color: var(--accent);
     }
 
-    .back-top-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 4px;
+    .section-desc {
+      display: block;
+      margin: 4px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
     }
 
-    .back-top-link {
+    .back-top {
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      margin-top: 6px;
       font-size: 0.76rem;
       font-weight: 600;
       color: var(--muted);
@@ -350,13 +398,13 @@
       transition: color 0.14s ease;
     }
 
-    .back-top-link:hover,
-    .back-top-link:focus-visible {
+    .back-top:hover,
+    .back-top:focus-visible {
       color: var(--accent);
       outline: none;
     }
 
-    .back-top-link svg {
+    .back-top svg {
       width: 13px;
       height: 13px;
       stroke: currentColor;
@@ -364,11 +412,6 @@
       stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
-    }
-
-    .section-desc {
-      font-size: 0.8rem;
-      color: var(--muted);
     }
 
     /* Error / advisory banners */
@@ -447,7 +490,7 @@
 
     .cards-grid-row2 {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 12px;
     }
 
@@ -775,7 +818,7 @@
     }
 
     .matrix-groups.all-chart-groups {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.9fr);
     }
 
     .axis-group-box {
@@ -806,6 +849,14 @@
 
     .pair-chip-grid.primary-pair-grid {
       grid-template-columns: 1fr;
+    }
+
+    .pair-chip-grid.all-left-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pair-chip-grid.all-right-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .pair-ctrl-row {
@@ -1272,17 +1323,24 @@
       text-align: right;
     }
 
-    @media (max-width: 1040px) {
+    @media (max-width: 1120px) {
       .cards-grid-row2 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
+    }
+
+    @media (max-width: 1040px) {
       .matrix-groups,
       .matrix-groups.all-chart-groups {
         grid-template-columns: 1fr;
       }
+      .pair-chip-grid.all-right-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
 
     @media (max-width: 860px) {
+      .cards-grid-row2,
       .cards-grid-row3 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -1291,19 +1349,48 @@
       }
     }
 
+    @media (max-width: 720px) {
+      .page-header {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "title toggle"
+          "subtitle subtitle"
+          "status status";
+        row-gap: 8px;
+      }
+      .subtitle {
+        padding-left: 0;
+      }
+      .update-status {
+        justify-self: start;
+        text-align: left;
+        align-items: flex-start;
+      }
+      .update-status-line {
+        white-space: normal;
+      }
+    }
+
     @media (max-width: 640px) {
       body {
         padding: 14px 12px 36px;
       }
-      .top-actions {
-        align-items: flex-start;
+      .home-link {
+        width: 36px;
+        height: 36px;
       }
-      .meta-info {
-        text-align: left;
+      h1 {
+        font-size: 1.18rem;
+      }
+      .theme-toggle {
+        padding: 6px 10px;
+        font-size: 0.76rem;
       }
       .cards-grid-primary,
       .cards-grid-row2,
-      .cards-grid-row3 {
+      .cards-grid-row3,
+      .pair-chip-grid.all-left-grid,
+      .pair-chip-grid.all-right-grid {
         grid-template-columns: 1fr;
       }
       .chart-wrap,
@@ -1317,28 +1404,36 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
+
+    @media (max-width: 600px) {
+      .seg-divider {
+        margin: 22px 0 18px;
+      }
+    }
   </style>
 </head>
 <body>
   <main class="container" id="top">
-    <header class="top-bar">
-      <div class="title-group">
+    <header class="page-header">
+      <div class="header-title-wrap">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
           </svg>
         </a>
-        <div>
-          <h1>SGD Foreign Exchange Monitor</h1>
-          <p class="page-subtitle">USD/SGD &amp; MYR/SGD primary focus with EUR, CNH (CNY proxy), JPY, AUD, TWD, THB &amp; IDR &middot; Short, medium &amp; long-term horizons</p>
-        </div>
+        <h1>SGD Foreign Exchange Monitor</h1>
       </div>
-      <div class="top-actions">
-        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch color theme" aria-pressed="false">
-          <span id="themeIcon" aria-hidden="true">&#9728;&#65039;</span>
-          <span id="themeLabel">Spring Pastel</span>
+      <div class="header-toggle-wrap">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to Spring Pastel theme" aria-pressed="false" title="Switch to Spring Pastel theme">
+          <span id="themeIcon" aria-hidden="true">&#127769;</span>
+          <span id="themeLabel">Night Emerald</span>
         </button>
-        <div class="meta-info" id="metaInfo">Loading exchange-rate history...</div>
+      </div>
+      <p class="subtitle">USD/SGD &amp; MYR/SGD primary focus with EUR, GBP, CNH (CNY proxy), JPY, AUD, HKD, TWD, THB, KRW, IDR &amp; VND &middot; Short, medium &amp; long-term horizons</p>
+      <div class="update-status" aria-live="polite">
+        <div class="update-status-line">Updated (SGT): <strong id="statusUpdated">Loading...</strong></div>
+        <div class="update-status-line">Next Update (SGT): <strong id="statusNext">--</strong></div>
+        <div class="update-status-line update-status-failed" id="statusFailedRow" hidden>Last Failed (SGT): <strong id="statusFailed"></strong></div>
       </div>
     </header>
 
@@ -1357,50 +1452,49 @@
     <!-- SECTION 1: KPI Cards -->
     <section class="section-block" id="sec-cards" aria-label="Latest FX Exchange Rates">
       <div class="section-header">
-        <h2>Exchange-Rate Snapshot <span class="section-tag">9 Pairs &middot; D-o-D</span></h2>
-        <div class="back-top-row">
-          <span class="section-desc">Latest end-of-day MAS rates with day-on-day change, 1M / 1Y context, and MA21/50/200 trend regime.</span>
-          <a class="back-top-link" href="#top" aria-label="Back to top">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
-            Back to Top
-          </a>
-        </div>
+        <h2 class="section-heading">Exchange-Rate Snapshot <span class="section-tag">13 Pairs &middot; D-o-D</span></h2>
+        <p class="section-desc">Latest end-of-day MAS rates with day-on-day change, 1M / 1Y context, and MA21/50/200 trend regime.</p>
+        <a class="back-top" href="#top" aria-label="Back to top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="tier-label">Primary Interest Pairs</div>
       <div class="cards-grid-primary" id="cardsRowPrimary"></div>
 
-      <div class="tier-label">Major &amp; Tier-2 Currencies (EUR &middot; CNH &middot; JPY / YEN &middot; AUD)</div>
+      <div class="tier-label">Major &amp; Tier-2 Currencies (EUR &middot; GBP &middot; CNH &middot; JPY / YEN &middot; AUD)</div>
       <div class="cards-grid-row2" id="cardsRow2"></div>
 
-      <div class="tier-label">Regional Asian Currencies (TWD &middot; THB &middot; IDR)</div>
+      <div class="tier-label">Minor &amp; Regional Asian Currencies (HKD &middot; TWD &middot; THB &middot; KRW &middot; IDR &middot; VND)</div>
       <div class="cards-grid-row3" id="cardsRow3"></div>
 
       <p class="cards-footnote">
         <strong>Quote convention &amp; proxy notes:</strong>
-        <strong>USD/SGD</strong> and <strong>EUR/SGD</strong> are quoted as <em>SGD per 1 foreign unit</em> (rising = foreign currency stronger, SGD weaker).
-        <strong>MYR, CNH, JPY, AUD, TWD, THB &amp; IDR</strong> are quoted as <em>foreign units per 1 SGD</em> (rising = SGD stronger, cheaper to convert SGD outward).
-        MYR per 1 SGD is inverted from the MAS per-100-MYR quotation.
+        <strong>USD/SGD</strong>, <strong>EUR/SGD</strong>, and <strong>GBP/SGD</strong> are quoted as <em>SGD per 1 foreign unit</em> (rising = foreign currency stronger, SGD weaker).
+        <strong>MYR, CNH, JPY, AUD, HKD, TWD, THB, KRW, IDR &amp; VND</strong> are quoted as <em>foreign units per 1 SGD</em> (rising = SGD stronger, cheaper to convert SGD outward).
+        All per-100-unit MAS quotations (MYR, CNH/CNY, JPY, HKD, TWD, THB, KRW, IDR, VND) and AUD are normalized to 1 SGD.
         <strong>CNH/SGD</strong> uses the MAS onshore <strong>CNY</strong> exchange rate as a proxy for offshore CNH.
       </p>
     </section>
 
-    <div class="theme-divider" role="separator" aria-hidden="true">
-      <img class="div-night" src="./pix/Divider_Night.png" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-line');" />
-      <img class="div-spring" src="./pix/Divider_Spring.png" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-line');" />
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
     </div>
 
     <!-- SECTION 2: Primary Pairs Dual-Axis Chart -->
     <section class="section-block" id="sec-primary-chart" aria-label="USD/SGD and MYR/SGD primary chart">
       <div class="section-header">
-        <h2>Primary Pairs: USD/SGD &amp; MYR/SGD <span class="section-tag">Dual-Axis &middot; MAs On</span></h2>
-        <div class="back-top-row">
-          <span class="section-desc">Left axis: MYR per 1 SGD &middot; Right axis: SGD per 1 USD &middot; Timeframe is synchronized with the All-Currency Explorer below.</span>
-          <a class="back-top-link" href="#top" aria-label="Back to top">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
-            Back to Top
-          </a>
-        </div>
+        <h2 class="section-heading">Primary Pairs: USD/SGD &amp; MYR/SGD <span class="section-tag">Dual-Axis &middot; MAs Off</span></h2>
+        <p class="section-desc">Left axis: MYR per 1 SGD &middot; Right axis: SGD per 1 USD &middot; Both spot curves ON and moving averages OFF by default &middot; Timeframe is synchronized with the All-Currency Explorer below.</p>
+        <a class="back-top" href="#top" aria-label="Back to top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="controls-row">
@@ -1464,22 +1558,23 @@
       </div>
     </section>
 
-    <div class="theme-divider" role="separator" aria-hidden="true">
-      <img class="div-night" src="./pix/Divider_Night.png" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-line');" />
-      <img class="div-spring" src="./pix/Divider_Spring.png" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-line');" />
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
     </div>
 
     <!-- SECTION 3: All-Currency Explorer Chart -->
     <section class="section-block" id="sec-all-chart" aria-label="All currencies historical explorer chart">
       <div class="section-header">
-        <h2>All-Currency Explorer <span class="section-tag">Dynamic Dual-Axis</span></h2>
-        <div class="back-top-row">
-          <span class="section-desc">Starts with USD/SGD spot only &middot; Manually toggle any of the 9 pairs and their MA21 / MA50 / MA200 curves.</span>
-          <a class="back-top-link" href="#top" aria-label="Back to top">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
-            Back to Top
-          </a>
-        </div>
+        <h2 class="section-heading">All-Currency Explorer <span class="section-tag">Dynamic Dual-Axis</span></h2>
+        <p class="section-desc">Starts with USD/SGD spot only &middot; Manually toggle any of the 13 pairs and their MA21 / MA50 / MA200 curves.</p>
+        <a class="back-top" href="#top" aria-label="Back to top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="controls-row">
@@ -1500,9 +1595,9 @@
         </div>
 
         <div class="mode-group" role="group" aria-label="Y-axis scaling mode">
-          <button type="button" class="mode-btn active" data-scale-mode="dual-raw" title="Left linear axis: USD/EUR/AUD. Right linear axis: MYR/CNH/JPY/TWD/THB/IDR.">Dual-Axis (Raw)</button>
+          <button type="button" class="mode-btn active" data-scale-mode="dual-raw" title="Left linear axis: USD/EUR/GBP/AUD. Right linear axis: MYR/CNH/JPY/HKD/TWD/THB/KRW/IDR/VND.">Dual-Axis (Raw)</button>
           <button type="button" class="mode-btn" data-scale-mode="indexed" title="Normalize every selected pair to 100 at its first valid date in this window for fair % comparison.">Indexed (Start = 100)</button>
-          <button type="button" class="mode-btn" data-scale-mode="dual-log" title="Left linear axis: USD/EUR/AUD. Right logarithmic axis: MYR through IDR.">Dual-Axis (Log Right)</button>
+          <button type="button" class="mode-btn" data-scale-mode="dual-log" title="Left linear axis: USD/EUR/GBP/AUD. Right logarithmic axis: MYR through VND.">Dual-Axis (Log Right)</button>
         </div>
       </div>
 
@@ -1520,7 +1615,7 @@
         <div class="series-toolbar">
           <div class="toolbar-top">
             <div class="line-key">
-              <span id="allActiveCount" style="font-weight: 700; color: var(--text);">1 / 36 series active</span>
+              <span id="allActiveCount" style="font-weight: 700; color: var(--text);">1 / 52 series active</span>
               <span class="key-item"><span class="key-line"></span>Spot</span>
               <span class="key-item"><span class="key-line ma21"></span>MA21</span>
               <span class="key-item"><span class="key-line ma50"></span>MA50</span>
@@ -1530,7 +1625,7 @@
               <button type="button" class="mini-btn" id="aBtnReset">Reset (USD Only)</button>
               <button type="button" class="mini-btn" id="aBtnMajors">Majors (L)</button>
               <button type="button" class="mini-btn" id="aBtnRight">Rest (R)</button>
-              <button type="button" class="mini-btn" id="aBtnAllPairs">All 9 Rates</button>
+              <button type="button" class="mini-btn" id="aBtnAllPairs">All 13 Rates</button>
               <button type="button" class="mini-btn" id="aBtnAddMAs">MAs for Visible</button>
               <button type="button" class="mini-btn" id="aBtnClearMAs">Clear MAs</button>
               <label class="gap-toggle" title="Connect across any missing interior observation dates">
@@ -1559,32 +1654,33 @@
         <div class="cta-box">
           <div class="cta-heading">Call-to-Action Takeaways</div>
           <ul class="cta-list" id="allCtaList"></ul>
-          <div class="cta-disclaimer">Cross-currency rankings normalize USD/SGD and EUR/SGD quotes to an apples-to-apples SGD strength basis. Analytical context only — not financial advice.</div>
+          <div class="cta-disclaimer">Cross-currency rankings normalize USD/SGD, EUR/SGD, and GBP/SGD quotes to an apples-to-apples SGD strength basis. Analytical context only — not financial advice.</div>
         </div>
       </div>
     </section>
 
-    <div class="theme-divider" role="separator" aria-hidden="true">
-      <img class="div-night" src="./pix/Divider_Night.png" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-line');" />
-      <img class="div-spring" src="./pix/Divider_Spring.png" alt="" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-line');" />
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
     </div>
 
     <!-- SECTION 4: Multi-Horizon Performance Matrix -->
     <section class="section-block" id="sec-horizons" aria-label="Multi-horizon FX performance matrix">
       <div class="section-header">
-        <h2>Multi-Horizon Performance &amp; Trend Matrix <span class="section-tag">Short / Medium / Long</span></h2>
-        <div class="back-top-row">
-          <span class="section-desc">Compare 1D through 10Y moves, 52-week range position, and MA trend regime across all 9 pairs. Click any pair to inspect it above.</span>
-          <a class="back-top-link" href="#top" aria-label="Back to top">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
-            Back to Top
-          </a>
-        </div>
+        <h2 class="section-heading">Multi-Horizon Performance &amp; Trend Matrix <span class="section-tag">Short / Medium / Long</span></h2>
+        <p class="section-desc">Compare 1D through 10Y moves, 52-week range position, and MA trend regime across all 13 pairs. Click any pair to inspect it above.</p>
+        <a class="back-top" href="#top" aria-label="Back to top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="table-panel">
         <div class="table-toolbar">
-          <div class="section-desc" id="matrixModeNote">Showing raw quote % change (USD/SGD &amp; EUR/SGD: + means foreign currency stronger; all others: + means SGD stronger).</div>
+          <div class="section-desc" id="matrixModeNote">Showing raw quote % change (USD/SGD, EUR/SGD &amp; GBP/SGD: + means foreign currency stronger; all others: + means SGD stronger).</div>
           <div class="mode-group" role="group" aria-label="Matrix return convention">
             <button type="button" class="mode-btn active" data-matrix-mode="quote">Quote % Change</button>
             <button type="button" class="mode-btn" data-matrix-mode="sgd">SGD Strength %</button>
@@ -1626,9 +1722,9 @@
     </section>
 
     <footer>
-      <div id="footerRendered">Date Rendered: --</div>
+      <div id="footerCoverage">Exchange-rate history: Loading...</div>
       <div class="footer-right">
-        Source: Monetary Authority of Singapore end-of-day FX series (weekday updates, ~19:23 SGT).<br />
+        Source: Monetary Authority of Singapore end-of-day FX series (weekday sync ~19:23 SGT; MAS publishes ~15:00 SGT).<br />
         CNH/SGD uses MAS onshore CNY as a proxy. Analytical context only, not financial advice.
       </div>
     </footer>
@@ -1686,7 +1782,7 @@
         transform: (v) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? 100 / v : null),
         isProxy: false,
       },
-      // Row 2: EUR, CNH, YEN (JPY), AUD
+      // Row 2: EUR, GBP, CNH, YEN (JPY), AUD
       {
         key: "eur",
         label: "EUR/SGD",
@@ -1702,6 +1798,24 @@
         invertForSgd: true,
         colors: { dark: "#a78bfa", light: "#6d28d9" },
         headerCandidates: ["eursgd", "eur"],
+        transform: (v) => v,
+        isProxy: false,
+      },
+      {
+        key: "gbp",
+        label: "GBP/SGD",
+        short: "GBP",
+        fullName: "Pound Sterling",
+        quoteDesc: "SGD per 1 GBP",
+        unit: "SGD",
+        decimals: 4,
+        tooltipDecimals: 4,
+        axisDecimals: 3,
+        group: "row2",
+        axis: "left",
+        invertForSgd: true, // rising quote => GBP stronger, SGD weaker
+        colors: { dark: "#e879f9", light: "#a21caf" },
+        headerCandidates: ["gbpsgd", "gbp"],
         transform: (v) => v,
         isProxy: false,
       },
@@ -1759,7 +1873,25 @@
         transform: (v) => v,
         isProxy: false,
       },
-      // Row 3: TWD, THB, IDR
+      // Row 3: HKD, TWD, THB, KRW, IDR, VND
+      {
+        key: "hkd",
+        label: "HKD/SGD",
+        short: "HKD",
+        fullName: "Hong Kong Dollar",
+        quoteDesc: "HKD per 1 SGD",
+        unit: "HKD",
+        decimals: 4,
+        tooltipDecimals: 4,
+        axisDecimals: 2,
+        group: "row3",
+        axis: "right",
+        invertForSgd: false,
+        colors: { dark: "#60a5fa", light: "#1d4ed8" },
+        headerCandidates: ["hkdpersgd", "hkd"],
+        transform: (v) => v,
+        isProxy: false,
+      },
       {
         key: "twd",
         label: "TWD/SGD",
@@ -1797,6 +1929,24 @@
         isProxy: false,
       },
       {
+        key: "krw",
+        label: "KRW/SGD",
+        short: "KRW",
+        fullName: "South Korean Won",
+        quoteDesc: "KRW per 1 SGD",
+        unit: "KRW",
+        decimals: 2,
+        tooltipDecimals: 4,
+        axisDecimals: 0,
+        group: "row3",
+        axis: "right",
+        invertForSgd: false,
+        colors: { dark: "#818cf8", light: "#4338ca" },
+        headerCandidates: ["krwpersgd", "krw"],
+        transform: (v) => v,
+        isProxy: false,
+      },
+      {
         key: "idr",
         label: "IDR/SGD",
         short: "IDR",
@@ -1814,12 +1964,30 @@
         transform: (v) => v,
         isProxy: false,
       },
+      {
+        key: "vnd",
+        label: "VND/SGD",
+        short: "VND",
+        fullName: "Vietnamese Dong",
+        quoteDesc: "VND per 1 SGD",
+        unit: "VND",
+        decimals: 0,
+        tooltipDecimals: 2,
+        axisDecimals: 0,
+        group: "row3",
+        axis: "right",
+        invertForSgd: false,
+        colors: { dark: "#cbd5e1", light: "#475569" },
+        headerCandidates: ["vndpersgd", "vnd"],
+        transform: (v) => v,
+        isProxy: false,
+      },
     ];
 
     const PAIR_MAP = Object.fromEntries(PAIRS.map((p) => [p.key, p]));
     const PRIMARY_KEYS = ["usd", "myr"];
-    const LEFT_KEYS = ["usd", "eur", "aud"];
-    const RIGHT_KEYS = ["myr", "cnh", "jpy", "twd", "thb", "idr"];
+    const LEFT_KEYS = ["usd", "eur", "gbp", "aud"];
+    const RIGHT_KEYS = ["myr", "cnh", "jpy", "hkd", "twd", "thb", "krw", "idr", "vnd"];
 
     // State
     let allRows = [];
@@ -1834,10 +2002,10 @@
     let allChart = null;
     let allChartCurrentMode = null;
 
-    // Graph 1 default: BOTH pairs + ALL MAs (MA21, MA50, MA200) ON
+    // Graph 1 default: BOTH pairs spot ON; MA21, MA50, MA200 OFF
     const primaryVis = {
-      usd: { spot: true, 21: true, 50: true, 200: true },
-      myr: { spot: true, 21: true, 50: true, 200: true },
+      usd: { spot: true, 21: false, 50: false, 200: false },
+      myr: { spot: true, 21: false, 50: false, 200: false },
     };
 
     // Graph 2 default: ONLY USD/SGD spot ON; all other pairs & all MAs OFF
@@ -1886,16 +2054,28 @@
       };
     }
 
+    function normalizeStoredTheme(raw) {
+      if (raw === "dark-emerald") {
+        try {
+          localStorage.setItem(THEME_KEY, "night-emerald");
+        } catch (_) {}
+        return "night-emerald";
+      }
+      return raw === "spring" ? "spring" : "night-emerald";
+    }
+
     function updateThemeToggleUI() {
       const btn = document.getElementById("themeToggle");
       const icon = document.getElementById("themeIcon");
       const label = document.getElementById("themeLabel");
       const light = isLight();
-      // Shows target theme toggle cleanly using emoji only (no SVG)
-      icon.textContent = light ? "🌙" : "☀️";
-      label.textContent = light ? "Night Emerald" : "Spring Pastel";
+      // Canonical 2026-12-29 standard: displays active theme with emoji control only (no SVG)
+      icon.textContent = light ? "☀️" : "🌙";
+      label.textContent = light ? "Spring Pastel" : "Night Emerald";
       btn.setAttribute("aria-pressed", String(light));
-      btn.setAttribute("title", light ? "Switch to Night Emerald theme" : "Switch to Spring Pastel theme");
+      const nextLabel = light ? "Switch to Night Emerald theme" : "Switch to Spring Pastel theme";
+      btn.setAttribute("aria-label", nextLabel);
+      btn.setAttribute("title", nextLabel);
     }
 
     function setTheme(nextTheme, persist = true) {
@@ -1924,26 +2104,70 @@
 
     window.addEventListener("storage", (e) => {
       if (e.key === THEME_KEY) {
-        setTheme(e.newValue === "spring" ? "spring" : "night-emerald", false);
+        setTheme(normalizeStoredTheme(e.newValue), false);
       }
     });
 
     updateThemeToggleUI();
 
-    // Formatting utilities
-    function formatRenderedStamp() {
-      const now = new Date();
-      return now.toLocaleString("en-SG", {
+    // SGT formatting & Data Freshness Status helpers (replaces retired Date Rendered)
+    function formatSgtDateTime(dateInput) {
+      const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+      if (Number.isNaN(d.getTime())) return "--";
+      const parts = new Intl.DateTimeFormat("en-GB", {
         timeZone: "Asia/Singapore",
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
-        second: "2-digit",
         hour12: false,
-      }) + " SGT";
+      }).formatToParts(d);
+      const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      const hh = map.hour === "24" ? "00" : map.hour;
+      return `${map.year}-${map.month}-${map.day} ${hh}:${map.minute}`;
     }
+
+    function computeNextUpdateSgt(now = new Date()) {
+      // Scheduled sync runs Mon-Fri 11:23 UTC (19:23 SGT, UTC+8, no DST)
+      const SGT_OFFSET_MS = 8 * 60 * 60 * 1000;
+      const nowSgt = new Date(now.getTime() + SGT_OFFSET_MS);
+      const y = nowSgt.getUTCFullYear();
+      const m = nowSgt.getUTCMonth();
+      const day = nowSgt.getUTCDate();
+      for (let offset = 0; offset <= 7; offset++) {
+        const candSgt = new Date(Date.UTC(y, m, day + offset, 19, 23, 0));
+        const dow = candSgt.getUTCDay(); // 0=Sun, 6=Sat
+        if (dow === 0 || dow === 6) continue;
+        const candUtc = new Date(candSgt.getTime() - SGT_OFFSET_MS);
+        if (candUtc.getTime() > now.getTime()) {
+          return formatSgtDateTime(candUtc);
+        }
+      }
+      return "--";
+    }
+
+    window.setDataUpdateStatus = function ({ updated, nextUpdate, lastFailed } = {}) {
+      const updEl = document.getElementById("statusUpdated");
+      const nextEl = document.getElementById("statusNext");
+      const failRow = document.getElementById("statusFailedRow");
+      const failEl = document.getElementById("statusFailed");
+      if (updEl && updated !== undefined) {
+        updEl.textContent = updated && String(updated).trim() ? String(updated).trim() : "--";
+      }
+      if (nextEl && nextUpdate !== undefined) {
+        nextEl.textContent = nextUpdate && String(nextUpdate).trim() ? String(nextUpdate).trim() : "--";
+      }
+      if (failRow && failEl && lastFailed !== undefined) {
+        const val = lastFailed ? String(lastFailed).trim() : "";
+        failEl.textContent = val;
+        if (val) {
+          failRow.removeAttribute("hidden");
+        } else {
+          failRow.setAttribute("hidden", "");
+        }
+      }
+    };
 
     function fmtNum(val, decimals) {
       if (val === null || val === undefined || !Number.isFinite(val)) return "--";
@@ -2398,17 +2622,17 @@
         </div>
       `;
 
-      // Graph 2 matrix (Left: USD, EUR, AUD | Right: MYR, CNH, JPY, TWD, THB, IDR)
+      // Graph 2 matrix (Left: USD, EUR, GBP, AUD | Right: MYR, CNH, JPY, HKD, TWD, THB, KRW, IDR, VND)
       document.getElementById("allMatrix").innerHTML = `
         <div class="axis-group-box">
-          <div class="axis-group-title"><span>Left Axis &middot; Major Currencies</span><span>USD &middot; EUR &middot; AUD</span></div>
-          <div class="pair-chip-grid">
+          <div class="axis-group-title"><span>Left Axis &middot; Major Currencies</span><span>USD &middot; EUR &middot; GBP &middot; AUD</span></div>
+          <div class="pair-chip-grid all-left-grid">
             ${LEFT_KEYS.map((k) => pairCtrlRowHTML(PAIR_MAP[k], allVis, "all")).join("")}
           </div>
         </div>
         <div class="axis-group-box">
-          <div class="axis-group-title"><span>Right Axis &middot; Rest of Currencies</span><span>MYR &middot; CNH* &middot; JPY &middot; TWD &middot; THB &middot; IDR</span></div>
-          <div class="pair-chip-grid">
+          <div class="axis-group-title"><span>Right Axis &middot; Rest / Minor Currencies</span><span>MYR &middot; CNH* &middot; JPY &middot; HKD &middot; TWD &middot; THB &middot; KRW &middot; IDR &middot; VND</span></div>
+          <div class="pair-chip-grid all-right-grid">
             ${RIGHT_KEYS.map((k) => pairCtrlRowHTML(PAIR_MAP[k], allVis, "all")).join("")}
           </div>
         </div>
@@ -2805,7 +3029,7 @@
           grace: "5%",
           title: {
             display: true,
-            text: "Majors (USD / EUR / AUD)",
+            text: "Majors (USD / EUR / GBP / AUD)",
             color: t.text,
             font: { weight: "700", size: 12 },
           },
@@ -2917,7 +3141,7 @@
         : "";
 
       if (p.invertForSgd) {
-        // USD/SGD & EUR/SGD (higher = foreign currency stronger, costlier to buy from SGD)
+        // USD/SGD, EUR/SGD & GBP/SGD (higher = foreign currency stronger, costlier to buy from SGD)
         if (st.posPct >= 75) {
           return `<strong>${p.label} (upper quartile, ${st.posPct.toFixed(0)}% of ${activeRange} range):</strong> Foreign currency is priced relatively rich vs SGD over this window. Avoid chasing lump-sum SGD→${p.short} conversions; consider staggering purchases or trimming/rebalancing unhedged ${p.short} gains if overweight.${crossNote}`;
         }
@@ -2927,7 +3151,7 @@
         return `<strong>${p.label} (mid-range, ${st.posPct.toFixed(0)}% of ${activeRange} range):</strong> Rate sits near the middle of its period band with ${reg.label.toLowerCase()} moving-average alignment. Maintain scheduled DCA conversions and watch for breaks toward ${fmtNum(st.lowVal, p.decimals)} (support) or ${fmtNum(st.highVal, p.decimals)} (resistance).${crossNote}`;
       }
 
-      // MYR, CNH, JPY, AUD, TWD, THB, IDR (higher = SGD stronger, more foreign units per S$1)
+      // MYR, CNH, JPY, AUD, HKD, TWD, THB, KRW, IDR, VND (higher = SGD stronger, more foreign units per S$1)
       if (st.posPct >= 75) {
         return `<strong>${p.label} (upper quartile, ${st.posPct.toFixed(0)}% of ${activeRange} range):</strong> Strong SGD purchasing power — favorable window to lock in tranches of ${p.short} for upcoming travel, spending buffers, or ${p.short}-denominated outlays, while noting that existing ${p.short} holdings translate lower in SGD.${crossNote}`;
       }
@@ -3075,7 +3299,7 @@
       }
 
       if (allScaleMode === "dual-raw" && stats.filter((s) => PAIR_MAP[s.pairKey].axis === "right").length >= 2) {
-        ctas.push(`<li><strong>Viewing Tip:</strong> Switch the explorer above to <strong>Indexed (Start = 100)</strong> whenever comparing two or more right-axis currencies of different nominal sizes (e.g., MYR vs JPY/IDR).</li>`);
+        ctas.push(`<li><strong>Viewing Tip:</strong> Switch the explorer above to <strong>Indexed (Start = 100)</strong> whenever comparing two or more right-axis currencies of different nominal sizes (e.g., MYR vs JPY/KRW/IDR/VND).</li>`);
       }
 
       document.getElementById("allCtaList").innerHTML = ctas.join("");
@@ -3087,14 +3311,14 @@
       const horizons = ["1W", "1M", "3M", "6M", "YTD", "1Y", "3Y", "5Y", "10Y"];
       const groups = [
         { key: "primary", label: "Primary Interest Pairs" },
-        { key: "row2", label: "Major & Tier-2 Currencies (EUR · CNH · JPY / YEN · AUD)" },
-        { key: "row3", label: "Regional Asian Currencies (TWD · THB · IDR)" },
+        { key: "row2", label: "Major & Tier-2 Currencies (EUR · GBP · CNH · JPY / YEN · AUD)" },
+        { key: "row3", label: "Minor & Regional Asian Currencies (HKD · TWD · THB · KRW · IDR · VND)" },
       ];
 
       document.getElementById("matrixModeNote").textContent =
         matrixMode === "sgd"
           ? "Showing SGD Strength % (+ means SGD strengthened / buys more of that foreign currency across ALL rows)."
-          : "Showing raw quote % change (USD/SGD & EUR/SGD: + means foreign currency stronger; all others: + means SGD stronger).";
+          : "Showing raw quote % change (USD/SGD, EUR/SGD & GBP/SGD: + means foreign currency stronger; all others: + means SGD stronger).";
 
       const rowsHtml = [];
       for (const grp of groups) {
@@ -3297,15 +3521,18 @@
 
     // Bootstrap
     async function init() {
-      const metaEl = document.getElementById("metaInfo");
-      const footerEl = document.getElementById("footerRendered");
-      const stamp = formatRenderedStamp();
-      footerEl.textContent = `Date Rendered: ${stamp}`;
-      metaEl.textContent = "Loading exchange-rate history...";
+      const footerEl = document.getElementById("footerCoverage");
+      const nextUpdate = computeNextUpdateSgt();
+      window.setDataUpdateStatus({ updated: "Loading...", nextUpdate, lastFailed: "" });
+      footerEl.textContent = "Exchange-rate history: Loading...";
 
       try {
         const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const lastModHeader = res.headers.get("Last-Modified");
+        const lastModDate = lastModHeader ? new Date(lastModHeader) : null;
+        const hasValidLastMod = lastModDate && !Number.isNaN(lastModDate.getTime());
+
         const text = await res.text();
         allRows = parseFXData(text);
         if (!allRows.length) throw new Error("Empty dataset");
@@ -3313,8 +3540,12 @@
         computeAllMAs(allRows);
         const firstDate = allRows[0].date;
         const lastDate = allRows[allRows.length - 1].date;
-        metaEl.textContent = `Latest: ${lastDate} · ${allRows.length.toLocaleString()} observations (${firstDate} to ${lastDate})`;
-        footerEl.textContent = `Date Rendered: ${stamp} · Latest observation: ${lastDate} (${allRows.length.toLocaleString()} rows from ${firstDate})`;
+        const updatedText = hasValidLastMod
+          ? formatSgtDateTime(lastModDate)
+          : `${lastDate} (latest obs)`;
+
+        window.setDataUpdateStatus({ updated: updatedText, nextUpdate, lastFailed: "" });
+        footerEl.textContent = `Latest observation: ${lastDate} · ${allRows.length.toLocaleString()} rows (${firstDate} to ${lastDate})`;
 
         updateCards();
         buildControlMatrices();
@@ -3322,7 +3553,12 @@
         refreshAllTimeframedViews();
       } catch (_) {
         showSafeError("Unable to load FX historical exchange-rate data right now. Please try refreshing the page later.");
-        metaEl.textContent = "Failed to load exchange-rate history";
+        window.setDataUpdateStatus({
+          updated: "Unavailable",
+          nextUpdate,
+          lastFailed: formatSgtDateTime(new Date()),
+        });
+        footerEl.textContent = "Exchange-rate history unavailable";
       }
     }
 
