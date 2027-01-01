@@ -1,0 +1,16 @@
+{
+  "source": "FRED",
+  "workflow": ".github/workflows/fred_group.yml",
+  "cron_utc": "13 22 * * 1-5",
+  "run_time_sgt": "06:13",
+  "status": "no_new_data",
+  "last_run_sgt": "2027-01-01 17:09",
+  "last_updated_sgt": "2027-01-01 17:09",
+  "last_data_change_sgt": "",
+  "ust_data_changed": false,
+  "any_data_changed": true,
+  "ust_latest_date": "2026-12-30",
+  "next_update_sgt": "2027-01-02 06:13",
+  "last_failed_sgt": "",
+  "failed_files": []
+}
