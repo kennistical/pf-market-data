@@ -1733,8 +1733,9 @@
         updEl.textContent = updated || "--";
         if (updated && updatedNote) {
           const noteSpan = document.createElement("span");
-          noteSpan.className = "status-note";
-          noteSpan.textContent = `(${updatedNote})`;
+          noteSpan.className = "badge warn";
+          noteSpan.style.marginLeft = "6px";
+          noteSpan.textContent = updatedNote;
           updEl.appendChild(noteSpan);
         }
       }
@@ -4001,7 +4002,7 @@
       const nextUpd = String(sync.next_update_sgt || "").trim();
 
       if (dxyUpdated) state.feedMeta.updatedSgt = dxyUpdated;
-      state.feedMeta.updatedNote = dxyStatus === "no_new_data" ? "no new data" : "";
+      state.feedMeta.updatedNote = dxyStatus === "no_new_data" ? "Checked · No new data" : "";
       if (nextUpd) state.feedMeta.nextUpdateSgt = nextUpd;
       state.feedMeta.lastFailedSgt =
         dxyStatus === "failed" || dxyFailed
