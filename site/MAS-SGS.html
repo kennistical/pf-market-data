@@ -4190,12 +4190,45 @@
           return;
         }
 
-        const firstDate = DATA.yields[0].date;
+        // Fetch dynamic workflow schedule metadata (no hardcoded cron times in HTML)
+        let syncMeta = null;
+        try {
+          const metaRes = await fetch(`../data/current/mas_sync_status.json?t=${Date.now()}`);
+          if (metaRes.ok) syncMeta = await metaRes.json();
+        } catch (_) {
+          syncMeta = null;
+        }
+
+        const runTimeSgt = syncMeta && typeof syncMeta.run_time_sgt === "string" && syncMeta.run_time_sgt.trim()
+          ? syncMeta.run_time_sgt.trim()
+          : "";
+
+        const addDaysIso = (iso, days) => {
+          if (!iso) return "";
+          return daysToIso(isoToDays(iso) + days);
+        };
+
+        const pricedKeys = new Set(DATA.auctions.map((a) => `${a.date}|${a.code}`));
         const lastDate = DATA.yields[DATA.yields.length - 1].date;
-        const latestCheckSgt = fmtLastCheckedSgt(DATA.upcomingLastChecked);
+        const lastAuctionDate = DATA.auctions.length
+          ? DATA.auctions[DATA.auctions.length - 1].date
+          : lastDate;
+        const latestPricedDate = lastAuctionDate >= lastDate ? lastAuctionDate : lastDate;
+
+        const nextUnpriced = DATA.upcoming.find((u) => !pricedKeys.has(`${u.auctionDate}|${u.issueCode}`));
+        const nextAuctionDate = nextUnpriced ? nextUnpriced.auctionDate : (syncMeta?.next_auction_date || "");
+
+        const updatedLabel = latestPricedDate
+          ? `${addDaysIso(latestPricedDate, 1)}${runTimeSgt ? ` ${runTimeSgt}` : ""}`
+          : (syncMeta?.last_updated_sgt ? syncMeta.last_updated_sgt.replace(" SGT", "") : lastDate);
+
+        const nextLabel = nextAuctionDate
+          ? `${addDaysIso(nextAuctionDate, 1)}${runTimeSgt ? ` ${runTimeSgt}` : ""}`
+          : (syncMeta?.next_update_sgt ? syncMeta.next_update_sgt.replace(" SGT", "") : "Per MAS auction schedule");
+
         window.setDataUpdateStatus({
-          updated: latestCheckSgt ? latestCheckSgt.replace(" SGT", "") : lastDate,
-          next: "Per MAS auction & daily feed schedule",
+          updated: updatedLabel,
+          next: nextLabel,
           failed: ""
         });
 
