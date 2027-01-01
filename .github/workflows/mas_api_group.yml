@@ -3,11 +3,15 @@ name: Fetch MAS API series
 on:
   schedule:
     # Mon-Fri 01:23 UTC = Mon-Fri 09:23 SGT (23 min post-09:00 SGT SORA publication)
-    - cron: "23 1 * * 1-5"
+    - cron: "23 1 * * 1-5"   # @group:sora
     # Mon-Fri 04:19 UTC = Mon-Fri 12:19 SGT (19 min post-12:00 SGT SORA republication cutoff)
-    - cron: "19 4 * * 1-5"
-    # Mon-Fri 11:23 UTC = Mon-Fri 19:23 SGT (same-day MAS FX end-of-period sweep)
-    - cron: "23 11 * * 1-5"
+    - cron: "19 4 * * 1-5"   # @group:sora
+    # Mon-Fri 07:17 UTC = Mon-Fri 15:17 SGT (17 min post-~15:00 SGT FX release)
+    - cron: "17 7 * * 1-5"   # @group:fx
+    # Mon-Fri 09:17 UTC = Mon-Fri 17:17 SGT (FX backup sweep for late publications)
+    - cron: "17 9 * * 1-5"   # @group:fx
+    # Mon-Fri 11:23 UTC = Mon-Fri 19:23 SGT (final evening FX catch-all sweep)
+    - cron: "23 11 * * 1-5"  # @group:fx
   workflow_dispatch:           # enables the manual "Run workflow" button
 
 permissions:
@@ -49,6 +53,8 @@ jobs:
         if: always()
         env:
           FETCH_OUTCOME: ${{ steps.fetch_mas.outcome }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
         run: |
           python - <<'PY'
           import csv
@@ -132,6 +138,13 @@ jobs:
                   return cand
               raise RuntimeError(f"Could not compute next run for cron: {cron_expr}")
 
+          def next_run_info(expr_list, ref_utc):
+              if not expr_list:
+                  return "", ""
+              nxt_utc = min(next_cron_utc(expr, ref_utc) for expr in expr_list)
+              nxt_sgt = nxt_utc.astimezone(SGT)
+              return nxt_sgt.strftime("%Y-%m-%d %H:%M"), nxt_sgt.strftime("%H:%M")
+
           def latest_csv_date(path):
               if not os.path.exists(path):
                   return ""
@@ -142,19 +155,42 @@ jobs:
 
           with open(WORKFLOW_PATH, "r", encoding="utf-8") as fh:
               wf_text = fh.read()
-          cron_exprs = [c.strip() for c in re.findall(r'cron:\s*["\']([^"\']+)["\']', wf_text)]
+
+          cron_entries = []
+          for raw_line in wf_text.splitlines():
+              stripped = raw_line.strip()
+              if not stripped or stripped.startswith("#"):
+                  continue
+              m = re.match(r'^-?\s*cron:\s*["\']([^"\']+)["\'](?:\s*#(.*))?$', stripped)
+              if not m:
+                  continue
+              expr = m.group(1).strip()
+              comment = (m.group(2) or "").strip()
+              gm = re.search(r"@group:\s*([a-zA-Z0-9_-]+)", comment)
+              group = gm.group(1).lower() if gm else "all"
+              cron_entries.append((expr, group))
+
+          cron_exprs = [expr for expr, _ in cron_entries]
+          sora_cron_exprs = [expr for expr, grp in cron_entries if grp in ("sora", "all")]
+          fx_cron_exprs = [expr for expr, grp in cron_entries if grp in ("fx", "all")]
+          cron_group_map = {expr: grp for expr, grp in cron_entries}
+
+          event_name = os.environ.get("EVENT_NAME", "").strip()
+          event_schedule = os.environ.get("EVENT_SCHEDULE", "").strip()
+          if event_name == "schedule" and event_schedule in cron_group_map:
+              trigger_group = cron_group_map[event_schedule]
+          elif event_name == "workflow_dispatch":
+              trigger_group = "manual"
+          else:
+              trigger_group = "all"
 
           now_utc = datetime.now(timezone.utc)
           now_sgt = now_utc.astimezone(SGT)
           now_sgt_str = now_sgt.strftime("%Y-%m-%d %H:%M")
 
-          next_sgt_str = ""
-          run_time_sgt = ""
-          if cron_exprs:
-              next_utc = min(next_cron_utc(expr, now_utc) for expr in cron_exprs)
-              next_sgt = next_utc.astimezone(SGT)
-              next_sgt_str = next_sgt.strftime("%Y-%m-%d %H:%M")
-              run_time_sgt = next_sgt.strftime("%H:%M")
+          next_sgt_str, run_time_sgt = next_run_info(cron_exprs, now_utc)
+          sora_next_sgt_str, sora_run_time_sgt = next_run_info(sora_cron_exprs, now_utc)
+          fx_next_sgt_str, fx_run_time_sgt = next_run_info(fx_cron_exprs, now_utc)
 
           prev = {}
           if os.path.exists(STATUS_PATH):
@@ -167,10 +203,6 @@ jobs:
           def is_dirty(path):
               return bool(subprocess.check_output(["git", "status", "--porcelain", "--", path], text=True).strip())
 
-          sora_data_changed = is_dirty(SORA_CSV_PATH)
-          fx_data_changed = is_dirty(FX_CSV_PATH)
-          any_data_changed = is_dirty("data/history")
-
           failed_files = []
           if os.path.exists(LOG_PATH):
               with open(LOG_PATH, "r", encoding="utf-8", errors="replace") as fh:
@@ -182,6 +214,10 @@ jobs:
           outcome = os.environ.get("FETCH_OUTCOME", "failure")
           sora_failed = outcome != "success" and ("sora_history.csv" in failed_files or not failed_files)
           fx_failed = outcome != "success" and ("fx_sgd_history.csv" in failed_files or not failed_files)
+
+          sora_data_changed = False if sora_failed else is_dirty(SORA_CSV_PATH)
+          fx_data_changed = False if fx_failed else is_dirty(FX_CSV_PATH)
+          any_data_changed = sora_data_changed or fx_data_changed
 
           if outcome == "success":
               status = "ok" if any_data_changed else "no_new_data"
@@ -204,6 +240,9 @@ jobs:
           payload = {
               "source": "MAS_API",
               "workflow": WORKFLOW_PATH,
+              "event_name": event_name,
+              "event_schedule": event_schedule,
+              "trigger_group": trigger_group,
               "cron_utc_list": cron_exprs,
               "run_time_sgt": run_time_sgt,
               "status": status,
@@ -213,12 +252,20 @@ jobs:
               "last_failed_sgt": last_failed_sgt,
               "failed_files": failed_files,
               "any_data_changed": any_data_changed,
+              "sora_cron_utc_list": sora_cron_exprs,
+              "sora_run_time_sgt": sora_run_time_sgt,
+              "sora_next_update_sgt": sora_next_sgt_str,
+              "sora_last_probe_trigger": trigger_group,
               "sora_status": sora_status,
               "sora_last_updated_sgt": sora_last_updated_sgt,
               "sora_last_data_change_sgt": sora_last_data_change_sgt,
               "sora_data_changed": sora_data_changed,
               "sora_latest_date": latest_csv_date(SORA_CSV_PATH),
               "sora_last_failed_sgt": now_sgt_str if sora_failed else "",
+              "fx_cron_utc_list": fx_cron_exprs,
+              "fx_run_time_sgt": fx_run_time_sgt,
+              "fx_next_update_sgt": fx_next_sgt_str,
+              "fx_last_probe_trigger": trigger_group,
               "fx_status": fx_status,
               "fx_last_updated_sgt": fx_last_updated_sgt,
               "fx_last_data_change_sgt": fx_last_data_change_sgt,
@@ -232,6 +279,13 @@ jobs:
               json.dump(payload, fh, indent=2)
               fh.write("\n")
 
+          gh_out = os.environ.get("GITHUB_OUTPUT", "")
+          if gh_out:
+              with open(gh_out, "a", encoding="utf-8") as out_fh:
+                  out_fh.write(f"stage_sora={'0' if sora_failed else '1'}\n")
+                  out_fh.write(f"stage_fx={'0' if fx_failed else '1'}\n")
+                  out_fh.write(f"trigger_group={trigger_group}\n")
+
           print("Sync status written:")
           print(json.dumps(payload, indent=2))
           PY
@@ -241,22 +295,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FETCH_OUTCOME: ${{ steps.fetch_mas.outcome }}
+          STAGE_SORA: ${{ steps.sync_status.outputs.stage_sora }}
+          STAGE_FX: ${{ steps.sync_status.outputs.stage_fx }}
+          TRIGGER_GROUP: ${{ steps.sync_status.outputs.trigger_group }}
         run: |
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME:-main}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if [ "${FETCH_OUTCOME}" = "success" ]; then
-            for f in \
-              data/history/sora_history.csv \
-              data/history/fx_sgd_history.csv \
-              data/history/_corrections_mas_api.csv
-            do
-              if [ -f "$f" ]; then
-                git add -- "$f"
-              fi
-            done
+          if [ "${STAGE_SORA:-0}" = "1" ] && [ -f "data/history/sora_history.csv" ]; then
+            git add -- "data/history/sora_history.csv"
+          fi
+
+          if [ "${STAGE_FX:-0}" = "1" ] && [ -f "data/history/fx_sgd_history.csv" ]; then
+            git add -- "data/history/fx_sgd_history.csv"
+          fi
+
+          if { [ "${STAGE_SORA:-0}" = "1" ] || [ "${STAGE_FX:-0}" = "1" ]; } && [ -f "data/history/_corrections_mas_api.csv" ]; then
+            git add -- "data/history/_corrections_mas_api.csv"
           fi
 
           if [ -f "data/current/mas_api_sync_status.json" ]; then
@@ -268,12 +325,29 @@ jobs:
             exit 0
           fi
 
+          SORA_CHANGED=0
+          FX_CHANGED=0
+          if ! git diff --staged --quiet -- data/history/sora_history.csv; then SORA_CHANGED=1; fi
+          if ! git diff --staged --quiet -- data/history/fx_sgd_history.csv; then FX_CHANGED=1; fi
+
+          TRIGGER_TAG="$(printf '%s' "${TRIGGER_GROUP:-all}" | tr '[:lower:]' '[:upper:]')"
+
           if [ "${FETCH_OUTCOME}" != "success" ]; then
-            COMMIT_MSG="Record MAS API sync failure status"
-          elif git diff --staged --quiet -- data/history; then
-            COMMIT_MSG="Update MAS API sync status (no new data)"
+            if [ "${FX_CHANGED}" -eq 1 ] && [ "${SORA_CHANGED}" -eq 0 ]; then
+              COMMIT_MSG="Update MAS FX data & record SORA failure [${TRIGGER_TAG}]"
+            elif [ "${SORA_CHANGED}" -eq 1 ] && [ "${FX_CHANGED}" -eq 0 ]; then
+              COMMIT_MSG="Update MAS SORA data & record FX failure [${TRIGGER_TAG}]"
+            else
+              COMMIT_MSG="Record MAS API sync failure status [${TRIGGER_TAG}]"
+            fi
+          elif [ "${SORA_CHANGED}" -eq 1 ] && [ "${FX_CHANGED}" -eq 1 ]; then
+            COMMIT_MSG="Update MAS API data [SORA + FX]"
+          elif [ "${FX_CHANGED}" -eq 1 ]; then
+            COMMIT_MSG="Update MAS FX data [${TRIGGER_TAG}]"
+          elif [ "${SORA_CHANGED}" -eq 1 ]; then
+            COMMIT_MSG="Update MAS SORA data [${TRIGGER_TAG}]"
           else
-            COMMIT_MSG="Update MAS API data"
+            COMMIT_MSG="Update MAS API sync status [${TRIGGER_TAG}] (no new data)"
           fi
 
           git commit -m "${COMMIT_MSG}"
