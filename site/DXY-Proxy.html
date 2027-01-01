@@ -4,52 +4,45 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>US Dollar Index (DXY Proxy) · Personal Finance Dashboards</title>
-  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-q1.jpeg" />
+  <link id="favicon" rel="icon" type="image/jpeg" href="./pix/icon-base.jpeg" />
   <script>
     (function () {
       const THEME_KEY = "pf_theme_v1";
-      let saved = "night-emerald";
-      try {
-        const raw = localStorage.getItem(THEME_KEY);
-        if (raw === "dark-emerald") {
-          saved = "night-emerald";
-          localStorage.setItem(THEME_KEY, "night-emerald");
-        } else if (raw === "spring" || raw === "night-emerald") {
-          saved = raw;
-        }
-      } catch (_) {}
-      document.documentElement.setAttribute("data-theme", saved);
-
-      function getQuarterIcon(theme) {
+      const quarter = () => {
         const m = new Date().getMonth();
-        const isSpring = theme === "spring";
-        if (m < 3) return isSpring ? "./pix/icon-pastel-q1.jpeg" : "./pix/icon-q1.jpeg";
-        if (m < 6) return isSpring ? "./pix/icon-pastel-q2.jpeg" : "./pix/icon-q2.jpeg";
-        if (m < 9) return isSpring ? "./pix/icon-pastel-q3.jpeg" : "./pix/icon-q3.jpeg";
-        return isSpring ? "./pix/icon-pastel-q4.jpeg" : "./pix/icon-q4.jpeg";
-      }
-
-      function syncFavicon() {
+        return m <= 2 ? "spring.jpeg" : m <= 5 ? "summer.jpeg" : m <= 8 ? "autumn.jpeg" : "winter.jpeg";
+      };
+      const normalize = (v) => (v === "spring" ? "spring" : "night-emerald");
+      const sync = () => {
         const link = document.getElementById("favicon");
         if (!link) return;
-        const theme = document.documentElement.getAttribute("data-theme") || "night-emerald";
-        const href = getQuarterIcon(theme);
-        if (link.getAttribute("href") !== href) {
-          link.setAttribute("href", href);
+        const spring = document.documentElement.getAttribute("data-theme") === "spring";
+        const nextHref = `${spring ? "./pix/icon-pastel-" : "./pix/icon-"}${quarter()}`;
+        if (link.getAttribute("href") !== nextHref) {
+          link.setAttribute("href", nextHref);
         }
-      }
-
-      syncFavicon();
-      new MutationObserver(syncFavicon).observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["data-theme"],
-      });
+      };
+      let theme = "night-emerald";
+      try {
+        const raw = localStorage.getItem(THEME_KEY);
+        theme = normalize(raw);
+        if (raw === "dark-emerald") {
+          localStorage.setItem(THEME_KEY, "night-emerald");
+        }
+      } catch (_) {}
+      document.documentElement.setAttribute("data-theme", theme);
+      sync();
+      window.addEventListener("DOMContentLoaded", sync);
+      new MutationObserver((ms) => {
+        if (ms.some((m) => m.attributeName === "data-theme")) sync();
+      }).observe(document.documentElement, { attributes: true });
     })();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root,
     html[data-theme="night-emerald"] {
+      color-scheme: dark;
       --bg: #0b111e;
       --bg-grad: radial-gradient(circle at 12% 0%, #13203d 0%, #0b111e 42%);
       --panel: #111827;
@@ -99,6 +92,7 @@
     }
 
     html[data-theme="spring"] {
+      color-scheme: light;
       --bg: #f4f9f6;
       --bg-grad: radial-gradient(circle at 12% 0%, #e4f2ec 0%, #f4f9f6 48%);
       --panel: #ffffff;
@@ -229,6 +223,12 @@
     .update-status strong {
       color: var(--text-body);
       font-weight: 600;
+    }
+
+    .update-status .status-note {
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 4px;
     }
 
     .update-status .status-failed {
@@ -1195,7 +1195,7 @@
       </div>
 
       <div class="header-toggle-area">
-        <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="Switch to Spring Pastel theme">🌙 Night Emerald</button>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="Switch to Spring Pastel theme" title="Switch to Spring Pastel">🌙 Night Emerald</button>
       </div>
 
       <p class="subtitle">
@@ -1229,8 +1229,8 @@
         <p class="section-desc">Latest complete Federal Reserve H.10 observation, 52-week band, secular percentile, and trend context</p>
         <a class="back-top" href="#top" aria-label="Back to top">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 14 4 9l5-5"></path>
-            <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+            <path d="M7 6v8a5 5 0 0 0 10 0V5"></path>
+            <path d="M13 9l4-4 4 4"></path>
           </svg>
           Back to Top
         </a>
@@ -1293,8 +1293,8 @@
         <p class="section-desc">Proportional UTC calendar time axis · Full daily history used for all moving averages and metrics</p>
         <a class="back-top" href="#top" aria-label="Back to top">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 14 4 9l5-5"></path>
-            <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+            <path d="M7 6v8a5 5 0 0 0 10 0V5"></path>
+            <path d="M13 9l4-4 4 4"></path>
           </svg>
           Back to Top
         </a>
@@ -1373,8 +1373,8 @@
         <p class="section-desc">Daily momentum, trend structure, volatility percentile, and historical distribution since 1999</p>
         <a class="back-top" href="#top" aria-label="Back to top">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 14 4 9l5-5"></path>
-            <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+            <path d="M7 6v8a5 5 0 0 0 10 0V5"></path>
+            <path d="M13 9l4-4 4 4"></path>
           </svg>
           Back to Top
         </a>
@@ -1447,8 +1447,8 @@
         <p class="section-desc">Calendar-cutoff lookbacks anchored to the latest complete observation (no forward-filling across holidays)</p>
         <a class="back-top" href="#top" aria-label="Back to top">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 14 4 9l5-5"></path>
-            <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+            <path d="M7 6v8a5 5 0 0 0 10 0V5"></path>
+            <path d="M13 9l4-4 4 4"></path>
           </svg>
           Back to Top
         </a>
@@ -1494,8 +1494,8 @@
         <p class="section-desc">Annual total index moves, intra-year drawdowns, realized volatility, and completed-month seasonal tendencies</p>
         <a class="back-top" href="#top" aria-label="Back to top">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 14 4 9l5-5"></path>
-            <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+            <path d="M7 6v8a5 5 0 0 0 10 0V5"></path>
+            <path d="M13 9l4-4 4 4"></path>
           </svg>
           Back to Top
         </a>
@@ -1573,8 +1573,8 @@
         <p class="section-desc">Independent comparisons across SGD FX/policy, US rates &amp; inflation, US equities, and commodities (graceful per-series loading)</p>
         <a class="back-top" href="#top" aria-label="Back to top">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 14 4 9l5-5"></path>
-            <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+            <path d="M7 6v8a5 5 0 0 0 10 0V5"></path>
+            <path d="M13 9l4-4 4 4"></path>
           </svg>
           Back to Top
         </a>
@@ -1723,13 +1723,21 @@
     }
 
     // Standard Data Freshness Status Helper (Asia/Singapore, 24-hour)
-    window.setDataUpdateStatus = function ({ updated = "", nextUpdate = "", next = "", lastFailed = "" } = {}) {
+    window.setDataUpdateStatus = function ({ updated = "", updatedNote = "", nextUpdate = "", next = "", lastFailed = "" } = {}) {
       const updEl = document.getElementById("statusUpdated");
       const nxtEl = document.getElementById("statusNext");
       const failWrap = document.getElementById("statusFailedWrap");
       const failEl = document.getElementById("statusFailed");
       const resolvedNext = nextUpdate || next || "";
-      if (updEl) updEl.textContent = updated || "--";
+      if (updEl) {
+        updEl.textContent = updated || "--";
+        if (updated && updatedNote) {
+          const noteSpan = document.createElement("span");
+          noteSpan.className = "status-note";
+          noteSpan.textContent = `(${updatedNote})`;
+          updEl.appendChild(noteSpan);
+        }
+      }
       if (nxtEl) nxtEl.textContent = resolvedNext || "--";
       if (failWrap && failEl) {
         if (lastFailed) {
@@ -1744,18 +1752,50 @@
 
     function formatSgtDateTime(dateObj) {
       try {
-        return dateObj.toLocaleString("en-SG", {
+        const parts = new Intl.DateTimeFormat("en-GB", {
           timeZone: "Asia/Singapore",
           year: "numeric",
-          month: "short",
+          month: "2-digit",
           day: "2-digit",
           hour: "2-digit",
           minute: "2-digit",
           hour12: false,
-        });
+        }).formatToParts(dateObj);
+        const map = {};
+        for (const p of parts) map[p.type] = p.value;
+        const hh = map.hour === "24" ? "00" : map.hour;
+        return `${map.year}-${map.month}-${map.day} ${hh}:${map.minute}`;
       } catch (_) {
-        return dateObj.toISOString().slice(0, 16).replace("T", " ");
+        const sgtMs = dateObj.getTime() + 8 * 3600 * 1000;
+        return new Date(sgtMs).toISOString().slice(0, 16).replace("T", " ");
       }
+    }
+
+    function computeFallbackNextUpdateSgt(nowDate = new Date()) {
+      // Mirrors fred_group.yml crons: "13 22 * * 1-5" (UTC) and "09 14 * * 2-5" (UTC)
+      const schedules = [
+        { dows: [1, 2, 3, 4, 5], hour: 22, minute: 13 },
+        { dows: [2, 3, 4, 5], hour: 14, minute: 9 },
+      ];
+      const nowMs = nowDate.getTime();
+      let bestMs = Infinity;
+      const baseDayUtc = Date.UTC(
+        nowDate.getUTCFullYear(),
+        nowDate.getUTCMonth(),
+        nowDate.getUTCDate()
+      );
+      for (let d = 0; d <= 7; d++) {
+        const dayMs = baseDayUtc + d * 86400000;
+        const dow = new Date(dayMs).getUTCDay();
+        for (const sc of schedules) {
+          if (!sc.dows.includes(dow)) continue;
+          const candMs = dayMs + (sc.hour * 60 + sc.minute) * 60000;
+          if (candMs > nowMs + 30000 && candMs < bestMs) {
+            bestMs = candMs;
+          }
+        }
+      }
+      return Number.isFinite(bestMs) ? formatSgtDateTime(new Date(bestMs)) : "--";
     }
 
     function getThemeColors() {
@@ -1789,6 +1829,10 @@
         "aria-label",
         isSpring ? "Switch to Night Emerald theme" : "Switch to Spring Pastel theme"
       );
+      btn.setAttribute(
+        "title",
+        isSpring ? "Switch to Night Emerald" : "Switch to Spring Pastel"
+      );
     }
 
     function applyTheme(theme, persist = true) {
@@ -1810,6 +1854,7 @@
     // Internal relative data locations (never displayed in visible UI or errors)
     const DATA_URLS = {
       dxy: "../data/history/dxy_fred-h10_derived.csv",
+      syncStatus: "../data/current/fred_sync_status.json",
       fxSgd: "../data/history/fx_sgd_history.csv",
       sneer: "../data/history/sneer.csv",
       ust: "../data/history/ust_yields.csv",
@@ -1869,6 +1914,8 @@
       crossInvert: false,
       feedMeta: {
         updatedSgt: "",
+        updatedNote: "",
+        nextUpdateSgt: "",
         lastFailedSgt: "",
       },
       charts: { main: null, annual: null, cross: null },
@@ -2398,21 +2445,13 @@
         lagEl.classList.remove("visible");
       }
 
-      // Compute next upcoming Monday expected release date
-      const baseMs = Math.max(parseUtcMs(latest.date), Date.now());
-      const baseDateObj = new Date(baseMs);
-      const dayOfWeek = baseDateObj.getUTCDay();
-      const daysToNextMon = ((8 - dayOfWeek) % 7) || 7;
-      const nextMonObj = new Date(baseDateObj.getTime() + daysToNextMon * 86400000);
-      const nextMonIso = msToIso(nextMonObj.getTime());
-
-      const updatedText = state.feedMeta.updatedSgt
-        ? `${state.feedMeta.updatedSgt} (Obs ${latest.date})`
-        : `${latest.date} (H.10 Obs · ${n.toLocaleString("en-US")} days)`;
+      const updatedText = state.feedMeta.updatedSgt || `Obs ${latest.date}`;
+      const nextUpdateText = state.feedMeta.nextUpdateSgt || computeFallbackNextUpdateSgt();
 
       window.setDataUpdateStatus({
         updated: updatedText,
-        nextUpdate: `${nextMonIso} (Weekly Mon release)`,
+        updatedNote: state.feedMeta.updatedNote || "",
+        nextUpdate: nextUpdateText,
         lastFailed: state.feedMeta.lastFailedSgt || "",
       });
 
@@ -3946,26 +3985,57 @@
       return res.text;
     }
 
+    async function fetchJsonSafe(url) {
+      const res = await fetch(`${url}?v=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    function applySyncStatusMeta(sync) {
+      if (!sync || typeof sync !== "object") return;
+      const dxyUpdated = String(
+        sync.dxy_last_updated_sgt || sync.last_updated_sgt || sync.last_run_sgt || ""
+      ).trim();
+      const dxyStatus = String(sync.dxy_status || "").trim().toLowerCase();
+      const dxyFailed = String(sync.dxy_last_failed_sgt || "").trim();
+      const nextUpd = String(sync.next_update_sgt || "").trim();
+
+      if (dxyUpdated) state.feedMeta.updatedSgt = dxyUpdated;
+      state.feedMeta.updatedNote = dxyStatus === "no_new_data" ? "no new data" : "";
+      if (nextUpd) state.feedMeta.nextUpdateSgt = nextUpd;
+      state.feedMeta.lastFailedSgt =
+        dxyStatus === "failed" || dxyFailed
+          ? dxyFailed || String(sync.last_failed_sgt || sync.last_run_sgt || "").trim()
+          : "";
+    }
+
     async function init() {
       bindControls();
 
-      let primaryText = "";
-      let latestUpdatedMs = null;
-      try {
-        const primaryRes = await fetchTextWithMetaSafe(DATA_URLS.dxy);
-        primaryText = primaryRes.text;
-        if (Number.isFinite(primaryRes.lastModifiedMs)) {
-          latestUpdatedMs = primaryRes.lastModifiedMs;
-          state.feedMeta.updatedSgt = formatSgtDateTime(new Date(latestUpdatedMs));
-        }
-      } catch (err) {
+      const [primarySettled, syncSettled] = await Promise.allSettled([
+        fetchTextWithMetaSafe(DATA_URLS.dxy),
+        fetchJsonSafe(DATA_URLS.syncStatus),
+      ]);
+
+      if (syncSettled.status === "fulfilled") {
+        applySyncStatusMeta(syncSettled.value);
+      }
+
+      if (primarySettled.status !== "fulfilled") {
         showError("Unable to load the US Dollar Index historical dataset at this time.");
         window.setDataUpdateStatus({
-          updated: "Unavailable",
-          nextUpdate: "--",
-          lastFailed: formatSgtDateTime(new Date()),
+          updated: state.feedMeta.updatedSgt || "Unavailable",
+          updatedNote: state.feedMeta.updatedNote || "",
+          nextUpdate: state.feedMeta.nextUpdateSgt || computeFallbackNextUpdateSgt(),
+          lastFailed: state.feedMeta.lastFailedSgt || formatSgtDateTime(new Date()),
         });
         return;
+      }
+
+      const primaryRes = primarySettled.value;
+      const primaryText = primaryRes.text;
+      if (!state.feedMeta.updatedSgt && Number.isFinite(primaryRes.lastModifiedMs)) {
+        state.feedMeta.updatedSgt = formatSgtDateTime(new Date(primaryRes.lastModifiedMs));
       }
 
       const dxyRows = parseGenericSeries(
@@ -3977,9 +4047,10 @@
       if (dxyRows.length < 2) {
         showError("No valid observations were found in the US Dollar Index dataset.");
         window.setDataUpdateStatus({
-          updated: "Unavailable",
-          nextUpdate: "--",
-          lastFailed: formatSgtDateTime(new Date()),
+          updated: state.feedMeta.updatedSgt || "Unavailable",
+          updatedNote: state.feedMeta.updatedNote || "",
+          nextUpdate: state.feedMeta.nextUpdateSgt || computeFallbackNextUpdateSgt(),
+          lastFailed: state.feedMeta.lastFailedSgt || formatSgtDateTime(new Date()),
         });
         return;
       }
@@ -4009,22 +4080,11 @@
 
       const settled = await Promise.allSettled(jobs.map(([, url]) => fetchTextWithMetaSafe(url)));
       const texts = {};
-      let failedFeeds = 0;
       jobs.forEach(([key], i) => {
         if (settled[i].status === "fulfilled") {
           texts[key] = settled[i].value.text;
-          const lm = settled[i].value.lastModifiedMs;
-          if (Number.isFinite(lm) && (!Number.isFinite(latestUpdatedMs) || lm > latestUpdatedMs)) {
-            latestUpdatedMs = lm;
-          }
-        } else {
-          failedFeeds++;
         }
       });
-      if (Number.isFinite(latestUpdatedMs)) {
-        state.feedMeta.updatedSgt = formatSgtDateTime(new Date(latestUpdatedMs));
-      }
-      state.feedMeta.lastFailedSgt = failedFeeds > 0 ? formatSgtDateTime(new Date()) : "";
 
       const register = (key, arr) => {
         state.cross[key] = arr;
