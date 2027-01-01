@@ -4568,7 +4568,7 @@
         updatedLabel = hasScopedStatus
           ? (scopedUpdated || lastRunSgt || fallbackUpdated)
           : (scopedUpdated || lastRunSgt || legacyUpdated || fallbackUpdated);
-        updatedNote = "No new data from last update.";
+        updatedNote = "Checked · No new data";
         const changePart = lastChangeSgt ? ` Last data change: ${lastChangeSgt} SGT.` : "";
         updatedTitle = `Scheduled check completed at ${updatedLabel} SGT with no new US CPI-U or Core PCE data.${changePart}`;
       } else {
