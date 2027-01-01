@@ -2,10 +2,10 @@ name: FOMC & FedWatch Monitor
 
 on:
   schedule:
-    # Mon-Sat 09:11 SGT (UTC+8) = 01:11 UTC Mon-Sat
-    - cron: "11 1 * * 1-6"
-    # Weekly Thu 11:31 SGT (UTC+8) = 03:31 UTC Thu
-    - cron: "31 3 * * 4"
+    # Tue-Sat 10:17 SGT (UTC+8) = 02:17 UTC Tue-Sat (clears CME FedWatch 01:45 UTC EOD refresh)
+    - cron: "17 2 * * 2-6"   # [fedwatch]
+    # Weekly Thu 05:17 SGT (UTC+8) = 21:17 UTC Wed (clears Wed 14:00 ET FOMC statement & press conference year-round)
+    - cron: "17 21 * * 3"    # [fomc]
   workflow_dispatch:
     inputs:
       mode:
@@ -56,29 +56,303 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "mode=$INPUT_MODE" >> "$GITHUB_OUTPUT"
-          elif [ "$EVENT_SCHEDULE" = "31 3 * * 4" ]; then
+          elif [ "$EVENT_SCHEDULE" = "17 21 * * 3" ]; then
             echo "mode=fomc" >> "$GITHUB_OUTPUT"
           else
             echo "mode=fedwatch" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Fetch FOMC and FedWatch updates
+        id: fetch_step
+        continue-on-error: true
         env:
           RUN_MODE: ${{ steps.run_mode.outputs.mode }}
           INPUT_DRY_RUN: ${{ inputs.dry_run || 'false' }}
           EXCLUDE_STRATEGY_FROM_FEDWATCH: "true"
         run: |
+          set -o pipefail
           ARGS=(--mode "$RUN_MODE")
           if [ "$INPUT_DRY_RUN" = "true" ]; then
             ARGS+=(--dry-run)
           fi
-          python scripts/fetch_fomc_fedwatch.py "${ARGS[@]}"
+          python scripts/fetch_fomc_fedwatch.py "${ARGS[@]}" 2>&1 | tee /tmp/fetch_fomc_fedwatch.log
 
-      - name: Commit and push updated history CSVs and trigger Deploy Pages
-        if: ${{ success() && !inputs.dry_run }}
+      - name: Write dynamic FOMC & FedWatch sync status metadata
+        id: sync_status
+        if: ${{ always() && !inputs.dry_run }}
+        env:
+          FETCH_OUTCOME: ${{ steps.fetch_step.outcome }}
+          RUN_MODE: ${{ steps.run_mode.outputs.mode }}
+        run: |
+          python - <<'PY'
+          import csv
+          import json
+          import os
+          import re
+          import subprocess
+          from datetime import datetime, timedelta, timezone
+
+          WORKFLOW_PATH = ".github/workflows/fomc_fedwatch.yml"
+          STATUS_PATH = "data/current/fomc_fedwatch_sync_status.json"
+          FOMC_CSV_PATH = "data/history/FOMC_Dates_Decisions.csv"
+          FEDWATCH_CSV_PATH = "data/history/FedWatch.csv"
+          SGT = timezone(timedelta(hours=8))
+
+          def expand_field(expr, min_v, max_v, is_dow=False):
+              values = set()
+              for part in expr.split(","):
+                  part = part.strip()
+                  step = 1
+                  if "/" in part:
+                      base, step_s = part.split("/", 1)
+                      step = int(step_s)
+                  else:
+                      base = part
+                  if base == "*":
+                      lo, hi = min_v, max_v
+                  elif "-" in base:
+                      lo_s, hi_s = base.split("-", 1)
+                      lo, hi = int(lo_s), int(hi_s)
+                  else:
+                      lo = hi = int(base)
+                  for v in range(lo, hi + 1, step):
+                      if is_dow and v == 7:
+                          v = 0
+                      values.add(v)
+              return values
+
+          def next_cron_utc(cron_expr, after_utc):
+              parts = cron_expr.split()
+              if len(parts) != 5:
+                  raise ValueError(f"Unsupported cron expression: {cron_expr}")
+              min_f, hr_f, dom_f, mon_f, dow_f = parts
+              mins = expand_field(min_f, 0, 59)
+              hrs = expand_field(hr_f, 0, 23)
+              doms = expand_field(dom_f, 1, 31)
+              mons = expand_field(mon_f, 1, 12)
+              dows = expand_field(dow_f, 0, 7, is_dow=True)
+              dom_any = dom_f.strip() == "*"
+              dow_any = dow_f.strip() == "*"
+
+              cand = after_utc.replace(second=0, microsecond=0) + timedelta(minutes=1)
+              limit = after_utc + timedelta(days=366)
+              while cand < limit:
+                  if cand.month not in mons:
+                      next_y = cand.year + (1 if cand.month == 12 else 0)
+                      next_m = 1 if cand.month == 12 else cand.month + 1
+                      cand = cand.replace(year=next_y, month=next_m, day=1, hour=0, minute=0)
+                      continue
+                  cron_dow = (cand.weekday() + 1) % 7  # 0=Sun, 1=Mon .. 6=Sat
+                  dom_ok = cand.day in doms
+                  dow_ok = cron_dow in dows
+                  if dom_any and dow_any:
+                      day_ok = True
+                  elif dom_any:
+                      day_ok = dow_ok
+                  elif dow_any:
+                      day_ok = dom_ok
+                  else:
+                      day_ok = dom_ok or dow_ok
+                  if not day_ok:
+                      cand = (cand + timedelta(days=1)).replace(hour=0, minute=0)
+                      continue
+                  if cand.hour not in hrs:
+                      cand = (cand + timedelta(hours=1)).replace(minute=0)
+                      continue
+                  if cand.minute not in mins:
+                      cand += timedelta(minutes=1)
+                      continue
+                  return cand
+              raise RuntimeError(f"Could not compute next run for cron: {cron_expr}")
+
+          def parse_any_date(raw):
+              if not raw:
+                  return None
+              txt = re.sub(r"\bSept\b", "Sep", raw.strip(), flags=re.I)
+              for fmt in ("%Y-%m-%d", "%d-%b-%Y", "%d-%B-%Y"):
+                  try:
+                      return datetime.strptime(txt, fmt).date()
+                  except ValueError:
+                      continue
+              return None
+
+          def extract_crons(wf_path):
+              tagged = {}
+              ordered = []
+              with open(wf_path, "r", encoding="utf-8") as fh:
+                  for line in fh:
+                      m = re.search(r'cron:\s*["\']([^"\']+)["\']', line)
+                      if not m:
+                          continue
+                      expr = m.group(1).strip()
+                      ordered.append(expr)
+                      tag_m = re.search(r'\[(fedwatch|fomc)\]', line, flags=re.I)
+                      if tag_m:
+                          tagged[tag_m.group(1).lower()] = expr
+              fedwatch_cron = tagged.get("fedwatch") or (ordered[0] if len(ordered) >= 1 else "")
+              fomc_cron = tagged.get("fomc") or (ordered[1] if len(ordered) >= 2 else "")
+              return fedwatch_cron, fomc_cron
+
+          def cron_next_meta(cron_expr, now_utc):
+              if not cron_expr:
+                  return "", ""
+              nxt_utc = next_cron_utc(cron_expr, now_utc)
+              nxt_sgt = nxt_utc.astimezone(SGT)
+              return nxt_sgt.strftime("%Y-%m-%d %H:%M"), nxt_sgt.strftime("%H:%M")
+
+          def csv_changed(path):
+              out = subprocess.check_output(
+                  ["git", "status", "--porcelain", "--", path], text=True
+              ).strip()
+              return bool(out)
+
+          def latest_fedwatch_snapshot(path):
+              if not os.path.exists(path):
+                  return ""
+              latest = None
+              with open(path, "r", encoding="utf-8-sig", newline="") as fh:
+                  for row in csv.DictReader(fh):
+                      d = parse_any_date(row.get("Snapshot Date", ""))
+                      if d and (latest is None or d > latest):
+                          latest = d
+              return latest.isoformat() if latest else ""
+
+          def latest_fomc_executed_date(path):
+              if not os.path.exists(path):
+                  return ""
+              latest = None
+              with open(path, "r", encoding="utf-8-sig", newline="") as fh:
+                  for row in csv.DictReader(fh):
+                      action = (row.get("Action") or "").strip().lower()
+                      dtype = (row.get("Decision Type") or "").strip().lower()
+                      if not action or action in ("pending", "cancelled") or dtype == "non-decision":
+                          continue
+                      d = parse_any_date(row.get("Announcement Date", ""))
+                      if d and (latest is None or d > latest):
+                          latest = d
+              return latest.isoformat() if latest else ""
+
+          now_utc = datetime.now(timezone.utc)
+          now_sgt = now_utc.astimezone(SGT)
+          now_sgt_str = now_sgt.strftime("%Y-%m-%d %H:%M")
+
+          fw_cron, fomc_cron = extract_crons(WORKFLOW_PATH)
+          fw_next_sgt, fw_run_time_sgt = cron_next_meta(fw_cron, now_utc)
+          fomc_next_sgt, fomc_run_time_sgt = cron_next_meta(fomc_cron, now_utc)
+
+          prev = {}
+          if os.path.exists(STATUS_PATH):
+              try:
+                  with open(STATUS_PATH, "r", encoding="utf-8") as fh:
+                      prev = json.load(fh)
+              except Exception:
+                  prev = {}
+          prev_feeds = prev.get("feeds", {}) if isinstance(prev.get("feeds"), dict) else {}
+
+          run_mode = (os.environ.get("RUN_MODE") or "all").strip().lower()
+          outcome = (os.environ.get("FETCH_OUTCOME") or "failure").strip().lower()
+
+          fw_changed = csv_changed(FEDWATCH_CSV_PATH)
+          fomc_changed = csv_changed(FOMC_CSV_PATH)
+          any_changed = csv_changed("data/history")
+
+          fw_latest = latest_fedwatch_snapshot(FEDWATCH_CSV_PATH)
+          fomc_latest = latest_fomc_executed_date(FOMC_CSV_PATH)
+
+          def build_feed_entry(key, cron_expr, run_time_sgt, next_sgt, changed, latest_obs, targeted):
+              old = prev_feeds.get(key, {}) if isinstance(prev_feeds.get(key), dict) else {}
+              entry = {
+                  "cron_utc": cron_expr,
+                  "run_time_sgt": run_time_sgt,
+                  "status": old.get("status", ""),
+                  "last_run_sgt": old.get("last_run_sgt", ""),
+                  "last_updated_sgt": old.get("last_updated_sgt", ""),
+                  "last_data_change_sgt": old.get("last_data_change_sgt", ""),
+                  "data_changed": old.get("data_changed", False),
+                  "latest_observation_date": latest_obs or old.get("latest_observation_date", ""),
+                  "next_update_sgt": next_sgt,
+                  "last_failed_sgt": old.get("last_failed_sgt", ""),
+              }
+              if targeted:
+                  entry["last_run_sgt"] = now_sgt_str
+                  entry["data_changed"] = changed
+                  if outcome == "success":
+                      entry["status"] = "ok" if changed else "no_new_data"
+                      entry["last_updated_sgt"] = now_sgt_str
+                      if changed:
+                          entry["last_data_change_sgt"] = now_sgt_str
+                      entry["last_failed_sgt"] = ""
+                  else:
+                      entry["status"] = "failed"
+                      if changed:
+                          entry["last_updated_sgt"] = now_sgt_str
+                          entry["last_data_change_sgt"] = now_sgt_str
+                      entry["last_failed_sgt"] = now_sgt_str
+              return entry
+
+          fw_targeted = run_mode in ("fedwatch", "all")
+          fomc_targeted = run_mode in ("fomc", "all")
+
+          fw_entry = build_feed_entry(
+              "fedwatch", fw_cron, fw_run_time_sgt, fw_next_sgt, fw_changed, fw_latest, fw_targeted
+          )
+          fomc_entry = build_feed_entry(
+              "fomc", fomc_cron, fomc_run_time_sgt, fomc_next_sgt, fomc_changed, fomc_latest, fomc_targeted
+          )
+
+          active_failures = []
+          if fw_entry["last_failed_sgt"]:
+              active_failures.append(("FedWatch", fw_entry["last_failed_sgt"]))
+          if fomc_entry["last_failed_sgt"]:
+              active_failures.append(("FOMC Calendar", fomc_entry["last_failed_sgt"]))
+
+          if len(active_failures) == 2 and active_failures[0][1] == active_failures[1][1]:
+              top_failed_sgt = active_failures[0][1]
+              top_failed_feed = "FOMC & FedWatch"
+          elif active_failures:
+              active_failures.sort(key=lambda item: item[1], reverse=True)
+              top_failed_feed, top_failed_sgt = active_failures[0]
+          else:
+              top_failed_sgt = ""
+              top_failed_feed = ""
+
+          if outcome != "success":
+              top_status = "failed"
+          elif any_changed:
+              top_status = "ok"
+          else:
+              top_status = "no_new_data"
+
+          payload = {
+              "source": "FOMC & CME FedWatch",
+              "workflow": WORKFLOW_PATH,
+              "last_run_mode": run_mode,
+              "last_run_sgt": now_sgt_str,
+              "status": top_status,
+              "any_data_changed": any_changed,
+              "last_failed_sgt": top_failed_sgt,
+              "last_failed_feed": top_failed_feed,
+              "feeds": {
+                  "fedwatch": fw_entry,
+                  "fomc": fomc_entry,
+              },
+          }
+
+          os.makedirs(os.path.dirname(STATUS_PATH), exist_ok=True)
+          with open(STATUS_PATH, "w", encoding="utf-8") as fh:
+              json.dump(payload, fh, indent=2)
+              fh.write("\n")
+
+          print("Sync status written:")
+          print(json.dumps(payload, indent=2))
+          PY
+
+      - name: Commit and push updated history CSVs, sync status, and trigger Deploy Pages
+        if: ${{ always() && !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_MODE: ${{ steps.run_mode.outputs.mode }}
+          FETCH_OUTCOME: ${{ steps.fetch_step.outcome }}
         run: |
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME:-main}"
@@ -90,7 +364,8 @@ jobs:
           for target in \
             "data/history/FOMC_Dates_Decisions.csv" \
             "data/history/FedWatch.csv" \
-            "data/history/_corrections_fomc_fedwatch.csv"; do
+            "data/history/_corrections_fomc_fedwatch.csv" \
+            "data/current/fomc_fedwatch_sync_status.json"; do
             if [ -e "$target" ]; then
               git add -v -- "$target"
             fi
@@ -105,7 +380,15 @@ jobs:
             exit 0
           fi
 
-          git commit -m "Update FOMC and FedWatch history (${RUN_MODE})"
+          if [ "${FETCH_OUTCOME}" != "success" ]; then
+            COMMIT_MSG="Record FOMC & FedWatch sync failure status (${RUN_MODE})"
+          elif git diff --cached --quiet -- data/history; then
+            COMMIT_MSG="Update FOMC & FedWatch sync status (${RUN_MODE} · no new data)"
+          else
+            COMMIT_MSG="Update FOMC and FedWatch history (${RUN_MODE})"
+          fi
+
+          git commit -m "${COMMIT_MSG}"
 
           PUSHED=0
           for attempt in 1 2 3; do
@@ -125,5 +408,11 @@ jobs:
             exit 1
           fi
 
-          echo "Triggering deploy-pages.yml for updated FOMC and FedWatch history..."
+          echo "Triggering deploy-pages.yml for updated FOMC & FedWatch data/status..."
           gh workflow run deploy-pages.yml --ref "${BRANCH}"
+
+      - name: Fail job if FOMC/FedWatch fetch failed
+        if: ${{ steps.fetch_step.outcome == 'failure' }}
+        run: |
+          echo "::error::FOMC/FedWatch fetch step failed; failure timestamp recorded in data/current/fomc_fedwatch_sync_status.json."
+          exit 1
