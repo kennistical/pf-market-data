@@ -179,14 +179,13 @@
       margin: 0 auto;
     }
 
-    /* Header & Top Controls */
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 10px;
+    /* Header & Top Controls (Canonical 2-Row Grid — 2026-12-29 Standard) */
+    .page-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 10px 20px;
+      margin-bottom: 14px;
     }
 
     .title-group {
@@ -194,6 +193,14 @@
       align-items: center;
       gap: 12px;
       min-width: 0;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      justify-self: end;
+      align-self: center;
     }
 
     .home-link {
@@ -252,11 +259,64 @@
       border-color: var(--accent);
     }
 
-    .page-intro {
-      margin: 0 0 12px;
+    .subtitle {
+      margin: 0;
       font-size: 0.9rem;
       line-height: 1.55;
       color: var(--muted);
+    }
+
+    .update-status {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-self: end;
+      gap: 3px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .status-line {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .status-label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .status-value {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .status-note {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .status-failed .status-label,
+    .status-failed .status-value {
+      color: var(--neg);
+    }
+
+    .status-failed[hidden] {
+      display: none;
     }
 
     .jump-nav {
@@ -339,7 +399,7 @@
       background: var(--accent, #38bdf8);
     }
 
-    /* Section Headings & Back to Top */
+    /* Section Headings & Standardized Back to Top */
     .section-head {
       margin-bottom: 14px;
     }
@@ -352,36 +412,74 @@
       color: var(--text);
     }
 
-    .back-to-top {
+    .section-desc {
+      margin: 6px 0 0;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .back-top {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      margin-top: 5px;
-      font-size: 0.76rem;
+      margin-top: 7px;
+      font-size: 0.78rem;
       font-weight: 600;
       color: var(--accent);
       text-decoration: none;
     }
 
-    .back-to-top:hover {
+    .back-top:hover {
       text-decoration: underline;
     }
 
-    .back-to-top svg {
-      width: 13px;
-      height: 13px;
+    .back-top svg {
+      width: 14px;
+      height: 14px;
       stroke: currentColor;
       fill: none;
       stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
+      flex-shrink: 0;
     }
 
-    .section-sub {
-      margin: 6px 0 0;
-      font-size: 0.85rem;
+    /* Contextual Call-to-Action (CTA) Callouts */
+    .cta-note {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 10px;
+      font-size: 0.82rem;
       line-height: 1.5;
       color: var(--muted);
+    }
+
+    .cta-label {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .cta-text {
+      flex: 1 1 260px;
+      color: var(--text);
     }
 
     /* Error Banner */
@@ -914,6 +1012,25 @@
       font-variant-numeric: tabular-nums;
     }
 
+    @media (max-width: 720px) {
+      .page-header {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px 12px;
+      }
+      .subtitle,
+      .update-status {
+        grid-column: 1 / -1;
+      }
+      .update-status {
+        align-items: flex-start;
+        justify-self: start;
+        text-align: left;
+      }
+      .status-line {
+        justify-content: flex-start;
+      }
+    }
+
     @media (max-width: 600px) {
       body {
         padding: 16px 12px 36px;
@@ -932,7 +1049,7 @@
 </head>
 <body id="top">
   <main class="container">
-    <header class="top-bar">
+    <header class="page-header">
       <div class="title-group">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -941,18 +1058,33 @@
         </a>
         <h1>MAS SORA Rates Trend &amp; Analytics</h1>
       </div>
-      <button
-        type="button"
-        class="theme-toggle"
-        id="themeToggle"
-        aria-pressed="false"
-        aria-label="Switch to Spring Pastel theme"
-      >🌙 Night Emerald</button>
+      <div class="header-controls">
+        <button
+          type="button"
+          class="theme-toggle"
+          id="themeToggle"
+          aria-pressed="false"
+          aria-label="Switch to Spring Pastel theme"
+        >🌙 Night Emerald</button>
+      </div>
+      <p class="subtitle">
+        Singapore Overnight Rate Average (SORA) benchmark monitor covering Overnight, 1M, 3M, and 6M Compounded rates, moving-average inflection overlays (MA21 / MA50 / MA200), compounded reset spreads, and overnight funding volatility.
+      </p>
+      <div class="update-status" aria-live="polite">
+        <div class="status-line">
+          <span class="status-label">Updated (SGT):</span>
+          <span class="status-value" id="statusUpdated">--</span>
+        </div>
+        <div class="status-line">
+          <span class="status-label">Next Update (SGT):</span>
+          <span class="status-value" id="statusNext">--</span>
+        </div>
+        <div class="status-line status-failed" id="statusFailedRow" hidden>
+          <span class="status-label">Last Failed (SGT):</span>
+          <span class="status-value" id="statusFailed">--</span>
+        </div>
+      </div>
     </header>
-
-    <p class="page-intro">
-      Singapore Overnight Rate Average (SORA) benchmark monitor covering Overnight, 1M, 3M, and 6M Compounded rates, moving-average inflection overlays (MA21 / MA50 / MA200), compounded reset spreads, and overnight funding volatility.
-    </p>
 
     <nav class="jump-nav" aria-label="Page sections">
       <span class="jump-label">Jump to:</span>
@@ -969,8 +1101,8 @@
     <section id="sec-kpis" aria-label="Latest SORA Tenor Rates">
       <div class="section-head">
         <h2>1. Latest SORA Tenor Rates</h2>
-        <a class="back-to-top" href="#top" aria-label="Back to Top">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
+        <a class="back-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12v3a5 5 0 0 1-10 0V5" /><path d="M4 9l4-4 4 4" /></svg>
           Back to Top
         </a>
       </div>
@@ -1016,6 +1148,11 @@
           <div class="stat-badge-row" id="badge-6m"></div>
         </div>
       </div>
+
+      <div class="cta-note" id="cta-kpis" role="note">
+        <span class="cta-label">Rate Pulse</span>
+        <span class="cta-text">Loading latest tenor spread and momentum cue...</span>
+      </div>
     </section>
 
     <div class="seg-divider" role="separator" aria-hidden="true">
@@ -1028,13 +1165,13 @@
     <section id="sec-trend" aria-label="SORA Historical Trend and Moving Averages">
       <div class="section-head">
         <h2>2. SORA Historical Trend &amp; Moving Averages</h2>
-        <a class="back-to-top" href="#top" aria-label="Back to Top">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
-          Back to Top
-        </a>
-        <p class="section-sub">
+        <p class="section-desc">
           All four SORA durations are displayed by default with moving averages hidden. Toggle any tenor or its individual MA21 (early-warning), MA50 (medium-term), and MA200 (long-term) lines below.
         </p>
+        <a class="back-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12v3a5 5 0 0 1-10 0V5" /><path d="M4 9l4-4 4 4" /></svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="controls-row">
@@ -1067,6 +1204,11 @@
           Moving averages (MA21, MA50, MA200) are calculated across the full business-day history prior to timeframe slicing so values remain accurate across shorter windows. MA21/MA50 crossovers serve as contextual early-warning inflection indicators.
         </p>
       </div>
+
+      <div class="cta-note" id="cta-trend" role="note">
+        <span class="cta-label">Overlay Cue</span>
+        <span class="cta-text">Loading moving-average inflection suggestion...</span>
+      </div>
     </section>
 
     <div class="seg-divider" role="separator" aria-hidden="true">
@@ -1079,13 +1221,13 @@
     <section id="sec-derived" aria-label="Derived SORA Spreads and Liquidity Stress">
       <div class="section-head">
         <h2>3. Derived SORA Reset Spreads &amp; Liquidity Stress</h2>
-        <a class="back-to-top" href="#top" aria-label="Back to Top">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
-          Back to Top
-        </a>
-        <p class="section-sub">
+        <p class="section-desc">
           Because 1M, 3M, and 6M Compounded SORA are backward-looking averages of daily Overnight SORA, positive spreads (Overnight &gt; Compounded) signal upward reset drift ahead, while negative spreads signal downward drift.
         </p>
+        <a class="back-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12v3a5 5 0 0 1-10 0V5" /><path d="M4 9l4-4 4 4" /></svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="cards-grid" style="margin-bottom: 16px;">
@@ -1150,6 +1292,11 @@
           Zero line (0 bp) marks equilibrium where daily Overnight SORA matches compounded benchmarks. Sustained readings above 0 bp pull 3M and 6M Compounded SORA higher over subsequent weeks.
         </p>
       </div>
+
+      <div class="cta-note" id="cta-derived" role="note">
+        <span class="cta-label">Reset Watch</span>
+        <span class="cta-text">Loading reset spread and liquidity stress takeaway...</span>
+      </div>
     </section>
 
     <div class="seg-divider" role="separator" aria-hidden="true">
@@ -1162,13 +1309,13 @@
     <section id="sec-matrix" aria-label="Multi-Horizon Rate Changes and Moving Average Matrix">
       <div class="section-head">
         <h2>4. Multi-Horizon Changes &amp; Moving-Average Matrix</h2>
-        <a class="back-to-top" href="#top" aria-label="Back to Top">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
-          Back to Top
-        </a>
-        <p class="section-sub">
+        <p class="section-desc">
           Basis-point rate shifts across standard lookback windows alongside historical percentile standings and daily MA21 / MA50 / MA200 trend alignment.
         </p>
+        <a class="back-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12v3a5 5 0 0 1-10 0V5" /><path d="M4 9l4-4 4 4" /></svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="tables-stack">
@@ -1223,6 +1370,11 @@
           </div>
         </div>
       </div>
+
+      <div class="cta-note" id="cta-matrix" role="note">
+        <span class="cta-label">Matrix Takeaway</span>
+        <span class="cta-text">Loading multi-horizon shift and percentile cue...</span>
+      </div>
     </section>
 
     <div class="seg-divider" role="separator" aria-hidden="true">
@@ -1235,13 +1387,13 @@
     <section id="sec-insights" aria-label="SORA Cycle Readout and Practical Watchpoints">
       <div class="section-head">
         <h2>5. Automated SORA Cycle Readout &amp; Watchpoints</h2>
-        <a class="back-to-top" href="#top" aria-label="Back to Top">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
-          Back to Top
-        </a>
-        <p class="section-sub">
+        <p class="section-desc">
           Live rule-based synthesis computed directly from the latest SORA observations for public-market rate context.
         </p>
+        <a class="back-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12v3a5 5 0 0 1-10 0V5" /><path d="M4 9l4-4 4 4" /></svg>
+          Back to Top
+        </a>
       </div>
 
       <div class="insights-grid" id="insightsGrid">
@@ -1254,7 +1406,6 @@
     </section>
 
     <footer class="page-footer">
-      <div id="footerRendered">Date Rendered (SGT): --</div>
       <div id="footerLatest">Latest Observation: --</div>
       <div id="footerCoverage">SORA Historical Series: Loading...</div>
     </footer>
@@ -1262,6 +1413,7 @@
 
   <script>
     const DATA_URL = "../data/history/sora_history.csv";
+    const SYNC_STATUS_URL = "../data/current/mas_api_sync_status.json";
     const THEME_KEY = "pf_theme_v1";
 
     const TENOR_DEFS = [
@@ -1365,20 +1517,78 @@
 
     updateThemeButton();
 
-    /* ================= UTILITIES & PARSING ================= */
-    function formatSGTStamp() {
-      const now = new Date();
-      return now.toLocaleString("en-SG", {
+    /* ================= UTILITIES & DATA FRESHNESS STATUS ================= */
+    function formatIsoDateTimeSGT(input) {
+      if (!input) return "";
+      const d = new Date(input);
+      if (Number.isNaN(d.getTime())) return "";
+      const parts = new Intl.DateTimeFormat("en-GB", {
         timeZone: "Asia/Singapore",
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
-        second: "2-digit",
         hour12: false,
-      }) + " SGT";
+      }).formatToParts(d);
+      const get = (type) => parts.find((p) => p.type === type)?.value || "";
+      const hr = get("hour") === "24" ? "00" : get("hour");
+      return `${get("year")}-${get("month")}-${get("day")} ${hr}:${get("minute")}`;
     }
+
+    function stripSgtSuffix(val) {
+      return typeof val === "string" ? val.trim().replace(/\s*SGT$/i, "") : "";
+    }
+
+    window.setDataUpdateStatus = function ({
+      updated = "--",
+      next = "--",
+      lastFailed = "",
+      failed = "",
+      note = "",
+      updatedTitle = "",
+    } = {}) {
+      const updatedEl = document.getElementById("statusUpdated");
+      const nextEl = document.getElementById("statusNext");
+      const failedRow = document.getElementById("statusFailedRow");
+      const failedEl = document.getElementById("statusFailed");
+
+      const cleanUpdated = stripSgtSuffix(String(updated || "")) || "--";
+      const cleanNext = stripSgtSuffix(String(next || "")) || "--";
+      const cleanFailed = stripSgtSuffix(String(lastFailed || failed || ""));
+      const cleanNote = typeof note === "string" ? note.trim() : "";
+
+      if (updatedEl) {
+        updatedEl.textContent = "";
+        updatedEl.appendChild(document.createTextNode(cleanUpdated));
+        if (cleanNote) {
+          const badge = document.createElement("span");
+          badge.className = "status-note";
+          badge.textContent = cleanNote;
+          updatedEl.appendChild(document.createTextNode(" "));
+          updatedEl.appendChild(badge);
+        }
+        if (updatedTitle) {
+          updatedEl.title = updatedTitle;
+        } else {
+          updatedEl.removeAttribute("title");
+        }
+      }
+
+      if (nextEl) {
+        nextEl.textContent = cleanNext;
+      }
+
+      if (failedRow && failedEl) {
+        if (cleanFailed) {
+          failedEl.textContent = cleanFailed;
+          failedRow.hidden = false;
+        } else {
+          failedEl.textContent = "--";
+          failedRow.hidden = true;
+        }
+      }
+    };
 
     function showError(msg) {
       const errEl = document.getElementById("errorBanner");
@@ -2465,6 +2675,105 @@
       `;
     }
 
+    /* ================= CONTEXTUAL CTA CALLOUTS ================= */
+    function setCtaNote(id, label, text) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const lbl = el.querySelector(".cta-label");
+      const txt = el.querySelector(".cta-text");
+      if (lbl) lbl.textContent = label;
+      if (txt) txt.textContent = text;
+    }
+
+    function renderCtaNotes(rows) {
+      const latest = rows[rows.length - 1];
+      if (!latest) return;
+
+      const latestDate = latest.date;
+      const onVal = latest.on;
+      const m3Val = latest.m3;
+      const m6Val = latest.m6;
+
+      // CTA 1: Section 1 (Latest Tenor Rates)
+      const on6m = latest.sp_on6m;
+      if (onVal !== null && m6Val !== null && on6m !== null) {
+        const direction =
+          on6m > 10
+            ? "Overnight sits well above 6M Compounded — watch for upward repricing across shorter SORA loan pegs before longer benchmarks catch up."
+            : on6m < -10
+            ? "Overnight sits well below 6M Compounded — check 1M and 3M SORA repricing windows as older higher-rate fixings roll off."
+            : "Overnight and 6M Compounded are tightly aligned — near-term repricing pressure across loan and cash pegs is muted.";
+        setCtaNote(
+          "cta-kpis",
+          "Rate Pulse",
+          `As of ${latestDate}, ON − 6M stands at ${fmtBp(on6m, 1)} (ON ${onVal.toFixed(4)}% vs. 6M ${m6Val.toFixed(4)}%). ${direction}`
+        );
+      }
+
+      // CTA 2: Section 2 (Historical Trend & Moving Averages)
+      const maPairs = TENOR_DEFS.map((t) => {
+        const ma21 = latest[`${t.key}_ma21`];
+        const ma50 = latest[`${t.key}_ma50`];
+        const diffBp = ma21 !== null && ma50 !== null ? (ma21 - ma50) * 100 : null;
+        return { t, diffBp };
+      }).filter((x) => x.diffBp !== null);
+
+      if (maPairs.length) {
+        const tightest = maPairs.reduce((best, cur) =>
+          Math.abs(cur.diffBp) < Math.abs(best.diffBp) ? cur : best
+        );
+        const crossState = tightest.diffBp >= 0 ? "slightly bullish" : "slightly bearish";
+        setCtaNote(
+          "cta-trend",
+          "Overlay Cue",
+          `${tightest.t.label} holds the tightest MA21 vs. MA50 gap (${fmtBp(tightest.diffBp, 1)}, ${crossState}). Toggle its MA21 and MA50 pills above to track the earliest inflection shift.`
+        );
+      }
+
+      // CTA 3: Section 3 (Derived Spreads & Liquidity Stress)
+      const on3m = latest.sp_on3m;
+      const vol21 = latest.vol_lvl21;
+      const medVol = derivedMeta.medianVol21;
+      if (on3m !== null) {
+        const resetAction =
+          on3m > 10
+            ? "Upward reset bias favors monitoring fixed-rate refinancing quotes and short-tenor T-bill/cash rollovers."
+            : on3m < -10
+            ? "Downward reset bias favors comparing fixed-rate lock-ins for cash savers while floating borrowers wait for lower compounded resets."
+            : "Near-zero reset drift suggests minimal urgency to pre-empt compounded SORA resets unless overnight volatility expands.";
+        const volCue =
+          vol21 !== null && medVol !== null
+            ? ` 21D overnight volatility is ${vol21.toFixed(1)} bp (median ${medVol.toFixed(1)} bp).`
+            : "";
+        setCtaNote(
+          "cta-derived",
+          "Reset Watch",
+          `ON − 3M reset pressure is ${fmtBp(on3m, 1)}. ${resetAction}${volCue}`
+        );
+      }
+
+      // CTA 4: Section 4 (Multi-Horizon & MA Matrix)
+      if (m3Val !== null) {
+        const cut1Y = shiftDateUTC(latestDate, { years: -1 });
+        const cut5Y = shiftDateUTC(latestDate, { years: -5 });
+        const ref1Y = getValueOnOrBefore(rows, "m3", cut1Y);
+        const d1Y = ref1Y ? (m3Val - ref1Y.value) * 100 : null;
+        const vals5Y = rows.filter((r) => r.date >= cut5Y && r.m3 !== null).map((r) => r.m3);
+        const pct5Y = vals5Y.length ? (vals5Y.filter((v) => v <= m3Val).length / vals5Y.length) * 100 : null;
+        const posCue =
+          pct5Y !== null && pct5Y >= 70
+            ? "Rates remain in the upper historical band — prioritize locking attractive fixed yields where spreads are favorable."
+            : pct5Y !== null && pct5Y <= 30
+            ? "Rates sit in the lower 5Y band — floating-rate funding pressure is comparatively benign versus the recent cycle peak."
+            : "Rates sit near the mid-range of the 5Y distribution — watch Table B MA21 vs. MA50 columns for the next directional break.";
+        setCtaNote(
+          "cta-matrix",
+          "Matrix Takeaway",
+          `3M Compounded SORA (${m3Val.toFixed(4)}%) is ${d1Y !== null ? `${fmtBp(d1Y, 1)} YoY` : "--"} at the ${pct5Y !== null ? `${pct5Y.toFixed(0)}th` : "--"} 5Y percentile. ${posCue}`
+        );
+      }
+    }
+
     /* ================= ORCHESTRATION & EVENT BINDINGS ================= */
     function refreshCharts() {
       const visibleRows = filterByRange(allRows, activeRange);
@@ -2490,23 +2799,93 @@
       });
     });
 
+    function resolveSyncStatusDisplay(syncMeta, { fallbackUpdated = "--", lastDate = "" } = {}) {
+      let updatedLabel = fallbackUpdated || "--";
+      let updatedNote = "";
+      let updatedTitle = lastDate ? `Latest SORA observation date: ${lastDate}` : "";
+      let nextLabel = "Per MAS SORA publication schedule";
+      let failedLabel = "";
+
+      if (syncMeta && typeof syncMeta === "object") {
+        const topStatus = typeof syncMeta.status === "string" ? syncMeta.status.trim().toLowerCase() : "";
+        const soraStatus = typeof syncMeta.sora_status === "string" ? syncMeta.sora_status.trim().toLowerCase() : topStatus;
+        const lastRunSgt = stripSgtSuffix(syncMeta.last_run_sgt || "");
+        const lastUpdatedSgt = stripSgtSuffix(syncMeta.sora_last_updated_sgt || syncMeta.last_updated_sgt || "");
+        const lastDataChangeSgt = stripSgtSuffix(syncMeta.sora_last_data_change_sgt || "");
+        const nextUpdateSgt = stripSgtSuffix(syncMeta.next_update_sgt || "");
+        const lastFailedSgt = stripSgtSuffix(syncMeta.sora_last_failed_sgt || syncMeta.last_failed_sgt || "");
+        const failedFiles = Array.isArray(syncMeta.failed_files) ? syncMeta.failed_files : [];
+        const soraFailed =
+          soraStatus === "failed" ||
+          soraStatus === "error" ||
+          (topStatus === "failed" && (failedFiles.length === 0 || failedFiles.includes("sora_history.csv")));
+
+        const obsSuffix = lastDate ? ` Latest observation: ${lastDate}.` : "";
+        const changePart = lastDataChangeSgt ? ` Last data change: ${lastDataChangeSgt} SGT.` : "";
+
+        if (soraFailed) {
+          updatedLabel = lastUpdatedSgt || fallbackUpdated || "--";
+          failedLabel = lastFailedSgt || lastRunSgt;
+          updatedTitle = `Latest successful SORA check: ${updatedLabel} SGT.${obsSuffix}${changePart}`;
+        } else if (soraStatus === "no_new_data" || syncMeta.sora_data_changed === false) {
+          updatedLabel = lastUpdatedSgt || lastRunSgt || fallbackUpdated || "--";
+          updatedNote = "Checked · No new data";
+          updatedTitle = `Scheduled probe completed at ${updatedLabel} SGT with no new SORA release (e.g., SG public holiday or pre-publication window).${obsSuffix}${changePart}`;
+          if (lastFailedSgt && updatedLabel && lastFailedSgt > updatedLabel) {
+            failedLabel = lastFailedSgt;
+          }
+        } else {
+          updatedLabel = lastUpdatedSgt || lastRunSgt || fallbackUpdated || "--";
+          updatedTitle = `SORA series updated at ${updatedLabel} SGT.${obsSuffix}${changePart}`;
+          if (lastFailedSgt && updatedLabel && lastFailedSgt > updatedLabel) {
+            failedLabel = lastFailedSgt;
+          }
+        }
+
+        if (nextUpdateSgt) {
+          nextLabel = nextUpdateSgt;
+        }
+      }
+
+      return {
+        updated: updatedLabel,
+        next: nextLabel,
+        lastFailed: failedLabel,
+        note: updatedNote,
+        updatedTitle,
+      };
+    }
+
     async function init() {
-      const renderedEl = document.getElementById("footerRendered");
       const latestEl = document.getElementById("footerLatest");
       const coverageEl = document.getElementById("footerCoverage");
 
-      const stamp = formatSGTStamp();
-      renderedEl.textContent = `Date Rendered (SGT): ${stamp}`;
       coverageEl.textContent = "SORA Historical Series: Loading...";
-
       buildTenorControls();
 
+      const cacheBust = Date.now();
+      let syncMeta = null;
+
       try {
-        const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} while loading the SORA historical dataset.`);
+        const [csvRes, metaRes] = await Promise.all([
+          fetch(`${DATA_URL}?t=${cacheBust}`),
+          fetch(`${SYNC_STATUS_URL}?t=${cacheBust}`).catch(() => null),
+        ]);
+
+        if (metaRes && metaRes.ok) {
+          try {
+            syncMeta = await metaRes.json();
+          } catch (_) {
+            syncMeta = null;
+          }
         }
-        const text = await res.text();
+
+        if (!csvRes.ok) {
+          throw new Error(`HTTP ${csvRes.status} while loading the SORA historical dataset.`);
+        }
+
+        const lastModifiedHeader = csvRes.headers.get("last-modified");
+        const text = await csvRes.text();
         const parsedRows = parseDataset(text);
 
         if (!parsedRows.length) {
@@ -2527,15 +2906,24 @@
         latestEl.textContent = `Latest Observation: ${lastDate}`;
         coverageEl.textContent = `SORA Historical Series: ${allRows.length.toLocaleString("en-SG")} business-day observations (${firstDate} to ${lastDate})`;
 
+        const fallbackUpdated = formatIsoDateTimeSGT(lastModifiedHeader) || lastDate;
+        window.setDataUpdateStatus(
+          resolveSyncStatusDisplay(syncMeta, { fallbackUpdated, lastDate })
+        );
+
         updateCards(allRows);
         updateDerivedCards(allRows);
         renderTables(allRows);
         renderInsights(allRows);
+        renderCtaNotes(allRows);
         refreshCharts();
       } catch (err) {
         showError(`Unable to load SORA historical series: ${err.message}`);
         latestEl.textContent = "Latest Observation: Unavailable";
         coverageEl.textContent = "SORA Historical Series: Failed to load";
+        window.setDataUpdateStatus(
+          resolveSyncStatusDisplay(syncMeta, { fallbackUpdated: "Unavailable", lastDate: "" })
+        );
       }
     }
 
