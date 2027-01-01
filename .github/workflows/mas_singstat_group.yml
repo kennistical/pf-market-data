@@ -2,12 +2,14 @@ name: Fetch SingStat CPI series
 
 on:
   schedule:
-    # Monthly days 22-28 at 11:14 UTC = 19:14 SGT (UTC+8)
-    - cron: "14 11 22-28 * *"
+    # Monthly days 23-26 at 05:23 UTC = 13:23 SGT (23 min after ~13:00 SGT CPI release)
+    - cron: "23 5 23-26 * *"
+    # Same-day fallback at 11:14 UTC = 19:14 SGT in case SingStat Table Builder lags press release
+    - cron: "14 11 23-26 * *"
   workflow_dispatch:          # enables the manual "Run workflow" button
 
 permissions:
-  contents: write             # needed to commit CSV files back to the repo
+  contents: write             # needed to commit CSV and sync status files back to the repo
   actions: write              # needed to dispatch deploy-pages.yml (Option A)
 
 concurrency:
@@ -20,24 +22,239 @@ jobs:
     timeout-minutes: 10
 
     steps:
+      - name: Guard against scheduled weekend runs (SGT)
+        id: guard
+        run: |
+          DOW_SGT="$(TZ=Asia/Singapore date +%u)"
+          if [ "${GITHUB_EVENT_NAME}" = "schedule" ] && [ "${DOW_SGT}" -ge 6 ]; then
+            echo "Scheduled trigger fell on SGT weekend (DOW=${DOW_SGT}); SingStat CPI releases on working days only. Skipping."
+            echo "skip=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "skip=false" >> "${GITHUB_OUTPUT}"
+          fi
+
       - name: Check out repo
+        id: checkout
+        if: steps.guard.outputs.skip != 'true'
         uses: actions/checkout@v4
 
       - name: Set up Python
+        id: setup_python
+        if: steps.guard.outputs.skip != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install dependencies
+        id: install_deps
+        if: steps.guard.outputs.skip != 'true'
         run: pip install requests
 
       - name: Fetch Singapore CPI series
-        run: python scripts/fetch_mas_singstat.py
+        id: fetch_cpi
+        if: steps.guard.outputs.skip != 'true'
+        continue-on-error: true
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          set -o pipefail
+          python scripts/fetch_mas_singstat.py 2>&1 | tee /tmp/fetch_mas_singstat.log
 
-      - name: Commit updated CPI CSVs and trigger Deploy Pages
-        if: success()
+      - name: Write dynamic SingStat CPI sync status metadata
+        id: sync_status
+        if: always() && steps.guard.outputs.skip != 'true' && steps.checkout.outcome == 'success'
+        env:
+          FETCH_OUTCOME: ${{ steps.fetch_cpi.outcome }}
+        run: |
+          python3 - <<'PY'
+          import csv
+          import json
+          import os
+          import re
+          import subprocess
+          from datetime import datetime, timedelta, timezone
+
+          WORKFLOW_PATH = ".github/workflows/mas_singstat_group.yml"
+          STATUS_PATH = "data/current/singstat_cpi_sync_status.json"
+          CPI_CSV_PATH = "data/history/sg_cpi.csv"
+          LOG_PATH = "/tmp/fetch_mas_singstat.log"
+          SGT = timezone(timedelta(hours=8))
+
+          def expand_field(expr, min_v, max_v, is_dow=False):
+              values = set()
+              for part in expr.split(","):
+                  part = part.strip()
+                  step = 1
+                  if "/" in part:
+                      base, step_s = part.split("/", 1)
+                      step = int(step_s)
+                  else:
+                      base = part
+                  if base == "*":
+                      lo, hi = min_v, max_v
+                  elif "-" in base:
+                      lo_s, hi_s = base.split("-", 1)
+                      lo, hi = int(lo_s), int(hi_s)
+                  else:
+                      lo = hi = int(base)
+                  for v in range(lo, hi + 1, step):
+                      if is_dow and v == 7:
+                          v = 0
+                      values.add(v)
+              return values
+
+          def next_cron_utc(cron_expr, after_utc, skip_sgt_weekends=True):
+              parts = cron_expr.split()
+              if len(parts) != 5:
+                  raise ValueError(f"Unsupported cron expression: {cron_expr}")
+              min_f, hr_f, dom_f, mon_f, dow_f = parts
+              mins = expand_field(min_f, 0, 59)
+              hrs = expand_field(hr_f, 0, 23)
+              doms = expand_field(dom_f, 1, 31)
+              mons = expand_field(mon_f, 1, 12)
+              dows = expand_field(dow_f, 0, 7, is_dow=True)
+              dom_any = dom_f.strip() == "*"
+              dow_any = dow_f.strip() == "*"
+
+              cand = after_utc.replace(second=0, microsecond=0) + timedelta(minutes=1)
+              limit = after_utc + timedelta(days=366)
+              while cand < limit:
+                  if cand.month not in mons:
+                      next_y = cand.year + (1 if cand.month == 12 else 0)
+                      next_m = 1 if cand.month == 12 else cand.month + 1
+                      cand = cand.replace(year=next_y, month=next_m, day=1, hour=0, minute=0)
+                      continue
+                  cron_dow = (cand.weekday() + 1) % 7  # 0=Sun, 1=Mon .. 6=Sat
+                  dom_ok = cand.day in doms
+                  dow_ok = cron_dow in dows
+                  if dom_any and dow_any:
+                      day_ok = True
+                  elif dom_any:
+                      day_ok = dow_ok
+                  elif dow_any:
+                      day_ok = dom_ok
+                  else:
+                      day_ok = dom_ok or dow_ok
+                  if not day_ok:
+                      cand = (cand + timedelta(days=1)).replace(hour=0, minute=0)
+                      continue
+                  if cand.hour not in hrs:
+                      cand = (cand + timedelta(hours=1)).replace(minute=0)
+                      continue
+                  if cand.minute not in mins:
+                      cand += timedelta(minutes=1)
+                      continue
+                  if skip_sgt_weekends and cand.astimezone(SGT).weekday() >= 5:
+                      cand += timedelta(minutes=1)
+                      continue
+                  return cand
+              raise RuntimeError(f"Could not compute next run for cron: {cron_expr}")
+
+          cron_exprs = []
+          if os.path.exists(WORKFLOW_PATH):
+              with open(WORKFLOW_PATH, "r", encoding="utf-8") as fh:
+                  wf_text = fh.read()
+              cron_exprs = [
+                  c.strip()
+                  for c in re.findall(r'^\s*-\s*cron:\s*["\']([^"\']+)["\']', wf_text, flags=re.MULTILINE)
+                  if c.strip()
+              ]
+
+          now_utc = datetime.now(timezone.utc)
+          now_sgt = now_utc.astimezone(SGT)
+          now_sgt_str = now_sgt.strftime("%Y-%m-%d %H:%M")
+
+          next_candidates = [next_cron_utc(c, now_utc, skip_sgt_weekends=True) for c in cron_exprs]
+          next_sgt_str = ""
+          run_time_sgt = ""
+          if next_candidates:
+              next_utc = min(next_candidates)
+              next_sgt = next_utc.astimezone(SGT)
+              next_sgt_str = next_sgt.strftime("%Y-%m-%d %H:%M")
+              run_time_sgt = next_sgt.strftime("%H:%M")
+
+          prev = {}
+          if os.path.exists(STATUS_PATH):
+              try:
+                  with open(STATUS_PATH, "r", encoding="utf-8") as fh:
+                      loaded_prev = json.load(fh)
+                  if isinstance(loaded_prev, dict):
+                      prev = loaded_prev
+              except Exception:
+                  prev = {}
+
+          cpi_diff = subprocess.check_output(
+              ["git", "status", "--porcelain", "--", CPI_CSV_PATH], text=True
+          ).strip()
+          cpi_data_changed = bool(cpi_diff)
+
+          hist_diff = subprocess.check_output(
+              ["git", "status", "--porcelain", "--", "data/history"], text=True
+          ).strip()
+          any_data_changed = bool(hist_diff)
+
+          cpi_latest_date = ""
+          if os.path.exists(CPI_CSV_PATH):
+              with open(CPI_CSV_PATH, "r", encoding="utf-8-sig", newline="") as fh:
+                  reader = csv.DictReader(fh)
+                  dates = [row["Date"].strip() for row in reader if row.get("Date", "").strip()]
+                  if dates:
+                      cpi_latest_date = max(dates)
+
+          failed_files = []
+          if os.path.exists(LOG_PATH):
+              with open(LOG_PATH, "r", encoding="utf-8", errors="replace") as fh:
+                  for line in fh:
+                      fm = re.match(r"^FAIL\s+([^\s:]+):", line.strip())
+                      if fm:
+                          failed_files.append(fm.group(1))
+
+          outcome = os.environ.get("FETCH_OUTCOME", "failure")
+          if outcome == "success":
+              status = "ok" if cpi_data_changed else "no_new_data"
+              last_updated_sgt = now_sgt_str
+              last_data_change_sgt = now_sgt_str if cpi_data_changed else prev.get("last_data_change_sgt", "")
+              last_failed_sgt = ""
+          else:
+              status = "failed"
+              cpi_failed = ("sg_cpi.csv" in failed_files) or (not failed_files)
+              last_updated_sgt = now_sgt_str if (not cpi_failed and cpi_data_changed) else prev.get("last_updated_sgt", "")
+              last_data_change_sgt = now_sgt_str if cpi_data_changed else prev.get("last_data_change_sgt", "")
+              last_failed_sgt = now_sgt_str
+
+          payload = {
+              "source": "SingStat CPI",
+              "workflow": WORKFLOW_PATH,
+              "cron_utc": ", ".join(cron_exprs),
+              "crons_utc": cron_exprs,
+              "run_time_sgt": run_time_sgt,
+              "skip_sgt_weekends": True,
+              "status": status,
+              "last_run_sgt": now_sgt_str,
+              "last_updated_sgt": last_updated_sgt,
+              "last_data_change_sgt": last_data_change_sgt,
+              "cpi_data_changed": cpi_data_changed,
+              "any_data_changed": any_data_changed,
+              "cpi_latest_date": cpi_latest_date,
+              "next_update_sgt": next_sgt_str,
+              "last_failed_sgt": last_failed_sgt,
+              "failed_files": failed_files,
+          }
+
+          os.makedirs(os.path.dirname(STATUS_PATH), exist_ok=True)
+          with open(STATUS_PATH, "w", encoding="utf-8") as fh:
+              json.dump(payload, fh, indent=2)
+              fh.write("\n")
+
+          print("Sync status written:")
+          print(json.dumps(payload, indent=2))
+          PY
+
+      - name: Commit updated CPI CSVs, sync status, and trigger Deploy Pages
+        if: always() && steps.guard.outputs.skip != 'true' && steps.checkout.outcome == 'success' && steps.sync_status.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
+          FETCH_OUTCOME: ${{ steps.fetch_cpi.outcome }}
         run: |
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME:-main}"
@@ -46,19 +263,28 @@ jobs:
 
           for f in \
             data/history/sg_cpi.csv \
-            data/history/_corrections_singstat.csv
+            data/history/_corrections_singstat.csv \
+            data/current/singstat_cpi_sync_status.json
           do
             if [ -f "$f" ]; then
               git add -- "$f"
             fi
           done
 
-          if git diff --staged --quiet; then
+          if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0
           fi
 
-          git commit -m "Update Singapore CPI data"
+          if [ "${FETCH_OUTCOME}" != "success" ]; then
+            COMMIT_MSG="Record SingStat CPI sync failure status"
+          elif git diff --cached --quiet -- data/history; then
+            COMMIT_MSG="Update SingStat CPI sync status (no new data)"
+          else
+            COMMIT_MSG="Update Singapore CPI data"
+          fi
+
+          git commit -m "${COMMIT_MSG}"
 
           PUSHED=0
           for attempt in 1 2 3; do
@@ -78,5 +304,11 @@ jobs:
             exit 1
           fi
 
-          echo "Triggering deploy-pages.yml for updated SingStat CPI data..."
+          echo "Triggering deploy-pages.yml for updated SingStat CPI data/status..."
           gh workflow run deploy-pages.yml --ref "${BRANCH}"
+
+      - name: Fail job if SingStat CPI fetch failed
+        if: steps.guard.outputs.skip != 'true' && steps.fetch_cpi.outcome == 'failure'
+        run: |
+          echo "::error::SingStat CPI fetch step failed; failure timestamp recorded in data/current/singstat_cpi_sync_status.json."
+          exit 1
