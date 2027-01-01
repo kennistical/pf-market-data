@@ -25,10 +25,17 @@
         link.href = `${prefix}${resolveQuarterSuffix()}`;
       }
 
-      let savedTheme = "dark-emerald";
-      try {
-        savedTheme = localStorage.getItem(THEME_KEY) || "dark-emerald";
-      } catch (_) {}
+      function normalizeTheme(val) {
+        if (!val || val === "dark-emerald") return "night-emerald";
+        return val === "spring" ? "spring" : "night-emerald";
+      }
+
+      let rawTheme = null;
+      try { rawTheme = localStorage.getItem(THEME_KEY); } catch (_) {}
+      const savedTheme = normalizeTheme(rawTheme);
+      if (rawTheme !== savedTheme) {
+        try { localStorage.setItem(THEME_KEY, savedTheme); } catch (_) {}
+      }
       document.documentElement.setAttribute("data-theme", savedTheme);
       syncFavicon();
 
@@ -43,7 +50,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root,
-    html[data-theme="dark-emerald"] {
+    html[data-theme="night-emerald"] {
       --bg: #0b111e;
       --surface: #131c2e;
       --surface-2: #19243b;
@@ -75,6 +82,7 @@
       --table-hover: rgba(56, 189, 248, 0.06);
       --row-highlight: rgba(52, 211, 153, 0.08);
       --shadow: 0 8px 24px rgba(2, 6, 23, 0.28);
+      --divider-line: #2b4a6f;
     }
 
     html[data-theme="spring"] {
@@ -109,6 +117,7 @@
       --table-hover: rgba(46, 158, 119, 0.06);
       --row-highlight: rgba(21, 128, 61, 0.08);
       --shadow: 0 6px 18px rgba(31, 51, 45, 0.07);
+      --divider-line: var(--border);
     }
 
     * { box-sizing: border-box; }
@@ -126,14 +135,60 @@
 
     .container { max-width: 1280px; margin: 0 auto; }
 
-    /* Header & Top Controls */
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
+    /* Header & Top Controls (2-Row Standardized Grid) */
+    .page-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "title toggle"
+        "desc status";
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      column-gap: 16px;
+      row-gap: 6px;
       margin-bottom: 14px;
+    }
+
+    .header-title-row {
+      grid-area: title;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .header-toggle-wrap {
+      grid-area: toggle;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .header-desc-wrap {
+      grid-area: desc;
+      min-width: 0;
+    }
+
+    .update-status {
+      grid-area: status;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.35;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .update-status .status-line strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .update-status .status-failed {
+      color: var(--neg);
+      font-weight: 600;
     }
 
     .title-group { display: flex; align-items: center; gap: 12px; }
@@ -269,14 +324,29 @@
 
     .section-head {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
       margin-bottom: 12px;
-      padding-bottom: 7px;
+      padding-bottom: 8px;
       border-bottom: 1px solid var(--border);
     }
+
+    .back-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 3px 6px;
+      margin-left: -6px;
+      border-radius: 7px;
+      transition: color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .back-top:hover { color: var(--accent); background: var(--surface-2); }
 
     .section-head h2 {
       margin: 0;
@@ -655,25 +725,64 @@
     }
 
 
-    /* Theme-aware hairline + diamond node divider */
+    /* Sole Canonical Section Divider (Pure CSS Hairline + Framed Diamond) */
     .seg-divider {
-      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      margin: 28px 0 24px;
+      user-select: none;
+    }
+
+    .seg-divider-line {
+      flex: 1 1 auto;
       height: 1px;
-      margin: 26px 0 8px;
-      background: linear-gradient(90deg, transparent 0%, var(--border-strong) 18%, var(--border-strong) 82%, transparent 100%);
+      opacity: 0.9;
+    }
+
+    .seg-divider-line.left {
+      background: linear-gradient(90deg, transparent 0%, var(--divider-line, #2b4a6f) 100%);
+    }
+
+    .seg-divider-line.right {
+      background: linear-gradient(90deg, var(--divider-line, #2b4a6f) 0%, transparent 100%);
+    }
+
+    .seg-divider-diamond {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
+      width: 12px;
+      height: 12px;
+      margin: 0 2px;
+      border: 1px solid var(--divider-line, #2b4a6f);
+      background: var(--bg, #0b111e);
+      transform: rotate(45deg);
+      flex: 0 0 12px;
     }
 
-    .seg-divider::after {
-      content: "";
-      width: 7px;
-      height: 7px;
-      background: var(--accent);
-      border: 1.5px solid var(--bg);
-      transform: rotate(45deg);
-      box-shadow: 0 0 0 1px var(--border-strong);
+    .seg-divider-core {
+      width: 6px;
+      height: 6px;
+      background: var(--accent, #38bdf8);
+    }
+
+    @media (max-width: 720px) {
+      .page-header {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+          "title"
+          "desc"
+          "toggle"
+          "status";
+      }
+      .header-toggle-wrap { justify-content: flex-start; }
+      .update-status { align-items: flex-start; text-align: left; }
+    }
+
+    @media (max-width: 600px) {
+      .seg-divider { margin: 22px 0 18px; }
     }
 
     /* Auto-hide / tenor toggle bar */
@@ -810,7 +919,7 @@
     }
     .cal-link:hover { text-decoration: underline; }
 
-    html[data-theme="dark-emerald"] input[type="date"] { color-scheme: dark; }
+    html[data-theme="night-emerald"] input[type="date"] { color-scheme: dark; }
     html[data-theme="spring"] input[type="date"] { color-scheme: light; }
 
     @media (max-width: 640px) {
@@ -825,24 +934,30 @@
 </head>
 <body id="top">
   <main class="container">
-    <header class="top-bar">
-      <div class="title-group">
+    <header class="page-header">
+      <div class="header-title-row">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3.172 3 10.372V20a1 1 0 0 0 1 1h6v-6h4v6h6a1 1 0 0 0 1-1v-9.628l-9-7.2Z" />
           </svg>
         </a>
-        <div>
-          <h1>MAS SGS &amp; T-Bill Yields</h1>
-          <p class="subtitle">Singapore sovereign rates, auction demand, CPF-OA breakevens, cash alternatives &amp; SG–US macro carry</p>
-        </div>
+        <h1>MAS SGS &amp; T-Bill Yields</h1>
       </div>
 
-      <div class="top-right">
-        <div class="meta-info" id="metaInfo">Rendered: -- | Loading market data...</div>
-        <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle color theme">
-          <span id="themeLabel">🌸 Spring Pastel</span>
+      <div class="header-toggle-wrap">
+        <button type="button" class="theme-btn" id="themeToggle" aria-pressed="false" aria-label="Switch to Spring Pastel theme">
+          <span id="themeLabel">🌙 Night Emerald</span>
         </button>
+      </div>
+
+      <div class="header-desc-wrap">
+        <p class="subtitle">Singapore sovereign rates, auction demand, CPF-OA breakevens, cash alternatives &amp; SG–US macro carry</p>
+      </div>
+
+      <div class="update-status" id="updateStatus" aria-live="polite">
+        <span class="status-line"><strong>Updated (SGT):</strong> <span id="statusUpdated">Loading...</span></span>
+        <span class="status-line"><strong>Next Update (SGT):</strong> <span id="statusNext">Scheduled daily</span></span>
+        <span class="status-line status-failed" id="statusFailedWrap" hidden><strong>Last Failed (SGT):</strong> <span id="statusFailed"></span></span>
       </div>
     </header>
 
@@ -866,7 +981,7 @@
     <section class="section-block" id="sec-overview">
       <div class="section-head">
         <h2>1. Sovereign Yield Snapshot <span class="tier-badge">Core</span></h2>
-        <a class="return-top-link" href="#top" aria-label="Back to Top">
+        <a class="back-top" href="#top" aria-label="Back to Top">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v8a5 5 0 0 0 10 0V5"/><path d="M13 9l4-4 4 4"/></svg>
           Back to Top
         </a>
@@ -973,13 +1088,19 @@
     </section>
 
 
-    <div class="seg-divider" aria-hidden="true"></div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <!-- Auction Calendar — Upcoming & Past -->
     <section class="section-block" id="sec-calendar">
       <div class="section-head">
         <h2>Auction Calendar — Upcoming &amp; Past <span class="tier-badge">Schedule</span></h2>
-        <a class="return-top-link" href="#top" aria-label="Back to Top">
+        <a class="back-top" href="#top" aria-label="Back to Top">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v8a5 5 0 0 0 10 0V5"/><path d="M13 9l4-4 4 4"/></svg>
           Back to Top
         </a>
@@ -1036,7 +1157,13 @@
       </div>
     </section>
 
-    <div class="seg-divider" aria-hidden="true"></div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <!-- Global Timeframe & Core View Controls -->
     <div class="controls-row">
@@ -1064,7 +1191,7 @@
     <section class="section-block" id="sec-core">
       <div class="section-head">
         <h2>2. Historical T-Bill &amp; SGS Cut-Off Yields <span class="tier-badge">Core</span></h2>
-        <a class="return-top-link" href="#top" aria-label="Back to Top">
+        <a class="back-top" href="#top" aria-label="Back to Top">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v8a5 5 0 0 0 10 0V5"/><path d="M13 9l4-4 4 4"/></svg>
           Back to Top
         </a>
@@ -1099,13 +1226,19 @@
       </div>
     </section>
 
-    <div class="seg-divider" aria-hidden="true"></div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <!-- Section 3: Yield Curve & Slopes (Tier 1) -->
     <section class="section-block" id="sec-curve">
       <div class="section-head">
         <h2>3. Yield Curve Snapshot &amp; Slope Regimes <span class="tier-badge">Tier 1</span></h2>
-        <a class="return-top-link" href="#top" aria-label="Back to Top">
+        <a class="back-top" href="#top" aria-label="Back to Top">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v8a5 5 0 0 0 10 0V5"/><path d="M13 9l4-4 4 4"/></svg>
           Back to Top
         </a>
@@ -1146,13 +1279,19 @@
       <div class="insight-box" id="insight-curve"><div class="ins-title">💡 Key Takeaway &amp; Action</div><div>Analyzing latest data...</div></div>
     </section>
 
-    <div class="seg-divider" aria-hidden="true"></div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <!-- Section 4: CPF-OA Breakeven & Auctions (Tier 1) -->
     <section class="section-block" id="sec-auctions">
       <div class="section-head">
         <h2>4. CPF-OA Breakeven Calculator &amp; Auction Demand <span class="tier-badge">Tier 1</span></h2>
-        <a class="return-top-link" href="#top" aria-label="Back to Top">
+        <a class="back-top" href="#top" aria-label="Back to Top">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v8a5 5 0 0 0 10 0V5"/><path d="M13 9l4-4 4 4"/></svg>
           Back to Top
         </a>
@@ -1251,13 +1390,19 @@
       <div class="insight-box" id="insight-auctions"><div class="ins-title">💡 Key Takeaway &amp; Action</div><div>Analyzing latest data...</div></div>
     </section>
 
-    <div class="seg-divider" aria-hidden="true"></div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <!-- Section 5: Real Yields, Inflation & S$NEER (Tier 2) -->
     <section class="section-block" id="sec-macro">
       <div class="section-head">
         <h2>5. Real Yields, Inflation &amp; S$NEER Policy <span class="tier-badge">Tier 2</span></h2>
-        <a class="return-top-link" href="#top" aria-label="Back to Top">
+        <a class="back-top" href="#top" aria-label="Back to Top">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v8a5 5 0 0 0 10 0V5"/><path d="M13 9l4-4 4 4"/></svg>
           Back to Top
         </a>
@@ -1294,13 +1439,19 @@
       <div class="insight-box" id="insight-macro"><div class="ins-title">💡 Key Takeaway &amp; Action</div><div>Analyzing latest data...</div></div>
     </section>
 
-    <div class="seg-divider" aria-hidden="true"></div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <!-- Section 6: SGD Cash Alternatives (Tier 2) -->
     <section class="section-block" id="sec-cash">
       <div class="section-head">
         <h2>6. SGD Cash Alternatives, Money Market Funds &amp; FD Quotes <span class="tier-badge">Tier 2</span></h2>
-        <a class="return-top-link" href="#top" aria-label="Back to Top">
+        <a class="back-top" href="#top" aria-label="Back to Top">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v8a5 5 0 0 0 10 0V5"/><path d="M13 9l4-4 4 4"/></svg>
           Back to Top
         </a>
@@ -1385,13 +1536,19 @@
       <div class="insight-box" id="insight-cash"><div class="ins-title">💡 Key Takeaway &amp; Action</div><div>Analyzing latest data...</div></div>
     </section>
 
-    <div class="seg-divider" aria-hidden="true"></div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <!-- Section 7: SG vs US Rates, Policy & FX Carry (Tier 2) -->
     <section class="section-block" id="sec-cross">
       <div class="section-head">
         <h2>7. SG vs US Rates, Fed Policy &amp; FX Carry <span class="tier-badge">Tier 2</span></h2>
-        <a class="return-top-link" href="#top" aria-label="Back to Top">
+        <a class="back-top" href="#top" aria-label="Back to Top">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v8a5 5 0 0 0 10 0V5"/><path d="M13 9l4-4 4 4"/></svg>
           Back to Top
         </a>
@@ -1448,13 +1605,19 @@
       <div class="insight-box" id="insight-cross"><div class="ins-title">💡 Key Takeaway &amp; Action</div><div>Analyzing latest data...</div></div>
     </section>
 
-    <div class="seg-divider" aria-hidden="true"></div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <!-- Section 8: Optional Income Spread Comparators (Tier 3) -->
     <section class="section-block" id="sec-income">
       <div class="section-head">
         <h2>8. SG Income Yield-Spread Comparators <span class="tier-badge">Tier 3</span></h2>
-        <a class="return-top-link" href="#top" aria-label="Back to Top">
+        <a class="back-top" href="#top" aria-label="Back to Top">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v8a5 5 0 0 0 10 0V5"/><path d="M13 9l4-4 4 4"/></svg>
           Back to Top
         </a>
@@ -1477,13 +1640,19 @@
       <div class="insight-box" id="insight-income"><div class="ins-title">💡 Key Takeaway &amp; Action</div><div>Analyzing latest data...</div></div>
     </section>
 
-    <div class="seg-divider" aria-hidden="true"></div>
+    <div class="seg-divider" role="separator" aria-hidden="true">
+      <span class="seg-divider-line left"></span>
+      <span class="seg-divider-diamond">
+        <span class="seg-divider-core"></span>
+      </span>
+      <span class="seg-divider-line right"></span>
+    </div>
 
     <!-- Section 9: Historical Yield Table (Tier 3) -->
     <section class="section-block" id="sec-table">
       <div class="section-head">
         <h2>9. Historical Sovereign Yield Archive <span class="tier-badge">Tier 3</span></h2>
-        <a class="return-top-link" href="#top" aria-label="Back to Top">
+        <a class="back-top" href="#top" aria-label="Back to Top">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v8a5 5 0 0 0 10 0V5"/><path d="M13 9l4-4 4 4"/></svg>
           Back to Top
         </a>
@@ -1528,7 +1697,7 @@
     </section>
 
     <footer>
-      <span id="footerRendered">Date Rendered: --</span>
+      <span id="footerSource">MAS SGS &amp; T-Bill Sovereign Yield Suite</span>
       <span id="footerFeeds">Data Feeds: --</span>
     </footer>
   </main>
@@ -1645,20 +1814,57 @@
         };
       }
 
+      function normalizeTheme(val) {
+        if (!val || val === "dark-emerald") return "night-emerald";
+        return val === "spring" ? "spring" : "night-emerald";
+      }
+
       function updateThemeButton() {
         const isSpring = document.documentElement.getAttribute("data-theme") === "spring";
+        const btn = document.getElementById("themeToggle");
         const lbl = document.getElementById("themeLabel");
-        if (lbl) lbl.textContent = isSpring ? "🌙 Night Emerald" : "🌸 Spring Pastel";
+        if (lbl) lbl.textContent = isSpring ? "☀️ Spring Pastel" : "🌙 Night Emerald";
+        if (btn) {
+          btn.setAttribute("aria-pressed", isSpring ? "true" : "false");
+          btn.setAttribute("aria-label", isSpring ? "Switch to Night Emerald theme" : "Switch to Spring Pastel theme");
+        }
       }
 
       document.getElementById("themeToggle").addEventListener("click", () => {
         const cur = document.documentElement.getAttribute("data-theme");
-        const next = cur === "spring" ? "dark-emerald" : "spring";
+        const next = cur === "spring" ? "night-emerald" : "spring";
         document.documentElement.setAttribute("data-theme", next);
         try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
         updateThemeButton();
         renderAllCharts();
       });
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === THEME_KEY) {
+          const next = normalizeTheme(e.newValue);
+          document.documentElement.setAttribute("data-theme", next);
+          updateThemeButton();
+          renderAllCharts();
+        }
+      });
+
+      window.setDataUpdateStatus = function ({ updated = "", next = "", failed = "" } = {}) {
+        const uEl = document.getElementById("statusUpdated");
+        const nEl = document.getElementById("statusNext");
+        const fWrap = document.getElementById("statusFailedWrap");
+        const fEl = document.getElementById("statusFailed");
+        if (uEl && updated) uEl.textContent = updated;
+        if (nEl && next) nEl.textContent = next;
+        if (fWrap && fEl) {
+          if (failed) {
+            fEl.textContent = failed;
+            fWrap.hidden = false;
+          } else {
+            fEl.textContent = "";
+            fWrap.hidden = true;
+          }
+        }
+      };
 
       // === Formatting & Safe Math ===
       function pad2(n) { return String(n).padStart(2, "0"); }
@@ -3924,9 +4130,7 @@
 
       async function init() {
         updateThemeButton();
-        const stamp = formatRenderedStamp();
-        document.getElementById("metaInfo").textContent = `Rendered: ${stamp} | Loading datasets...`;
-        document.getElementById("footerRendered").textContent = `Date Rendered: ${stamp}`;
+        window.setDataUpdateStatus({ updated: "Loading datasets...", next: "Scheduled daily" });
 
         const keys = Object.keys(DATA_URLS);
         const settled = await Promise.allSettled(keys.map((k) => fetchTable(DATA_URLS[k])));
@@ -3950,7 +4154,11 @@
           const err = document.getElementById("errorBanner");
           err.style.display = "block";
           err.textContent = "Unable to load primary Singapore sovereign yield data. Please retry after deployment finishes.";
-          document.getElementById("metaInfo").textContent = `Rendered: ${stamp} | Primary feed unavailable`;
+          window.setDataUpdateStatus({
+            updated: "Unavailable",
+            next: "Retry after deploy",
+            failed: new Date().toLocaleString("en-SG", { timeZone: "Asia/Singapore", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
+          });
           return;
         }
 
@@ -3984,8 +4192,12 @@
 
         const firstDate = DATA.yields[0].date;
         const lastDate = DATA.yields[DATA.yields.length - 1].date;
-        document.getElementById("metaInfo").textContent =
-          `Rendered: ${stamp} | Latest: ${lastDate} (${DATA.yields.length} rows, ${firstDate} to ${lastDate})`;
+        const latestCheckSgt = fmtLastCheckedSgt(DATA.upcomingLastChecked);
+        window.setDataUpdateStatus({
+          updated: latestCheckSgt ? latestCheckSgt.replace(" SGT", "") : lastDate,
+          next: "Per MAS auction & daily feed schedule",
+          failed: ""
+        });
 
         if (loaded < keys.length) {
           const notice = document.getElementById("noticeBanner");
