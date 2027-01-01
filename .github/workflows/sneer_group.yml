@@ -1,14 +1,16 @@
 name: Fetch MAS SNEER series
 
 on:
-  workflow_dispatch:
   schedule:
-    # Monthly days 1-7 at 11:44 UTC = 19:44 SGT (UTC+8); keep day-of-week as * to avoid cron OR bug
-    - cron: "44 11 1-7 * *"
+    # Mondays 01:05 UTC = 09:05 SGT (primary probe for weekly MAS S$NEER updates)
+    - cron: "5 1 * * 1"
+    # Mondays 10:05 UTC = 18:05 SGT (afternoon follow-up probe)
+    - cron: "5 10 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: write
-  actions: write               # needed to dispatch deploy-pages.yml (Option A)
+  actions: write
 
 concurrency:
   group: sneer-group
@@ -18,7 +20,6 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -28,14 +29,59 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Playwright
-        run: pip install playwright
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          python -m playwright install --with-deps chromium
 
-      - name: Install Chromium
-        run: python -m playwright install --with-deps chromium
+      - name: Probe MAS SNEER and record status metadata
+        id: probe
+        run: |
+          set -euo pipefail
+          PROBE_SGT="$(TZ=Asia/Singapore date '+%Y-%m-%d %H:%M SGT')"
+          NEXT_SGT="$(python3 - <<'PY'
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
 
-      - name: Fetch complete MAS SNEER series
-        run: python scripts/fetch_sneer.py
+          tz = ZoneInfo("Asia/Singapore")
+          now = datetime.now(tz)
+          candidates = []
+          for offset in range(15):
+              day = (now + timedelta(days=offset)).date()
+              if day.weekday() == 0:  # Monday
+                  for hour, minute in ((9, 5), (18, 5)):
+                      candidates.append(datetime(day.year, day.month, day.day, hour, minute, tzinfo=tz))
+          nxt = next((dt for dt in candidates if dt > now), now + timedelta(days=7))
+          print(nxt.strftime("%Y-%m-%d %H:%M SGT"))
+          PY
+          )"
+
+          echo "probe_sgt=${PROBE_SGT}" >> "$GITHUB_OUTPUT"
+          echo "next_sgt=${NEXT_SGT}" >> "$GITHUB_OUTPUT"
+
+          CSV_PATH="data/history/sneer.csv"
+          BEFORE_HASH=""
+          if [ -f "${CSV_PATH}" ]; then
+            BEFORE_HASH="$(sha256sum "${CSV_PATH}" | awk '{print $1}')"
+          fi
+
+          if python scripts/fetch_sneer.py; then
+            AFTER_HASH=""
+            if [ -f "${CSV_PATH}" ]; then
+              AFTER_HASH="$(sha256sum "${CSV_PATH}" | awk '{print $1}')"
+            fi
+            echo "probe_ok=true" >> "$GITHUB_OUTPUT"
+            if [ -n "${BEFORE_HASH}" ] && [ "${BEFORE_HASH}" = "${AFTER_HASH}" ]; then
+              echo "no_new_data=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "no_new_data=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "probe_ok=false" >> "$GITHUB_OUTPUT"
+            echo "no_new_data=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
 
       - name: Upload diagnostics on failure
         if: failure()
@@ -43,29 +89,107 @@ jobs:
         with:
           name: sneer-fetch-diagnostics
           path: /tmp/sneer-debug/
-          if-no-files-found: ignore
           retention-days: 7
+          if-no-files-found: ignore
 
-      - name: Commit updated SNEER CSV and trigger Deploy Pages
-        if: success()
+      - name: Update feed_status.json
+        if: always()
+        env:
+          PROBE_OK: ${{ steps.probe.outputs.probe_ok }}
+          PROBE_SGT: ${{ steps.probe.outputs.probe_sgt }}
+          NEXT_SGT: ${{ steps.probe.outputs.next_sgt }}
+          NO_NEW_DATA: ${{ steps.probe.outputs.no_new_data }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          status_path = Path("data/current/feed_status.json")
+          status_path.parent.mkdir(parents=True, exist_ok=True)
+
+          if status_path.exists():
+              try:
+                  payload = json.loads(status_path.read_text(encoding="utf-8"))
+              except Exception:
+                  payload = {}
+          else:
+              payload = {}
+
+          if not isinstance(payload, dict):
+              payload = {}
+
+          feeds = payload.setdefault("feeds", {})
+          if not isinstance(feeds, dict):
+              feeds = {}
+              payload["feeds"] = feeds
+
+          prev = feeds.get("sneer", {})
+          if not isinstance(prev, dict):
+              prev = {}
+
+          probe_ok = os.environ.get("PROBE_OK") == "true"
+          probe_sgt = (os.environ.get("PROBE_SGT") or "").strip()
+          next_sgt = (os.environ.get("NEXT_SGT") or prev.get("next_update_sgt") or "").strip()
+          no_new_data = (os.environ.get("NO_NEW_DATA") == "true") if probe_ok else False
+
+          prev_success = (prev.get("last_success_sgt") or prev.get("updated_sgt") or "").strip()
+          prev_failed = (prev.get("last_failed_sgt") or "").strip()
+
+          if probe_ok:
+              last_success_sgt = probe_sgt or prev_success
+              updated_sgt = last_success_sgt
+              last_failed_sgt = prev_failed
+          else:
+              last_success_sgt = prev_success
+              updated_sgt = prev_success
+              last_failed_sgt = probe_sgt or prev_failed
+
+          feeds["sneer"] = {
+              "last_success_sgt": last_success_sgt,
+              "updated_sgt": updated_sgt,
+              "next_update_sgt": next_sgt,
+              "last_failed_sgt": last_failed_sgt,
+              "no_new_data": no_new_data,
+              "status": ("no_new_data" if no_new_data else ("ok" if probe_ok else "failed")),
+          }
+
+          status_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+          PY
+
+      - name: Commit updated data and trigger Pages deploy
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          PROBE_OK: ${{ steps.probe.outputs.probe_ok }}
+          NO_NEW_DATA: ${{ steps.probe.outputs.no_new_data }}
         run: |
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME:-main}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if [ -f "data/history/sneer.csv" ]; then
-            git add -- "data/history/sneer.csv"
-          fi
+          for target in data/history/sneer.csv data/current/feed_status.json; do
+            if [ -f "${target}" ]; then
+              git add -- "${target}"
+            fi
+          done
 
           if git diff --staged --quiet; then
-            echo "No changes to SNEER data."
+            echo "No staged changes to commit."
             exit 0
           fi
 
-          git commit -m "Update complete MAS SNEER history"
+          if [ "${PROBE_OK}" = "true" ] && [ "${NO_NEW_DATA}" = "true" ]; then
+            COMMIT_MSG="Record MAS SNEER probe (no new data)"
+          elif [ "${PROBE_OK}" = "true" ]; then
+            COMMIT_MSG="Update complete MAS SNEER history"
+          else
+            COMMIT_MSG="Record failed MAS SNEER probe status"
+          fi
+
+          git commit -m "${COMMIT_MSG}"
 
           PUSHED=0
           for attempt in 1 2 3; do
@@ -85,5 +209,4 @@ jobs:
             exit 1
           fi
 
-          echo "Triggering deploy-pages.yml for updated MAS SNEER data..."
           gh workflow run deploy-pages.yml --ref "${BRANCH}"
