@@ -313,6 +313,32 @@
       font-weight: 600;
     }
 
+    .status-line-updated {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px 6px;
+    }
+
+    .status-note {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--warn);
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      white-space: nowrap;
+    }
+
+    .status-note[hidden] {
+      display: none;
+    }
+
     .status-line.status-failed {
       color: var(--neg);
       font-weight: 600;
@@ -1378,6 +1404,10 @@
         text-align: left;
         white-space: normal;
       }
+
+      .status-line-updated {
+        justify-content: flex-start;
+      }
     }
 
     @media (max-width: 600px) {
@@ -1442,7 +1472,10 @@
       </p>
 
       <div class="update-status" aria-live="polite">
-        <span class="status-line">Updated (SGT): <strong id="statusUpdated">Loading...</strong></span>
+        <span class="status-line status-line-updated">
+          <span>Updated (SGT): <strong id="statusUpdated">Loading...</strong></span>
+          <span class="status-note" id="statusUpdatedNote" hidden></span>
+        </span>
         <span class="status-line">Next Update (SGT): <strong id="statusNext">--</strong></span>
         <span class="status-line status-failed" id="statusLastFailedWrap" hidden>Last Failed (SGT): <strong id="statusLastFailed"></strong></span>
       </div>
@@ -1849,6 +1882,7 @@
     const US_CPI_URL = "../data/history/us_cpi.csv";
     const US_CORE_PCE_URL = "../data/history/us_core_pce.csv";
     const SG_CPI_URL = "../data/history/sg_cpi.csv";
+    const SYNC_STATUS_URL = "../data/current/fred_sync_status.json";
     const THEME_KEY = "pf_theme_v1";
     const FED_TARGET = 2.00;
     const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -2086,42 +2120,178 @@
 
     function formatSgtDateTime(dateObj) {
       if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return "--";
-      return dateObj.toLocaleString("en-SG", {
+      const parts = new Intl.DateTimeFormat("en-GB", {
         timeZone: "Asia/Singapore",
-        day: "2-digit",
-        month: "short",
         year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
         hour12: false,
-      });
+      }).formatToParts(dateObj);
+      const get = (type) => (parts.find((p) => p.type === type) || {}).value || "00";
+      const hh = get("hour") === "24" ? "00" : get("hour");
+      return `${get("year")}-${get("month")}-${get("day")} ${hh}:${get("minute")}`;
     }
 
-    function computeNextScheduledUpdateSgt() {
-      // Matches locked fred_group.yml schedule: 13 22 * * 1-5 UTC = Tue-Sat 06:13 SGT (UTC+8)
-      const nowMs = Date.now();
-      const sgtOffsetMs = 8 * 3600 * 1000;
-      const nowSgt = new Date(nowMs + sgtOffsetMs);
-      const baseY = nowSgt.getUTCFullYear();
-      const baseM = nowSgt.getUTCMonth();
-      const baseD = nowSgt.getUTCDate();
+    function stripSgtSuffix(val) {
+      return typeof val === "string" ? val.trim().replace(/\s*SGT$/i, "") : "";
+    }
 
-      for (let d = 0; d <= 7; d++) {
-        const candSgtMs = Date.UTC(baseY, baseM, baseD + d, 6, 13, 0);
-        const candSgt = new Date(candSgtMs);
-        const dow = candSgt.getUTCDay(); // 0=Sun .. 6=Sat
-        const candUtcMs = candSgtMs - sgtOffsetMs;
-        if (dow >= 2 && dow <= 6 && candUtcMs > nowMs) {
-          return formatSgtDateTime(new Date(candUtcMs));
+    function parseSgtTimestampMs(sgtStr) {
+      const clean = stripSgtSuffix(sgtStr);
+      const m = clean.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})$/);
+      if (!m) return NaN;
+      const [, y, mo, d, hh, mm] = m;
+      return Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(hh) - 8, Number(mm), 0);
+    }
+
+    function expandCronField(expr, minV, maxV, isDow = false) {
+      const values = new Set();
+      for (const rawPart of String(expr || "").split(",")) {
+        const part = rawPart.trim();
+        if (!part) continue;
+        let base = part;
+        let step = 1;
+        if (part.includes("/")) {
+          const slashIdx = part.indexOf("/");
+          base = part.slice(0, slashIdx).trim();
+          step = Number.parseInt(part.slice(slashIdx + 1).trim(), 10);
+          if (!Number.isFinite(step) || step <= 0) return null;
+        }
+        let lo = minV;
+        let hi = maxV;
+        if (base === "*") {
+          lo = minV;
+          hi = maxV;
+        } else if (base.includes("-")) {
+          const [loS, hiS] = base.split("-", 2);
+          lo = Number.parseInt(loS, 10);
+          hi = Number.parseInt(hiS, 10);
+          if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
+        } else {
+          lo = Number.parseInt(base, 10);
+          hi = lo;
+          if (!Number.isFinite(lo)) return null;
+        }
+        for (let v = lo; v <= hi; v += step) {
+          const norm = isDow && v === 7 ? 0 : v;
+          if (norm >= minV && norm <= (isDow ? 6 : maxV)) values.add(norm);
         }
       }
-      return "Tue–Sat 06:13";
+      return values.size ? values : null;
     }
 
-    window.setDataUpdateStatus = function setDataUpdateStatus({ updated, next, lastFailed } = {}) {
+    function nextCronUtcMs(cronExpr, afterMs = Date.now()) {
+      const parts = String(cronExpr || "").trim().split(/\s+/);
+      if (parts.length !== 5) return NaN;
+      const [minF, hrF, domF, monF, dowF] = parts;
+      const mins = expandCronField(minF, 0, 59, false);
+      const hrs = expandCronField(hrF, 0, 23, false);
+      const doms = expandCronField(domF, 1, 31, false);
+      const mons = expandCronField(monF, 1, 12, false);
+      const dows = expandCronField(dowF, 0, 7, true);
+      if (!mins || !hrs || !doms || !mons || !dows) return NaN;
+
+      const domAny = domF.trim() === "*";
+      const dowAny = dowF.trim() === "*";
+
+      const cand = new Date(Math.floor(afterMs / 60000) * 60000 + 60000);
+      const limitMs = afterMs + 366 * 86400000;
+      while (cand.getTime() < limitMs) {
+        const mon = cand.getUTCMonth() + 1;
+        if (!mons.has(mon)) {
+          cand.setUTCMonth(cand.getUTCMonth() + 1, 1);
+          cand.setUTCHours(0, 0, 0, 0);
+          continue;
+        }
+        const domOk = doms.has(cand.getUTCDate());
+        const dowOk = dows.has(cand.getUTCDay()); // 0=Sun .. 6=Sat matches POSIX cron
+        let dayOk = true;
+        if (domAny && dowAny) dayOk = true;
+        else if (domAny) dayOk = dowOk;
+        else if (dowAny) dayOk = domOk;
+        else dayOk = domOk || dowOk;
+
+        if (!dayOk) {
+          cand.setUTCDate(cand.getUTCDate() + 1);
+          cand.setUTCHours(0, 0, 0, 0);
+          continue;
+        }
+        if (!hrs.has(cand.getUTCHours())) {
+          cand.setUTCHours(cand.getUTCHours() + 1, 0, 0, 0);
+          continue;
+        }
+        if (!mins.has(cand.getUTCMinutes())) {
+          cand.setUTCMinutes(cand.getUTCMinutes() + 1, 0, 0);
+          continue;
+        }
+        return cand.getTime();
+      }
+      return NaN;
+    }
+
+    function computeNextScheduledUpdateSgt(cronList = [], afterMs = Date.now()) {
+      const exprs = Array.isArray(cronList) ? cronList.filter((e) => typeof e === "string" && e.trim()) : [];
+      let earliestMs = Infinity;
+      for (const expr of exprs) {
+        const ms = nextCronUtcMs(expr, afterMs);
+        if (Number.isFinite(ms) && ms < earliestMs) {
+          earliestMs = ms;
+        }
+      }
+      return Number.isFinite(earliestMs) ? formatSgtDateTime(new Date(earliestMs)) : "--";
+    }
+
+    function resolveSyncNextUpdateSgt(syncData, nowMs = Date.now()) {
+      if (!syncData || typeof syncData !== "object") return "--";
+      const storedNext = stripSgtSuffix(syncData.next_update_sgt || "");
+      const storedMs = parseSgtTimestampMs(storedNext);
+      if (storedNext && Number.isFinite(storedMs) && storedMs > nowMs) {
+        return storedNext;
+      }
+      const cronList = Array.isArray(syncData.crons_utc) && syncData.crons_utc.length
+        ? syncData.crons_utc
+        : (typeof syncData.cron_utc === "string" && syncData.cron_utc.trim() ? [syncData.cron_utc.trim()] : []);
+      const computed = computeNextScheduledUpdateSgt(cronList, nowMs);
+      if (computed !== "--") return computed;
+      return storedNext || "--";
+    }
+
+    window.setDataUpdateStatus = function setDataUpdateStatus({
+      updated,
+      next,
+      lastFailed,
+      note,
+      updatedTitle,
+    } = {}) {
       if (typeof updated === "string" && updated.trim()) {
         const el = document.getElementById("statusUpdated");
-        if (el) el.textContent = updated.trim();
+        if (el) {
+          el.textContent = updated.trim();
+          if (typeof updatedTitle === "string" && updatedTitle.trim()) {
+            el.setAttribute("title", updatedTitle.trim());
+          } else {
+            el.removeAttribute("title");
+          }
+        }
+      }
+      const noteEl = document.getElementById("statusUpdatedNote");
+      if (noteEl && typeof note !== "undefined") {
+        const cleanNote = typeof note === "string" ? note.trim() : "";
+        if (cleanNote) {
+          noteEl.textContent = cleanNote;
+          if (typeof updatedTitle === "string" && updatedTitle.trim()) {
+            noteEl.setAttribute("title", updatedTitle.trim());
+          } else {
+            noteEl.removeAttribute("title");
+          }
+          noteEl.removeAttribute("hidden");
+        } else {
+          noteEl.textContent = "";
+          noteEl.removeAttribute("title");
+          noteEl.setAttribute("hidden", "");
+        }
       }
       if (typeof next === "string" && next.trim()) {
         const el = document.getElementById("statusNext");
@@ -4344,15 +4514,98 @@
       }
     }
 
+    function resolveCpiPceSyncDisplay(syncData, fallbackUpdated) {
+      const nowMs = Date.now();
+      if (!syncData || typeof syncData !== "object") {
+        return {
+          updated: fallbackUpdated,
+          next: "--",
+          lastFailed: "",
+          note: "",
+          updatedTitle: "Sync metadata unavailable; showing latest file or observation timestamp.",
+        };
+      }
+
+      const nextLabel = resolveSyncNextUpdateSgt(syncData, nowMs);
+      const hasScopedStatus = typeof syncData.cpi_pce_status === "string" && syncData.cpi_pce_status.trim() !== "";
+      const failedFiles = Array.isArray(syncData.failed_files) ? syncData.failed_files : [];
+      const legacyCpiPceFailed =
+        syncData.status === "failed" &&
+        (failedFiles.length === 0 || failedFiles.includes("us_cpi.csv") || failedFiles.includes("us_core_pce.csv"));
+
+      const cpiPceFailed = hasScopedStatus
+        ? syncData.cpi_pce_status === "failed"
+        : legacyCpiPceFailed;
+
+      const cpiPceChanged =
+        typeof syncData.cpi_pce_data_changed === "boolean"
+          ? syncData.cpi_pce_data_changed
+          : Boolean(syncData.cpi_data_changed || syncData.pce_data_changed);
+
+      const cpiPceStatus = hasScopedStatus
+        ? syncData.cpi_pce_status.trim()
+        : (cpiPceFailed ? "failed" : (cpiPceChanged ? "ok" : (syncData.status === "no_new_data" ? "no_new_data" : "ok")));
+
+      const scopedUpdated = stripSgtSuffix(syncData.cpi_pce_last_updated_sgt || "");
+      const legacyUpdated = stripSgtSuffix(syncData.last_updated_sgt || "");
+      const lastRunSgt = stripSgtSuffix(syncData.last_run_sgt || "");
+      const lastChangeSgt = stripSgtSuffix(syncData.cpi_pce_last_data_change_sgt || "");
+
+      let updatedLabel = fallbackUpdated;
+      let updatedNote = "";
+      let lastFailedLabel = "";
+      let updatedTitle = "";
+
+      if (cpiPceFailed) {
+        updatedLabel = hasScopedStatus ? (scopedUpdated || fallbackUpdated) : (scopedUpdated || legacyUpdated || fallbackUpdated);
+        lastFailedLabel = hasScopedStatus
+          ? stripSgtSuffix(syncData.cpi_pce_last_failed_sgt || lastRunSgt || "")
+          : stripSgtSuffix(syncData.cpi_pce_last_failed_sgt || syncData.last_failed_sgt || lastRunSgt || "");
+        updatedTitle = lastFailedLabel
+          ? `Latest US CPI-U / Core PCE check failed at ${lastFailedLabel} SGT.`
+          : "Latest US CPI-U / Core PCE check failed.";
+      } else if (cpiPceStatus === "no_new_data") {
+        updatedLabel = hasScopedStatus
+          ? (scopedUpdated || lastRunSgt || fallbackUpdated)
+          : (scopedUpdated || lastRunSgt || legacyUpdated || fallbackUpdated);
+        updatedNote = "No new data from last update.";
+        const changePart = lastChangeSgt ? ` Last data change: ${lastChangeSgt} SGT.` : "";
+        updatedTitle = `Scheduled check completed at ${updatedLabel} SGT with no new US CPI-U or Core PCE data.${changePart}`;
+      } else {
+        updatedLabel = hasScopedStatus
+          ? (scopedUpdated || lastRunSgt || fallbackUpdated)
+          : (scopedUpdated || legacyUpdated || lastRunSgt || fallbackUpdated);
+        updatedTitle = `Latest successful US CPI-U / Core PCE sync completed at ${updatedLabel} SGT.`;
+      }
+
+      return {
+        updated: updatedLabel,
+        next: nextLabel,
+        lastFailed: lastFailedLabel,
+        note: updatedNote,
+        updatedTitle,
+      };
+    }
+
     async function init() {
       initThemeControls();
-      window.setDataUpdateStatus({ next: computeNextScheduledUpdateSgt() });
+      let syncData = null;
 
       try {
-        const [cpiRes, pceRes] = await Promise.all([
-          fetch(`${US_CPI_URL}?t=${Date.now()}`),
-          fetch(`${US_CORE_PCE_URL}?t=${Date.now()}`).catch(() => null),
+        const cacheBust = Date.now();
+        const [cpiRes, pceRes, syncRes] = await Promise.all([
+          fetch(`${US_CPI_URL}?t=${cacheBust}`),
+          fetch(`${US_CORE_PCE_URL}?t=${cacheBust}`).catch(() => null),
+          fetch(`${SYNC_STATUS_URL}?t=${cacheBust}`, { cache: "no-store" }).catch(() => null),
         ]);
+
+        if (syncRes && syncRes.ok) {
+          try {
+            syncData = await syncRes.json();
+          } catch (_syncErr) {
+            syncData = null;
+          }
+        }
 
         if (!cpiRes || !cpiRes.ok) {
           throw new Error(`HTTP ${cpiRes ? cpiRes.status : "network"}`);
@@ -4364,14 +4617,14 @@
           throw new Error("Insufficient US CPI observations loaded.");
         }
 
-        let updatedLabel = "";
+        let fallbackUpdated = "";
         const cpiLastMod = cpiRes.headers ? cpiRes.headers.get("Last-Modified") : null;
         const pceLastMod = pceRes && pceRes.ok && pceRes.headers ? pceRes.headers.get("Last-Modified") : null;
         const modDate = cpiLastMod ? new Date(cpiLastMod) : pceLastMod ? new Date(pceLastMod) : null;
         if (modDate && !Number.isNaN(modDate.getTime())) {
-          updatedLabel = formatSgtDateTime(modDate);
+          fallbackUpdated = formatSgtDateTime(modDate);
         } else {
-          updatedLabel = `Obs. ${formatMonthLabel(rawUsRows[rawUsRows.length - 1].date)}`;
+          fallbackUpdated = `Obs. ${formatMonthLabel(rawUsRows[rawUsRows.length - 1].date)}`;
         }
 
         // Parse Core PCE (fail-soft if unavailable)
@@ -4398,11 +4651,7 @@
         bridgedImputedSet = bridgeRes.imputedSet;
         bridgedEnrichedRows = enrichWithExactLags(bridgeRes.rows, bridgedImputedSet);
 
-        window.setDataUpdateStatus({
-          updated: updatedLabel,
-          next: computeNextScheduledUpdateSgt(),
-          lastFailed: "",
-        });
+        window.setDataUpdateStatus(resolveCpiPceSyncDisplay(syncData, fallbackUpdated));
 
         initControls();
         setActiveSeries(null);
@@ -4410,8 +4659,10 @@
       } catch (_err) {
         window.setDataUpdateStatus({
           updated: "Unavailable",
-          next: computeNextScheduledUpdateSgt(),
+          next: syncData ? resolveSyncNextUpdateSgt(syncData) : "--",
           lastFailed: formatSgtDateTime(new Date()),
+          note: "",
+          updatedTitle: "Unable to load the US inflation historical dataset.",
         });
         showError("Unable to load the US inflation historical dataset right now. Please refresh or try again after the next scheduled update.");
       }
