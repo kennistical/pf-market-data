@@ -1,0 +1,10 @@
+{
+  "cron_utc": "0 1 * * *",
+  "run_time_sgt": "09:00",
+  "timezone": "Asia/Singapore",
+  "offset_days_after_auction": 1,
+  "last_priced_auction_date": "2026-12-30",
+  "last_updated_sgt": "2026-12-31 09:00 SGT",
+  "next_auction_date": "2027-01-14",
+  "next_update_sgt": "2027-01-15 09:00 SGT"
+}
