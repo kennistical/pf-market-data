@@ -1,9 +1,9 @@
 {
   "source": "MAS_API",
   "workflow": ".github/workflows/mas_api_group.yml",
-  "event_name": "workflow_dispatch",
-  "event_schedule": "",
-  "trigger_group": "manual",
+  "event_name": "schedule",
+  "event_schedule": "23 11 * * 1-5",
+  "trigger_group": "fx",
   "cron_utc_list": [
     "23 1 * * 1-5",
     "19 4 * * 1-5",
@@ -12,12 +12,15 @@
     "23 11 * * 1-5"
   ],
   "run_time_sgt": "09:23",
-  "status": "no_new_data",
-  "last_run_sgt": "2027-01-01 22:03",
+  "status": "failed",
+  "last_run_sgt": "2027-01-02 02:56",
   "last_updated_sgt": "2027-01-01 22:03",
   "next_update_sgt": "2027-01-04 09:23",
-  "last_failed_sgt": "",
-  "failed_files": [],
+  "last_failed_sgt": "2027-01-02 02:56",
+  "failed_files": [
+    "sora_history.csv",
+    "fx_sgd_history.csv"
+  ],
   "any_data_changed": false,
   "sora_cron_utc_list": [
     "23 1 * * 1-5",
@@ -25,13 +28,13 @@
   ],
   "sora_run_time_sgt": "09:23",
   "sora_next_update_sgt": "2027-01-04 09:23",
-  "sora_last_probe_trigger": "manual",
-  "sora_status": "no_new_data",
+  "sora_last_probe_trigger": "fx",
+  "sora_status": "failed",
   "sora_last_updated_sgt": "2027-01-01 22:03",
   "sora_last_data_change_sgt": "",
   "sora_data_changed": false,
   "sora_latest_date": "2026-12-30",
-  "sora_last_failed_sgt": "",
+  "sora_last_failed_sgt": "2027-01-02 02:56",
   "fx_cron_utc_list": [
     "17 7 * * 1-5",
     "17 9 * * 1-5",
@@ -39,11 +42,11 @@
   ],
   "fx_run_time_sgt": "15:17",
   "fx_next_update_sgt": "2027-01-04 15:17",
-  "fx_last_probe_trigger": "manual",
-  "fx_status": "no_new_data",
+  "fx_last_probe_trigger": "fx",
+  "fx_status": "failed",
   "fx_last_updated_sgt": "2027-01-01 22:03",
   "fx_last_data_change_sgt": "",
   "fx_data_changed": false,
   "fx_latest_date": "2026-12-31",
-  "fx_last_failed_sgt": ""
+  "fx_last_failed_sgt": "2027-01-02 02:56"
 }
