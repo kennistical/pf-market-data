@@ -58,6 +58,7 @@ jobs:
           UST_CSV_PATH = "data/history/ust_yields.csv"
           CPI_CSV_PATH = "data/history/us_cpi.csv"
           PCE_CSV_PATH = "data/history/us_core_pce.csv"
+          DXY_CSV_PATH = "data/history/dxy_fred-h10_derived.csv"
           LOG_PATH = "/tmp/fetch_fred.log"
           SGT = timezone(timedelta(hours=8))
 
@@ -189,11 +190,13 @@ jobs:
           cpi_data_changed = git_changed(CPI_CSV_PATH)
           pce_data_changed = git_changed(PCE_CSV_PATH)
           cpi_pce_data_changed = cpi_data_changed or pce_data_changed
+          dxy_data_changed = git_changed(DXY_CSV_PATH)
           any_data_changed = git_changed("data/history")
 
           ust_latest_date = latest_csv_date(UST_CSV_PATH)
           cpi_latest_date = latest_csv_date(CPI_CSV_PATH)
           pce_latest_date = latest_csv_date(PCE_CSV_PATH)
+          dxy_latest_date = latest_csv_date(DXY_CSV_PATH)
 
           failed_files = []
           if os.path.exists(LOG_PATH):
@@ -220,6 +223,15 @@ jobs:
                   else prev.get("cpi_pce_last_data_change_sgt", "")
               )
               cpi_pce_last_failed_sgt = ""
+
+              dxy_status = "ok" if dxy_data_changed else "no_new_data"
+              dxy_last_updated_sgt = now_sgt_str
+              dxy_last_data_change_sgt = (
+                  now_sgt_str
+                  if dxy_data_changed
+                  else prev.get("dxy_last_data_change_sgt", "")
+              )
+              dxy_last_failed_sgt = ""
           else:
               status = "failed"
               ust_failed = ("ust_yields.csv" in failed_files) or (not failed_files)
@@ -254,6 +266,28 @@ jobs:
                   else prev.get("cpi_pce_last_data_change_sgt", "")
               )
 
+              dxy_failed = (
+                  "dxy_fred-h10_derived.csv" in failed_files
+                  or not failed_files
+              )
+              if dxy_failed:
+                  dxy_status = "failed"
+                  dxy_last_updated_sgt = (
+                      now_sgt_str
+                      if dxy_data_changed
+                      else prev.get("dxy_last_updated_sgt", "")
+                  )
+                  dxy_last_failed_sgt = now_sgt_str
+              else:
+                  dxy_status = "ok" if dxy_data_changed else "no_new_data"
+                  dxy_last_updated_sgt = now_sgt_str
+                  dxy_last_failed_sgt = ""
+              dxy_last_data_change_sgt = (
+                  now_sgt_str
+                  if dxy_data_changed
+                  else prev.get("dxy_last_data_change_sgt", "")
+              )
+
           payload = {
               "source": "FRED",
               "workflow": WORKFLOW_PATH,
@@ -277,6 +311,12 @@ jobs:
               "cpi_pce_last_updated_sgt": cpi_pce_last_updated_sgt,
               "cpi_pce_last_data_change_sgt": cpi_pce_last_data_change_sgt,
               "cpi_pce_last_failed_sgt": cpi_pce_last_failed_sgt,
+              "dxy_status": dxy_status,
+              "dxy_data_changed": dxy_data_changed,
+              "dxy_latest_date": dxy_latest_date,
+              "dxy_last_updated_sgt": dxy_last_updated_sgt,
+              "dxy_last_data_change_sgt": dxy_last_data_change_sgt,
+              "dxy_last_failed_sgt": dxy_last_failed_sgt,
               "next_update_sgt": next_sgt_str,
               "last_failed_sgt": last_failed_sgt,
               "failed_files": failed_files,
