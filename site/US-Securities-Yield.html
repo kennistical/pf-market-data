@@ -3686,7 +3686,7 @@
 
           if (status === "no_new_data") {
             updatedLabel = lastUpdatedSgt || lastRunSgt || fallbackUpdated;
-            updatedNote = "checked · no new data";
+            updatedNote = "Checked · No new data";
             const changePart = lastDataChangeSgt ? ` Last data change: ${lastDataChangeSgt} SGT.` : "";
             updatedTitle = `Scheduled run completed at ${updatedLabel} SGT with no new US Treasury release (e.g., US market holiday). Latest observation: ${lastDate}.${changePart}`;
           } else if (status === "failed" && ustFailed) {
@@ -3696,7 +3696,7 @@
           } else {
             updatedLabel = lastUpdatedSgt || lastRunSgt || fallbackUpdated;
             if (syncMeta.ust_data_changed === false && lastRunSgt) {
-              updatedNote = "checked · no new data";
+              updatedNote = "Checked · No new data";
               updatedTitle = `Scheduled run completed at ${lastRunSgt} SGT with no new US Treasury release. Latest observation: ${lastDate}.`;
             } else {
               updatedTitle = `Latest US Treasury observation date: ${lastDate}`;
