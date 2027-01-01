@@ -70,12 +70,16 @@
       --accent: #38bdf8;
       --accent-2: #34d399;
       --accent-ink: #0b111e;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.36);
+      --pill-bg: rgba(56, 189, 248, 0.12);
       --pos: #34d399;
       --pos-bg: rgba(52, 211, 153, 0.16);
       --neg: #fb7185;
       --neg-bg: rgba(251, 113, 133, 0.16);
       --warn: #f59e0b;
       --warn-bg: rgba(245, 158, 11, 0.16);
+      --warn-border: rgba(245, 158, 11, 0.36);
       --info: #38bdf8;
       --info-bg: rgba(56, 189, 248, 0.15);
       --neutral: #cbd5e1;
@@ -110,12 +114,16 @@
       --accent: #4ea89d;
       --accent-2: #2e9e77;
       --accent-ink: #ffffff;
+      --accent-soft: rgba(78, 168, 157, 0.13);
+      --accent-border: rgba(78, 168, 157, 0.38);
+      --pill-bg: rgba(78, 168, 157, 0.12);
       --pos: #15803d;
       --pos-bg: rgba(21, 128, 61, 0.12);
       --neg: #be123c;
       --neg-bg: rgba(190, 18, 60, 0.11);
       --warn: #b45309;
       --warn-bg: rgba(180, 83, 9, 0.12);
+      --warn-border: rgba(180, 83, 9, 0.34);
       --info: #0f766e;
       --info-bg: rgba(15, 118, 110, 0.11);
       --neutral: #475569;
@@ -161,14 +169,13 @@
       margin: 0 auto;
     }
 
-    /* Header & Top Controls */
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
+    /* Two-Row Header Grid & Data Freshness Status Stack (2026-12-29 Standard) */
+    .page-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px 20px;
+      align-items: start;
+      margin-bottom: 16px;
     }
 
     .title-group {
@@ -224,10 +231,13 @@
       color: var(--text);
       font-size: 0.84rem;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
       white-space: nowrap;
       flex-shrink: 0;
+      justify-self: end;
+      align-self: center;
     }
 
     .theme-toggle:hover {
@@ -236,11 +246,65 @@
       color: var(--accent);
     }
 
-    .page-intro {
-      margin: 0 0 12px;
+    .subtitle {
+      margin: 0;
       font-size: 0.9rem;
       color: var(--muted);
       line-height: 1.5;
+      max-width: 780px;
+    }
+
+    .update-status {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      justify-self: end;
+      text-align: right;
+      font-size: 0.77rem;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .status-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .status-label {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .status-value {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .status-note {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.69rem;
+      font-weight: 600;
+      color: var(--warn);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      vertical-align: middle;
+    }
+
+    .status-line.status-failed[hidden] {
+      display: none;
+    }
+
+    .status-line.status-failed .status-label,
+    .status-line.status-failed .status-value {
+      color: var(--neg);
     }
 
     .jump-bar {
@@ -396,6 +460,7 @@
       border-radius: 14px;
       padding: 18px 20px;
       box-shadow: var(--shadow);
+      scroll-margin-top: 18px;
     }
 
     .panel-header {
@@ -421,6 +486,7 @@
       letter-spacing: -0.01em;
     }
 
+    /* Standardized Back-to-Top (UST.html visual & 2026-12-29 placement standard) */
     .back-to-top {
       display: inline-flex;
       align-items: center;
@@ -430,25 +496,24 @@
       font-weight: 600;
       color: var(--muted);
       text-decoration: none;
-      transition: color 0.14s ease;
+      padding: 3px 8px 3px 4px;
+      border-radius: 6px;
+      transition: color 0.14s ease, background-color 0.14s ease;
     }
 
     .back-to-top:hover {
       color: var(--accent);
+      background: var(--pill-bg);
     }
 
     .back-to-top svg {
-      width: 13px;
-      height: 13px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2.1;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
     }
 
     .panel-note {
-      margin: 0 0 12px;
+      margin: 4px 0 4px;
       font-size: 0.83rem;
       color: var(--muted);
       line-height: 1.45;
@@ -760,11 +825,42 @@
       border-top: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 8px 18px;
       font-size: 0.77rem;
       color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .footer-note {
+      flex: 1 1 520px;
+    }
+
+    .footer-meta {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    @media (max-width: 720px) {
+      .page-header {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .theme-toggle {
+        justify-self: start;
+      }
+      .update-status {
+        justify-self: start;
+        align-items: flex-start;
+        text-align: left;
+      }
+      .status-line {
+        justify-content: flex-start;
+      }
+      .footer-meta {
+        text-align: left;
+      }
     }
 
     @media (max-width: 600px) {
@@ -788,7 +884,7 @@
 </head>
 <body>
   <main class="container" id="top">
-    <header class="top-bar">
+    <header class="page-header">
       <div class="title-group">
         <a class="home-link" href="./index.html" title="Back to Personal Finance Dashboards" aria-label="Home">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -797,6 +893,7 @@
         </a>
         <h1>FOMC Decisions &amp; CME FedWatch</h1>
       </div>
+
       <button
         type="button"
         class="theme-toggle"
@@ -804,11 +901,34 @@
         aria-pressed="false"
         aria-label="Switch to Spring Pastel theme"
       >🌙 Night Emerald</button>
-    </header>
 
-    <p class="page-intro">
-      Federal Reserve policy rate trajectory, forward CME FedWatch rate probabilities, pricing-shift diagnostics, upcoming decision calendar, and historical tightening/easing cycles.
-    </p>
+      <p class="subtitle">
+        Federal Reserve policy rate trajectory, forward CME FedWatch rate probabilities, pricing-shift diagnostics, upcoming decision calendar, and historical tightening/easing cycles.
+      </p>
+
+      <div class="update-status" aria-live="polite">
+        <div class="status-line" id="statusFwUpdatedRow">
+          <span class="status-label">FedWatch Updated (SGT):</span>
+          <span class="status-value" id="statusFwUpdated">--</span>
+        </div>
+        <div class="status-line">
+          <span class="status-label">FedWatch Next Update (SGT):</span>
+          <span class="status-value" id="statusFwNext">--</span>
+        </div>
+        <div class="status-line" id="statusFomcUpdatedRow">
+          <span class="status-label">FOMC Calendar Updated (SGT):</span>
+          <span class="status-value" id="statusFomcUpdated">--</span>
+        </div>
+        <div class="status-line">
+          <span class="status-label">FOMC Next Update (SGT):</span>
+          <span class="status-value" id="statusFomcNext">--</span>
+        </div>
+        <div class="status-line status-failed" id="statusFailedRow" hidden>
+          <span class="status-label">Last Failed (SGT):</span>
+          <span class="status-value" id="statusFailed">--</span>
+        </div>
+      </div>
+    </header>
 
     <nav class="jump-bar" aria-label="Page sections">
       <span class="jump-label">Jump to:</span>
@@ -865,15 +985,18 @@
       <div class="panel-header">
         <div class="panel-title-wrap">
           <h2 class="panel-title">1. Forward Rate Path &amp; Market Pricing Shifts</h2>
-          <a class="back-to-top" href="#top">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+          <p class="panel-note">
+            Latest CME FedWatch pricing across active upcoming rate-decision meetings (excluding non-decision strategy sessions), showing probability-weighted implied midpoints, expected cumulative moves vs. current target, Cut / Hold / Hike splits, and 1D / 1W / 1M repricing shifts. Click any row to load its probability trajectory below.
+          </p>
+          <a class="back-to-top" href="#top" aria-label="Back to top of page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+              <path d="M13 9l4-4 4 4" />
+            </svg>
             Back to Top
           </a>
         </div>
       </div>
-      <p class="panel-note">
-        Latest CME FedWatch pricing across active upcoming rate-decision meetings (excluding non-decision strategy sessions), showing probability-weighted implied midpoints, expected cumulative moves vs. current target, Cut / Hold / Hike splits, and 1D / 1W / 1M repricing shifts. Click any row to load its probability trajectory below.
-      </p>
       <div class="table-wrap compact">
         <table>
           <thead>
@@ -911,8 +1034,11 @@
       <div class="panel-header">
         <div class="panel-title-wrap">
           <h2 class="panel-title">2. FedWatch Target Rate Probability Trajectory (Stacked to 100%)</h2>
-          <a class="back-to-top" href="#top">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+          <a class="back-to-top" href="#top" aria-label="Back to top of page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+              <path d="M13 9l4-4 4 4" />
+            </svg>
             Back to Top
           </a>
         </div>
@@ -942,8 +1068,11 @@
       <div class="panel-header">
         <div class="panel-title-wrap">
           <h2 class="panel-title">3. Federal Funds Target Rate &amp; Midpoint (%)</h2>
-          <a class="back-to-top" href="#top">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+          <a class="back-to-top" href="#top" aria-label="Back to top of page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+              <path d="M13 9l4-4 4 4" />
+            </svg>
             Back to Top
           </a>
         </div>
@@ -977,8 +1106,11 @@
       <div class="panel-header">
         <div class="panel-title-wrap">
           <h2 class="panel-title">4. Upcoming FOMC Schedule &amp; Historical Policy Cycles</h2>
-          <a class="back-to-top" href="#top">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+          <a class="back-to-top" href="#top" aria-label="Back to top of page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+              <path d="M13 9l4-4 4 4" />
+            </svg>
             Back to Top
           </a>
         </div>
@@ -1032,8 +1164,11 @@
       <div class="panel-header">
         <div class="panel-title-wrap">
           <h2 class="panel-title">5. FOMC Meetings &amp; Rate Decisions History</h2>
-          <a class="back-to-top" href="#top">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+          <a class="back-to-top" href="#top" aria-label="Back to top of page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 6v8a5 5 0 0 0 10 0V5" />
+              <path d="M13 9l4-4 4 4" />
+            </svg>
             Back to Top
           </a>
         </div>
@@ -1080,8 +1215,10 @@
     </section>
 
     <footer class="page-footer">
-      <span id="footerRendered">Date Rendered: --</span>
-      <span id="footerCoverage">Coverage: Loading Federal Reserve &amp; CME FedWatch datasets…</span>
+      <div class="footer-note">
+        Sources: Federal Reserve Board FOMC calendar &amp; policy rate series, and CME FedWatch end-of-day target rate probability snapshots. Analytical takeaways and pricing shifts are deterministic market-structure diagnostics for personal reference, not financial advice.
+      </div>
+      <div class="footer-meta" id="footerCoverage">Coverage: Loading Federal Reserve &amp; CME FedWatch datasets…</div>
     </footer>
   </main>
 
@@ -1090,6 +1227,7 @@
     const FOMC_CSV_URL = "../data/history/FOMC_Dates_Decisions.csv";
     const FEDWATCH_CSV_URL = "../data/history/FedWatch.csv";
     const FED_TARGET_CSV_URL = "../data/history/fed_target_rate.csv";
+    const SYNC_STATUS_URL = "../data/current/fomc_fedwatch_sync_status.json";
 
     const PALETTE_NIGHT = [
       "#38bdf8",
@@ -1233,7 +1371,7 @@
 
     updateThemeToggleUI(getActiveTheme());
 
-    /* ---------- Formatting & Parsing Utilities ---------- */
+    /* ---------- Formatting & Dynamic Status Helpers ---------- */
     function escHtml(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
@@ -1242,7 +1380,14 @@
         .replace(/"/g, "&quot;");
     }
 
-    function formatSgtTimestamp() {
+    function stripSgtSuffix(val) {
+      return typeof val === "string" ? val.trim().replace(/\s*SGT$/i, "") : "";
+    }
+
+    function formatIsoDateTimeSGT(raw) {
+      if (!raw) return "";
+      const dt = new Date(raw);
+      if (Number.isNaN(dt.getTime())) return "";
       const parts = new Intl.DateTimeFormat("en-GB", {
         timeZone: "Asia/Singapore",
         year: "numeric",
@@ -1250,12 +1395,100 @@
         day: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
-        second: "2-digit",
         hour12: false,
-      }).formatToParts(new Date());
+      }).formatToParts(dt);
       const get = (t) => (parts.find((p) => p.type === t) || {}).value || "00";
-      return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}:${get("second")} SGT`;
+      const hr = get("hour") === "24" ? "00" : get("hour");
+      return `${get("year")}-${get("month")}-${get("day")} ${hr}:${get("minute")}`;
     }
+
+    function formatRetrievedSgtIso(raw) {
+      if (!raw) return "";
+      const cleaned = String(raw).trim().replace(/\bSept\b/i, "Sep");
+      const m = cleaned.match(/^(\d{1,2})-([A-Za-z]{3,9})-(\d{4})\s+(\d{1,2}):(\d{2})/);
+      if (m) {
+        const months = {
+          jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+          jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12",
+        };
+        const mo = months[m[2].slice(0, 3).toLowerCase()];
+        if (mo) {
+          return `${m[3]}-${mo}-${String(m[1]).padStart(2, "0")} ${String(m[4]).padStart(2, "0")}:${m[5]}`;
+        }
+      }
+      return stripSgtSuffix(cleaned);
+    }
+
+    function setStatusValueWithNote(el, valueText, noteText, titleText) {
+      if (!el) return;
+      el.textContent = valueText || "--";
+      if (noteText) {
+        const badge = document.createElement("span");
+        badge.className = "status-note";
+        badge.textContent = noteText;
+        el.appendChild(badge);
+      }
+      if (titleText) {
+        el.title = titleText;
+      } else {
+        el.removeAttribute("title");
+      }
+    }
+
+    window.setDataUpdateStatus = function ({
+      fedwatchUpdated = "",
+      fedwatchNote = "",
+      fedwatchTitle = "",
+      fedwatchNext = "",
+      fomcUpdated = "",
+      fomcNote = "",
+      fomcTitle = "",
+      fomcNext = "",
+      updated = "",
+      next = "",
+      note = "",
+      updatedTitle = "",
+      lastFailed = "",
+      failed = "",
+    } = {}) {
+      const fwUpEl = document.getElementById("statusFwUpdated");
+      const fwNextEl = document.getElementById("statusFwNext");
+      const fomcUpEl = document.getElementById("statusFomcUpdated");
+      const fomcNextEl = document.getElementById("statusFomcNext");
+      const failedRow = document.getElementById("statusFailedRow");
+      const failedEl = document.getElementById("statusFailed");
+
+      setStatusValueWithNote(
+        fwUpEl,
+        stripSgtSuffix(fedwatchUpdated || updated) || "--",
+        fedwatchNote || note || "",
+        fedwatchTitle || updatedTitle || ""
+      );
+      if (fwNextEl) {
+        fwNextEl.textContent = stripSgtSuffix(fedwatchNext || next) || "--";
+      }
+
+      setStatusValueWithNote(
+        fomcUpEl,
+        stripSgtSuffix(fomcUpdated || updated) || "--",
+        fomcNote || "",
+        fomcTitle || ""
+      );
+      if (fomcNextEl) {
+        fomcNextEl.textContent = stripSgtSuffix(fomcNext || next) || "--";
+      }
+
+      const failVal = stripSgtSuffix(lastFailed || failed || "");
+      if (failedRow && failedEl) {
+        if (failVal) {
+          failedEl.textContent = failVal;
+          failedRow.hidden = false;
+        } else {
+          failedEl.textContent = "--";
+          failedRow.hidden = true;
+        }
+      }
+    };
 
     function getTodayUtcTs() {
       const parts = new Intl.DateTimeFormat("en-GB", {
@@ -2438,8 +2671,7 @@
         .join("");
     }
 
-    function updateFooter(stamp) {
-      document.getElementById("footerRendered").textContent = `Date Rendered: ${stamp}`;
+    function updateFooter() {
       const latestExec = executedFomcAsc.length ? executedFomcAsc[executedFomcAsc.length - 1] : null;
       let latestSnapIso = "--";
       let latestSnapTs = 0;
@@ -2454,6 +2686,109 @@
       const lastDate = latestExec ? latestExec["Announcement Date"] : "--";
       document.getElementById("footerCoverage").textContent =
         `FOMC Decisions: ${firstDate} – ${lastDate} (${fomcRows.length} rows) · Latest FedWatch Snapshot: ${latestSnapIso} (${fedwatchRows.length} rows)`;
+    }
+
+    function resolveFeedStatusDisplay(feedMeta, feedName, fallbackUpdated, latestObs) {
+      let updatedLabel = fallbackUpdated || "--";
+      let note = "";
+      let title = latestObs ? `Latest ${feedName} observation: ${latestObs}.` : "";
+      let nextLabel = "Per scheduled release";
+      let failedLabel = "";
+
+      if (feedMeta && typeof feedMeta === "object") {
+        const status = typeof feedMeta.status === "string" ? feedMeta.status.trim() : "";
+        const lastRunSgt = stripSgtSuffix(feedMeta.last_run_sgt || "");
+        const lastUpdatedSgt = stripSgtSuffix(feedMeta.last_updated_sgt || "");
+        const lastDataChangeSgt = stripSgtSuffix(feedMeta.last_data_change_sgt || "");
+        const nextUpdateSgt = stripSgtSuffix(feedMeta.next_update_sgt || "");
+        const lastFailedSgt = stripSgtSuffix(feedMeta.last_failed_sgt || "");
+        const obsDate = feedMeta.latest_observation_date || latestObs || "";
+        const obsPart = obsDate ? ` Latest observation: ${obsDate}.` : "";
+        const changePart = lastDataChangeSgt ? ` Last data change: ${lastDataChangeSgt} SGT.` : "";
+
+        if (status === "no_new_data") {
+          updatedLabel = lastUpdatedSgt || lastRunSgt || fallbackUpdated || "--";
+          note = "Checked · No new data";
+          title = `Scheduled ${feedName} check completed at ${updatedLabel} SGT with no new upstream data.${obsPart}${changePart}`;
+        } else if (status === "failed") {
+          updatedLabel = lastUpdatedSgt || fallbackUpdated || "--";
+          failedLabel = lastFailedSgt || lastRunSgt;
+          title = `Latest successful ${feedName} check: ${updatedLabel} SGT.${obsPart}`;
+        } else {
+          updatedLabel = lastUpdatedSgt || lastRunSgt || fallbackUpdated || "--";
+          if (feedMeta.data_changed === false && lastRunSgt) {
+            note = "Checked · No new data";
+            title = `Scheduled ${feedName} check completed at ${lastRunSgt} SGT with no new upstream data.${obsPart}${changePart}`;
+          } else if (updatedLabel && updatedLabel !== "--") {
+            title = `${feedName} updated at ${updatedLabel} SGT.${obsPart}`;
+          }
+        }
+
+        if (nextUpdateSgt) {
+          nextLabel = nextUpdateSgt;
+        }
+      }
+
+      return { updatedLabel, note, title, nextLabel, failedLabel };
+    }
+
+    function applySyncStatus(syncMeta, fwLastModHeader, fomcLastModHeader) {
+      let latestFwRetrieved = "";
+      let latestFwRetTs = 0;
+      let latestSnapIso = "";
+      let latestSnapTs = 0;
+      for (const r of fedwatchRows) {
+        const retTs = parseDateTimeValue(r["Retrieved (SGT)"]);
+        if (retTs > latestFwRetTs) {
+          latestFwRetTs = retTs;
+          latestFwRetrieved = formatRetrievedSgtIso(r["Retrieved (SGT)"]);
+        }
+        const sTs = parseDateValue(r["Snapshot Date"]);
+        if (sTs !== null && sTs > latestSnapTs) {
+          latestSnapTs = sTs;
+          latestSnapIso = formatIsoDate(sTs);
+        }
+      }
+
+      const latestExec = executedFomcAsc.length ? executedFomcAsc[executedFomcAsc.length - 1] : null;
+      const latestFomcIso = latestExec && latestExec._ts !== null ? formatIsoDate(latestExec._ts) : "";
+
+      const fwFallback = latestFwRetrieved || formatIsoDateTimeSGT(fwLastModHeader) || latestSnapIso || "--";
+      const fomcFallback = formatIsoDateTimeSGT(fomcLastModHeader) || latestFomcIso || "--";
+
+      const feeds = syncMeta && typeof syncMeta === "object" && syncMeta.feeds && typeof syncMeta.feeds === "object"
+        ? syncMeta.feeds
+        : {};
+
+      const fwDisp = resolveFeedStatusDisplay(feeds.fedwatch, "CME FedWatch", fwFallback, latestSnapIso);
+      const fomcDisp = resolveFeedStatusDisplay(feeds.fomc, "FOMC Calendar", fomcFallback, latestFomcIso);
+
+      let failedDisplay = "";
+      if (syncMeta && typeof syncMeta === "object" && syncMeta.last_failed_sgt) {
+        const failTs = stripSgtSuffix(syncMeta.last_failed_sgt);
+        const failFeed = typeof syncMeta.last_failed_feed === "string" ? syncMeta.last_failed_feed.trim() : "";
+        failedDisplay = failFeed ? `${failTs} (${failFeed})` : failTs;
+      } else if (fwDisp.failedLabel && fomcDisp.failedLabel) {
+        failedDisplay = fwDisp.failedLabel >= fomcDisp.failedLabel
+          ? `${fwDisp.failedLabel} (FedWatch)`
+          : `${fomcDisp.failedLabel} (FOMC Calendar)`;
+      } else if (fwDisp.failedLabel) {
+        failedDisplay = `${fwDisp.failedLabel} (FedWatch)`;
+      } else if (fomcDisp.failedLabel) {
+        failedDisplay = `${fomcDisp.failedLabel} (FOMC Calendar)`;
+      }
+
+      window.setDataUpdateStatus({
+        fedwatchUpdated: fwDisp.updatedLabel,
+        fedwatchNote: fwDisp.note,
+        fedwatchTitle: fwDisp.title,
+        fedwatchNext: fwDisp.nextLabel,
+        fomcUpdated: fomcDisp.updatedLabel,
+        fomcNote: fomcDisp.note,
+        fomcTitle: fomcDisp.title,
+        fomcNext: fomcDisp.nextLabel,
+        lastFailed: failedDisplay,
+      });
     }
 
     /* ---------- Event Wiring ---------- */
@@ -2507,20 +2842,24 @@
 
     /* ---------- Bootstrap ---------- */
     async function init() {
-      const stamp = formatSgtTimestamp();
-      document.getElementById("footerRendered").textContent = `Date Rendered: ${stamp}`;
-
+      const bust = Date.now();
       try {
-        const [fomcRes, fwRes, fedTargetText] = await Promise.all([
-          fetch(`${FOMC_CSV_URL}?t=${Date.now()}`),
-          fetch(`${FEDWATCH_CSV_URL}?t=${Date.now()}`),
-          fetch(`${FED_TARGET_CSV_URL}?t=${Date.now()}`)
+        const [fomcRes, fwRes, fedTargetText, syncMeta] = await Promise.all([
+          fetch(`${FOMC_CSV_URL}?t=${bust}`, { cache: "no-store" }),
+          fetch(`${FEDWATCH_CSV_URL}?t=${bust}`, { cache: "no-store" }),
+          fetch(`${FED_TARGET_CSV_URL}?t=${bust}`, { cache: "no-store" })
             .then((r) => (r.ok ? r.text() : ""))
             .catch(() => ""),
+          fetch(`${SYNC_STATUS_URL}?t=${bust}`, { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
         ]);
 
         if (!fomcRes.ok) throw new Error(`Unable to retrieve Federal Reserve decisions history (HTTP ${fomcRes.status}).`);
         if (!fwRes.ok) throw new Error(`Unable to retrieve CME FedWatch probability series (HTTP ${fwRes.status}).`);
+
+        const fomcLastMod = fomcRes.headers.get("Last-Modified") || "";
+        const fwLastMod = fwRes.headers.get("Last-Modified") || "";
 
         fomcRows = parseCSVObjects(await fomcRes.text()).map((r) => ({
           ...r,
@@ -2546,11 +2885,19 @@
         renderUpcomingCalendar();
         renderPolicyCyclesTable();
         renderFomcTable();
-        updateFooter(stamp);
+        updateFooter();
+        applySyncStatus(syncMeta, fwLastMod, fomcLastMod);
       } catch (err) {
         showError(`Unable to load Federal Reserve & CME FedWatch data: ${err.message}`);
         document.getElementById("takeawayText").textContent = "Data load failed. Please refresh to retry.";
         document.getElementById("footerCoverage").textContent = "Coverage: Unavailable";
+        window.setDataUpdateStatus({
+          fedwatchUpdated: "Unavailable",
+          fedwatchNext: "--",
+          fomcUpdated: "Unavailable",
+          fomcNext: "--",
+          lastFailed: formatIsoDateTimeSGT(new Date().toISOString()),
+        });
       }
     }
 
