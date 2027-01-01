@@ -3,6 +3,7 @@ name: Fetch FRED series
 on:
   schedule:
     - cron: "13 22 * * 1-5"   # Mon-Fri 22:13 UTC = Tue-Sat 06:13 SGT (UTC+8); clears 4:15 PM ET H.15/H.10 releases year-round
+    - cron: "09 14 * * 2-5"   # Tue-Fri 14:09 UTC = Tue-Fri 22:09 SGT (UTC+8); picks up 8:30 AM ET BLS CPI / BEA Core PCE releases
   workflow_dispatch:           # enables the manual "Run workflow" button
 
 permissions:
@@ -36,7 +37,7 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: |
           set -o pipefail
-          python scripts/fetch_fred.py 2>&1 | tee /tmp/fetch_fred.log
+          python -u scripts/fetch_fred.py 2>&1 | tee /tmp/fetch_fred.log
 
       - name: Write dynamic FRED sync status metadata
         id: sync_status
@@ -55,6 +56,8 @@ jobs:
           WORKFLOW_PATH = ".github/workflows/fred_group.yml"
           STATUS_PATH = "data/current/fred_sync_status.json"
           UST_CSV_PATH = "data/history/ust_yields.csv"
+          CPI_CSV_PATH = "data/history/us_cpi.csv"
+          PCE_CSV_PATH = "data/history/us_core_pce.csv"
           LOG_PATH = "/tmp/fetch_fred.log"
           SGT = timezone(timedelta(hours=8))
 
@@ -125,10 +128,36 @@ jobs:
                   return cand
               raise RuntimeError(f"Could not compute next run for cron: {cron_expr}")
 
+          def git_changed(path):
+              return bool(
+                  subprocess.check_output(
+                      ["git", "status", "--porcelain", "--", path], text=True
+                  ).strip()
+              )
+
+          def latest_csv_date(path):
+              if not os.path.exists(path):
+                  return ""
+              with open(path, "r", encoding="utf-8", newline="") as fh:
+                  reader = csv.DictReader(fh)
+                  dates = [
+                      row["Date"].strip()
+                      for row in reader
+                      if row.get("Date", "").strip()
+                  ]
+              return max(dates) if dates else ""
+
           with open(WORKFLOW_PATH, "r", encoding="utf-8") as fh:
               wf_text = fh.read()
-          m = re.search(r'cron:\s*["\']([^"\']+)["\']', wf_text)
-          cron_expr = m.group(1).strip() if m else ""
+
+          cron_exprs = []
+          for line in wf_text.splitlines():
+              stripped = line.strip()
+              if not stripped or stripped.startswith("#"):
+                  continue
+              m = re.match(r'^(?:-\s*)?cron:\s*["\']([^"\']+)["\']', stripped)
+              if m:
+                  cron_exprs.append(m.group(1).strip())
 
           now_utc = datetime.now(timezone.utc)
           now_sgt = now_utc.astimezone(SGT)
@@ -136,11 +165,17 @@ jobs:
 
           next_sgt_str = ""
           run_time_sgt = ""
-          if cron_expr:
-              next_utc = next_cron_utc(cron_expr, now_utc)
+          next_cron_expr = ""
+          run_times_sgt = []
+          if cron_exprs:
+              candidates = [(next_cron_utc(expr, now_utc), expr) for expr in cron_exprs]
+              next_utc, next_cron_expr = min(candidates, key=lambda item: item[0])
               next_sgt = next_utc.astimezone(SGT)
               next_sgt_str = next_sgt.strftime("%Y-%m-%d %H:%M")
               run_time_sgt = next_sgt.strftime("%H:%M")
+              run_times_sgt = sorted({
+                  cand_utc.astimezone(SGT).strftime("%H:%M") for cand_utc, _ in candidates
+              })
 
           prev = {}
           if os.path.exists(STATUS_PATH):
@@ -150,23 +185,15 @@ jobs:
               except Exception:
                   prev = {}
 
-          ust_diff = subprocess.check_output(
-              ["git", "status", "--porcelain", "--", UST_CSV_PATH], text=True
-          ).strip()
-          ust_data_changed = bool(ust_diff)
+          ust_data_changed = git_changed(UST_CSV_PATH)
+          cpi_data_changed = git_changed(CPI_CSV_PATH)
+          pce_data_changed = git_changed(PCE_CSV_PATH)
+          cpi_pce_data_changed = cpi_data_changed or pce_data_changed
+          any_data_changed = git_changed("data/history")
 
-          hist_diff = subprocess.check_output(
-              ["git", "status", "--porcelain", "--", "data/history"], text=True
-          ).strip()
-          any_data_changed = bool(hist_diff)
-
-          ust_latest_date = ""
-          if os.path.exists(UST_CSV_PATH):
-              with open(UST_CSV_PATH, "r", encoding="utf-8", newline="") as fh:
-                  reader = csv.DictReader(fh)
-                  dates = [row["Date"].strip() for row in reader if row.get("Date", "").strip()]
-                  if dates:
-                      ust_latest_date = max(dates)
+          ust_latest_date = latest_csv_date(UST_CSV_PATH)
+          cpi_latest_date = latest_csv_date(CPI_CSV_PATH)
+          pce_latest_date = latest_csv_date(PCE_CSV_PATH)
 
           failed_files = []
           if os.path.exists(LOG_PATH):
@@ -180,20 +207,60 @@ jobs:
           if outcome == "success":
               status = "ok" if ust_data_changed else "no_new_data"
               last_updated_sgt = now_sgt_str
-              last_data_change_sgt = now_sgt_str if ust_data_changed else prev.get("last_data_change_sgt", "")
+              last_data_change_sgt = (
+                  now_sgt_str if ust_data_changed else prev.get("last_data_change_sgt", "")
+              )
               last_failed_sgt = ""
+
+              cpi_pce_status = "ok" if cpi_pce_data_changed else "no_new_data"
+              cpi_pce_last_updated_sgt = now_sgt_str
+              cpi_pce_last_data_change_sgt = (
+                  now_sgt_str
+                  if cpi_pce_data_changed
+                  else prev.get("cpi_pce_last_data_change_sgt", "")
+              )
+              cpi_pce_last_failed_sgt = ""
           else:
               status = "failed"
               ust_failed = ("ust_yields.csv" in failed_files) or (not failed_files)
-              last_updated_sgt = now_sgt_str if (not ust_failed and ust_data_changed) else prev.get("last_updated_sgt", "")
-              last_data_change_sgt = now_sgt_str if ust_data_changed else prev.get("last_data_change_sgt", "")
+              last_updated_sgt = (
+                  now_sgt_str if not ust_failed else prev.get("last_updated_sgt", "")
+              )
+              last_data_change_sgt = (
+                  now_sgt_str if ust_data_changed else prev.get("last_data_change_sgt", "")
+              )
               last_failed_sgt = now_sgt_str
+
+              cpi_pce_failed = (
+                  "us_cpi.csv" in failed_files
+                  or "us_core_pce.csv" in failed_files
+                  or not failed_files
+              )
+              if cpi_pce_failed:
+                  cpi_pce_status = "failed"
+                  cpi_pce_last_updated_sgt = (
+                      now_sgt_str
+                      if cpi_pce_data_changed
+                      else prev.get("cpi_pce_last_updated_sgt", "")
+                  )
+                  cpi_pce_last_failed_sgt = now_sgt_str
+              else:
+                  cpi_pce_status = "ok" if cpi_pce_data_changed else "no_new_data"
+                  cpi_pce_last_updated_sgt = now_sgt_str
+                  cpi_pce_last_failed_sgt = ""
+              cpi_pce_last_data_change_sgt = (
+                  now_sgt_str
+                  if cpi_pce_data_changed
+                  else prev.get("cpi_pce_last_data_change_sgt", "")
+              )
 
           payload = {
               "source": "FRED",
               "workflow": WORKFLOW_PATH,
-              "cron_utc": cron_expr,
+              "cron_utc": next_cron_expr or (cron_exprs[0] if cron_exprs else ""),
+              "crons_utc": cron_exprs,
               "run_time_sgt": run_time_sgt,
+              "run_times_sgt": run_times_sgt,
               "status": status,
               "last_run_sgt": now_sgt_str,
               "last_updated_sgt": last_updated_sgt,
@@ -201,6 +268,15 @@ jobs:
               "ust_data_changed": ust_data_changed,
               "any_data_changed": any_data_changed,
               "ust_latest_date": ust_latest_date,
+              "cpi_pce_status": cpi_pce_status,
+              "cpi_data_changed": cpi_data_changed,
+              "pce_data_changed": pce_data_changed,
+              "cpi_pce_data_changed": cpi_pce_data_changed,
+              "cpi_latest_date": cpi_latest_date,
+              "pce_latest_date": pce_latest_date,
+              "cpi_pce_last_updated_sgt": cpi_pce_last_updated_sgt,
+              "cpi_pce_last_data_change_sgt": cpi_pce_last_data_change_sgt,
+              "cpi_pce_last_failed_sgt": cpi_pce_last_failed_sgt,
               "next_update_sgt": next_sgt_str,
               "last_failed_sgt": last_failed_sgt,
               "failed_files": failed_files,
@@ -249,8 +325,10 @@ jobs:
             exit 0
           fi
 
-          if [ "${FETCH_OUTCOME}" != "success" ]; then
+          if [ "${FETCH_OUTCOME}" = "failure" ]; then
             COMMIT_MSG="Record FRED sync failure status"
+          elif [ "${FETCH_OUTCOME}" != "success" ]; then
+            COMMIT_MSG="Record FRED sync ${FETCH_OUTCOME} status"
           elif git diff --cached --quiet -- data/history; then
             COMMIT_MSG="Update FRED sync status (no new data)"
           else
