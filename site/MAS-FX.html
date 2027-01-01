@@ -235,12 +235,43 @@
     }
 
     .update-status-line {
+      display: inline-flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
       white-space: nowrap;
     }
 
     .update-status-line strong {
       font-weight: 600;
       color: var(--text);
+    }
+
+    .update-status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      margin-left: 2px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      line-height: 1.35;
+      color: #f59e0b;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      white-space: nowrap;
+    }
+
+    html[data-theme="spring"] .update-status-badge,
+    [data-theme="spring"] .update-status-badge {
+      color: var(--warn);
+      background: var(--warn-bg);
+      border-color: rgba(217, 119, 6, 0.38);
+    }
+
+    .update-status-badge[hidden] {
+      display: none;
     }
 
     .update-status-failed,
@@ -405,8 +436,8 @@
     }
 
     .back-top svg {
-      width: 13px;
-      height: 13px;
+      width: 14px;
+      height: 14px;
       stroke: currentColor;
       fill: none;
       stroke-width: 2;
@@ -1384,6 +1415,8 @@
         align-items: flex-start;
       }
       .update-status-line {
+        flex-wrap: wrap;
+        justify-content: flex-start;
         white-space: normal;
       }
     }
@@ -1448,7 +1481,7 @@
       </div>
       <p class="subtitle">USD/SGD &amp; MYR/SGD primary focus with EUR, GBP, CNH (CNY proxy), JPY, AUD, HKD, TWD, THB, KRW, IDR &amp; VND &middot; Short, medium &amp; long-term horizons</p>
       <div class="update-status" aria-live="polite">
-        <div class="update-status-line">Updated (SGT): <strong id="statusUpdated">Loading...</strong></div>
+        <div class="update-status-line" id="statusUpdatedRow">Updated (SGT): <strong id="statusUpdated">Loading...</strong><span class="update-status-badge" id="statusNote" hidden></span></div>
         <div class="update-status-line">Next Update (SGT): <strong id="statusNext">--</strong></div>
         <div class="update-status-line update-status-failed" id="statusFailedRow" hidden>Last Failed (SGT): <strong id="statusFailed"></strong></div>
       </div>
@@ -1471,8 +1504,8 @@
       <div class="section-header">
         <h2 class="section-heading">Exchange-Rate Snapshot <span class="section-tag">13 Pairs &middot; D-o-D</span></h2>
         <p class="section-desc">Latest end-of-day MAS rates with day-on-day change, 1M / 1Y context, and MA21/50/200 trend regime.</p>
-        <a class="back-top" href="#top" aria-label="Back to top">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+        <a class="back-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7v7a5.5 5.5 0 0 0 11 0V5" /><path d="m12 9 4-4 4 4" /></svg>
           Back to Top
         </a>
       </div>
@@ -1508,8 +1541,8 @@
       <div class="section-header">
         <h2 class="section-heading">Primary Pairs: USD/SGD &amp; MYR/SGD <span class="section-tag">Dual-Axis &middot; MAs Off</span></h2>
         <p class="section-desc">Left axis: MYR per 1 SGD &middot; Right axis: SGD per 1 USD &middot; Both spot curves ON and moving averages OFF by default &middot; Timeframe is synchronized with the All-Currency Explorer below.</p>
-        <a class="back-top" href="#top" aria-label="Back to top">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+        <a class="back-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7v7a5.5 5.5 0 0 0 11 0V5" /><path d="m12 9 4-4 4 4" /></svg>
           Back to Top
         </a>
       </div>
@@ -1587,8 +1620,8 @@
       <div class="section-header">
         <h2 class="section-heading">All-Currency Explorer <span class="section-tag">Dynamic Dual-Axis</span></h2>
         <p class="section-desc">Starts with USD/SGD spot only &middot; Manually toggle any of the 13 pairs and their MA21 / MA50 / MA200 curves.</p>
-        <a class="back-top" href="#top" aria-label="Back to top">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+        <a class="back-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7v7a5.5 5.5 0 0 0 11 0V5" /><path d="m12 9 4-4 4 4" /></svg>
           Back to Top
         </a>
       </div>
@@ -1688,8 +1721,8 @@
       <div class="section-header">
         <h2 class="section-heading">Multi-Horizon Performance &amp; Trend Matrix <span class="section-tag">Short / Medium / Long</span></h2>
         <p class="section-desc">Compare 1D through 10Y moves, 52-week range position, and MA trend regime across all 13 pairs. Click any pair to inspect it above.</p>
-        <a class="back-top" href="#top" aria-label="Back to top">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+        <a class="back-top" href="#top" aria-label="Back to Top">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7v7a5.5 5.5 0 0 0 11 0V5" /><path d="m12 9 4-4 4 4" /></svg>
           Back to Top
         </a>
       </div>
@@ -1740,7 +1773,7 @@
     <footer>
       <div id="footerCoverage">Exchange-rate history: Loading...</div>
       <div class="footer-right">
-        Source: Monetary Authority of Singapore end-of-day FX series (weekday sync ~19:23 SGT; MAS publishes ~15:00 SGT).<br />
+        Source: Monetary Authority of Singapore end-of-day FX series (weekday FX sync: 15:17, 17:17 &amp; 19:23 SGT; MAS publishes ~15:00 SGT).<br />
         CNH/SGD uses MAS onshore CNY as a proxy. Analytical context only, not financial advice.
       </div>
     </footer>
@@ -1748,6 +1781,7 @@
 
   <script>
     const DATA_URL = "../data/history/fx_sgd_history.csv";
+    const STATUS_URL = "../data/current/mas_api_sync_status.json";
     const THEME_KEY = "pf_theme_v1";
     const MA_WINDOWS = [21, 50, 200];
 
@@ -2145,31 +2179,110 @@
     }
 
     function computeNextUpdateSgt(now = new Date()) {
-      // Scheduled sync runs Mon-Fri 11:23 UTC (19:23 SGT, UTC+8, no DST)
+      // Fallback FX schedule slots: Mon-Fri 07:17, 09:17, 11:23 UTC (15:17, 17:17, 19:23 SGT)
       const SGT_OFFSET_MS = 8 * 60 * 60 * 1000;
+      const FX_SLOTS_SGT = [
+        [15, 17],
+        [17, 17],
+        [19, 23],
+      ];
       const nowSgt = new Date(now.getTime() + SGT_OFFSET_MS);
       const y = nowSgt.getUTCFullYear();
       const m = nowSgt.getUTCMonth();
       const day = nowSgt.getUTCDate();
       for (let offset = 0; offset <= 7; offset++) {
-        const candSgt = new Date(Date.UTC(y, m, day + offset, 19, 23, 0));
-        const dow = candSgt.getUTCDay(); // 0=Sun, 6=Sat
-        if (dow === 0 || dow === 6) continue;
-        const candUtc = new Date(candSgt.getTime() - SGT_OFFSET_MS);
-        if (candUtc.getTime() > now.getTime()) {
-          return formatSgtDateTime(candUtc);
+        for (const [hh, mm] of FX_SLOTS_SGT) {
+          const candSgt = new Date(Date.UTC(y, m, day + offset, hh, mm, 0));
+          const dow = candSgt.getUTCDay(); // 0=Sun, 6=Sat
+          if (dow === 0 || dow === 6) continue;
+          const candUtc = new Date(candSgt.getTime() - SGT_OFFSET_MS);
+          if (candUtc.getTime() > now.getTime()) {
+            return formatSgtDateTime(candUtc);
+          }
         }
       }
       return "--";
     }
 
-    window.setDataUpdateStatus = function ({ updated, nextUpdate, lastFailed } = {}) {
+    async function fetchSyncStatus() {
+      try {
+        const res = await fetch(`${STATUS_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data && typeof data === "object" ? data : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function extractFxStatus(statusObj) {
+      if (!statusObj || typeof statusObj !== "object") return null;
+      const str = (v) => (v === null || v === undefined ? "" : String(v).trim());
+      const hasOwn = (k) => Object.prototype.hasOwnProperty.call(statusObj, k);
+      const fxStatus = hasOwn("fx_status") ? str(statusObj.fx_status) : str(statusObj.status);
+      const updated = str(statusObj.fx_last_updated_sgt) || str(statusObj.last_updated_sgt);
+      const nextUpdate = str(statusObj.fx_next_update_sgt) || str(statusObj.next_update_sgt);
+      const lastFailed = hasOwn("fx_last_failed_sgt")
+        ? str(statusObj.fx_last_failed_sgt)
+        : str(statusObj.last_failed_sgt);
+      const lastDataChange = str(statusObj.fx_last_data_change_sgt);
+      const latestDate = str(statusObj.fx_latest_date);
+      const trigger = str(statusObj.fx_last_probe_trigger) || str(statusObj.trigger_group);
+
+      const noteParts = [];
+      if (lastDataChange) {
+        noteParts.push(`Last data change (SGT): ${lastDataChange}`);
+      } else if (fxStatus === "no_new_data") {
+        noteParts.push("Last data change (SGT): Not yet recorded");
+      }
+      if (latestDate) noteParts.push(`Latest FX obs: ${latestDate}`);
+      if (trigger) noteParts.push(`Trigger: ${trigger}`);
+
+      const statusNote = fxStatus === "no_new_data" ? "Checked · No new data" : "";
+      const tooltip = noteParts.join(" | ");
+      return { fxStatus, updated, nextUpdate, lastFailed, statusNote, tooltip };
+    }
+
+    window.setDataUpdateStatus = function ({
+      updated,
+      nextUpdate,
+      lastFailed,
+      statusNote,
+      statusNoteTitle,
+      updatedTitle,
+    } = {}) {
+      const updRow = document.getElementById("statusUpdatedRow");
       const updEl = document.getElementById("statusUpdated");
+      const noteEl = document.getElementById("statusNote");
       const nextEl = document.getElementById("statusNext");
       const failRow = document.getElementById("statusFailedRow");
       const failEl = document.getElementById("statusFailed");
       if (updEl && updated !== undefined) {
         updEl.textContent = updated && String(updated).trim() ? String(updated).trim() : "--";
+      }
+      if (updRow && updatedTitle !== undefined) {
+        if (updatedTitle && String(updatedTitle).trim()) {
+          updRow.setAttribute("title", String(updatedTitle).trim());
+        } else {
+          updRow.removeAttribute("title");
+        }
+      }
+      if (noteEl && statusNote !== undefined) {
+        const noteVal = statusNote ? String(statusNote).trim() : "";
+        noteEl.textContent = noteVal;
+        if (noteVal) {
+          noteEl.removeAttribute("hidden");
+          if (statusNoteTitle && String(statusNoteTitle).trim()) {
+            noteEl.setAttribute("title", String(statusNoteTitle).trim());
+          } else if (updatedTitle && String(updatedTitle).trim()) {
+            noteEl.setAttribute("title", String(updatedTitle).trim());
+          } else {
+            noteEl.removeAttribute("title");
+          }
+        } else {
+          noteEl.setAttribute("hidden", "");
+          noteEl.removeAttribute("title");
+        }
       }
       if (nextEl && nextUpdate !== undefined) {
         nextEl.textContent = nextUpdate && String(nextUpdate).trim() ? String(nextUpdate).trim() : "--";
@@ -3585,12 +3698,24 @@
     // Bootstrap
     async function init() {
       const footerEl = document.getElementById("footerCoverage");
-      const nextUpdate = computeNextUpdateSgt();
-      window.setDataUpdateStatus({ updated: "Loading...", nextUpdate, lastFailed: "" });
+      const fallbackNext = computeNextUpdateSgt();
+      window.setDataUpdateStatus({
+        updated: "Loading...",
+        nextUpdate: fallbackNext,
+        lastFailed: "",
+        statusNote: "",
+        updatedTitle: "",
+      });
       footerEl.textContent = "Exchange-rate history: Loading...";
 
+      let fxMeta = null;
       try {
-        const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
+        const [rawStatus, res] = await Promise.all([
+          fetchSyncStatus(),
+          fetch(`${DATA_URL}?t=${Date.now()}`, { cache: "no-store" }),
+        ]);
+        fxMeta = extractFxStatus(rawStatus);
+
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const lastModHeader = res.headers.get("Last-Modified");
         const lastModDate = lastModHeader ? new Date(lastModHeader) : null;
@@ -3603,11 +3728,24 @@
         computeAllMAs(allRows);
         const firstDate = allRows[0].date;
         const lastDate = allRows[allRows.length - 1].date;
-        const updatedText = hasValidLastMod
+        const fallbackUpdated = hasValidLastMod
           ? formatSgtDateTime(lastModDate)
           : `${lastDate} (latest obs)`;
 
-        window.setDataUpdateStatus({ updated: updatedText, nextUpdate, lastFailed: "" });
+        const updatedText = (fxMeta && fxMeta.updated) ? fxMeta.updated : fallbackUpdated;
+        const nextUpdateText = (fxMeta && fxMeta.nextUpdate) ? fxMeta.nextUpdate : fallbackNext;
+        const lastFailedText = fxMeta ? fxMeta.lastFailed : "";
+        const statusNoteText = fxMeta ? fxMeta.statusNote : "";
+        const tooltipText = fxMeta ? fxMeta.tooltip : "";
+
+        window.setDataUpdateStatus({
+          updated: updatedText,
+          nextUpdate: nextUpdateText,
+          lastFailed: lastFailedText,
+          statusNote: statusNoteText,
+          statusNoteTitle: tooltipText,
+          updatedTitle: tooltipText,
+        });
         footerEl.textContent = `Latest observation: ${lastDate} · ${allRows.length.toLocaleString()} rows (${firstDate} to ${lastDate})`;
 
         updateCards();
@@ -3617,9 +3755,11 @@
       } catch (_) {
         showSafeError("Unable to load FX historical exchange-rate data right now. Please try refreshing the page later.");
         window.setDataUpdateStatus({
-          updated: "Unavailable",
-          nextUpdate,
-          lastFailed: formatSgtDateTime(new Date()),
+          updated: (fxMeta && fxMeta.updated) ? fxMeta.updated : "Unavailable",
+          nextUpdate: (fxMeta && fxMeta.nextUpdate) ? fxMeta.nextUpdate : fallbackNext,
+          lastFailed: (fxMeta && fxMeta.lastFailed) ? fxMeta.lastFailed : formatSgtDateTime(new Date()),
+          statusNote: (fxMeta && fxMeta.statusNote) ? fxMeta.statusNote : "",
+          updatedTitle: (fxMeta && fxMeta.tooltip) ? fxMeta.tooltip : "",
         });
         footerEl.textContent = "Exchange-rate history unavailable";
       }
