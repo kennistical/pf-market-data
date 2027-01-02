@@ -11,7 +11,7 @@ permissions:
   actions: write               # needed to dispatch deploy-pages.yml (Option A)
 
 concurrency:
-  group: fred-group
+  group: fred-api-group
   cancel-in-progress: false
 
 jobs:
@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out repo
+        id: checkout
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -41,7 +42,7 @@ jobs:
 
       - name: Write dynamic FRED sync status metadata
         id: sync_status
-        if: always()
+        if: always() && steps.checkout.outcome == 'success'
         env:
           FETCH_OUTCOME: ${{ steps.fetch_fred.outcome }}
         run: |
@@ -53,7 +54,7 @@ jobs:
           import subprocess
           from datetime import datetime, timedelta, timezone
 
-          WORKFLOW_PATH = ".github/workflows/fred_group.yml"
+          WORKFLOW_PATH = ".github/workflows/fred_api_group.yml"
           STATUS_PATH = "data/current/fred_sync_status.json"
           UST_CSV_PATH = "data/history/ust_yields.csv"
           CPI_CSV_PATH = "data/history/us_cpi.csv"
@@ -186,18 +187,6 @@ jobs:
               except Exception:
                   prev = {}
 
-          ust_data_changed = git_changed(UST_CSV_PATH)
-          cpi_data_changed = git_changed(CPI_CSV_PATH)
-          pce_data_changed = git_changed(PCE_CSV_PATH)
-          cpi_pce_data_changed = cpi_data_changed or pce_data_changed
-          dxy_data_changed = git_changed(DXY_CSV_PATH)
-          any_data_changed = git_changed("data/history")
-
-          ust_latest_date = latest_csv_date(UST_CSV_PATH)
-          cpi_latest_date = latest_csv_date(CPI_CSV_PATH)
-          pce_latest_date = latest_csv_date(PCE_CSV_PATH)
-          dxy_latest_date = latest_csv_date(DXY_CSV_PATH)
-
           failed_files = []
           if os.path.exists(LOG_PATH):
               with open(LOG_PATH, "r", encoding="utf-8", errors="replace") as fh:
@@ -205,8 +194,55 @@ jobs:
                       fm = re.match(r"^FAIL\s+([^\s:]+):", line.strip())
                       if fm:
                           failed_files.append(fm.group(1))
+          failed_set = set(failed_files)
 
           outcome = os.environ.get("FETCH_OUTCOME", "failure")
+          block_all_history = (outcome != "success") and (not failed_files)
+
+          def effective_changed(path):
+              filename = os.path.basename(path)
+              if block_all_history or (outcome != "success" and filename in failed_set):
+                  return False
+              return git_changed(path)
+
+          def effective_latest_date(path, prev_key, is_failed):
+              disk_date = latest_csv_date(path)
+              if is_failed:
+                  return prev.get(prev_key, "") or disk_date
+              return disk_date
+
+          ust_data_changed = effective_changed(UST_CSV_PATH)
+          cpi_data_changed = effective_changed(CPI_CSV_PATH)
+          pce_data_changed = effective_changed(PCE_CSV_PATH)
+          cpi_pce_data_changed = cpi_data_changed or pce_data_changed
+          dxy_data_changed = effective_changed(DXY_CSV_PATH)
+
+          if block_all_history:
+              any_data_changed = False
+          else:
+              porcelain = subprocess.check_output(
+                  ["git", "status", "--porcelain", "-uall", "--", "data/history"], text=True
+              )
+              any_data_changed = False
+              for line in porcelain.splitlines():
+                  rel = line[3:].strip()
+                  if " -> " in rel:
+                      rel = rel.split(" -> ", 1)[1].strip()
+                  rel = rel.strip('"')
+                  if rel and not (outcome != "success" and os.path.basename(rel) in failed_set):
+                      any_data_changed = True
+                      break
+
+          ust_failed_file = block_all_history or (outcome != "success" and "ust_yields.csv" in failed_set)
+          cpi_failed_file = block_all_history or (outcome != "success" and "us_cpi.csv" in failed_set)
+          pce_failed_file = block_all_history or (outcome != "success" and "us_core_pce.csv" in failed_set)
+          dxy_failed_file = block_all_history or (outcome != "success" and "dxy_fred-h10_derived.csv" in failed_set)
+
+          ust_latest_date = effective_latest_date(UST_CSV_PATH, "ust_latest_date", ust_failed_file)
+          cpi_latest_date = effective_latest_date(CPI_CSV_PATH, "cpi_latest_date", cpi_failed_file)
+          pce_latest_date = effective_latest_date(PCE_CSV_PATH, "pce_latest_date", pce_failed_file)
+          dxy_latest_date = effective_latest_date(DXY_CSV_PATH, "dxy_latest_date", dxy_failed_file)
+
           if outcome == "success":
               status = "ok" if ust_data_changed else "no_new_data"
               last_updated_sgt = now_sgt_str
@@ -234,7 +270,7 @@ jobs:
               dxy_last_failed_sgt = ""
           else:
               status = "failed"
-              ust_failed = ("ust_yields.csv" in failed_files) or (not failed_files)
+              ust_failed = ("ust_yields.csv" in failed_set) or (not failed_files)
               last_updated_sgt = (
                   now_sgt_str if not ust_failed else prev.get("last_updated_sgt", "")
               )
@@ -244,8 +280,8 @@ jobs:
               last_failed_sgt = now_sgt_str
 
               cpi_pce_failed = (
-                  "us_cpi.csv" in failed_files
-                  or "us_core_pce.csv" in failed_files
+                  "us_cpi.csv" in failed_set
+                  or "us_core_pce.csv" in failed_set
                   or not failed_files
               )
               if cpi_pce_failed:
@@ -267,7 +303,7 @@ jobs:
               )
 
               dxy_failed = (
-                  "dxy_fred-h10_derived.csv" in failed_files
+                  "dxy_fred-h10_derived.csv" in failed_set
                   or not failed_files
               )
               if dxy_failed:
@@ -332,7 +368,7 @@ jobs:
           PY
 
       - name: Commit updated CSVs, sync status, and trigger Deploy Pages
-        if: always()
+        if: always() && steps.checkout.outcome == 'success' && steps.sync_status.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           FETCH_OUTCOME: ${{ steps.fetch_fred.outcome }}
@@ -342,23 +378,59 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          for f in \
-            data/history/ust_yields.csv \
-            data/history/fed_target_rate.csv \
-            data/history/crude_oil.csv \
-            data/history/us_cpi.csv \
-            data/history/us_core_pce.csv \
-            data/history/djia.csv \
-            data/history/sp500.csv \
-            data/history/nasdaqcom.csv \
-            data/history/dxy_fred-h10_derived.csv \
-            data/history/_corrections_fred.csv \
-            data/current/fred_sync_status.json
-          do
-            if [ -f "$f" ]; then
-              git add -- "$f"
+          HISTORY_TARGETS=(
+            "data/history/ust_yields.csv"
+            "data/history/fed_target_rate.csv"
+            "data/history/crude_oil.csv"
+            "data/history/us_cpi.csv"
+            "data/history/us_core_pce.csv"
+            "data/history/djia.csv"
+            "data/history/sp500.csv"
+            "data/history/nasdaqcom.csv"
+            "data/history/dxy_fred-h10_derived.csv"
+            "data/history/_corrections_fred.csv"
+          )
+
+          if [ "${FETCH_OUTCOME}" = "success" ]; then
+            for f in "${HISTORY_TARGETS[@]}"; do
+              if [ -f "$f" ]; then
+                git add -- "$f"
+              fi
+            done
+          else
+            mapfile -t FAILED_FILES < <(python -c 'import json, os; p="data/current/fred_sync_status.json"; d=json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}; [print(str(x).strip()) for x in (d.get("failed_files") or []) if str(x).strip()]')
+            if [ "${#FAILED_FILES[@]}" -eq 0 ]; then
+              echo "Fetch non-success (${FETCH_OUTCOME}) with no per-file list; skipping all data/history staging and committing sync status only."
+              if ! git diff --quiet -- data/history; then
+                echo "Discarding uncommitted tracked changes under data/history so rebase succeeds."
+                git checkout -- data/history
+              fi
+            else
+              echo "Fetch non-success (${FETCH_OUTCOME}) on: ${FAILED_FILES[*]}; skipping failed dataset(s) and staging healthy outputs."
+              for f in "${HISTORY_TARGETS[@]}"; do
+                base="$(basename "$f")"
+                skip=0
+                for failed_name in "${FAILED_FILES[@]}"; do
+                  if [ "$base" = "$failed_name" ]; then
+                    skip=1
+                    break
+                  fi
+                done
+                if [ "$skip" -eq 1 ]; then
+                  echo "Skipping failed file: $f"
+                  if git ls-files --error-unmatch -- "$f" >/dev/null 2>&1 && ! git diff --quiet -- "$f"; then
+                    git checkout -- "$f"
+                  fi
+                elif [ -f "$f" ]; then
+                  git add -- "$f"
+                fi
+              done
             fi
-          done
+          fi
+
+          if [ -f "data/current/fred_sync_status.json" ]; then
+            git add -- "data/current/fred_sync_status.json"
+          fi
 
           if git diff --cached --quiet; then
             echo "No changes to commit."
@@ -366,7 +438,11 @@ jobs:
           fi
 
           if [ "${FETCH_OUTCOME}" = "failure" ]; then
-            COMMIT_MSG="Record FRED sync failure status"
+            if git diff --cached --quiet -- data/history; then
+              COMMIT_MSG="Record FRED sync failure status"
+            else
+              COMMIT_MSG="Record FRED sync failure status (partial update)"
+            fi
           elif [ "${FETCH_OUTCOME}" != "success" ]; then
             COMMIT_MSG="Record FRED sync ${FETCH_OUTCOME} status"
           elif git diff --cached --quiet -- data/history; then
