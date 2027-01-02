@@ -336,8 +336,11 @@
     .dash-status {
       display: inline-block;
       align-self: flex-start;
+      max-width: 100%;
       font-size: 0.74rem;
       font-weight: 600;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
       padding: 3px 9px;
       border-radius: 999px;
       background: var(--ok-bg);
@@ -428,10 +431,10 @@
         <div class="dash-grid dash-grid-2col">
           <a class="dash-card" href="./MAS-SGS.html">
             <div>
-              <span class="dash-status">Live</span>
+              <span class="dash-status" data-status-key="mas-sgs">Updated (SGT) : &mdash;</span>
               <h3 class="dash-title">MAS SGS &amp; T-Bill Yields</h3>
               <p class="dash-desc">
-                6M/1Y T-Bill &amp; 2Y&ndash;30Y SGS auction cut-off yields (auto-hiding &gt;1Y inactive tenors) with upcoming/past auction calendar, interactive SG yield-curve playback (with UST overlay) &amp; slope regimes, CPF-OA net-yield calculator, bid-to-cover &amp; tail analytics, real yields &amp; S$NEER, SGD cash/MMF/FD ladders, SG&ndash;US FX carry, income yield spreads, and auto-updated Key Takeaway &amp; Suggested Action boxes.
+                Historical MAS T-Bill &amp; SGS (MD) cut-off yields and live upcoming/past auction calendar, auto-hiding inactive tenors (&gt;1Y) with synced card/chart toggles, interactive SG yield-curve evolution playback (with optional UST overlay), CPF-OA breakeven, macro/real-yield &amp; income-spread panels, auto-updated Key Takeaway callouts, and dynamic auction freshness tracking.
               </p>
             </div>
             <div class="dash-link">Open SGS &amp; T-Bill Dashboard &rarr;</div>
@@ -439,10 +442,10 @@
 
           <a class="dash-card" href="./US-Securities-Yield.html">
             <div>
-              <span class="dash-status">Live</span>
+              <span class="dash-status" data-status-key="us-treasury">Updated (SGT) : &mdash;</span>
               <h3 class="dash-title">US Treasury Securities Yields</h3>
               <p class="dash-desc">
-                Daily 1M&ndash;30Y constant-maturity par yields with 10Y&minus;2Y &amp; 10Y&minus;3M inversion regimes, 1W&ndash;1Y bull/bear steepening &amp; flattening pattern matrix, 5D/21D early inflection momentum monitor, interactive cross-sectional yield-curve playback with date picker, and auto-updated Key Takeaway &amp; Call-to-Action panels.
+                8-tenor US Treasury par yields (1M&ndash;30Y) with daily trend &amp; dual inversion diagnostics (10Y&minus;2Y, 10Y&minus;3M), multi-horizon yield history &amp; historical curve-slope charts, derived yield-curve pattern analysis, interactive Yield Curve Snapshot playback with Lock Y-Axis &amp; regime interpreter, and dynamic sync status tracking.
               </p>
             </div>
             <div class="dash-link">Open US Treasury Yields Dashboard &rarr;</div>
@@ -463,10 +466,10 @@
         <div class="dash-grid dash-grid-2col">
           <a class="dash-card" href="./MAS-SORA.html">
             <div>
-              <span class="dash-status">Live</span>
+              <span class="dash-status" data-status-key="mas-sora">Updated (SGT) : &mdash;</span>
               <h3 class="dash-title">MAS SORA Rates Trend &amp; Analytics</h3>
               <p class="dash-desc">
-                Daily Singapore Overnight Rate Average (ON) and 1M, 3M, and 6M compounded SORA benchmarks with prior-observation bp/% change &amp; trend-regime cards, 1M&ndash;All historical charts with per-tenor MA21/MA50/MA200 inflection toggles, derived reset spreads (ON&minus;3M, ON&minus;6M, 3M&minus;6M) &amp; 21D overnight funding volatility, 1D&ndash;1Y multi-horizon &amp; percentile/MA alignment matrices, and an automated cycle readout with borrower/saver watchpoints.
+                Daily Singapore Overnight Rate Average (ON) and 1M, 3M, and 6M compounded SORA benchmarks with prior-observation change &amp; trend cards, 1M&ndash;All charts with per-tenor MA21/MA50/MA200 toggles, derived reset spreads &amp; 21D overnight funding volatility, multi-horizon &amp; percentile/MA alignment matrices, live rule-based Call-to-Action notes, and dynamic sync status tracking.
               </p>
             </div>
             <div class="dash-link">Open SORA Dashboard &rarr;</div>
@@ -474,10 +477,10 @@
 
           <a class="dash-card" href="./FOMC-FedWatch.html">
             <div>
-              <span class="dash-status">Live</span>
+              <span class="dash-status" data-status-key="fomc-fedwatch">Updated (SGT) : &mdash;</span>
               <h3 class="dash-title">FOMC Decisions &amp; CME FedWatch</h3>
               <p class="dash-desc">
-                Current Fed Funds target range &amp; midpoint, latest FOMC decision &amp; cycle status, CME FedWatch stacked 0%&ndash;100% probability trajectories with top implied target range by meeting date, historical stepped upper/midpoint/lower target-rate chart since 1990 (point-target &amp; target-range eras, 6M&ndash;All), and a searchable, action-filterable FOMC meeting history (Hike/Cut/Hold/Pending, cycle phases &amp; cumulative bps moves).
+                Current Fed Funds target range &amp; midpoint, latest FOMC decision &amp; cycle status, CME FedWatch stacked 0%&ndash;100% probability trajectories by meeting date, historical stepped upper/midpoint/lower target-rate chart since 1990 (6M&ndash;All), searchable &amp; action-filterable FOMC meeting history (skipping Non-Decision/Cancelled entries for headline countdowns), and dual-feed dynamic sync status.
               </p>
             </div>
             <div class="dash-link">Open FOMC &amp; FedWatch Dashboard &rarr;</div>
@@ -498,10 +501,10 @@
         <div class="dash-grid dash-grid-2col">
           <a class="dash-card" href="./SG-CPI.html">
             <div>
-              <span class="dash-status">Live</span>
+              <span class="dash-status" data-status-key="sg-cpi">Updated (SGT) : &mdash;</span>
               <h3 class="dash-title">Singapore CPI &amp; Inflation Monitor</h3>
               <p class="dash-desc">
-                Official Singapore All-Items CPI (2024 = 100, non-seasonally adjusted) with exact calendar-month YoY and NSA-safe momentum, CPF-OA 2.50% floor benchmark, optional US peer YoY overlay, full-history era slider &amp; textbook interpreter, decade/annual summaries, and S$ purchasing-power calculator.
+                Non-seasonally adjusted Singapore CPI (All Items, 2024 = 100) led by NSA-safe 3M &Delta; in YoY % and benchmarked against the CPF-OA 2.50% floor &amp; long-run means, 1Y&ndash;All pace/index charts with optional US peer YoY overlay, MAS policy/S$NEER/SGS direction context using exact calendar-month matching, full-history Inflation Era explorer with 3-card regime interpreter, decade/12-year tables, S$ purchasing-power calculator, and dynamic sync status support.
               </p>
             </div>
             <div class="dash-link">Open Singapore CPI Dashboard &rarr;</div>
@@ -509,13 +512,13 @@
 
           <a class="dash-card" href="./US-CPI.html">
             <div>
-              <span class="dash-status">Live</span>
-              <h3 class="dash-title">US CPI &amp; Inflation Monitor</h3>
+              <span class="dash-status" data-status-key="us-cpi">Updated (SGT) : &mdash;</span>
+              <h3 class="dash-title">US CPI, Core PCE &amp; Inflation Monitor</h3>
               <p class="dash-desc">
-                Official US CPI-U (1982&ndash;84 = 100, seasonally adjusted) since 1947 with exact calendar-month gap protection, Fed 2.00% target benchmark, 3M/6M annualized momentum, optional SG peer YoY overlay, era slider with milestone jumps &amp; textbook interpreter, decade/annual tables, and USD purchasing-power calculator through 50Y &amp; Max.
+                US CPI-U (1947&ndash;present, with Oct 2025 geometric-mean bridge &amp; Strict BLS toggle) paired with the Fed&rsquo;s preferred US Core PCE gauge (continuous 1959&ndash;present), featuring Core PCE KPI/signal cards, Rebase = 100 index toggle, companion CPI&minus;Core PCE Wedge mini-chart, optional SG peer overlay, 36M era explorer with 2&times;2 Regime Brief, decade/12-year summary tables, purchasing-power calculator with cumulative drift vs. 2.00%/yr target, and dynamic sync status.
               </p>
             </div>
-            <div class="dash-link">Open US CPI Dashboard &rarr;</div>
+            <div class="dash-link">Open US CPI, Core PCE &amp; Inflation Dashboard &rarr;</div>
           </a>
         </div>
       </div>
@@ -544,10 +547,10 @@
       <div class="dash-grid dash-grid-2col">
         <a class="dash-card" href="./MAS-FX.html">
           <div>
-            <span class="dash-status">Live</span>
+            <span class="dash-status" data-status-key="mas-fx">Updated (SGT) : &mdash;</span>
             <h3 class="dash-title">SGD Foreign Exchange Monitor</h3>
             <p class="dash-desc">
-              9-pair end-of-day MAS FX monitor anchored on USD/SGD &amp; MYR/SGD alongside EUR, CNH (CNY proxy), JPY, AUD, TWD, THB &amp; IDR, with synchronized Primary Pairs &amp; All-Currency Explorer charts (Raw Dual-Axis, Indexed = 100, Log Right), toggleable MA21/MA50/MA200 curves, automated Call-to-Action commentary, and a 1D&ndash;10Y multi-horizon performance &amp; 52-week regime matrix.
+              13-pair end-of-day MAS FX monitor anchored on USD/SGD &amp; MYR/SGD alongside EUR, GBP, CNH (CNY proxy), JPY, AUD, TWD, THB, IDR, HKD, KRW &amp; VND, with synchronized Primary Pairs (MAs off by default) &amp; All-Currency Explorer charts (Raw Dual-Axis, Indexed = 100, Log Right), toggleable MA21/MA50/MA200 overlays, automated Call-to-Action commentary, 1D&ndash;10Y performance &amp; 52-week regime matrix, and differentiated FX sync status.
             </p>
           </div>
           <div class="dash-link">Open FX Dashboard &rarr;</div>
@@ -555,10 +558,10 @@
 
         <a class="dash-card" href="./MAS-SNEER.html">
           <div>
-            <span class="dash-status">Live</span>
+            <span class="dash-status" data-status-key="mas-sneer">Updated (SGT) : &mdash;</span>
             <h3 class="dash-title">MAS S$NEER &amp; Currency Outlook</h3>
             <p class="dash-desc">
-              Weekly trade-weighted S$NEER index with MAS policy-band standing, estimated &plusmn;2% band &amp; crawl slope, 52W appreciation pace, 9-pair currency basket weights, 3M/6M/12M forward scenarios (Base Trend, Stronger SGD, Softer SGD), multi-horizon &amp; calendar-year return tables, and bottom-line action plan.
+              Weekly S$NEER index with 26W/52W moving averages, estimated &plusmn;2% policy band, 52W appreciation pace, plain-English curve commentary, and a 13-pair basket grouped by Singapore trading-partner scale (Core Anchor, ASEAN &amp; East Asia, Advanced Ex-Asia) with Pace &beta; sensitivity, SGD direction bias, 3M/6M/12M Base/Upper/Midpoint forecasts, and dynamic feed status.
             </p>
           </div>
           <div class="dash-link">Open S$NEER Dashboard &rarr;</div>
@@ -566,10 +569,10 @@
 
         <a class="dash-card" href="./DXY-Proxy.html">
           <div>
-            <span class="dash-status">Live</span>
+            <span class="dash-status" data-status-key="dxy-proxy">Updated (SGT) : &mdash;</span>
             <h3 class="dash-title">US Dollar Index (DXY Proxy)</h3>
             <p class="dash-desc">
-              Synthetic ICE-formula U.S. Dollar Index (since 1999) from Federal Reserve H.10 spot series with 52-week band &amp; secular percentile framing, MA50/MA200, drawdowns, realized volatility, rolling YoY, decade distributions, 12-month seasonality, empirical spot-DXY validation, multi-window cross-asset correlations (USD/SGD, US 10Y, Fed, CPI, S&amp;P 500, Gold, Brent/WTI), and 1-year SG Investor FX &amp; Gold pass-through snapshot.
+              Geometric-weighted US Dollar Index proxy (3 dp) derived from H.10 major FX series across 6 analytical sections, featuring toggleable MA21/MA50/MA200 overlays with Show All MAs / Show DXY Only presets (DXY only by default), Technical &amp; Momentum Readout (including 21D moving average), optional cross-asset overlays, SG Investor Lens analytics, and isolated H.10 sync status.
             </p>
           </div>
           <div class="dash-link">Open Dollar Index Dashboard &rarr;</div>
@@ -847,7 +850,121 @@
         dateRenderedEl.textContent = `Date Rendered: ${rendered}`;
       }
 
+      const STATUS_PREFIX = "Updated (SGT) : ";
+      const STATUS_MANIFESTS = {
+        masSgs: "../data/current/mas_sync_status.json",
+        fred: "../data/current/fred_sync_status.json",
+        masApi: "../data/current/mas_api_sync_status.json",
+        fomcFedwatch: "../data/current/fomc_fedwatch_sync_status.json",
+        singstatCpi: "../data/current/singstat_cpi_sync_status.json",
+        feedStatus: "../data/current/feed_status.json",
+      };
+
+      function normalizeSgtTimestamp(raw) {
+        if (typeof raw !== "string") return "";
+        const trimmed = raw.trim();
+        if (!trimmed) return "";
+
+        const stripped = trimmed.replace(/,?\s*SGT$/i, "").trim();
+        const direct = stripped.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?$/);
+        if (direct) return `${direct[1]} ${direct[2]}`;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(stripped)) return stripped;
+
+        if (/(Z|[+-]\d{2}:?\d{2})$/i.test(stripped)) {
+          const dt = new Date(stripped);
+          if (!Number.isNaN(dt.getTime())) {
+            const parts = new Intl.DateTimeFormat("en-GB", {
+              timeZone: "Asia/Singapore",
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: false,
+            }).formatToParts(dt);
+            const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+            const hh = map.hour === "24" ? "00" : map.hour;
+            return `${map.year}-${map.month}-${map.day} ${hh}:${map.minute}`;
+          }
+        }
+
+        return stripped;
+      }
+
+      function pickFirst(candidates) {
+        for (const candidate of candidates) {
+          const normalized = normalizeSgtTimestamp(candidate);
+          if (normalized) return normalized;
+        }
+        return "";
+      }
+
+      function pickLatest(candidates) {
+        let best = "";
+        for (const candidate of candidates) {
+          const normalized = normalizeSgtTimestamp(candidate);
+          if (normalized && (!best || normalized > best)) {
+            best = normalized;
+          }
+        }
+        return best;
+      }
+
+      async function fetchManifest(url) {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data && typeof data === "object" ? data : null;
+      }
+
+      async function initStatusCapsules() {
+        const statusEls = Array.from(document.querySelectorAll("[data-status-key]"));
+        if (!statusEls.length) return;
+
+        const keys = Object.keys(STATUS_MANIFESTS);
+        const settled = await Promise.allSettled(keys.map((k) => fetchManifest(STATUS_MANIFESTS[k])));
+        const manifests = {};
+        keys.forEach((k, idx) => {
+          manifests[k] = settled[idx].status === "fulfilled" ? settled[idx].value : null;
+        });
+
+        const masSgs = manifests.masSgs || {};
+        const fred = manifests.fred || {};
+        const masApi = manifests.masApi || {};
+        const fomcFw = manifests.fomcFedwatch || {};
+        const singstat = manifests.singstatCpi || {};
+        const feedStatus = manifests.feedStatus || {};
+
+        const resolved = {
+          "mas-sgs": pickFirst([masSgs.last_updated_sgt, masSgs.last_success_sgt, masSgs.last_run_sgt]),
+          "us-treasury": pickFirst([fred.ust_last_updated_sgt, fred.last_updated_sgt, fred.last_run_sgt]),
+          "mas-sora": pickFirst([masApi.sora_last_updated_sgt, masApi.last_updated_sgt, masApi.last_run_sgt]),
+          "fomc-fedwatch":
+            pickLatest([
+              fomcFw.feeds && fomcFw.feeds.fedwatch && fomcFw.feeds.fedwatch.last_updated_sgt,
+              fomcFw.feeds && fomcFw.feeds.fomc && fomcFw.feeds.fomc.last_updated_sgt,
+            ]) || pickFirst([fomcFw.last_updated_sgt, fomcFw.last_run_sgt]),
+          "sg-cpi": pickFirst([singstat.last_updated_sgt, singstat.last_run_sgt]),
+          "us-cpi": pickFirst([fred.cpi_pce_last_updated_sgt, fred.last_updated_sgt, fred.last_run_sgt]),
+          "mas-fx": pickFirst([masApi.fx_last_updated_sgt, masApi.last_updated_sgt, masApi.last_run_sgt]),
+          "mas-sneer": pickFirst([
+            feedStatus.feeds && feedStatus.feeds.sneer && feedStatus.feeds.sneer.updated_sgt,
+            feedStatus.feeds && feedStatus.feeds.sneer && feedStatus.feeds.sneer.last_success_sgt,
+            feedStatus.feeds && feedStatus.feeds.sneer && feedStatus.feeds.sneer.last_updated_sgt,
+            feedStatus.last_updated_sgt,
+            feedStatus.last_run_sgt,
+          ]),
+          "dxy-proxy": pickFirst([fred.dxy_last_updated_sgt, fred.last_updated_sgt, fred.last_run_sgt]),
+        };
+
+        statusEls.forEach((el) => {
+          const ts = resolved[el.getAttribute("data-status-key")];
+          el.textContent = `${STATUS_PREFIX}${ts || "\u2014"}`;
+        });
+      }
+
       syncThemeButton();
+      initStatusCapsules();
     })();
   </script>
 </body>
