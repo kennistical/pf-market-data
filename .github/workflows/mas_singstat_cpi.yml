@@ -13,7 +13,7 @@ permissions:
   actions: write              # needed to dispatch deploy-pages.yml (Option A)
 
 concurrency:
-  group: mas-singstat-group
+  group: mas-singstat-cpi
   cancel-in-progress: false
 
 jobs:
@@ -74,7 +74,7 @@ jobs:
           import subprocess
           from datetime import datetime, timedelta, timezone
 
-          WORKFLOW_PATH = ".github/workflows/mas_singstat_group.yml"
+          WORKFLOW_PATH = ".github/workflows/mas_singstat_cpi.yml"
           STATUS_PATH = "data/current/singstat_cpi_sync_status.json"
           CPI_CSV_PATH = "data/history/sg_cpi.csv"
           LOG_PATH = "/tmp/fetch_mas_singstat.log"
