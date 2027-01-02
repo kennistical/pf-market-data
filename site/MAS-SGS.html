@@ -181,14 +181,49 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .update-status .status-line {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
     .update-status .status-line strong {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .update-status .status-val {
       color: var(--text);
       font-weight: 600;
+    }
+
+    .update-status .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .update-status .status-badge[hidden] {
+      display: none;
     }
 
     .update-status .status-failed {
       color: var(--neg);
       font-weight: 600;
+    }
+
+    .update-status .status-failed strong {
+      color: var(--neg);
     }
 
     .title-group { display: flex; align-items: center; gap: 12px; }
@@ -779,6 +814,7 @@
       }
       .header-toggle-wrap { justify-content: flex-start; }
       .update-status { align-items: flex-start; text-align: left; }
+      .update-status .status-line { justify-content: flex-start; }
     }
 
     @media (max-width: 600px) {
@@ -955,8 +991,8 @@
       </div>
 
       <div class="update-status" id="updateStatus" aria-live="polite">
-        <span class="status-line"><strong>Updated (SGT):</strong> <span id="statusUpdated">Loading...</span></span>
-        <span class="status-line"><strong>Next Update (SGT):</strong> <span id="statusNext">Scheduled daily</span></span>
+        <span class="status-line"><strong>Updated (SGT):</strong> <span class="status-val" id="statusUpdated">Loading...</span><span class="status-badge" id="statusBadge" hidden></span></span>
+        <span class="status-line"><strong>Next Update (SGT):</strong> <span class="status-val" id="statusNext">Scheduled daily</span></span>
         <span class="status-line status-failed" id="statusFailedWrap" hidden><strong>Last Failed (SGT):</strong> <span id="statusFailed"></span></span>
       </div>
     </header>
@@ -1848,13 +1884,23 @@
         }
       });
 
-      window.setDataUpdateStatus = function ({ updated = "", next = "", failed = "" } = {}) {
+      window.setDataUpdateStatus = function ({ updated = "", next = "", failed = "", badge = "" } = {}) {
         const uEl = document.getElementById("statusUpdated");
         const nEl = document.getElementById("statusNext");
+        const bEl = document.getElementById("statusBadge");
         const fWrap = document.getElementById("statusFailedWrap");
         const fEl = document.getElementById("statusFailed");
         if (uEl && updated) uEl.textContent = updated;
         if (nEl && next) nEl.textContent = next;
+        if (bEl) {
+          if (badge) {
+            bEl.textContent = badge;
+            bEl.hidden = false;
+          } else {
+            bEl.textContent = "";
+            bEl.hidden = true;
+          }
+        }
         if (fWrap && fEl) {
           if (failed) {
             fEl.textContent = failed;
@@ -1872,13 +1918,6 @@
       function getTodayIso() {
         const now = new Date();
         return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-      }
-
-      function formatRenderedStamp() {
-        return new Date().toLocaleString("en-SG", {
-          year: "numeric", month: "2-digit", day: "2-digit",
-          hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
-        });
       }
 
       function escHtml(s) {
@@ -4199,6 +4238,30 @@
           syncMeta = null;
         }
 
+        const toSgtStamp = (raw) => {
+          if (!raw) return "";
+          const s = String(raw).trim();
+          if (!s) return "";
+          // Already formatted as YYYY-MM-DD HH:mm (with optional trailing SGT)
+          const direct = s.replace(/\s*SGT$/i, "").trim();
+          if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}$/.test(direct)) return direct;
+          // Parse ISO/UTC timestamps into Asia/Singapore 24-hour YYYY-MM-DD HH:mm
+          const dt = new Date(s);
+          if (Number.isNaN(dt.getTime())) return direct;
+          const parts = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Singapore",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }).formatToParts(dt);
+          const pick = (t) => parts.find((p) => p.type === t)?.value || "";
+          const hh = pick("hour") === "24" ? "00" : pick("hour");
+          return `${pick("year")}-${pick("month")}-${pick("day")} ${hh}:${pick("minute")}`;
+        };
+
         const runTimeSgt = syncMeta && typeof syncMeta.run_time_sgt === "string" && syncMeta.run_time_sgt.trim()
           ? syncMeta.run_time_sgt.trim()
           : "";
@@ -4218,18 +4281,70 @@
         const nextUnpriced = DATA.upcoming.find((u) => !pricedKeys.has(`${u.auctionDate}|${u.issueCode}`));
         const nextAuctionDate = nextUnpriced ? nextUnpriced.auctionDate : (syncMeta?.next_auction_date || "");
 
-        const updatedLabel = latestPricedDate
-          ? `${addDaysIso(latestPricedDate, 1)}${runTimeSgt ? ` ${runTimeSgt}` : ""}`
-          : (syncMeta?.last_updated_sgt ? syncMeta.last_updated_sgt.replace(" SGT", "") : lastDate);
+        // Last Updated = last successful probe date/timestamp (fallback to data date if manifest absent)
+        const probeSuccessRaw =
+          syncMeta?.last_successful_probe_sgt ||
+          syncMeta?.last_success_sgt ||
+          syncMeta?.last_checked_sgt ||
+          syncMeta?.last_probe_sgt ||
+          syncMeta?.last_updated_sgt ||
+          syncMeta?.last_successful_probe_utc ||
+          syncMeta?.last_success_utc ||
+          syncMeta?.last_checked_utc ||
+          syncMeta?.last_updated_utc ||
+          "";
 
-        const nextLabel = nextAuctionDate
-          ? `${addDaysIso(nextAuctionDate, 1)}${runTimeSgt ? ` ${runTimeSgt}` : ""}`
-          : (syncMeta?.next_update_sgt ? syncMeta.next_update_sgt.replace(" SGT", "") : "Per MAS auction schedule");
+        const updatedLabel =
+          toSgtStamp(probeSuccessRaw) ||
+          (latestPricedDate ? `${addDaysIso(latestPricedDate, 1)}${runTimeSgt ? ` ${runTimeSgt}` : ""}` : lastDate);
+
+        // Next Update = next scheduled probe timestamp (even if it may not succeed)
+        const nextScheduledRaw =
+          syncMeta?.next_scheduled_probe_sgt ||
+          syncMeta?.next_update_sgt ||
+          syncMeta?.next_probe_sgt ||
+          syncMeta?.next_run_sgt ||
+          syncMeta?.next_scheduled_probe_utc ||
+          syncMeta?.next_update_utc ||
+          syncMeta?.next_run_utc ||
+          "";
+
+        const nextLabel =
+          toSgtStamp(nextScheduledRaw) ||
+          (nextAuctionDate
+            ? `${addDaysIso(nextAuctionDate, 1)}${runTimeSgt ? ` ${runTimeSgt}` : ""}`
+            : "Per MAS auction schedule");
+
+        // Conditional Last Failed timestamp
+        const failedRaw =
+          syncMeta?.last_failed_sgt ||
+          syncMeta?.failed_at_sgt ||
+          syncMeta?.last_failed_utc ||
+          syncMeta?.failed_at_utc ||
+          "";
+        const failedLabel = toSgtStamp(failedRaw);
+
+        // Detect successful probe with no return / no new data (UST.html style pill badge)
+        const statusStr = String(
+          syncMeta?.probe_status || syncMeta?.status || syncMeta?.result || syncMeta?.last_result || ""
+        ).trim().toLowerCase();
+        const explicitlyNoNew =
+          syncMeta?.no_new_data === true ||
+          syncMeta?.has_new_data === false ||
+          syncMeta?.new_data === false ||
+          syncMeta?.records_added === 0 ||
+          /no[\s_-]*(new|return|records|data)|unchanged|empty/.test(statusStr);
+        const statusBadge = syncMeta?.status_label
+          ? String(syncMeta.status_label).trim()
+          : explicitlyNoNew
+            ? "Checked · No new data"
+            : "";
 
         window.setDataUpdateStatus({
           updated: updatedLabel,
           next: nextLabel,
-          failed: ""
+          failed: failedLabel,
+          badge: statusBadge,
         });
 
         if (loaded < keys.length) {
