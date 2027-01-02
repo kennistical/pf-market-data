@@ -14,10 +14,12 @@ Schedule: weekdays 11:23 UTC (about 7:23 PM SGT), see .github/workflows/mas_api_
 """
 import json
 import os
+import re
 import sys
 import time
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from urllib.parse import urlsplit
 
 import requests
 
@@ -30,6 +32,20 @@ PAGE = 1000
 MAX_PAGES = 100
 TIMEOUT_SECONDS = 90
 MAX_ATTEMPTS = 3
+PREVIEW_MAX_CHARS = 240
+
+SAFE_RESPONSE_HEADERS = (
+    "Content-Type",
+    "Content-Length",
+    "Retry-After",
+    "Date",
+    "Server",
+    "Via",
+    "X-Request-Id",
+    "X-Correlation-Id",
+    "CF-Ray",
+    "X-Amzn-Requestid",
+)
 
 FX_DERIVED_SPECS = [
     # (target_col, source_api_key, mode, unit_scale, lo, hi)
@@ -87,10 +103,89 @@ class JobError(Exception):
     pass
 
 
-def get_page(session, key, url, start):
+def _redact_secrets(text, secrets=()):
+    """Replace any non-empty secret value in text with [REDACTED]."""
+    out = str(text)
+    for secret in sorted({s for s in secrets if s}, key=len, reverse=True):
+        out = out.replace(secret, "[REDACTED]")
+    return out
+
+
+def _sanitize_preview(text, secrets=(), max_len=PREVIEW_MAX_CHARS):
+    """Return a single-line, secret-scrubbed, truncated preview of response text."""
+    if text is None or text == "":
+        return "<empty>"
+    redacted = _redact_secrets(text, secrets)
+    if redacted.strip() == "":
+        return f"<whitespace-only chars={len(redacted)}>"
+    # Collapse standard whitespace first, then escape remaining control chars
+    # and UTF-8 BOM so hidden characters stay visible on a single log line.
+    compact = re.sub(r"[\t\r\n]+", " ", redacted).strip()
+    compact = re.sub(r" {2,}", " ", compact)
+    escaped_chars = []
+    for ch in compact:
+        code = ord(ch)
+        if code < 32 or code == 127 or ch == "\ufeff":
+            escaped_chars.append(f"\\u{code:04x}")
+        else:
+            escaped_chars.append(ch)
+    safe = "".join(escaped_chars)
+    if len(safe) > max_len:
+        return safe[:max_len] + f"... [truncated, total_chars={len(redacted)}]"
+    return safe
+
+
+def _classify_body(text):
+    """Give a short human-readable hint about what kind of payload came back."""
+    if text is None or text == "":
+        return "empty"
+    if text.strip() == "":
+        return "whitespace-only"
+    if text.startswith("\ufeff"):
+        return "bom-prefixed"
+    lead = text.lstrip()[:64].lower()
+    if lead.startswith(("<!doctype html", "<html", "<head", "<body")):
+        return "html"
+    if lead.startswith("<?xml"):
+        return "xml"
+    if lead.startswith(("{", "[")):
+        return "json-like"
+    return "text"
+
+
+def _format_response_diag(r, secrets=(), include_preview=True):
+    """Build a single-line diagnostic summary of an HTTP response (never logs request headers)."""
+    text = r.text if isinstance(r.text, str) else ""
+    raw_bytes = len(r.content) if isinstance(r.content, (bytes, bytearray)) else 0
+    parts = [
+        f"http={r.status_code}",
+        f"kind={_classify_body(text)}",
+        f"bytes={raw_bytes}",
+        f"chars={len(text)}",
+    ]
+    if r.history:
+        chain = [f"{h.status_code}" for h in r.history]
+        parts.append(f"redirects={len(r.history)}({'>'.join(chain)})")
+        final = urlsplit(str(getattr(r, "url", "") or ""))
+        if final.scheme and final.netloc:
+            parts.append(f"final_url={final.scheme}://{final.netloc}{final.path}")
+    headers = getattr(r, "headers", None) or {}
+    for hdr in SAFE_RESPONSE_HEADERS:
+        val = headers.get(hdr)
+        if val:
+            key_name = hdr.lower().replace("-", "_")
+            parts.append(f"{key_name}={_sanitize_preview(val, secrets, max_len=120)!r}")
+    if include_preview:
+        parts.append(f"preview={_sanitize_preview(text, secrets)!r}")
+    return "; ".join(parts)
+
+
+def get_page(session, key, url, start, dataset_name="API", secrets=()):
     """Return (rows, has_next). has_next is None when the response has no 'links' section."""
+    all_secrets = tuple(s for s in (secrets or ()) if s) + ((key,) if key else ())
     last_err = None
     for attempt in range(1, MAX_ATTEMPTS + 1):
+        started = time.monotonic()
         try:
             r = session.get(
                 url,
@@ -99,34 +194,78 @@ def get_page(session, key, url, start):
                 timeout=TIMEOUT_SECONDS,
             )
             if r.status_code in (401, 403):
-                raise JobError(
+                diag = _format_response_diag(r, all_secrets)
+                err = JobError(
                     f"MAS rejected the key (HTTP {r.status_code}); check the secret "
-                    f"and the key's expiry date"
+                    f"and the key's expiry date [{diag}]"
                 )
+                err.fatal = True
+                raise err
             if r.status_code != 200:
-                err = JobError(f"HTTP {r.status_code}")
+                diag = _format_response_diag(r, all_secrets)
+                err = JobError(f"HTTP {r.status_code} [{diag}]")
                 err.fatal = 400 <= r.status_code < 500 and r.status_code != 429
                 raise err
-            body = json.loads(r.text, parse_float=str)  # keep numbers exactly as MAS wrote them
+            try:
+                body = json.loads(r.text, parse_float=str)  # keep numbers exactly as MAS wrote them
+            except ValueError as ve:
+                diag = _format_response_diag(r, all_secrets)
+                raise JobError(
+                    f"{type(ve).__name__}: {_sanitize_preview(ve, all_secrets)} [{diag}]"
+                ) from ve
             if isinstance(body, list):
                 body = body[0] if body else {}
+            if not isinstance(body, dict):
+                diag = _format_response_diag(r, all_secrets)
+                raise JobError(
+                    f"unexpected JSON root type {type(body).__name__} [{diag}]"
+                )
+            if body and "elements" not in body:
+                keys = sorted(str(k) for k in body.keys())[:10]
+                diag = _format_response_diag(r, all_secrets)
+                print(
+                    f"WARN {dataset_name} start_index={start} attempt {attempt}/{MAX_ATTEMPTS}: "
+                    f"HTTP 200 JSON missing 'elements' (keys={keys}) [{diag}]",
+                    flush=True,
+                )
             rows = [e for e in (body.get("elements") or []) if isinstance(e, dict)]
             links = body.get("links")
             has_next = None if links is None else any(l.get("rel") == "next" for l in links)
             return rows, has_next
         except (requests.RequestException, ValueError, JobError) as e:
-            last_err = f"{type(e).__name__}: {e}"
-            if isinstance(e, JobError) and (getattr(e, "fatal", False) or "rejected" in str(e)):
+            elapsed = time.monotonic() - started
+            err_msg = _redact_secrets(e, all_secrets)
+            last_err = f"{type(e).__name__}: {err_msg}"
+            is_fatal = isinstance(e, JobError) and (
+                getattr(e, "fatal", False) or "rejected" in str(e)
+            )
+            if is_fatal:
+                next_action = "not retrying (fatal)"
+            elif attempt < MAX_ATTEMPTS:
+                delay = 5 * attempt
+                next_action = f"retrying in {delay}s"
+            else:
+                next_action = "exhausted retries"
+            # Prefix with WARN (not FAIL) and dataset_name (not CSV filename) so
+            # workflow log parsers never misclassify a recovered retry as a failure.
+            print(
+                f"WARN {dataset_name} start_index={start} attempt {attempt}/{MAX_ATTEMPTS} "
+                f"failed in {elapsed:.1f}s ({last_err}); {next_action}",
+                flush=True,
+            )
+            if is_fatal:
                 break
             if attempt < MAX_ATTEMPTS:
                 time.sleep(5 * attempt)
     raise JobError(f"request at start_index {start} failed ({last_err})")
 
 
-def fetch_all(session, key, url):
+def fetch_all(session, key, url, dataset_name="API", secrets=()):
     rows, start = [], 0
     for _ in range(MAX_PAGES):
-        page, has_next = get_page(session, key, url, start)
+        page, has_next = get_page(
+            session, key, url, start, dataset_name=dataset_name, secrets=secrets
+        )
         rows.extend(page)
         start += len(page)
         if not page or has_next is False or (has_next is None and len(page) < PAGE):
@@ -198,11 +337,11 @@ def build_rows(ds, raw):
     return out, dupes
 
 
-def run_dataset(session, ds):
+def run_dataset(session, ds, secrets=()):
     key = os.environ.get(ds["key_env"], "").strip()
     if not key:
         raise JobError(f"{ds['key_env']} is not set")
-    raw = fetch_all(session, key, ds["url"])
+    raw = fetch_all(session, key, ds["url"], dataset_name=ds["name"], secrets=secrets)
     new, dupes = build_rows(ds, raw)
     newest = max(new)
     if datetime.strptime(newest, "%Y-%m-%d").date() < date.today() - timedelta(days=ds["stale_days"]):
@@ -218,21 +357,30 @@ def run_dataset(session, ds):
         f"OK   {ds['file']} {mode}: {s['total']} rows, oldest {s['oldest']}, newest {s['newest']}; "
         f"source {len(new)} dates (duplicate dates in source: {dupes}); "
         f"added {s['added']}, filled {s['filled']}, corrected {s['corrected']}, "
-        f"stored dates not in source (kept) {s['not_in_source']}"
+        f"stored dates not in source (kept) {s['not_in_source']}",
+        flush=True,
     )
     if s["corrected"]:
-        print(f"     NOTE {s['corrected']} stored value(s) were revised by MAS; see {CORR_FILE}")
+        print(
+            f"     NOTE {s['corrected']} stored value(s) were revised by MAS; see {CORR_FILE}",
+            flush=True,
+        )
 
 
 def main():
     session = requests.Session()
+    all_secrets = tuple(
+        os.environ.get(d["key_env"], "").strip()
+        for d in DATASETS
+        if os.environ.get(d["key_env"], "").strip()
+    )
     failed = []
     for ds in DATASETS:
         try:
-            run_dataset(session, ds)
+            run_dataset(session, ds, secrets=all_secrets)
         except (JobError, store.StoreError) as e:
             failed.append(ds["file"])
-            print(f"FAIL {ds['file']}: {e}  (file left unchanged)")
+            print(f"FAIL {ds['file']}: {e}  (file left unchanged)", flush=True)
     if failed:
         sys.exit(f"{len(failed)} file(s) failed: {', '.join(failed)}")
 
