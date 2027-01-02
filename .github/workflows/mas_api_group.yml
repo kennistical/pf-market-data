@@ -2,20 +2,30 @@ name: Fetch MAS API series
 
 on:
   schedule:
-    # Mon-Fri 01:23 UTC = Mon-Fri 09:23 SGT (23 min post-09:00 SGT SORA publication)
-    - cron: "23 1 * * 1-5"   # @group:sora
-    # Mon-Fri 04:19 UTC = Mon-Fri 12:19 SGT (19 min post-12:00 SGT SORA republication cutoff)
-    - cron: "19 4 * * 1-5"   # @group:sora
-    # Mon-Fri 07:17 UTC = Mon-Fri 15:17 SGT (17 min post-~15:00 SGT FX release)
-    - cron: "17 7 * * 1-5"   # @group:fx
-    # Mon-Fri 09:17 UTC = Mon-Fri 17:17 SGT (FX backup sweep for late publications)
-    - cron: "17 9 * * 1-5"   # @group:fx
-    # Mon-Fri 11:23 UTC = Mon-Fri 19:23 SGT (final evening FX catch-all sweep)
-    - cron: "23 11 * * 1-5"  # @group:fx
-  workflow_dispatch:           # enables the manual "Run workflow" button
+    # Mon-Fri 01:47 UTC = Mon-Fri 09:47 SGT (47m post-09:00 SORA release, 30m ahead of fomc_fedwatch.yml; Mon calendar + T+1 auction fallback)
+    - cron: "47 1 * * 1-5"   # @group:sora
+    # Mon-Fri 08:47 UTC = Mon-Fri 16:47 SGT (clears ~14:00 SGT auctions, 12:00 SORA repub & ~15:00 SGT FX; 56m ahead of 17:43 GoldSilver/FX)
+    - cron: "47 8 * * 1-5"   # @group:fx
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Dataset to run: all, api (SORA+FX), auctions, or calendar"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - api
+          - auctions
+          - calendar
+      write:
+        description: "Tick to WRITE for Auctions/Calendar. Unticked = DRY RUN for Auctions/Calendar (SORA/FX always writes when targeted)."
+        required: false
+        default: false
+        type: boolean
 
 permissions:
-  contents: write              # needed to commit the CSV and sync status files back to the repo
+  contents: write              # needed to commit CSV and sync status files back to the repo
   actions: write               # needed to dispatch deploy-pages.yml (Option A)
 
 concurrency:
@@ -35,11 +45,222 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Resolve hub execution plan
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          INPUT_TARGET: ${{ inputs.target || 'all' }}
+          INPUT_WRITE: ${{ inputs.write || 'false' }}
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+
+          event_name = os.environ.get("EVENT_NAME", "").strip()
+          event_schedule = os.environ.get("EVENT_SCHEDULE", "").strip()
+          target = (os.environ.get("INPUT_TARGET") or "all").strip().lower()
+          input_write = os.environ.get("INPUT_WRITE", "false").strip().lower() == "true"
+
+          now_sgt = datetime.now(ZoneInfo("Asia/Singapore"))
+          is_monday = now_sgt.weekday() == 0
+          is_morning_slot = (event_schedule == "47 1 * * 1-5") or (event_name != "schedule" and now_sgt.hour < 15)
+
+          if event_name == "schedule":
+              run_api = True
+              run_calendar = is_monday and (event_schedule == "47 1 * * 1-5")
+              check_auctions = True
+              write_aux = True
+          else:
+              run_api = target in ("all", "api")
+              run_calendar = target in ("all", "calendar")
+              check_auctions = target in ("all", "auctions")
+              write_aux = input_write
+
+          print(
+              f"event={event_name} schedule='{event_schedule}' now_sgt={now_sgt.strftime('%Y-%m-%d %H:%M %a')} "
+              f"run_api={run_api} run_calendar={run_calendar} check_auctions={check_auctions} write_aux={write_aux}"
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"run_api={'true' if run_api else 'false'}\n")
+              out.write(f"run_calendar={'true' if run_calendar else 'false'}\n")
+              out.write(f"check_auctions={'true' if check_auctions else 'false'}\n")
+              out.write(f"write_aux={'true' if write_aux else 'false'}\n")
+              out.write(f"is_morning_slot={'true' if is_morning_slot else 'false'}\n")
+          PY
+
       - name: Install dependencies
         run: pip install requests
 
+      - name: Fetch MAS upcoming issuance calendar
+        id: fetch_calendar
+        if: ${{ steps.plan.outputs.run_calendar == 'true' }}
+        continue-on-error: true
+        env:
+          WRITE: ${{ steps.plan.outputs.write_aux }}
+          CALENDAR_CSV: data/current/mas_upcoming_auctions.csv
+          HISTORY_CSV: data/history/sg_auctions.csv
+        run: python scripts/fetch_mas_calendar.py
+
+      - name: Check MAS auction gate
+        id: auction_gate
+        if: ${{ steps.plan.outputs.check_auctions == 'true' }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          IS_MORNING_SLOT: ${{ steps.plan.outputs.is_morning_slot }}
+          CALENDAR_CSV: data/current/mas_upcoming_auctions.csv
+          HISTORY_CSV: data/history/sg_auctions.csv
+        run: |
+          python - <<'PY'
+          import csv
+          import os
+          from datetime import date, datetime, timedelta
+          from zoneinfo import ZoneInfo
+
+          event_name = os.environ.get("EVENT_NAME", "").strip()
+          is_morning = os.environ.get("IS_MORNING_SLOT", "false") == "true"
+          cal_csv = os.environ["CALENDAR_CSV"]
+          hist_csv = os.environ["HISTORY_CSV"]
+
+          today_sgt = datetime.now(ZoneInfo("Asia/Singapore")).date()
+
+          priced_keys = set()
+          if os.path.exists(hist_csv):
+              with open(hist_csv, "r", encoding="utf-8-sig", newline="") as f:
+                  for row in csv.DictReader(f):
+                      d = (row.get("Auction_Date") or "").strip()
+                      c = (row.get("Issue_Code") or "").strip().upper()
+                      if d and c:
+                          priced_keys.add((d, c))
+
+          due_auctions = []
+          # Afternoon slot (16:47 SGT): same-day auctions (offset 0) + any unpriced older auctions.
+          # Morning slot (09:47 SGT): T+1 fallback only (offset 1) for any late prior-day posting.
+          min_offset_days = 1 if is_morning else 0
+
+          if os.path.exists(cal_csv):
+              with open(cal_csv, "r", encoding="utf-8-sig", newline="") as f:
+                  for row in csv.DictReader(f):
+                      d = (row.get("Auction_Date") or "").strip()
+                      c = (row.get("Issue_Code") or "").strip().upper()
+                      if not d:
+                          continue
+                      try:
+                          auc_dt = date.fromisoformat(d)
+                      except ValueError:
+                          continue
+                      if c != "TBA" and (d, c) in priced_keys:
+                          continue
+                      if today_sgt >= (auc_dt + timedelta(days=min_offset_days)):
+                          due_auctions.append(f"{d}:{c or 'TBA'}")
+
+          should_fetch = (event_name != "schedule") or (len(due_auctions) > 0)
+          print(
+              f"event_name={event_name} today_sgt={today_sgt.isoformat()} "
+              f"min_offset_days={min_offset_days} due_auctions={due_auctions} should_fetch={should_fetch}"
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"should_fetch={'true' if should_fetch else 'false'}\n")
+          PY
+
+      - name: Fetch MAS SGS auctions
+        id: fetch_auctions
+        if: ${{ steps.plan.outputs.check_auctions == 'true' && steps.auction_gate.outputs.should_fetch == 'true' }}
+        continue-on-error: true
+        env:
+          WRITE: ${{ steps.plan.outputs.write_aux }}
+          SCHEDULED: ${{ github.event_name == 'schedule' }}
+        run: python scripts/fetch_mas_auctions.py
+
+      - name: Write dynamic MAS auction sync status metadata
+        id: auction_status
+        if: ${{ always() && steps.plan.outputs.check_auctions == 'true' && steps.plan.outputs.write_aux == 'true' }}
+        env:
+          CALENDAR_CSV: data/current/mas_upcoming_auctions.csv
+          HISTORY_CSV: data/history/sg_auctions.csv
+          STATUS_JSON: data/current/mas_sync_status.json
+        run: |
+          python - <<'PY'
+          import csv
+          import json
+          import os
+          from datetime import date
+
+          cal_csv = os.environ["CALENDAR_CSV"]
+          hist_csv = os.environ["HISTORY_CSV"]
+          status_json = os.environ["STATUS_JSON"]
+
+          # Primary same-day auction fetch runs on the 16:47 SGT (08:47 UTC) weekday slot
+          cron_utc = "47 8 * * 1-5"
+          run_time_sgt = "16:47"
+          offset_days = 0
+
+          priced_keys = set()
+          last_priced_date = ""
+          if os.path.exists(hist_csv):
+              with open(hist_csv, "r", encoding="utf-8-sig", newline="") as f:
+                  for row in csv.DictReader(f):
+                      d = (row.get("Auction_Date") or "").strip()
+                      c = (row.get("Issue_Code") or "").strip().upper()
+                      if d and c:
+                          priced_keys.add((d, c))
+                      if d and d > last_priced_date:
+                          last_priced_date = d
+
+          upcoming_dates = []
+          if os.path.exists(cal_csv):
+              with open(cal_csv, "r", encoding="utf-8-sig", newline="") as f:
+                  for row in csv.DictReader(f):
+                      d = (row.get("Auction_Date") or "").strip()
+                      c = (row.get("Issue_Code") or "").strip().upper()
+                      if not d:
+                          continue
+                      try:
+                          date.fromisoformat(d)
+                      except ValueError:
+                          continue
+                      if c != "TBA" and (d, c) in priced_keys:
+                          continue
+                      upcoming_dates.append(d)
+
+          upcoming_dates = sorted(set(upcoming_dates))
+          next_auction_date = upcoming_dates[0] if upcoming_dates else ""
+          next_run_sgt = f"{next_auction_date} {run_time_sgt} SGT" if next_auction_date else ""
+          last_updated_sgt = f"{last_priced_date} {run_time_sgt} SGT" if last_priced_date else ""
+
+          payload = {
+              "cron_utc": cron_utc,
+              "run_time_sgt": run_time_sgt,
+              "timezone": "Asia/Singapore",
+              "offset_days_after_auction": offset_days,
+              "last_priced_auction_date": last_priced_date,
+              "last_updated_sgt": last_updated_sgt,
+              "next_auction_date": next_auction_date,
+              "next_update_sgt": next_run_sgt,
+          }
+
+          prev_payload = None
+          if os.path.exists(status_json):
+              try:
+                  with open(status_json, "r", encoding="utf-8") as f:
+                      prev_payload = json.load(f)
+              except Exception:
+                  prev_payload = None
+
+          if prev_payload != payload:
+              os.makedirs(os.path.dirname(status_json), exist_ok=True)
+              with open(status_json, "w", encoding="utf-8") as f:
+                  json.dump(payload, f, indent=2)
+                  f.write("\n")
+              print(f"Updated {status_json}: {json.dumps(payload)}")
+          else:
+              print(f"No metadata change in {status_json}.")
+          PY
+
       - name: Fetch SORA and FX from MAS API
         id: fetch_mas
+        if: ${{ steps.plan.outputs.run_api == 'true' }}
         continue-on-error: true
         env:
           MAS_SORA_API_KEY: ${{ secrets.MAS_SORA_API_KEY }}
@@ -50,7 +271,7 @@ jobs:
 
       - name: Write dynamic MAS API sync status metadata
         id: sync_status
-        if: always()
+        if: ${{ always() && steps.plan.outputs.run_api == 'true' }}
         env:
           FETCH_OUTCOME: ${{ steps.fetch_mas.outcome }}
           EVENT_NAME: ${{ github.event_name }}
@@ -294,7 +515,11 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          FETCH_OUTCOME: ${{ steps.fetch_mas.outcome }}
+          RUN_API: ${{ steps.plan.outputs.run_api }}
+          WRITE_AUX: ${{ steps.plan.outputs.write_aux }}
+          FETCH_MAS_OUTCOME: ${{ steps.fetch_mas.outcome }}
+          FETCH_AUCTIONS_OUTCOME: ${{ steps.fetch_auctions.outcome }}
+          FETCH_CALENDAR_OUTCOME: ${{ steps.fetch_calendar.outcome }}
           STAGE_SORA: ${{ steps.sync_status.outputs.stage_sora }}
           STAGE_FX: ${{ steps.sync_status.outputs.stage_fx }}
           TRIGGER_GROUP: ${{ steps.sync_status.outputs.trigger_group }}
@@ -304,20 +529,41 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if [ "${STAGE_SORA:-0}" = "1" ] && [ -f "data/history/sora_history.csv" ]; then
-            git add -- "data/history/sora_history.csv"
+          # 1. Stage SORA / FX outputs (only healthy datasets + sync status)
+          if [ "${RUN_API}" = "true" ]; then
+            if [ "${STAGE_SORA:-0}" = "1" ] && [ -f "data/history/sora_history.csv" ]; then
+              git add -- "data/history/sora_history.csv"
+            fi
+            if [ "${STAGE_FX:-0}" = "1" ] && [ -f "data/history/fx_sgd_history.csv" ]; then
+              git add -- "data/history/fx_sgd_history.csv"
+            fi
+            if { [ "${STAGE_SORA:-0}" = "1" ] || [ "${STAGE_FX:-0}" = "1" ]; } && [ -f "data/history/_corrections_mas_api.csv" ]; then
+              git add -- "data/history/_corrections_mas_api.csv"
+            fi
+            if [ -f "data/current/mas_api_sync_status.json" ]; then
+              git add -- "data/current/mas_api_sync_status.json"
+            fi
           fi
 
-          if [ "${STAGE_FX:-0}" = "1" ] && [ -f "data/history/fx_sgd_history.csv" ]; then
-            git add -- "data/history/fx_sgd_history.csv"
+          # 2. Stage Auctions outputs (only if not failed and write enabled)
+          if [ "${WRITE_AUX}" = "true" ] && [ "${FETCH_AUCTIONS_OUTCOME}" != "failure" ]; then
+            for f in \
+              data/history/sg_auctions.csv \
+              data/history/sg_auction_yields.csv \
+              data/history/_corrections_mas_auctions.csv \
+              data/current/mas_sync_status.json
+            do
+              if [ -f "$f" ]; then
+                git add -- "$f"
+              fi
+            done
           fi
 
-          if { [ "${STAGE_SORA:-0}" = "1" ] || [ "${STAGE_FX:-0}" = "1" ]; } && [ -f "data/history/_corrections_mas_api.csv" ]; then
-            git add -- "data/history/_corrections_mas_api.csv"
-          fi
-
-          if [ -f "data/current/mas_api_sync_status.json" ]; then
-            git add -- "data/current/mas_api_sync_status.json"
+          # 3. Stage Calendar output (only if succeeded and write enabled)
+          if [ "${WRITE_AUX}" = "true" ] && [ "${FETCH_CALENDAR_OUTCOME}" = "success" ]; then
+            if [ -f "data/current/mas_upcoming_auctions.csv" ]; then
+              git add -- "data/current/mas_upcoming_auctions.csv"
+            fi
           fi
 
           if git diff --staged --quiet; then
@@ -325,29 +571,25 @@ jobs:
             exit 0
           fi
 
-          SORA_CHANGED=0
-          FX_CHANGED=0
-          if ! git diff --staged --quiet -- data/history/sora_history.csv; then SORA_CHANGED=1; fi
-          if ! git diff --staged --quiet -- data/history/fx_sgd_history.csv; then FX_CHANGED=1; fi
+          PARTS=()
+          if ! git diff --staged --quiet -- data/history/sora_history.csv 2>/dev/null; then PARTS+=("SORA"); fi
+          if ! git diff --staged --quiet -- data/history/fx_sgd_history.csv 2>/dev/null; then PARTS+=("FX"); fi
+          if ! git diff --staged --quiet -- data/history/sg_auctions.csv data/history/sg_auction_yields.csv 2>/dev/null; then PARTS+=("Auctions"); fi
+          if ! git diff --staged --quiet -- data/current/mas_upcoming_auctions.csv 2>/dev/null; then PARTS+=("Calendar"); fi
 
-          TRIGGER_TAG="$(printf '%s' "${TRIGGER_GROUP:-all}" | tr '[:lower:]' '[:upper:]')"
+          TRIGGER_TAG="$(printf '%s' "${TRIGGER_GROUP:-hub}" | tr '[:lower:]' '[:upper:]')"
 
-          if [ "${FETCH_OUTCOME}" != "success" ]; then
-            if [ "${FX_CHANGED}" -eq 1 ] && [ "${SORA_CHANGED}" -eq 0 ]; then
-              COMMIT_MSG="Update MAS FX data & record SORA failure [${TRIGGER_TAG}]"
-            elif [ "${SORA_CHANGED}" -eq 1 ] && [ "${FX_CHANGED}" -eq 0 ]; then
-              COMMIT_MSG="Update MAS SORA data & record FX failure [${TRIGGER_TAG}]"
+          if [ "${#PARTS[@]}" -gt 0 ]; then
+            JOINED="$(IFS=' + '; echo "${PARTS[*]}")"
+            if [ "${FETCH_MAS_OUTCOME}" = "failure" ] || [ "${FETCH_AUCTIONS_OUTCOME}" = "failure" ] || [ "${FETCH_CALENDAR_OUTCOME}" = "failure" ]; then
+              COMMIT_MSG="Update MAS data [${JOINED}] & record partial failure"
             else
-              COMMIT_MSG="Record MAS API sync failure status [${TRIGGER_TAG}]"
+              COMMIT_MSG="Update MAS data [${JOINED}]"
             fi
-          elif [ "${SORA_CHANGED}" -eq 1 ] && [ "${FX_CHANGED}" -eq 1 ]; then
-            COMMIT_MSG="Update MAS API data [SORA + FX]"
-          elif [ "${FX_CHANGED}" -eq 1 ]; then
-            COMMIT_MSG="Update MAS FX data [${TRIGGER_TAG}]"
-          elif [ "${SORA_CHANGED}" -eq 1 ]; then
-            COMMIT_MSG="Update MAS SORA data [${TRIGGER_TAG}]"
+          elif [ "${FETCH_MAS_OUTCOME}" = "failure" ] || [ "${FETCH_AUCTIONS_OUTCOME}" = "failure" ] || [ "${FETCH_CALENDAR_OUTCOME}" = "failure" ]; then
+            COMMIT_MSG="Record MAS hub sync failure status [${TRIGGER_TAG}]"
           else
-            COMMIT_MSG="Update MAS API sync status [${TRIGGER_TAG}] (no new data)"
+            COMMIT_MSG="Update MAS hub sync status [${TRIGGER_TAG}] (no new data)"
           fi
 
           git commit -m "${COMMIT_MSG}"
@@ -370,11 +612,11 @@ jobs:
             exit 1
           fi
 
-          echo "Triggering deploy-pages.yml for updated MAS API data/status..."
+          echo "Triggering deploy-pages.yml for updated MAS data/status..."
           gh workflow run deploy-pages.yml --ref "${BRANCH}"
 
-      - name: Fail job if MAS API fetch failed
-        if: steps.fetch_mas.outcome == 'failure'
+      - name: Fail job if any MAS fetch step failed
+        if: ${{ steps.fetch_mas.outcome == 'failure' || steps.fetch_auctions.outcome == 'failure' || steps.fetch_calendar.outcome == 'failure' }}
         run: |
-          echo "::error::MAS API fetch step failed; failure timestamp recorded in data/current/mas_api_sync_status.json."
+          echo "::error::One or more MAS hub fetch steps failed (api=${{ steps.fetch_mas.outcome }}, auctions=${{ steps.fetch_auctions.outcome }}, calendar=${{ steps.fetch_calendar.outcome }})."
           exit 1
