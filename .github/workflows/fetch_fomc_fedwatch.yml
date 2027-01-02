@@ -1,4 +1,4 @@
-name: FOMC & FedWatch Monitor
+name: Fetch FOMC & FedWatch Updates
 
 on:
   schedule:
@@ -28,7 +28,7 @@ permissions:
   actions: write  # needed to dispatch deploy-pages.yml (Option A)
 
 concurrency:
-  group: fomc-fedwatch
+  group: fetch-fomc-fedwatch
   cancel-in-progress: false
 
 jobs:
@@ -37,6 +37,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout repository
+        id: checkout
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -79,7 +80,7 @@ jobs:
 
       - name: Write dynamic FOMC & FedWatch sync status metadata
         id: sync_status
-        if: ${{ always() && !inputs.dry_run }}
+        if: ${{ always() && !inputs.dry_run && steps.checkout.outcome == 'success' }}
         env:
           FETCH_OUTCOME: ${{ steps.fetch_step.outcome }}
           RUN_MODE: ${{ steps.run_mode.outputs.mode }}
@@ -92,7 +93,7 @@ jobs:
           import subprocess
           from datetime import datetime, timedelta, timezone
 
-          WORKFLOW_PATH = ".github/workflows/fomc_fedwatch.yml"
+          WORKFLOW_PATH = ".github/workflows/fetch_fomc_fedwatch.yml"
           STATUS_PATH = "data/current/fomc_fedwatch_sync_status.json"
           FOMC_CSV_PATH = "data/history/FOMC_Dates_Decisions.csv"
           FEDWATCH_CSV_PATH = "data/history/FedWatch.csv"
@@ -252,9 +253,15 @@ jobs:
           run_mode = (os.environ.get("RUN_MODE") or "all").strip().lower()
           outcome = (os.environ.get("FETCH_OUTCOME") or "failure").strip().lower()
 
-          fw_changed = csv_changed(FEDWATCH_CSV_PATH)
-          fomc_changed = csv_changed(FOMC_CSV_PATH)
-          any_changed = csv_changed("data/history")
+          # History CSVs are only staged/committed when FETCH_OUTCOME == "success"
+          if outcome == "success":
+              fw_changed = csv_changed(FEDWATCH_CSV_PATH)
+              fomc_changed = csv_changed(FOMC_CSV_PATH)
+              any_changed = csv_changed("data/history")
+          else:
+              fw_changed = False
+              fomc_changed = False
+              any_changed = False
 
           fw_latest = latest_fedwatch_snapshot(FEDWATCH_CSV_PATH)
           fomc_latest = latest_fomc_executed_date(FOMC_CSV_PATH)
@@ -269,7 +276,11 @@ jobs:
                   "last_updated_sgt": old.get("last_updated_sgt", ""),
                   "last_data_change_sgt": old.get("last_data_change_sgt", ""),
                   "data_changed": old.get("data_changed", False),
-                  "latest_observation_date": latest_obs or old.get("latest_observation_date", ""),
+                  "latest_observation_date": (
+                      (latest_obs or old.get("latest_observation_date", ""))
+                      if (outcome == "success" or not targeted)
+                      else (old.get("latest_observation_date", "") or latest_obs)
+                  ),
                   "next_update_sgt": next_sgt,
                   "last_failed_sgt": old.get("last_failed_sgt", ""),
               }
@@ -284,9 +295,6 @@ jobs:
                       entry["last_failed_sgt"] = ""
                   else:
                       entry["status"] = "failed"
-                      if changed:
-                          entry["last_updated_sgt"] = now_sgt_str
-                          entry["last_data_change_sgt"] = now_sgt_str
                       entry["last_failed_sgt"] = now_sgt_str
               return entry
 
@@ -348,7 +356,7 @@ jobs:
           PY
 
       - name: Commit and push updated history CSVs, sync status, and trigger Deploy Pages
-        if: ${{ always() && !inputs.dry_run }}
+        if: ${{ always() && !inputs.dry_run && steps.checkout.outcome == 'success' && steps.sync_status.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_MODE: ${{ steps.run_mode.outputs.mode }}
@@ -361,15 +369,28 @@ jobs:
 
           echo "=== Git status before add ==="
           git status --short
-          for target in \
-            "data/history/FOMC_Dates_Decisions.csv" \
-            "data/history/FedWatch.csv" \
-            "data/history/_corrections_fomc_fedwatch.csv" \
-            "data/current/fomc_fedwatch_sync_status.json"; do
-            if [ -e "$target" ]; then
-              git add -v -- "$target"
+
+          if [ "${FETCH_OUTCOME}" = "success" ]; then
+            for target in \
+              "data/history/FOMC_Dates_Decisions.csv" \
+              "data/history/FedWatch.csv" \
+              "data/history/_corrections_fomc_fedwatch.csv" \
+              "data/current/fomc_fedwatch_sync_status.json"; do
+              if [ -e "$target" ]; then
+                git add -v -- "$target"
+              fi
+            done
+          else
+            echo "Fetch failed (${FETCH_OUTCOME}); skipping data/history staging and committing sync status only."
+            if ! git diff --quiet -- data/history; then
+              echo "Discarding uncommitted tracked changes under data/history so rebase succeeds."
+              git checkout -- data/history
             fi
-          done
+            if [ -e "data/current/fomc_fedwatch_sync_status.json" ]; then
+              git add -v -- "data/current/fomc_fedwatch_sync_status.json"
+            fi
+          fi
+
           echo "=== Git status after add ==="
           git status --short
           echo "=== Staged diff summary ==="
@@ -380,8 +401,10 @@ jobs:
             exit 0
           fi
 
-          if [ "${FETCH_OUTCOME}" != "success" ]; then
+          if [ "${FETCH_OUTCOME}" = "failure" ]; then
             COMMIT_MSG="Record FOMC & FedWatch sync failure status (${RUN_MODE})"
+          elif [ "${FETCH_OUTCOME}" != "success" ]; then
+            COMMIT_MSG="Record FOMC & FedWatch sync ${FETCH_OUTCOME} status (${RUN_MODE})"
           elif git diff --cached --quiet -- data/history; then
             COMMIT_MSG="Update FOMC & FedWatch sync status (${RUN_MODE} · no new data)"
           else
