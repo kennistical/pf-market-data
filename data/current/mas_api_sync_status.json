@@ -10,10 +10,10 @@
   ],
   "run_time_sgt": "09:47",
   "status": "failed",
-  "last_run_sgt": "2027-01-02 20:37",
+  "last_run_sgt": "2027-01-02 20:59",
   "last_updated_sgt": "2027-01-01 22:03",
   "next_update_sgt": "2027-01-04 09:47",
-  "last_failed_sgt": "2027-01-02 20:37",
+  "last_failed_sgt": "2027-01-02 20:59",
   "failed_files": [
     "sora_history.csv",
     "fx_sgd_history.csv"
@@ -30,7 +30,7 @@
   "sora_last_data_change_sgt": "",
   "sora_data_changed": false,
   "sora_latest_date": "2026-12-30",
-  "sora_last_failed_sgt": "2027-01-02 20:37",
+  "sora_last_failed_sgt": "2027-01-02 20:59",
   "fx_cron_utc_list": [
     "47 8 * * 1-5"
   ],
@@ -42,5 +42,5 @@
   "fx_last_data_change_sgt": "",
   "fx_data_changed": false,
   "fx_latest_date": "2026-12-31",
-  "fx_last_failed_sgt": "2027-01-02 20:37"
+  "fx_last_failed_sgt": "2027-01-02 20:59"
 }
