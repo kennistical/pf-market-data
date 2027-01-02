@@ -19,6 +19,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
 import requests
@@ -46,6 +47,25 @@ SAFE_RESPONSE_HEADERS = (
     "CF-Ray",
     "X-Amzn-Requestid",
 )
+
+MAINTENANCE_PATTERNS = (
+    "under maintenance",
+    "scheduled maintenance",
+    "planned maintenance",
+    "undergoing maintenance",
+    "down for maintenance",
+    "site maintenance",
+    "system maintenance",
+    "temporarily unavailable",
+)
+
+_HTML_SKIP_TAGS = frozenset({"script", "style", "noscript", "svg", "template"})
+_HTML_BLOCK_TAGS = frozenset({
+    "address", "article", "aside", "br", "dd", "div", "dl", "dt",
+    "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2",
+    "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol",
+    "p", "pre", "section", "table", "td", "th", "tr", "ul",
+})
 
 FX_DERIVED_SPECS = [
     # (target_col, source_api_key, mode, unit_scale, lo, hi)
@@ -103,6 +123,78 @@ class JobError(Exception):
     pass
 
 
+class _HTMLTextExtractor(HTMLParser):
+    """Extract <title> and visible body text while ignoring <style>, <script>, etc."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self._skip_depth = 0
+        self._head_depth = 0
+        self._title_depth = 0
+        self.title_parts = []
+        self.body_parts = []
+
+    def handle_starttag(self, tag, attrs):
+        t = tag.lower()
+        if t in _HTML_SKIP_TAGS:
+            self._skip_depth += 1
+        elif t == "head":
+            self._head_depth += 1
+        elif t == "title":
+            self._title_depth += 1
+        elif t in _HTML_BLOCK_TAGS and self._skip_depth == 0 and self._head_depth == 0:
+            self.body_parts.append(" ")
+
+    def handle_startendtag(self, tag, attrs):
+        t = tag.lower()
+        if t in _HTML_BLOCK_TAGS and self._skip_depth == 0 and self._head_depth == 0:
+            self.body_parts.append(" ")
+
+    def handle_endtag(self, tag):
+        t = tag.lower()
+        if t in _HTML_SKIP_TAGS and self._skip_depth > 0:
+            self._skip_depth -= 1
+        elif t == "head" and self._head_depth > 0:
+            self._head_depth -= 1
+        elif t == "title" and self._title_depth > 0:
+            self._title_depth -= 1
+        elif t in _HTML_BLOCK_TAGS and self._skip_depth == 0 and self._head_depth == 0:
+            self.body_parts.append(" ")
+
+    def handle_data(self, data):
+        if self._skip_depth > 0:
+            return
+        if self._title_depth > 0:
+            self.title_parts.append(data)
+        elif self._head_depth == 0:
+            self.body_parts.append(data)
+
+
+def _extract_html_summary(text):
+    """Return (title, visible_body_text) from an HTML payload, whitespace-normalized."""
+    if not text:
+        return "", ""
+    parser = _HTMLTextExtractor()
+    try:
+        parser.feed(text)
+        parser.close()
+    except Exception:
+        return "", ""
+    title = re.sub(r"\s+", " ", "".join(parser.title_parts)).strip()
+    body_text = re.sub(r"\s+", " ", "".join(parser.body_parts)).strip()
+    return title, body_text
+
+
+def _is_maintenance_html(status_code, kind, html_title, html_text):
+    """Return True when an HTTP 200 HTML response matches a known maintenance page."""
+    if status_code != 200 or kind != "html":
+        return False
+    haystack = re.sub(r"\s+", " ", f"{html_title} {html_text}").strip().lower()
+    if not haystack:
+        return False
+    return any(pattern in haystack for pattern in MAINTENANCE_PATTERNS)
+
+
 def _redact_secrets(text, secrets=()):
     """Replace any non-empty secret value in text with [REDACTED]."""
     out = str(text)
@@ -135,7 +227,7 @@ def _sanitize_preview(text, secrets=(), max_len=PREVIEW_MAX_CHARS):
     return safe
 
 
-def _classify_body(text):
+def _classify_body(text, content_type=""):
     """Give a short human-readable hint about what kind of payload came back."""
     if text is None or text == "":
         return "empty"
@@ -150,16 +242,23 @@ def _classify_body(text):
         return "xml"
     if lead.startswith(("{", "[")):
         return "json-like"
+    ct = str(content_type or "").lower()
+    if "text/html" in ct or "application/xhtml" in ct:
+        return "html"
     return "text"
 
 
-def _format_response_diag(r, secrets=(), include_preview=True):
-    """Build a single-line diagnostic summary of an HTTP response (never logs request headers)."""
+def _inspect_response(r, secrets=(), include_preview=True):
+    """Return (diag_str, kind, html_title, html_text) without ever logging request headers."""
     text = r.text if isinstance(r.text, str) else ""
     raw_bytes = len(r.content) if isinstance(r.content, (bytes, bytearray)) else 0
+    headers = getattr(r, "headers", None) or {}
+    content_type = headers.get("Content-Type", "")
+    kind = _classify_body(text, content_type)
+    html_title, html_text = _extract_html_summary(text) if kind == "html" else ("", "")
     parts = [
         f"http={r.status_code}",
-        f"kind={_classify_body(text)}",
+        f"kind={kind}",
         f"bytes={raw_bytes}",
         f"chars={len(text)}",
     ]
@@ -169,15 +268,23 @@ def _format_response_diag(r, secrets=(), include_preview=True):
         final = urlsplit(str(getattr(r, "url", "") or ""))
         if final.scheme and final.netloc:
             parts.append(f"final_url={final.scheme}://{final.netloc}{final.path}")
-    headers = getattr(r, "headers", None) or {}
     for hdr in SAFE_RESPONSE_HEADERS:
         val = headers.get(hdr)
         if val:
             key_name = hdr.lower().replace("-", "_")
             parts.append(f"{key_name}={_sanitize_preview(val, secrets, max_len=120)!r}")
+    if kind == "html" and html_title:
+        parts.append(f"html_title={_sanitize_preview(html_title, secrets, max_len=120)!r}")
     if include_preview:
-        parts.append(f"preview={_sanitize_preview(text, secrets)!r}")
-    return "; ".join(parts)
+        preview_src = html_text if (kind == "html" and html_text) else text
+        parts.append(f"preview={_sanitize_preview(preview_src, secrets)!r}")
+    return "; ".join(parts), kind, html_title, html_text
+
+
+def _format_response_diag(r, secrets=(), include_preview=True):
+    """Build a single-line diagnostic summary of an HTTP response (never logs request headers)."""
+    diag, *_ = _inspect_response(r, secrets=secrets, include_preview=include_preview)
+    return diag
 
 
 def get_page(session, key, url, start, dataset_name="API", secrets=()):
@@ -209,7 +316,15 @@ def get_page(session, key, url, start, dataset_name="API", secrets=()):
             try:
                 body = json.loads(r.text, parse_float=str)  # keep numbers exactly as MAS wrote them
             except ValueError as ve:
-                diag = _format_response_diag(r, all_secrets)
+                diag, kind, html_title, html_text = _inspect_response(r, all_secrets)
+                if _is_maintenance_html(r.status_code, kind, html_title, html_text):
+                    err = JobError(
+                        f"upstream maintenance page (HTTP {r.status_code}); "
+                        f"retry after maintenance window [{diag}]"
+                    )
+                    err.fatal = True
+                    err.skip_retry_reason = "upstream maintenance"
+                    raise err from ve
                 raise JobError(
                     f"{type(ve).__name__}: {_sanitize_preview(ve, all_secrets)} [{diag}]"
                 ) from ve
@@ -240,7 +355,8 @@ def get_page(session, key, url, start, dataset_name="API", secrets=()):
                 getattr(e, "fatal", False) or "rejected" in str(e)
             )
             if is_fatal:
-                next_action = "not retrying (fatal)"
+                reason = getattr(e, "skip_retry_reason", "fatal")
+                next_action = f"not retrying ({reason})"
             elif attempt < MAX_ATTEMPTS:
                 delay = 5 * attempt
                 next_action = f"retrying in {delay}s"
