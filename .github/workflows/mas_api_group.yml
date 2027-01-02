@@ -177,23 +177,134 @@ jobs:
         id: auction_status
         if: ${{ always() && steps.plan.outputs.check_auctions == 'true' && steps.plan.outputs.write_aux == 'true' }}
         env:
+          WORKFLOW_PATH: .github/workflows/mas_api_group.yml
           CALENDAR_CSV: data/current/mas_upcoming_auctions.csv
           HISTORY_CSV: data/history/sg_auctions.csv
+          YIELDS_CSV: data/history/sg_auction_yields.csv
           STATUS_JSON: data/current/mas_sync_status.json
+          FETCH_AUCTIONS_OUTCOME: ${{ steps.fetch_auctions.outcome }}
         run: |
           python - <<'PY'
           import csv
           import json
           import os
-          from datetime import date
+          import re
+          import subprocess
+          from datetime import date, datetime, timedelta, timezone
 
+          workflow_path = os.environ["WORKFLOW_PATH"]
           cal_csv = os.environ["CALENDAR_CSV"]
           hist_csv = os.environ["HISTORY_CSV"]
+          yields_csv = os.environ["YIELDS_CSV"]
           status_json = os.environ["STATUS_JSON"]
+          outcome = os.environ.get("FETCH_AUCTIONS_OUTCOME", "skipped").strip().lower()
+          SGT = timezone(timedelta(hours=8))
 
-          # Primary same-day auction fetch runs on the 16:47 SGT (08:47 UTC) weekday slot
-          cron_utc = "47 8 * * 1-5"
-          run_time_sgt = "16:47"
+          def expand_field(expr, min_v, max_v, is_dow=False):
+              values = set()
+              for part in expr.split(","):
+                  part = part.strip()
+                  step = 1
+                  if "/" in part:
+                      base, step_s = part.split("/", 1)
+                      step = int(step_s)
+                  else:
+                      base = part
+                  if base == "*":
+                      lo, hi = min_v, max_v
+                  elif "-" in base:
+                      lo_s, hi_s = base.split("-", 1)
+                      lo, hi = int(lo_s), int(hi_s)
+                  else:
+                      lo = hi = int(base)
+                  for v in range(lo, hi + 1, step):
+                      if is_dow and v == 7:
+                          v = 0
+                      values.add(v)
+              return values
+
+          def next_cron_utc(cron_expr, after_utc):
+              parts = cron_expr.split()
+              if len(parts) != 5:
+                  raise ValueError(f"Unsupported cron expression: {cron_expr}")
+              min_f, hr_f, dom_f, mon_f, dow_f = parts
+              mins = expand_field(min_f, 0, 59)
+              hrs = expand_field(hr_f, 0, 23)
+              doms = expand_field(dom_f, 1, 31)
+              mons = expand_field(mon_f, 1, 12)
+              dows = expand_field(dow_f, 0, 7, is_dow=True)
+              dom_any = dom_f.strip() == "*"
+              dow_any = dow_f.strip() == "*"
+
+              cand = after_utc.replace(second=0, microsecond=0) + timedelta(minutes=1)
+              limit = after_utc + timedelta(days=366)
+              while cand < limit:
+                  if cand.month not in mons:
+                      next_y = cand.year + (1 if cand.month == 12 else 0)
+                      next_m = 1 if cand.month == 12 else cand.month + 1
+                      cand = cand.replace(year=next_y, month=next_m, day=1, hour=0, minute=0)
+                      continue
+                  cron_dow = (cand.weekday() + 1) % 7  # 0=Sun, 1=Mon .. 6=Sat
+                  dom_ok = cand.day in doms
+                  dow_ok = cron_dow in dows
+                  if dom_any and dow_any:
+                      day_ok = True
+                  elif dom_any:
+                      day_ok = dow_ok
+                  elif dow_any:
+                      day_ok = dom_ok
+                  else:
+                      day_ok = dom_ok or dow_ok
+                  if not day_ok:
+                      cand = (cand + timedelta(days=1)).replace(hour=0, minute=0)
+                      continue
+                  if cand.hour not in hrs:
+                      cand = (cand + timedelta(hours=1)).replace(minute=0)
+                      continue
+                  if cand.minute not in mins:
+                      cand += timedelta(minutes=1)
+                      continue
+                  return cand
+              raise RuntimeError(f"Could not compute next run for cron: {cron_expr}")
+
+          def next_run_sgt(expr_list, ref_utc):
+              if not expr_list:
+                  return ""
+              nxt_utc = min(next_cron_utc(expr, ref_utc) for expr in expr_list)
+              return nxt_utc.astimezone(SGT).strftime("%Y-%m-%d %H:%M SGT")
+
+          def run_time_from_cron(cron_expr):
+              parts = cron_expr.split()
+              mm, hh = int(parts[0]), int(parts[1])
+              utc_dt = datetime(2027, 1, 4, hh, mm, tzinfo=timezone.utc)
+              sgt_dt = utc_dt.astimezone(SGT)
+              return sgt_dt.hour, sgt_dt.minute, sgt_dt.strftime("%H:%M")
+
+          def is_dirty(path):
+              if not os.path.exists(path):
+                  return False
+              return bool(subprocess.check_output(["git", "status", "--porcelain", "--", path], text=True).strip())
+
+          # Parse cron schedule dynamically from workflow file (primary same-day auction slot = @group:fx)
+          cron_entries = []
+          with open(workflow_path, "r", encoding="utf-8") as fh:
+              for raw_line in fh:
+                  stripped = raw_line.strip()
+                  if not stripped or stripped.startswith("#"):
+                      continue
+                  m = re.match(r'^-?\s*cron:\s*["\']([^"\']+)["\'](?:\s*#(.*))?$', stripped)
+                  if not m:
+                      continue
+                  expr = m.group(1).strip()
+                  comment = (m.group(2) or "").strip()
+                  gm = re.search(r"@group:\s*([a-zA-Z0-9_-]+)", comment)
+                  group = gm.group(1).lower() if gm else "all"
+                  cron_entries.append((expr, group))
+
+          all_crons = [expr for expr, _ in cron_entries]
+          fx_crons = [expr for expr, grp in cron_entries if grp == "fx"]
+          cron_utc = fx_crons[0] if fx_crons else (all_crons[-1] if all_crons else "47 8 * * 1-5")
+          run_hh, run_mm, run_time_sgt = run_time_from_cron(cron_utc)
           offset_days = 0
 
           priced_keys = set()
@@ -226,19 +337,10 @@ jobs:
 
           upcoming_dates = sorted(set(upcoming_dates))
           next_auction_date = upcoming_dates[0] if upcoming_dates else ""
-          next_run_sgt = f"{next_auction_date} {run_time_sgt} SGT" if next_auction_date else ""
-          last_updated_sgt = f"{last_priced_date} {run_time_sgt} SGT" if last_priced_date else ""
 
-          payload = {
-              "cron_utc": cron_utc,
-              "run_time_sgt": run_time_sgt,
-              "timezone": "Asia/Singapore",
-              "offset_days_after_auction": offset_days,
-              "last_priced_auction_date": last_priced_date,
-              "last_updated_sgt": last_updated_sgt,
-              "next_auction_date": next_auction_date,
-              "next_update_sgt": next_run_sgt,
-          }
+          now_utc = datetime.now(timezone.utc)
+          now_sgt = now_utc.astimezone(SGT)
+          now_sgt_str = now_sgt.strftime("%Y-%m-%d %H:%M SGT")
 
           prev_payload = None
           if os.path.exists(status_json):
@@ -247,6 +349,73 @@ jobs:
                       prev_payload = json.load(f)
               except Exception:
                   prev_payload = None
+          prev = prev_payload if isinstance(prev_payload, dict) else {}
+
+          # If next unpriced auction's primary same-day slot has already passed (or is overdue),
+          # point Next Update to the next scheduled weekday cron retry slot.
+          if next_auction_date:
+              auc_dt = date.fromisoformat(next_auction_date)
+              primary_dt_sgt = datetime(auc_dt.year, auc_dt.month, auc_dt.day, run_hh, run_mm, tzinfo=SGT)
+              if primary_dt_sgt <= (now_sgt + timedelta(minutes=5)):
+                  next_run_sgt_str = next_run_sgt(all_crons, now_utc)
+              else:
+                  next_run_sgt_str = f"{next_auction_date} {run_time_sgt} SGT"
+          else:
+              next_run_sgt_str = ""
+
+          if outcome == "success":
+              data_changed = is_dirty(hist_csv) or is_dirty(yields_csv)
+              status = "ok" if data_changed else "no_new_data"
+              no_new_data = not data_changed
+              last_run_sgt = now_sgt_str
+              last_success_sgt = now_sgt_str
+              last_updated_sgt = now_sgt_str
+              last_data_change_sgt = now_sgt_str if data_changed else prev.get("last_data_change_sgt", "")
+              last_failed_sgt = ""
+          elif outcome == "failure":
+              data_changed = False
+              status = "failed"
+              no_new_data = False
+              last_run_sgt = now_sgt_str
+              last_success_sgt = prev.get(
+                  "last_success_sgt",
+                  prev.get("last_successful_probe_sgt", prev.get("last_updated_sgt", "")),
+              )
+              last_updated_sgt = last_success_sgt
+              last_data_change_sgt = prev.get("last_data_change_sgt", "")
+              last_failed_sgt = now_sgt_str
+          else:
+              # Gate skipped fetch (no unpriced auction due) — preserve previous probe metadata
+              data_changed = bool(prev.get("data_changed", False))
+              status = prev.get("status", "")
+              no_new_data = bool(prev.get("no_new_data", False))
+              last_run_sgt = prev.get("last_run_sgt", "")
+              last_success_sgt = prev.get("last_success_sgt", prev.get("last_successful_probe_sgt", ""))
+              last_updated_sgt = prev.get("last_updated_sgt", last_success_sgt)
+              last_data_change_sgt = prev.get("last_data_change_sgt", "")
+              last_failed_sgt = prev.get("last_failed_sgt", "")
+
+          payload = {
+              "source": "MAS_AUCTIONS",
+              "workflow": workflow_path,
+              "cron_utc": cron_utc,
+              "cron_utc_list": all_crons,
+              "run_time_sgt": run_time_sgt,
+              "timezone": "Asia/Singapore",
+              "offset_days_after_auction": offset_days,
+              "status": status,
+              "no_new_data": no_new_data,
+              "data_changed": data_changed,
+              "last_run_sgt": last_run_sgt,
+              "last_success_sgt": last_success_sgt,
+              "last_successful_probe_sgt": last_success_sgt,
+              "last_updated_sgt": last_updated_sgt,
+              "last_data_change_sgt": last_data_change_sgt,
+              "last_failed_sgt": last_failed_sgt,
+              "last_priced_auction_date": last_priced_date,
+              "next_auction_date": next_auction_date,
+              "next_update_sgt": next_run_sgt_str,
+          }
 
           if prev_payload != payload:
               os.makedirs(os.path.dirname(status_json), exist_ok=True)
@@ -516,6 +685,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_API: ${{ steps.plan.outputs.run_api }}
+          CHECK_AUCTIONS: ${{ steps.plan.outputs.check_auctions }}
           WRITE_AUX: ${{ steps.plan.outputs.write_aux }}
           FETCH_MAS_OUTCOME: ${{ steps.fetch_mas.outcome }}
           FETCH_AUCTIONS_OUTCOME: ${{ steps.fetch_auctions.outcome }}
@@ -545,18 +715,22 @@ jobs:
             fi
           fi
 
-          # 2. Stage Auctions outputs (only if not failed and write enabled)
-          if [ "${WRITE_AUX}" = "true" ] && [ "${FETCH_AUCTIONS_OUTCOME}" != "failure" ]; then
-            for f in \
-              data/history/sg_auctions.csv \
-              data/history/sg_auction_yields.csv \
-              data/history/_corrections_mas_auctions.csv \
-              data/current/mas_sync_status.json
-            do
-              if [ -f "$f" ]; then
-                git add -- "$f"
-              fi
-            done
+          # 2. Stage Auctions outputs (healthy CSVs only on non-failure; always stage sync status when checked & write enabled)
+          if [ "${WRITE_AUX}" = "true" ] && [ "${CHECK_AUCTIONS}" = "true" ]; then
+            if [ "${FETCH_AUCTIONS_OUTCOME}" != "failure" ]; then
+              for f in \
+                data/history/sg_auctions.csv \
+                data/history/sg_auction_yields.csv \
+                data/history/_corrections_mas_auctions.csv
+              do
+                if [ -f "$f" ]; then
+                  git add -- "$f"
+                fi
+              done
+            fi
+            if [ -f "data/current/mas_sync_status.json" ]; then
+              git add -- "data/current/mas_sync_status.json"
+            fi
           fi
 
           # 3. Stage Calendar output (only if succeeded and write enabled)
@@ -577,7 +751,13 @@ jobs:
           if ! git diff --staged --quiet -- data/history/sg_auctions.csv data/history/sg_auction_yields.csv 2>/dev/null; then PARTS+=("Auctions"); fi
           if ! git diff --staged --quiet -- data/current/mas_upcoming_auctions.csv 2>/dev/null; then PARTS+=("Calendar"); fi
 
-          TRIGGER_TAG="$(printf '%s' "${TRIGGER_GROUP:-hub}" | tr '[:lower:]' '[:upper:]')"
+          if [ -n "${TRIGGER_GROUP:-}" ]; then
+            TRIGGER_TAG="$(printf '%s' "${TRIGGER_GROUP}" | tr '[:lower:]' '[:upper:]')"
+          elif [ "${CHECK_AUCTIONS}" = "true" ]; then
+            TRIGGER_TAG="AUCTIONS"
+          else
+            TRIGGER_TAG="HUB"
+          fi
 
           if [ "${#PARTS[@]}" -gt 0 ]; then
             JOINED="$(IFS=' + '; echo "${PARTS[*]}")"
