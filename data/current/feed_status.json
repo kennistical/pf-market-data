@@ -1,8 +1,8 @@
 {
   "feeds": {
     "sneer": {
-      "last_success_sgt": "2027-01-01 22:52 SGT",
-      "updated_sgt": "2027-01-01 22:52 SGT",
+      "last_success_sgt": "2027-01-02 15:10 SGT",
+      "updated_sgt": "2027-01-02 15:10 SGT",
       "next_update_sgt": "2027-01-04 09:05 SGT",
       "last_failed_sgt": "",
       "no_new_data": true,
