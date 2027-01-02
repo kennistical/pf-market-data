@@ -1,6 +1,6 @@
 {
   "source": "SingStat CPI",
-  "workflow": ".github/workflows/mas_singstat_group.yml",
+  "workflow": ".github/workflows/mas_singstat_cpi.yml",
   "cron_utc": "23 5 23-26 * *, 14 11 23-26 * *",
   "crons_utc": [
     "23 5 23-26 * *",
@@ -9,8 +9,8 @@
   "run_time_sgt": "13:23",
   "skip_sgt_weekends": true,
   "status": "no_new_data",
-  "last_run_sgt": "2027-01-01 20:26",
-  "last_updated_sgt": "2027-01-01 20:26",
+  "last_run_sgt": "2027-01-02 15:10",
+  "last_updated_sgt": "2027-01-02 15:10",
   "last_data_change_sgt": "",
   "cpi_data_changed": false,
   "any_data_changed": false,
