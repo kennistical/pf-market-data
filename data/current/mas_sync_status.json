@@ -1,10 +1,24 @@
 {
+  "source": "MAS_AUCTIONS",
+  "workflow": ".github/workflows/mas_api_group.yml",
   "cron_utc": "47 8 * * 1-5",
+  "cron_utc_list": [
+    "47 1 * * 1-5",
+    "47 8 * * 1-5"
+  ],
   "run_time_sgt": "16:47",
   "timezone": "Asia/Singapore",
   "offset_days_after_auction": 0,
+  "status": "no_new_data",
+  "no_new_data": true,
+  "data_changed": false,
+  "last_run_sgt": "2027-01-02 20:36 SGT",
+  "last_success_sgt": "2027-01-02 20:36 SGT",
+  "last_successful_probe_sgt": "2027-01-02 20:36 SGT",
+  "last_updated_sgt": "2027-01-02 20:36 SGT",
+  "last_data_change_sgt": "",
+  "last_failed_sgt": "",
   "last_priced_auction_date": "2026-12-30",
-  "last_updated_sgt": "2026-12-30 16:47 SGT",
   "next_auction_date": "2027-01-14",
   "next_update_sgt": "2027-01-14 16:47 SGT"
 }
